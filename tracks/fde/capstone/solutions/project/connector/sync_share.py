@@ -3,10 +3,11 @@
 
 Chạy trong image quillo-api (Python 3.12, psycopg, `quillo.ingest`) như CronJob; `smbprotocol`/`pyspnego` là wheel
 thuần Python nằm trên PYTHONPATH (ConfigMap). Dòng cuối stdout là báo cáo JSON; có lỗi từng tệp thì thoát 1, lỗi cả
-phiên (sai mật khẩu, không tới share) thì thoát 2.
+phiên (sai mật khẩu, không tới share) thì thoát 2; đang có lần chạy khác giữ khoá trạng thái thì thoát 3 mà không làm gì.
 """
 
 import argparse
+import fcntl
 import hashlib
 import json
 import os
@@ -18,7 +19,7 @@ import psycopg
 import smbclient
 from smbprotocol.exceptions import SMBException
 
-from quillo.ingest import document_path
+from quillo.ingest import MAX_FOLDER_DEPTH, document_path
 
 IGNORED = {"thumbs.db", "desktop.ini", ".ds_store"}
 RESERVED = {"done", "failed"}
@@ -48,8 +49,12 @@ def listing(root: str, port: int) -> dict[str, dict]:
 
 
 def inbox_path(inbox: Path, rel: str) -> Path:
-    parts = PurePosixPath(rel).parts
-    if not parts or any(p in {"", ".", ".."} for p in parts) or parts[0] in RESERVED:
+    """Đích trong inbox của một tệp trên share. Từ chối đường dẫn tuyệt đối, `.`/`..`, thành phần chứa `\\`, thư mục
+    riêng của worker (`done/`, `failed/` ở gốc) và tệp sâu hơn MAX_FOLDER_DEPTH thư mục (worker không quét tới)."""
+    path = PurePosixPath(rel)
+    parts = path.parts
+    if not parts or path.is_absolute() or any(p in {"", ".", ".."} or "\\" in p for p in parts) \
+            or parts[0] in RESERVED or len(parts) - 1 > MAX_FOLDER_DEPTH:
         raise ValueError(f"đường dẫn không giao được vào inbox: {rel!r}")
     return inbox.joinpath(*parts)
 
@@ -80,6 +85,15 @@ def sha256_of(path: Path) -> str | None:
             return hashlib.file_digest(handle, "sha256").hexdigest()
     except OSError:
         return None
+
+
+def remove_delivered(inbox: Path, rel: str, sha: str) -> None:
+    """Gỡ bản connector đã giao khỏi inbox: còn chờ ở đúng đường dẫn, hoặc đã nạp nằm ở `done/<đường dẫn>`; chỉ khi đúng
+    nội dung đã giao (tệp người khác thả trùng tên, hay bản `-1` do worker đổi tên, được để yên)."""
+    target = inbox_path(inbox, rel)
+    for path in (target, inbox / "done" / target.relative_to(inbox)):
+        if path.is_file() and sha256_of(path) == sha:
+            path.unlink()
 
 
 def save_state(path: Path, state: dict) -> None:
@@ -163,10 +177,8 @@ def sync(args: argparse.Namespace, password: str, quillo: Quillo) -> dict:
     for rel in sorted(set(known) - set(current)):
         entry = known[rel]
         try:
-            target = inbox_path(inbox, rel)
-            if target.is_file() and sha256_of(target) == entry["sha256"]:
-                target.unlink()
             for sha in [*entry.get("stale", []), entry["sha256"]]:
+                remove_delivered(inbox, rel, sha)
                 quillo.remove(sha, rel)
         except (psycopg.Error, OSError, ValueError) as error:
             report["errors"].append(rel)
@@ -190,6 +202,14 @@ def main() -> int:
         print("thiếu QUILLO_DATABASE_URL (cần để gỡ tài liệu đã xoá ở nguồn)", file=sys.stderr)
         return 2
     password = Path(args.password_file).read_text(encoding="utf-8").rstrip("\r\n")
+    state_dir = Path(args.state).parent
+    state_dir.mkdir(parents=True, exist_ok=True)
+    lock = open(state_dir / ".lock", "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print("đang có một lần chạy connector khác (khoá trạng thái đang bị giữ); bỏ qua lần này", file=sys.stderr)
+        return 3
     quillo = Quillo(url)
     try:
         report = sync(args, password, quillo)

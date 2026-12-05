@@ -73,6 +73,13 @@ class Hardened:
         self.timings: dict[str, float] = {}
 
     def ready(self, budget: Budget) -> "Hardened":
+        try:
+            return self._ready(budget)
+        except pytest.skip.Exception:
+            self.failed = ""
+            raise
+
+    def _ready(self, budget: Budget) -> "Hardened":
         if self.site is not None:
             return self
         if self.failed:

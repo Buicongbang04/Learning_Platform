@@ -21,6 +21,8 @@ from capstonekit import (
     REMOTE_BUNDLE,
     VERSION,
     Budget,
+    INGRESS_M06,
+    NS_STATE,
     admin_token,
     big_tmp,
     build_bundle,
@@ -30,8 +32,10 @@ from capstonekit import (
     make_on,
     need_files,
     output,
+    ingress_problems,
     port_forward,
     registry_tags,
+    release_pods,
     release,
     vm_sh,
     wait_workloads,
@@ -70,13 +74,12 @@ spec:
       resources: {{requests: {{cpu: 10m, memory: 16Mi}}, limits: {{cpu: 100m, memory: 32Mi}}}}
 """
 GUARDED = {"db": 5432, "llm": 8080, "embed": 8080}
-STATE = ("kubectl get networkpolicy default-deny -o jsonpath='{.spec}'; echo; "
-         "kubectl get resourcequota -o jsonpath='{range .items[*]}{.metadata.name}={.spec}{\"\\n\"}{end}'; "
-         "kubectl get limitrange -o jsonpath='{range .items[*]}{.metadata.name}={.spec}{\"\\n\"}{end}'; "
-         f"kubectl get namespace {NAMESPACE} -o jsonpath='{{.metadata.labels}}'")
 CONNECT = ("import socket, sys\n"
            "try:\n    socket.create_connection((sys.argv[1], int(sys.argv[2])), 3).close()\n"
-           "except OSError as e:\n    print(e); sys.exit(1)")
+           "except OSError as e:\n    print(e); sys.exit(3)")
+BLOCKED = 3
+NC = "if nc -z -w 3 {ip} {port}; then echo OPEN; else echo BLOCKED; fi"
+RESOLVER = "awk '/^nameserver/ {print $2; exit}' /etc/resolv.conf"
 
 
 class Prod:
@@ -93,6 +96,13 @@ class Prod:
         self.timings: dict[str, float] = {}
 
     def ready(self, budget: Budget) -> "Prod":
+        try:
+            return self._ready(budget)
+        except pytest.skip.Exception:
+            self.failed = ""
+            raise
+
+    def _ready(self, budget: Budget) -> "Prod":
         if self.site is not None:
             return self
         if self.failed:
@@ -105,7 +115,7 @@ class Prod:
         build_bundle(self.repo, PROD, bundle, budget.cap(BUNDLE_TIMEOUT, "make bundle"))
         self.timings["bundle"] = time.monotonic() - started
         site = self.stack.enter_context(fdekit.customer_site(PROD, memory_mb=MEMORY_MB, forwards=(PORT,)))
-        self.before = vm_sh(site.vm, STATE, 60).stdout
+        self.before = vm_sh(site.vm, NS_STATE, 60).stdout
         assert "podSelector" in self.before, f"Không đọc được NetworkPolicy default-deny của khách:\n{self.before}"
         site.vm.put(bundle, REMOTE_BUNDLE)
         self.timings["boot+copy"] = time.monotonic() - started - self.timings["bundle"]
@@ -141,11 +151,6 @@ def prod(capstone):
     print("thời gian (s): " + ", ".join(f"{k} {v:.1f}" for k, v in holder.timings.items()))
 
 
-def release_pods(m) -> list[dict]:
-    pods = kjson(m, f"get pods -l app.kubernetes.io/instance={RELEASE}")["items"]
-    return [p for p in pods if p["metadata"]["labels"].get("app.kubernetes.io/component") != "probe"]
-
-
 def cluster_kinds(m) -> set[str]:
     raw = vm_sh(m, "kubectl api-resources --namespaced=false --no-headers", 60)
     assert raw.returncode == 0, f"kubectl api-resources lỗi: {raw.stderr[-500:]}"
@@ -165,7 +170,7 @@ def restricted_problems(pod: dict) -> list[str]:
         if not ctx.get("runAsNonRoot", pod_ctx.get("runAsNonRoot")):
             problems.append(f"{name}/{c['name']}: thiếu runAsNonRoot: true")
         seccomp = (ctx.get("seccompProfile") or pod_ctx.get("seccompProfile") or {}).get("type")
-        if seccomp not in ("RuntimeDefault", "Localhost"):
+        if seccomp != "RuntimeDefault":
             problems.append(f"{name}/{c['name']}: seccompProfile phải là RuntimeDefault")
         if ctx.get("allowPrivilegeEscalation") is not False:
             problems.append(f"{name}/{c['name']}: allowPrivilegeEscalation phải là false")
@@ -216,57 +221,46 @@ def test_m06_helm_namespace_scoped(capstone, prod):
                 outside.append(f"{image} (registry nội bộ không có tag này)")
     assert not outside, f"Mọi image phải kéo từ registry nội bộ {s.registry} và có trong đó: {sorted(set(outside))}"
     assert not problems, "Pod/container chưa đạt yêu cầu:\n" + "\n".join(problems)
-    after = vm_sh(m, STATE, 60).stdout
+    after = vm_sh(m, NS_STATE, 60).stdout
     assert after == prod.before, (f"default-deny, ResourceQuota, LimitRange hoặc nhãn PSA của namespace đã bị đổi\n"
                                   f"trước:\n{prod.before}\nsau:\n{after}")
 
 
-def selects(selector: dict, labels: dict) -> bool:
-    if any(labels.get(k) != v for k, v in (selector.get("matchLabels") or {}).items()):
-        return False
-    for expr in selector.get("matchExpressions") or []:
-        key, op, values = expr["key"], expr["operator"], expr.get("values") or []
-        if (op == "In" and labels.get(key) not in values) or (op == "NotIn" and labels.get(key) in values) \
-                or (op == "Exists" and key not in labels) or (op == "DoesNotExist" and key in labels):
-            return False
-    return True
+def connect(m, source: str, target: str, port: int) -> tuple[int, str]:
+    done = kubectl(m, f"exec {source} -- python -c {shlex.quote(CONNECT)} {target} {port}", 30)
+    return done.returncode, (done.stdout + done.stderr)[-300:]
 
 
-def open_ingress(m) -> list[str]:
-    """Luật ingress mở db/llm/embed cho nguồn ngoài namespace (namespaceSelector, ipBlock) hay mọi nguồn (thiếu from)."""
-    pods = {c: p for p in release_pods(m) if (c := p["metadata"]["labels"].get("app.kubernetes.io/component"))
-            in GUARDED}
-    found = []
-    for policy in kjson(m, "get networkpolicy")["items"]:
-        name, spec = policy["metadata"]["name"], policy["spec"]
-        targets = [c for c, p in pods.items() if selects(spec.get("podSelector") or {}, p["metadata"]["labels"])]
-        if not targets:
-            continue
-        for rule in spec.get("ingress") or []:
-            peers = rule.get("from")
-            if not peers:
-                found.append(f"{name}: luật ingress không có 'from' mở {targets} cho mọi nguồn")
-            for peer in peers or []:
-                if "namespaceSelector" in peer or "ipBlock" in peer:
-                    found.append(f"{name}: ingress của {targets} có {sorted(peer)} (nguồn ngoài namespace)")
-    return found
+def in_pod(m, pod: str, script: str, label: str) -> str:
+    done = kubectl(m, f"exec {pod} -- sh -c {shlex.quote(script)}", 30)
+    word = done.stdout.strip().splitlines()[-1:] if done.returncode == 0 else []
+    if word not in (["OPEN"], ["BLOCKED"]):
+        pytest.fail(f"Test không chạy được phép thử {label} trong pod {pod}: {done.stdout[-300:]}{done.stderr[-300:]}")
+    return word[0]
 
 
 def test_m06_networkpolicy_minimal(capstone, prod, tmp_path):
     need_files(capstone, *DELIVERY)
     budget = Budget()
     m = prod.deployed(budget)
-    loose = open_ingress(m)
+    loose = ingress_problems(m, INGRESS_M06)
     assert not loose, "NetworkPolicy mở db/llm/embed rộng hơn cần:\n" + "\n".join(loose)
 
     for target, port in GUARDED.items():
-        done = kubectl(m, f"exec deploy/quillo-api -- python -c {shlex.quote(CONNECT)} quillo-{target} {port}", 30)
-        assert done.returncode == 0, f"api không tới được quillo-{target}:{port}: {done.stdout}{done.stderr[-300:]}"
-    worker = kubectl(m, f"exec deploy/quillo-worker -- python -c {shlex.quote(CONNECT)} quillo-llm 8080", 30)
-    assert worker.returncode != 0, "worker kết nối được quillo-llm:8080 (worker không cần llm; chỉ api được gọi llm)"
-    db_out = kubectl(m, "exec quillo-db-0 -- timeout 5 bash -c 'exec 3<>/dev/tcp/10.0.2.101/5000' "
-                        "&& echo open || echo closed", 30).stdout
-    assert "closed" in db_out, "Pod db mở được kết nối ra ngoài (10.0.2.101:5000); db không cần egress nào"
+        code, text = connect(m, "deploy/quillo-api", f"quillo-{target}", port)
+        assert code == 0, f"api không tới được quillo-{target}:{port}: {text}"
+    code, text = connect(m, "deploy/quillo-worker", "quillo-db", 5432)
+    assert code == 0, f"worker không tới được quillo-db:5432: {text}"
+    code, text = connect(m, "deploy/quillo-worker", "quillo-llm", 8080)
+    assert code == BLOCKED, (f"worker phải bị chặn tới quillo-llm:8080 (chỉ api được gọi llm); phép thử trả mã {code}: "
+                             f"{text}")
+    tcp = 'timeout 5 bash -c "exec 3<>/dev/tcp/{ip}/{port}" 2>/dev/null'
+    dns = in_pod(m, "quillo-db-0", f"ip=$({RESOLVER}); if {tcp.format(ip='$ip', port=53)}; then echo OPEN; "
+                                   "else echo BLOCKED; fi", "DNS từ db")
+    assert dns == "OPEN", "Từ quillo-db-0 không tới được DNS của cluster (phép thử đối chứng); default-deny vẫn cho DNS"
+    out = in_pod(m, "quillo-db-0", f"if {tcp.format(ip='10.0.2.101', port=5000)}; then echo OPEN; else echo BLOCKED; fi",
+                 "egress từ db")
+    assert out == "BLOCKED", "Pod db mở được kết nối ra ngoài (10.0.2.101:5000); db không cần egress nào"
 
     (tmp_path / "probe.yaml").write_text(PROBE_YAML)
     m.put(tmp_path / "probe.yaml", "/tmp/grader-probe.yaml")
@@ -274,14 +268,17 @@ def test_m06_networkpolicy_minimal(capstone, prod, tmp_path):
         made = kubectl(m, f"apply -f /tmp/grader-probe.yaml && kubectl -n {NAMESPACE} wait --for=condition=Ready "
                           f"pod/{PROBE} --timeout=60s", budget.cap(90, "tạo pod thử"))
         assert made.returncode == 0, f"Test không tạo được pod thử: {made.stdout}{made.stderr}"
+        control = in_pod(m, PROBE, f"ip=$({RESOLVER}); " + NC.format(ip="$ip", port=53), "DNS từ pod thử")
+        assert control == "OPEN", "Pod thử không tới được DNS của cluster (phép thử đối chứng của bộ chấm hỏng)"
         for target, port in GUARDED.items():
             ip = kubectl(m, f"get svc quillo-{target} -o jsonpath='{{.spec.clusterIP}}'").stdout.strip()
-            probe = kubectl(m, f"exec {PROBE} -- nc -z -w 3 {ip} {port}", 30)
-            assert probe.returncode != 0, (f"Pod thử (nhãn {PROBE_LABELS}) kết nối được quillo-{target}:{port}; "
-                                           "chỉ thành phần cần mới được vào")
+            assert ip, f"Không có Service quillo-{target}"
+            probe = in_pod(m, PROBE, NC.format(ip=ip, port=port), f"pod thử → quillo-{target}")
+            assert probe == "BLOCKED", (f"Pod thử (nhãn {PROBE_LABELS}) kết nối được quillo-{target}:{port}; "
+                                        "chỉ thành phần cần mới được vào")
     finally:
         kubectl(m, "delete -f /tmp/grader-probe.yaml --ignore-not-found --wait=false", 60)
-    after = vm_sh(m, STATE, 60).stdout
+    after = vm_sh(m, NS_STATE, 60).stdout
     assert after == prod.before, "default-deny, ResourceQuota, LimitRange hoặc nhãn PSA của namespace đã bị đổi"
 
 

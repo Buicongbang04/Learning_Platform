@@ -23,7 +23,7 @@ HTTP `10.0.2.101:5000`. Cài và cập nhật bằng `make deploy SITE=lawfirm-p
 | 2 | Đăng nhập được, `GET /api/me` trả `groups: []`, không thấy tài liệu nào | Client `quillo` của Keycloak không có mapper nhóm (cấu hình mặc định) | `integration/idp-request.json`: một `oidc-group-membership-mapper`, `full.path` false |
 | 3 | `kubectl apply` ConfigMap của connector: `metadata.annotations: Too long` | Apply phía client lưu cả object (hai wheel ~260 KB) vào annotation `last-applied-configuration` (giới hạn 256 KiB) | `kubectl apply --server-side` |
 | 4 | Job connector `FailedCreate` / kết nối SMB timeout | PSA + LimitRange áp cả cho pod của Job; `default-deny` chặn egress tới `10.0.2.103:445` | securityContext + resources trong CronJob; `quillo-connector` (egress share + db), `quillo-db-from-connector` |
-| 5 | Xoá hợp đồng trên share, luật sư vẫn hỏi ra được nó | quillo 1.0.0 không có API xoá tài liệu | Connector xoá đúng một dòng `documents` khớp cả `doc_id` lẫn đường dẫn đã lưu (chunk xoá theo khoá ngoại); đã gửi product yêu cầu API xoá |
+| 5 | Xoá hợp đồng trên share, luật sư vẫn hỏi ra được nó | quillo 1.0.0 không có API xoá tài liệu | Connector xoá đúng một dòng `documents` khớp cả `doc_id` lẫn đường dẫn đã lưu (chunk xoá theo khoá ngoại) và bản trong `done/`; đã gửi product yêu cầu API xoá (rủi ro tạm: worker đang nạp đúng tệp đó có thể ghi lại dòng; connector phải giữ mật khẩu DB) |
 | 6 | Sửa hợp đồng trên share, quillo có hai bản cùng đường dẫn | `doc_id` là sha nội dung: bản mới là tài liệu mới, bản cũ không ai gỡ | Connector nhớ sha bản đã giao, gỡ bản cũ sau khi giao bản mới |
 
 ## Tài nguyên trong namespace `quillo` (để IT duyệt)
@@ -41,7 +41,8 @@ HTTP `10.0.2.101:5000`. Cài và cập nhật bằng `make deploy SITE=lawfirm-p
 
 ## Yêu cầu gửi IT
 
-1. Keycloak: thêm mapper nhóm cho client `quillo` (`integration/idp-request.json`).
+1. Keycloak: thêm mapper nhóm cho client `quillo` và thay redirect URI bằng URL production
+   (`integration/idp-request.json`).
 2. Mạng: xác nhận cluster được nói chuyện với `10.0.2.102:8080` (Keycloak) và `10.0.2.103:445` (file share); trong
    namespace đã có NetworkPolicy riêng cho đúng hai luồng đó.
 3. Tài khoản `svc-quillo` chỉ đọc share `contracts` là đủ; connector không cần ghi.

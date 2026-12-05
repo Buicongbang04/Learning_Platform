@@ -19,9 +19,11 @@ from capstonekit import (
     DEPLOY_TIMEOUT,
     IDP_REQUEST,
     INGEST_WAIT,
+    INGRESS_M07,
     M06_SNAPSHOT,
     MEMORY_MB,
     NAMESPACE,
+    NS_STATE,
     PORT,
     PROD,
     RELEASE,
@@ -37,6 +39,7 @@ from capstonekit import (
     kubectl,
     make_on,
     need_files,
+    ingress_problems,
     output,
     parse_idp_request,
     port_forward,
@@ -61,7 +64,6 @@ USERS = {"an": {"legal"}, "binh": {"finance"}, "chi": {"legal", "finance"}}
 QUESTIONS = {"an": "What intellectual property rights are assigned or licensed under the agreement?",
              "binh": "What are the payment and supply terms of the agreement?"}
 IDLE_WAIT = 25
-GONE_WAIT = 90
 SECRET_KEY = re.compile(r"""^\s*-?\s*["']?(client[_-]?secret|clientSecret|smb[_-]?password|password)["']?\s*[:=]\s*"""
                         r"""["']?([^"'\s#,}]{8,})""", re.I | re.M)
 CONFIG_SUFFIXES = {".yaml", ".yml", ".json", ".env", ".conf", ".ini", ".toml", ".properties"}
@@ -89,6 +91,7 @@ class Integrated:
         self.api = ""
         self.admin = ""
         self.docs: dict[str, str] = {}
+        self.before = ""
         self.outputs: list[str] = []
         self.failed = ""
         self.timings: dict[str, float] = {}
@@ -108,6 +111,13 @@ class Integrated:
         return done
 
     def ready(self, budget: Budget) -> "Integrated":
+        try:
+            return self._ready(budget)
+        except pytest.skip.Exception:
+            self.failed = ""
+            raise
+
+    def _ready(self, budget: Budget) -> "Integrated":
         if self.failed:
             pytest.fail(f"Môi trường M07 chưa dựng được ở test trước: {self.failed}")
         if self.site is not None:
@@ -144,6 +154,7 @@ class Integrated:
             (self.secrets_dir / name).chmod(0o600)
 
         m = site.vm
+        self.before = vm_sh(m, NS_STATE, 60).stdout
         done = self.run(budget, "deploy", DEPLOY_TIMEOUT, f"REGISTRY={site.registry}", f"SECRETS_DIR={self.secrets_dir}")
         if done.returncode != 0:
             self.failed = f"make deploy với SECRETS_DIR thoát mã {done.returncode}"
@@ -204,6 +215,10 @@ def test_m07_sso_acl(capstone, integrated):
     need_files(capstone, *DELIVERY)
     budget = Budget()
     env = integrated.ready(budget)
+    loose = ingress_problems(env.site.vm, INGRESS_M07)
+    assert not loose, "Sau khi tích hợp, NetworkPolicy mở db/llm/embed rộng hơn cần:\n" + "\n".join(loose)
+    after = vm_sh(env.site.vm, NS_STATE, 60).stdout
+    assert after == env.before, "default-deny, ResourceQuota, LimitRange hoặc nhãn PSA của namespace đã bị đổi"
     everything = set(env.docs.values())
     assert {d["doc_id"] for d in env.documents(env.admin)} >= everything, "Token quản trị phải thấy mọi tài liệu"
     stored = {d["doc_id"]: d["filename"] for d in env.documents(env.admin)}
@@ -322,7 +337,7 @@ def test_m07_secrets_not_in_values(capstone, integrated):
     for item in kjson(m, "get secrets")["items"]:
         decoded = {base64.b64decode(v).decode(errors="replace").strip() for v in (item.get("data") or {}).values()}
         for label, value in planted.items():
-            if value in decoded:
+            if any(value in text for text in decoded):
                 holders[label].add(item["metadata"]["name"])
     missing = [label for label, names in holders.items() if not names]
     assert not missing, f"Không Secret nào trong namespace {NAMESPACE} chứa {missing} (tạo Secret từ tệp ngoài repo)"
@@ -335,5 +350,10 @@ def test_m07_secrets_not_in_values(capstone, integrated):
         f"CronJob của connector phải đọc mật khẩu share từ Secret {sorted(holders['mật khẩu file share'])}")
 
     patterns = " ".join(f"-e {shlex.quote(value)}" for value in planted.values())
-    leaked = vm_sh(m, f"grep -rlsF {patterns} {CUSTOMER_FILES} --exclude-dir=releases 2>/dev/null | head -n 20", 120)
+    logs = kubectl(m, "logs deploy/quillo-api --tail=-1; kubectl -n quillo logs -l app.kubernetes.io/component=connector "
+                      "--tail=-1 --prefix", 120)
+    for label, value in planted.items():
+        assert value not in logs.stdout + logs.stderr, f"{label} nằm trong log của pod api hoặc Job connector"
+    leaked = vm_sh(m, f"grep -rlsF {patterns} {CUSTOMER_FILES} --exclude='*.tar' --exclude='*.gguf' 2>/dev/null "
+                      "| head -n 20", 120)
     assert not leaked.stdout.strip(), f"Secret nằm trong tệp trên máy khách: {leaked.stdout.split()}"

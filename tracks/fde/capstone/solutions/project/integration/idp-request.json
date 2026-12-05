@@ -17,6 +17,13 @@
           "introspection.token.claim": "true"
         }
       }
+    },
+    {
+      "type": "set-redirect-uris",
+      "why": "Luật sư đăng nhập UI của quillo qua SSO (authorization code + PKCE); Keycloak chỉ chuyển về đúng URL callback đã khai. Client quillo hiện chỉ cho localhost:8000 (máy thử của vendor). Thay bằng đúng một URL production của quillo sau reverse proxy TLS của tập đoàn, không ký tự đại diện.",
+      "uris": [
+        "https://quillo.lawfirm.internal/oidc/callback"
+      ]
     }
   ]
 }

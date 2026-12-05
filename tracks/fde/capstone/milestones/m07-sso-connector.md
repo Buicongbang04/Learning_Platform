@@ -63,7 +63,9 @@ secret và mật khẩu share **sinh mới mỗi lần**). Lời giải tham chi
    IT chỉ nhận tối đa 5 thay đổi, mỗi thay đổi có `why` không rỗng, chỉ trên client `quillo`, và chỉ ba loại:
    `add-protocol-mapper` (kèm `"mapper"`: ProtocolMapperRepresentation `openid-connect` của Keycloak admin REST API,
    `config` chỉ gồm chuỗi), `add-default-client-scope` (kèm `"scope"`: tên client scope có sẵn trong realm),
-   `set-redirect-uris` (kèm `"uris"`: URL đầy đủ `scheme://host/đường-dẫn`, không có `*`; thay toàn bộ danh sách).
+   `set-redirect-uris` (kèm `"uris"`: URL đầy đủ `scheme://host/đường-dẫn`, không có `*`, `https` trừ `localhost`/
+   `127.0.0.1`; thay toàn bộ danh sách). Bộ chấm không biết tên máy production của quillo nên không kiểm host; IT thật
+   sẽ hỏi.
 2. **Secret từ tệp ngoài repo.** `make deploy ... SECRETS_DIR=<thư mục ngoài repo>` đọc đúng hai tệp trong thư mục đó:
    `oidc-client-secret` (client secret của `quillo`) và `smb-password` (mật khẩu `svc-quillo`), mỗi tệp chỉ chứa giá
    trị (có thể kèm một ký tự xuống dòng cuối), quyền `0600`. Chúng thành Secret trong namespace `quillo`; không lọt vào
@@ -76,6 +78,8 @@ secret và mật khẩu share **sinh mới mỗi lần**). Lời giải tham chi
    namespace `quillo`** (đọc mật khẩu share từ Secret ở bước 2), giữ nguyên cây thư mục của share:
    - tệp mới hay đổi nội dung được nạp **đúng một lần**; chạy lại khi share không đổi thì không nạp lại gì;
    - tệp bị xoá trên share ⇒ tài liệu bị **gỡ khỏi quillo**; tệp bị sửa ⇒ quillo chỉ còn bản mới ở đường dẫn đó;
+   - hai lần chạy chồng nhau (lịch của CronJob và `make connector-once`, hay hai lần `connector-once`) không được giao
+     hay gỡ trùng: lần sau chờ hoặc từ chối, không chạy song song trên cùng trạng thái;
    - không cài gì từ mạng trên cluster: mọi phụ thuộc đi trong bundle của bạn, image chỉ từ registry nội bộ;
    - **`make connector-once SITE=lawfirm-prod SSH=...`** chạy connector một lần trong namespace (vd. Job tạo từ
      CronJob), chờ xong, in log, thoát `0` khi lần chạy thành công và khác `0` khi lỗi.
@@ -126,6 +130,9 @@ FAIL kèm tên bước), theo thứ tự:
    (token quản trị) có đủ 6 tài liệu (theo `doc_id` = 16 ký tự đầu sha256 nội dung).
 
 - [ ] `test_m07_sso_acl`:
+  - sau `make deploy` của M07, quy định của M06 vẫn giữ: luật ingress của `db`/`llm`/`embed` như tiêu chí
+    `test_m06_networkpolicy_minimal` (thêm `connector` vào nguồn được phép của `db`), `default-deny`, quota, LimitRange,
+    nhãn namespace y như lúc máy vừa boot;
   - token quản trị thấy cả 6 tài liệu, mỗi tài liệu lưu **đúng đường dẫn trên share** (vd. `legal/IP Agreement Verso.txt`);
   - access token thật của `an`, `binh`, `chi` (password grant của client `quillo`) được quillo nhận: `GET /api/me` trả
     `200`;
@@ -145,12 +152,12 @@ FAIL kèm tên bước), theo thứ tự:
     commit hoặc chưa bị `.gitignore` chặn) có dòng gán giá trị viết thẳng (≥ 8 ký tự, không bắt đầu bằng `$`, `/`, `{{`,
     `<`) cho khoá `client_secret`/`client-secret`/`clientSecret`, `password` hay `smb_password`/`smb-password`;
   - client secret và mật khẩu share của lần chạy này (dạng thô và base64) không có trong output của `make deploy` và
-    `make connector-once`, trong `helm get values -a` và `helm get manifest` của release `quillo`, trong JSON của mọi
+    `make connector-once`, trong log (`kubectl logs`) của pod api và các Job connector, trong `helm get values -a` và `helm get manifest` của release `quillo`, trong JSON của mọi
     Deployment, StatefulSet, CronJob, Job, Pod, ConfigMap của namespace;
-  - có Secret trong namespace chứa từng giá trị; Deployment `quillo-api` tham chiếu (volume `secret` hoặc
+  - có Secret trong namespace mà một khoá (sau giải base64) chứa từng giá trị; Deployment `quillo-api` tham chiếu (volume `secret` hoặc
     `secretKeyRef`/`secretRef`) Secret chứa client secret; có CronJob mà pod template tham chiếu Secret chứa mật khẩu
     share;
-  - không tệp nào dưới `/home/fde` (trừ thư mục tên `releases`), `/tmp`, `/var/tmp` trên máy khách chứa hai giá trị đó.
+  - không tệp nào dưới `/home/fde`, `/tmp`, `/var/tmp` trên máy khách (trừ `*.tar`, `*.gguf`) chứa hai giá trị đó.
 - [ ] Thiếu KVM, golden `lawfirm-prod`, snapshot `capstone-m06` (hoặc snapshot đã cũ), bản phát hành, binary compose đã
   ghim, CUAD hay image Keycloak/Samba thì test skip kèm lệnh cần chạy; chưa đặt `FDE_CAPSTONE_DIR` thì skip. Repo thiếu
   `Makefile`, `delivery/fetch_release.sh`, `sites/lawfirm-prod.conf` hay `integration/idp-request.json` thì FAIL kèm tên

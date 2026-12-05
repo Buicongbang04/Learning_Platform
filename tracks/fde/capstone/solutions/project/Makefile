@@ -18,7 +18,7 @@ SIZE_PREFIX ?= quillo-size
 REGISTRY ?= $(QUILLO_REGISTRY)
 SECRETS_DIR ?=
 K8S_NAMESPACE ?= $(or $(QUILLO_NAMESPACE),quillo)
-export QUILLO_RELEASE_DIR QUILLO_RELEASE_SHA256 COMPOSE_BIN
+export QUILLO_RELEASE_DIR QUILLO_RELEASE_SHA256 COMPOSE_BIN REGISTRY
 
 .PHONY: help survey bundle install verify size deploy connector-once test
 
@@ -53,6 +53,8 @@ size:
 	sh sizing/render.sh $(SIZING).front $(SIZING) reports/sizing.md; rc=$$?; rm -f $(SIZING).front; exit $$rc
 
 deploy:
+	@printf '%s\n' "$$REGISTRY" | grep -Eqx '[A-Za-z0-9.-]+(:[0-9]{1,5})?' \
+		|| { echo "REGISTRY phải có dạng host[:cổng], nhận: $$REGISTRY" >&2; exit 2; }
 ifeq ($(strip $(SECRETS_DIR)),)
 	$(SSH) bash $(REMOTE_BUNDLE)/install.sh --registry $(REGISTRY) < /dev/null
 else

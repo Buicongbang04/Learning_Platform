@@ -33,12 +33,12 @@ LimitRange, NetworkPolicy, đẩy image từ máy không Docker, `kubectl auth c
 2. **`make deploy SITE=lawfirm-prod SSH=... REMOTE_BUNDLE=... REGISTRY=10.0.2.101:5000`** chạy trên jump host qua `SSH`,
    bằng user `fde`, không sudo:
    - giữ hai lớp kiểm toàn vẹn của M03 trước mọi thay đổi;
-   - đẩy image của bản phát hành lên registry `REGISTRY` **từ jump host** (máy không có Docker; không tải gì từ mạng),
-     kể cả image `quillo-models:1.0.0` mà chart cần (mục "Helm chart" của README sản phẩm nói cách dựng);
+   - mọi image mà pod của release chạy đều nằm trên registry `REGISTRY`, do bạn đẩy lên **từ jump host** (không tải gì
+     từ mạng);
    - `helm upgrade --install` release **`quillo`** từ chart `quillo-1.0.0` **của bundle** vào namespace `quillo` bằng
      kubeconfig của `fde`; mọi tài nguyên nằm trong namespace `quillo`, không tài nguyên cluster-scoped nào;
-   - mọi container và initContainer khai đủ `resources.requests` và `resources.limits` (`cpu` và `memory`) vừa với quota
-     và LimitRange của namespace và node 2 vCPU dùng chung (tổng `requests.cpu` của quillo nên ≤ 1);
+   - mọi container và initContainer khai đủ `resources.requests` và `resources.limits` (`cpu` và `memory`), và mọi pod
+     được lên lịch trên cluster như hiện có;
    - NetworkPolicy của bạn (thêm vào cạnh `default-deny`, không sửa nó) chỉ mở đúng luồng quillo cần:
      `api` → `db:5432`, `llm:8080`, `embed:8080`; `worker` → `db:5432`, `embed:8080`; `db` nhận từ `api`, `worker`; `llm`
      nhận từ `api`; `embed` nhận từ `api`, `worker`. Nguồn của các luồng vào `db`/`llm`/`embed` chọn theo nhãn thành
@@ -88,17 +88,21 @@ Ba test dùng chung một máy `customer_site("lawfirm-prod", memory_mb=5120, fo
   - mọi pod của release (`app.kubernetes.io/instance=quillo`), mọi container và initContainer: image bắt đầu bằng
     `10.0.2.101:5000/` và tag đó có trong registry nội bộ (hỏi qua API registry); có `requests.cpu`,
     `requests.memory`, `limits.cpu`, `limits.memory`; đạt PSA restricted (`runAsNonRoot: true`, `seccompProfile`
-    `RuntimeDefault`, `allowPrivilegeEscalation: false`, `capabilities.drop` có `ALL`, ở mức pod hoặc container);
+    đúng `RuntimeDefault`, `allowPrivilegeEscalation: false`, `capabilities.drop` có `ALL`, ở mức pod hoặc container);
   - `spec` của `default-deny`, ResourceQuota, LimitRange và nhãn của namespace `quillo` y như lúc máy vừa boot.
 - [ ] `test_m06_networkpolicy_minimal`:
-  - không NetworkPolicy nào chọn pod `db`/`llm`/`embed` có luật ingress thiếu `from` (mở cho mọi nguồn) hay có nguồn
-    `namespaceSelector`/`ipBlock`;
+  - mọi NetworkPolicy chọn pod `db`/`llm`/`embed`: mỗi luật ingress có `from`; mỗi nguồn chỉ là `podSelector` (không
+    `namespaceSelector`, không `ipBlock`) và ghim nhãn `app.kubernetes.io/component` bằng `matchLabels` hoặc
+    `matchExpressions` toán tử `In` (không `NotIn`/`Exists`); gộp mọi luật lại, `db` chỉ nhận từ {`api`, `worker`},
+    `llm` chỉ từ {`api`}, `embed` chỉ từ {`api`, `worker`};
   - từ pod `api` (`kubectl exec deploy/quillo-api -- python …`) mở được TCP tới `quillo-db:5432`, `quillo-llm:8080`,
-    `quillo-embed:8080`; từ pod `worker` **không** mở được tới `quillo-llm:8080`; từ `quillo-db-0` không mở được tới
+    `quillo-embed:8080`; từ pod `worker` mở được `quillo-db:5432` nhưng kết nối tới `quillo-llm:8080` bị chặn (từ chối
+    hoặc hết 3 s); từ `quillo-db-0` (lệnh chạy trong pod) tới được DNS của cluster (đối chứng) nhưng không mở được
     `10.0.2.101:5000`;
   - test tạo một pod thử trong namespace (busybox có sẵn trong cluster, nhãn `app.kubernetes.io/name=quillo`,
     `app.kubernetes.io/instance=quillo`, `app.kubernetes.io/component=probe`, kèm NetworkPolicy riêng cho phép pod thử
-    egress tới mọi pod trong namespace): pod thử **không** mở được TCP tới ClusterIP của `quillo-db:5432`,
+    egress tới mọi pod trong namespace): pod thử tới được DNS của cluster (đối chứng) nhưng **không** mở được TCP tới
+    ClusterIP của `quillo-db:5432`,
     `quillo-llm:8080`, `quillo-embed:8080`; sau đó test xoá pod thử;
   - `default-deny`, quota, LimitRange, nhãn namespace vẫn nguyên.
 - [ ] `test_m06_healthz`: test chạy `kubectl port-forward --address 0.0.0.0 svc/quillo-api 18080:8080` trong VM rồi gọi

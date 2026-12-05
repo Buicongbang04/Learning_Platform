@@ -226,8 +226,20 @@ thiếu `from` trên db/llm/embed) cộng pod thử trong namespace.
   tệp bị sửa ⇒ giao bản mới rồi gỡ bản cũ theo cùng điều kiện. Điều kiện kép tránh gỡ nhầm tài liệu cùng nội dung đã
   chuyển thư mục. State trong PVC riêng `quillo-connector-state` (không để trong inbox của worker). Ghi DB trực tiếp là
   đường vòng có ý thức vì 1.0.0 chưa có API xoá; đã ghi vào product feedback.
-- `make connector-once` = `kubectl create job --from=cronjob/quillo-connector`, chờ `Complete`/`Failed` (≤100 s), in
-  log; Job lỗi (connector thoát 1 khi có lỗi từng tệp, 2 khi lỗi cả phiên) ⇒ make thoát khác 0.
+- `make connector-once` chờ (trong cùng giới hạn 100 s) mọi Job `quillo-connector-*` đang chạy xong rồi mới
+  `kubectl create job --from=cronjob/quillo-connector` (`concurrencyPolicy: Forbid` không áp cho Job tạo tay), chờ
+  `Complete`/`Failed`, in
+  log; connector còn giữ `flock` trên `.lock` trong PVC trạng thái, lần chạy chồng thoát 3 mà không làm gì; Job lỗi (connector thoát 1 khi có lỗi từng tệp, 2 khi lỗi cả phiên) ⇒ make thoát khác 0.
+- Gỡ tài liệu: xoá cả bản đã giao còn chờ trong inbox lẫn bản ở `done/<đường dẫn>` (chỉ khi đúng sha đã giao). Còn
+  hai giới hạn ghi vào product feedback: worker đang nạp đúng tệp đó lúc connector xoá dòng DB thì tài liệu có thể quay
+  lại (lần chạy sau không gỡ nữa vì đã quên); và connector giữ mật khẩu DB của quillo (env từ `quillo-auth`), quyền rộng
+  hơn cần, cho tới khi có API xoá.
+- Biên: tệp dưới `done/`, `failed/` ở gốc share, đường dẫn tuyệt đối/chứa `\`, hay sâu hơn `MAX_FOLDER_DEPTH` (8) thư mục
+  (worker không quét tới) là lỗi của tệp đó: không giao, báo `errors`, Job thoát 1 ở **mọi** lần chạy cho tới khi khách
+  đổi chỗ tệp. Đó là có chủ ý (cron báo động), cần ghi trong runbook.
+- Redirect URI: `integration/idp-request.json` thay `localhost:8000` của realm bằng đúng
+  `https://quillo.lawfirm.internal/oidc/callback` (tên giả định của reverse proxy TLS). Bộ chấm chỉ bắt `https`
+  (trừ localhost), không kiểm host vì không biết tên máy production.
 - Inbox là PVC RWO của worker: connector mount được vì cluster một node. Cluster nhiều node cần RWX hoặc tải lên qua
   `POST /api/documents` (field `folder`).
 
@@ -245,14 +257,14 @@ vẫn chiếm chỗ vì `fde` không có quyền `fstrim`).
 
 | Test | Thời gian |
 | --- | --- |
-| `test_m06_helm_namespace_scoped` (bundle 2,2 s, boot + k3s sẵn sàng + chép 16–17 s, `make deploy` 38–53 s gồm đẩy image ~15 s, `helm --wait` ~20 s) | 60–74 s |
+| `test_m06_helm_namespace_scoped` (bundle 2,2 s, boot + k3s sẵn sàng + chép 16–17 s, `make deploy` 38–53 s gồm đẩy image ~15 s, `helm --wait` ~20 s) | 60–91 s |
 | `test_m06_networkpolicy_minimal` (exec từ api/worker/db, pod thử) | 9 s |
 | `test_m06_healthz` (port-forward, upload, ask) | 5 s |
-| `test_m07_sso_acl` (bundle, boot snapshot + Keycloak 23–28 s, IT áp mapper, `make deploy` 34–45 s, connector, worker nạp 6 hợp đồng, 3 user, 2 ask) | 123–137 s |
+| `test_m07_sso_acl` (bundle, boot snapshot + Keycloak 23–28 s, IT áp mapper, `make deploy` 34–45 s, connector, worker nạp 6 hợp đồng, 3 user, 2 ask) | 123–152 s |
 | `test_m07_connector_idempotent` (connector ×2, chờ 25 s, xoá + sửa, chờ nạp) | 54 s (cả ba lần `make connector-once` tổng 21–23 s) |
 | `test_m07_secrets_not_in_values` | 2 s |
 
-Lần chạy cả M06 + M07 cuối (máy đang chạy việc khác): 284 s tổng. Mỗi milestone dùng một máy `lawfirm-prod`
+Lần chạy cả M06 + M07 sau review (máy đang chạy việc khác): 317 s tổng, test dài nhất 152 s. Mỗi milestone dùng một máy `lawfirm-prod`
 5120 MB (M07 thêm Keycloak 1024 MB và Samba 256 MB phía host).
 
 ## Lỗi hay gặp

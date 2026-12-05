@@ -62,9 +62,17 @@ CONNECTOR_TIMEOUT = 120
 INGEST_WAIT = 120
 M06_SNAPSHOT = "capstone-m06"
 IDP_REQUEST = "integration/idp-request.json"
+LOCAL_REDIRECT = re.compile(r"^http://(localhost|127\.0\.0\.1)(:[0-9]+)?/")
 IDP_CHANGES = {"add-protocol-mapper", "add-default-client-scope", "set-redirect-uris"}
 CUAD_JSON = ROOT / "data" / "raw" / "cuad" / "CUAD_v1" / "CUAD_v1.json"
 CUAD_DOWNLOAD = "uv run python data/download_dataset.py cuad"
+COMPONENT = "app.kubernetes.io/component"
+INGRESS_M06 = {"db": {"api", "worker"}, "llm": {"api"}, "embed": {"api", "worker"}}
+INGRESS_M07 = {"db": {"api", "worker", "connector"}, "llm": {"api"}, "embed": {"api", "worker"}}
+NS_STATE = ("kubectl get networkpolicy default-deny -o jsonpath='{.spec}'; echo; "
+            "kubectl get resourcequota -o jsonpath='{range .items[*]}{.metadata.name}={.spec}{\"\\n\"}{end}'; "
+            "kubectl get limitrange -o jsonpath='{range .items[*]}{.metadata.name}={.spec}{\"\\n\"}{end}'; "
+            "kubectl get namespace quillo -o jsonpath='{.metadata.labels}'")
 WORKLOADS = (("deployment", "quillo-api"), ("deployment", "quillo-worker"), ("deployment", "quillo-llm"),
              ("deployment", "quillo-embed"), ("statefulset", "quillo-db"))
 
@@ -326,7 +334,9 @@ def port_forward(m, port: int = PORT) -> None:
 def admin_token(m) -> str:
     """Token quản trị lấy từ Secret mà Deployment quillo-api tham chiếu cho QUILLO_ADMIN_TOKEN."""
     api = kjson(m, "get deployment quillo-api")
-    env = api["spec"]["template"]["spec"]["containers"][0].get("env", [])
+    pod = api["spec"]["template"]["spec"]
+    container = next((c for c in pod["containers"] if c.get("name") == "api"), pod["containers"][0])
+    env = container.get("env", [])
     ref = next((e["valueFrom"]["secretKeyRef"] for e in env if e.get("name") == "QUILLO_ADMIN_TOKEN"
                 and "secretKeyRef" in e.get("valueFrom", {})), None)
     assert ref, "Deployment quillo-api phải lấy QUILLO_ADMIN_TOKEN từ một Secret"
@@ -369,6 +379,9 @@ def parse_idp_request(path: Path) -> list[dict]:
             if any("*" in u or not re.match(r"^https?://[^/?#]+/", u) for u in uris):
                 pytest.fail(f"{where}: IT không nhận redirect URI có ký tự đại diện '*' hay URI không đầy đủ "
                             f"(scheme://host/đường dẫn): {uris}")
+            plain = [u for u in uris if u.startswith("http://") and not LOCAL_REDIRECT.match(u)]
+            if plain:
+                pytest.fail(f"{where}: IT chỉ nhận redirect URI https (http chỉ cho localhost/127.0.0.1): {plain}")
     return changes
 
 
@@ -408,3 +421,65 @@ def cuad_texts() -> dict[str, str]:
         pytest.skip(f"Chưa có CUAD ({CUAD_JSON.relative_to(ROOT)}). Tải: {CUAD_DOWNLOAD}")
     data = json.loads(CUAD_JSON.read_text(encoding="utf-8"))["data"]
     return {entry["title"]: entry["paragraphs"][0]["context"] for entry in data}
+
+
+def release_pods(m) -> list[dict]:
+    pods = kjson(m, f"get pods -l app.kubernetes.io/instance={RELEASE}")["items"]
+    return [p for p in pods if p["metadata"]["labels"].get(COMPONENT) != "probe"]
+
+
+def selects(selector: dict, labels: dict) -> bool:
+    if any(labels.get(k) != v for k, v in (selector.get("matchLabels") or {}).items()):
+        return False
+    for expr in selector.get("matchExpressions") or []:
+        key, op, values = expr["key"], expr["operator"], expr.get("values") or []
+        if (op == "In" and labels.get(key) not in values) or (op == "NotIn" and labels.get(key) in values) \
+                or (op == "Exists" and key not in labels) or (op == "DoesNotExist" and key in labels):
+            return False
+    return True
+
+
+def pinned_components(selector: dict) -> set[str] | None:
+    """Tập thành phần mà podSelector chọn, khi nó ghim nhãn component (matchLabels hoặc `In`); không ghim thì None."""
+    sets = []
+    if COMPONENT in (selector.get("matchLabels") or {}):
+        sets.append({selector["matchLabels"][COMPONENT]})
+    for expr in selector.get("matchExpressions") or []:
+        if expr.get("key") == COMPONENT and expr.get("operator") == "In":
+            sets.append(set(expr.get("values") or []))
+    if not sets:
+        return None
+    return set.intersection(*sets)
+
+
+def ingress_problems(m, allowed: dict[str, set[str]]) -> list[str]:
+    """Luật ingress của mọi NetworkPolicy chọn pod db/llm/embed: mỗi luật phải có `from`, mỗi nguồn chỉ là podSelector
+    ghim nhãn component (matchLabels hoặc `In`), và tập nguồn cộng lại nằm trong `allowed` của đích."""
+    pods = {c: p for p in release_pods(m) if (c := p["metadata"]["labels"].get(COMPONENT)) in allowed}
+    found = []
+    sources: dict[str, set[str]] = {target: set() for target in allowed}
+    for policy in kjson(m, "get networkpolicy")["items"]:
+        name, spec = policy["metadata"]["name"], policy["spec"]
+        targets = [c for c, p in pods.items() if selects(spec.get("podSelector") or {}, p["metadata"]["labels"])]
+        if not targets:
+            continue
+        for rule in spec.get("ingress") or []:
+            peers = rule.get("from")
+            if not peers:
+                found.append(f"{name}: luật ingress không có 'from' mở {targets} cho mọi nguồn")
+            for peer in peers or []:
+                if set(peer) != {"podSelector"}:
+                    found.append(f"{name}: ingress của {targets} có nguồn {sorted(peer)} (chỉ được podSelector)")
+                    continue
+                components = pinned_components(peer["podSelector"] or {})
+                if components is None:
+                    found.append(f"{name}: nguồn {peer['podSelector']} của {targets} không ghim nhãn {COMPONENT} "
+                                 "(matchLabels hoặc In)")
+                    continue
+                for target in targets:
+                    sources[target] |= components
+    for target, got in sources.items():
+        extra = got - allowed[target]
+        if extra:
+            found.append(f"{target} nhận kết nối từ thành phần {sorted(extra)}; chỉ được {sorted(allowed[target])}")
+    return found
