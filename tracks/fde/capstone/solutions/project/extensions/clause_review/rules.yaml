@@ -1,0 +1,27 @@
+# Luật rủi ro của phòng pháp chế. Luật sư đề xuất, FDE sửa tệp này trong repo rồi `make deploy`.
+# severity: cao | trung-binh | thap. phrases: cụm từ tiếng Anh, khớp không phân biệt hoa thường.
+rules:
+  - id: exclusivity
+    label: Điều khoản độc quyền
+    severity: cao
+    phrases: [exclusive]
+  - id: termination-convenience
+    label: Được chấm dứt không cần lý do
+    severity: cao
+    phrases: [for convenience, without cause, for any reason]
+  - id: non-compete
+    label: Cam kết không cạnh tranh
+    severity: cao
+    phrases: [non-compete, not compete, noncompetition]
+  - id: liability-cap
+    label: Giới hạn trách nhiệm
+    severity: trung-binh
+    phrases: [limitation of liability, in no event shall]
+  - id: auto-renewal
+    label: Tự động gia hạn
+    severity: trung-binh
+    phrases: [automatically renew, renew automatically, automatic renewal]
+  - id: indemnity
+    label: Nghĩa vụ bồi thường
+    severity: thap
+    phrases: [indemnify, indemnification]

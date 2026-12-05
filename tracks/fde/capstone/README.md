@@ -88,6 +88,10 @@ SOLUTION=1 uv run pytest tracks/fde/capstone -q      # chấm lời giải tham 
 - Thiếu KVM, golden image, snapshot, dữ liệu hay `FDE_CAPSTONE_DIR` thì test skip kèm lệnh cần chạy. Skip **không** tính là đạt.
 - M08 (sự cố hiện trường) chấm **hai bước**: lần đầu bộ chấm dựng một sự cố theo seed ngẫu nhiên, chạy support bundle
   của bạn và in seed; bạn viết báo cáo từ bundle rồi chấm bằng `FDE_M08_SEED=<seed>` (xem đề M08).
+- M09 (eval) cũng hai bước: eval đầy đủ (≥40 câu, ~3 phút hỏi đáp trên CPU) quá 300 s nên bạn lấy báo cáo bằng
+  `FDE_M09_FULL_EVAL=1` chạy từ terminal rồi commit; lần chấm thường đo lại một tập con ngẫu nhiên của chính các câu trong
+  báo cáo (xem đề M09). M09–M10 dựng production như hôm nay trên snapshot `capstone-m07` (Secret mới, tài khoản nghiệm
+  thu do IT cấp, workload của IT trong namespace).
 - Lời giải tham chiếu ở `capstone/solutions/` để kiểm bộ chấm và để bạn tham khảo khi bí; đừng chép nó sang repo riêng.
 
 ## 17 milestone

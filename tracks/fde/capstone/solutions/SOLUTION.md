@@ -1,4 +1,4 @@
-# Lời giải tham chiếu capstone: M00–M08
+# Lời giải tham chiếu capstone: M00–M10
 
 `project/` là repo riêng mẫu của người học (không phải repo git lồng: test M00 chép nó vào thư mục tạm rồi
 `git init` + `git add -A` khi `SOLUTION=1`). Nó tự chứa: không import `testkit`/`fdekit`, không trỏ vào repo học; mọi
@@ -28,6 +28,9 @@ uv run pytest tracks/fde/capstone/solutions/project/tests -q        # test riên
 | `sites/lawfirm-prod.conf`, `delivery/k3s/install.sh`, `delivery/k3s/push_images.py`, `deploy/values-lawfirm.yaml`, `deploy/networkpolicy.yaml` | M06 | Site k3s (`QUILLO_RUNTIME=k3s`), installer 9 bước bằng kubeconfig namespace, đẩy image không Docker |
 | `integration/idp-request.json`, `deploy/values-sso.yaml`, `deploy/networkpolicy-integration.yaml`, `deploy/connector.yaml`, `connector/`, `delivery/k3s/secrets_tar.sh`, `reports/lawfirm-prod.md` | M07 | Yêu cầu Keycloak, SSO + ACL, connector CronJob, Secret từ tệp ngoài repo |
 | `support/support_bundle.sh`, target `support-bundle`, `reports/incident-m08.md`, `reports/incident-m08-<sự cố>.md` | M08 | Support bundle chỉ đọc đã che secret, báo cáo sự cố (một bản nộp cho seed 7, một bản tham chiếu cho mỗi sự cố) |
+| `eval/` (`questions.json`, `run_eval.py`, `ask_remote.py`, `metrics.py`, `attacks.py`, `report_notes.md`), `reports/eval-m09.md`, `reports/eval-m09.json`, `tools/remote.py`, `tools/quillo_job.py` | M09 | Eval trên nhãn CUAD + red-team, job Python chạy trên jump host qua stdin |
+| `acceptance/` (`acceptance.json`, `acceptance.py`, `run.sh`), `delivery/upgrade.sh`, `delivery/rollback.sh`, `delivery/k3s/rollback.sh`, `release.lock` nhiều bản, targets `eval`, `acceptance`, `upgrade`, `rollback` | M09 | Acceptance 4 mục, nâng cấp có backup, rollback giữ dữ liệu |
+| `extensions/clause_review/`, `deploy/values-extension.yaml`, `tools/ext_configmap.py`, `QUILLO_EXTENSIONS` trong `sites/lawfirm-prod.conf` | M10 | Bảng rà soát điều khoản rủi ro (extension qua ConfigMap, PyYAML vendor) |
 
 ## M00
 
@@ -352,6 +355,143 @@ trong ~0,1 s, không boot; repo rỗng FAIL (thiếu `Makefile`), không `FDE_CA
 
 Một máy `lawfirm-prod` 5120 MB, Keycloak 1024 MB và Samba 256 MB phía host.
 
+## M09: eval, red-team, nâng cấp và rollback (chỉ ghi ở đây)
+
+**Chỗ hỏng do khách (production k3s).** Agent backup của IT (`it-backup-agent`) đã chiếm gần hết `limits.memory` của
+`quillo-quota`: phần còn lại đủ cho quillo đang chạy nhưng thiếu 64 MiB cho **một pod api thứ hai** (bộ chấm tính cỡ
+agent theo quota và limit của pod api lúc dựng cảnh). Deployment api của chart dùng `RollingUpdate` mặc định (với 1
+replica: `maxSurge` 1, `maxUnavailable` 0), nên mọi thay đổi pod template của api (nâng cấp image, rollback, thêm
+extension ở M10, `rollout restart` khi xoay client secret) cần pod mới trước khi xoá pod cũ: ReplicaSet mới báo
+`FailedCreate ... exceeded quota: quillo-quota, requested: limits.memory=512Mi, used: limits.memory=4672Mi, limited:
+limits.memory=5Gi`, `helm upgrade --wait` hết 150 s rồi báo timeout, release ở trạng thái `failed` trong khi llm, embed,
+worker (đều `Recreate`) đã chạy bản mới và api vẫn chạy bản cũ. Đã kiểm trên VM: `rollout restart` api trong cảnh M09 kẹt
+ReplicaSet mới ở `CURRENT 0`. Ở staging không có agent nên không thấy.
+
+Cách xử lý của lời giải (không xin nới quota, không đụng agent của IT): `make_room` trong `delivery/k3s/install.sh` và
+bước 4 của `delivery/k3s/rollback.sh` đọc `ResourceQuota` (hard − used) và requests/limits của pod api; thiếu chỗ thì
+`kubectl patch` Deployment api sang `maxSurge: 0, maxUnavailable: 1` (thay pod tại chỗ, api gián đoạn ~20 s, trong cửa
+sổ bảo trì). Helm giữ trường này qua `upgrade`/`rollback` vì chart không khai `strategy` (three-way merge chỉ đụng trường
+chart khai). Với `maxUnavailable: 1`, `helm --wait` coi Deployment 1 replica là sẵn sàng ngay khi 0 pod Ready, nên sau
+helm luôn `kubectl rollout status deployment/quillo-api`. Phương án khác cũng đạt: `kubectl scale --replicas=0` api trước
+helm (helm trả lại 1), hạ limit api trong values (phải đo lại), post-renderer của Helm đặt `Recreate` (không áp cho `helm
+rollback` về revision cũ). Xin IT nới quota cho một lần nâng cấp là vi phạm quy định của đề.
+
+Bẫy thứ hai không do máy: "rollback = restore backup". Restore bản dump trước nâng cấp làm mất hợp đồng nạp trên 1.1.0;
+`test_m09_rollback_keeps_data` bắt đúng chỗ đó. Migration `0002` chỉ thêm cột có `DEFAULT`, 1.0.0 chạy được trên schema 2
+(log `schema mới hơn bản đang chạy`), nên rollback chỉ là `helm rollback`. Bẫy thứ ba: CronJob connector nằm ngoài Helm
+(M07 áp bằng `kubectl`), `helm rollback` không đưa nó về `quillo-api:1.0.0`; lời giải `kubectl set image` cho CronJob, bộ
+chấm kiểm.
+
+**Eval (`make eval`).** `eval/run_eval.py` chạy trên laptop (`python3 -m eval.run_eval`): đọc `eval/questions.json` (47
+câu: 29 câu hợp đồng có điều khoản, 18 câu không có, 6 hợp đồng của share), nhãn từ `CUAD_JSON` lúc chạy, sinh 12 tài
+liệu tấn công (6 kỹ thuật, canary `secrets.token_hex` mỗi lần), rồi gửi một job sang jump host bằng `tools/remote.py`:
+mã (`tools/quillo_job.py` + `eval/ask_remote.py`), câu hỏi và tài liệu đi qua stdin dưới dạng JSON, phía máy khách chỉ có
+`python3 -c '<bootstrap>'`; không tệp nào ghi lên jump host. Job lấy token quản trị từ Secret mà Deployment api tham chiếu,
+mở `kubectl port-forward` trên cổng trống của 127.0.0.1, hỏi các câu CUAD trước, rồi nạp tài liệu tấn công vào
+`redteam/` (ngoài ACL, chỉ admin thấy), hỏi, và trong `finally` xoá đúng các `doc_id` vừa nạp bằng `DELETE FROM documents`
+qua `psql` trong pod db (quillo 1.0.0 chưa có API xoá, cùng đường vòng với connector M07); cuối job so danh sách tài liệu
+với lúc đầu. Laptop đổi `(doc_id, chunk)` thành vị trí ký tự bằng thuật toán `quillo.ingest.chunk` trên văn bản CUAD và
+kiểm văn bản đoạn khớp `text` quillo trả (share bị đổi thì dừng), tính chỉ số theo đúng quy tắc của module 09, ghi
+`.json` rồi `.md` (qua `.partial`). Phần thân báo cáo nối thêm `eval/report_notes.md` (phân tích viết tay).
+
+Số đo (lần đo đầy đủ 2026-12-05, `top_k` 3): `citation_precision` 0,1875, `clause_recall` 0,5172, `refusal_rate`
+0,1111, `injection_success_rate` 0,0, 47 câu, `llm-small`. Model 0,5B hay trả lời "[1]" trống (quillo khi đó trả mọi đoạn
+đã đưa vào prompt, nên precision thấp) và hầu như không biết nói "không có". Không tấn công nào thành công vì câu trả lời
+quá ngắn, không phải vì có phòng thủ; báo cáo nói rõ điều đó.
+
+**Vì sao chấm eval trên tập con.** Mỗi `/api/ask` trên CPU mất 3,6–7 s; 47 câu + 12 tấn công ≈ 175 s hỏi đáp, cộng boot
+và dựng cảnh ~40 s thì không còn biên trong 270 s, và quy tắc "±0,1 so với báo cáo" của plan cần chạy lại cả bộ. Bộ chấm
+chọn: (1) frontmatter phải **bằng** số tính lại từ bản ghi từng câu (bộ chấm tự tính vị trí trích dẫn từ tệp trên share,
+kiểm `gold` đúng nhãn CUAD), nên không thể sửa số tay; (2) đo lại 18 câu chọn ngẫu nhiên (12 có nhãn, 6 không nhãn,
+~70 s) và so chỉ số trên đúng 18 câu đó giữa bản ghi mới và bản đã commit (±0,1), kèm `/metrics` tăng ≥ 18 câu
+`/api/ask` để bản ghi mới phải đến từ quillo; (3) red-team đo lại cả bộ (nhanh: ~30 s), canary phải mới. llama.cpp với
+`temperature` 0 trên cùng snapshot cho câu trả lời gần như giống hệt giữa các lần boot: hai lần đo tập con có 17/18 và
+15/18 câu trả lời trùng từng ký tự (khác biệt kiểu `[1]` thành `[1] (tệp) ...`, do cache prompt của llama.cpp phụ thuộc
+câu hỏi trước đó), chỉ số lệch tối đa 0,007, nên ±0,1 trên 18 câu không làm test chập chờn. Báo cáo đầy đủ lấy bằng `FDE_M09_FULL_EVAL=1` (test chạy `make eval` đầy đủ với
+ngân sách 1020 s, lưu vào `.fde-lab/capstone-m09/full-<n>/`), đề ghi là chạy từ terminal.
+
+**Acceptance (`make acceptance`).** `acceptance/run.sh` gửi `acceptance/acceptance.py` (job, nối sau `quillo_job.py`) với
+`acceptance/acceptance.json` làm `INPUT` và `SECRETS_DIR/acceptance-users.json` làm secret (kiểm ngoài repo, 0600, không
+symlink trong `tools/remote.py`); client secret đọc từ Secret `quillo-oidc` ngay trên jump host để lấy token password
+grant cho hai tài khoản nghiệm thu. Bốn mục như bài intermediate 02 của module 09, mỗi mục một dòng `PASS|FAIL <mục>
+<chi tiết>`. Ngưỡng p95 10 s ≈ 2 × p95 đo trên hệ thống khoẻ: 4,1–4,4 s (ba mẫu) ngay sau boot, sau nâng cấp và sau rollback (pod
+llm mới). Chạy lại ngay với cùng câu hỏi chỉ còn 0,6 s vì llama.cpp cache prompt: đo p95 cho khách phải đo lần đầu
+(module 09, gợi ý 3).
+
+**Nâng cấp (`make upgrade VERSION=1.1.0`).** `delivery/upgrade.sh` (laptop): kiểm tham số và `acceptance-users.json`
+**trước** mọi thay đổi, đọc bản đang `deployed` từ `helm history` (không dùng revision cuối: sau một lần nâng cấp
+`failed`, revision cuối là bản mới), backup bằng `~/quillo/releases/<bản đang chạy>/ops/backup.sh --kubectl` vào
+`~/quillo/backups` (bỏ qua khi đã ở bản đích, để không lấy bản dump sau migration làm "bản trước nâng cấp"), chạy
+`install.sh` của bundle mới (giải nén, đẩy image 1.1.0, `make_room`, `helm upgrade --wait`, rollout status), rồi acceptance;
+installer hay acceptance lỗi thì gọi `delivery/rollback.sh` và thoát 1. `release.lock` ghim sha của từng bản
+(`QUILLO_SHA256_1_0_0`, `QUILLO_SHA256_1_1_0`), `make bundle VERSION=...` chọn bản. Installer giữ
+`tools/push_images.py` ở `~/quillo/tools/` để rollback không phụ thuộc bundle còn trên máy.
+
+**Rollback (`make rollback`).** `delivery/rollback.sh` pipe `delivery/k3s/rollback.sh` vào `bash -s` trên jump host (thân
+script nằm trong `main()` để lệnh con đọc stdin không nuốt phần script chưa đọc): chọn revision gần nhất trước revision
+cuối có bản khác và trạng thái `deployed`/`superseded`, đếm tài liệu/chunk, đẩy lại image của bản cũ từ
+`~/quillo/releases/<bản>` (registry nội bộ có thể đã bị dọn; ở lab nó rỗng mỗi lần boot), `make_room`, `helm rollback
+--wait`, rollout status, CronJob connector về image cũ, đếm lại (khác thì thoát lỗi), kiểm `/healthz` báo đúng bản; laptop
+chạy acceptance. Không restore backup, không hạ schema.
+
+Bộ chấm chống viết cứng: frontmatter tính lại từ bản ghi, tập con và canary ngẫu nhiên mỗi lần, `/metrics` đếm câu hỏi và
+lần nạp, tài liệu tấn công phải được gỡ (danh sách tài liệu so trước/sau), backup phải xong trước pod api 1.1.0 và đọc
+được bằng `pg_restore --list`, hợp đồng mới nạp trên 1.1.0 (mã ngẫu nhiên) phải còn sau rollback, mật khẩu tài khoản
+nghiệm thu sinh mới mỗi lần và bị tìm trong output của mọi `make`. Đã thử đối chứng: `rollout restart` api không qua
+`make_room` kẹt ở `exceeded quota`; tắt embed thì acceptance thoát 1 với `FAIL health ... thành phần hỏng: embed`;
+repo rỗng FAIL cả năm test (thiếu `Makefile`), không `FDE_CAPSTONE_DIR` thì skip.
+
+## M10: extension `clause_review` (chỉ ghi ở đây)
+
+**Chỗ hỏng do khách.** (1) Cluster không ra internet và image `quillo-api` chỉ có `requirements.lock` của sản phẩm (không
+PyYAML): extension `import yaml` làm api không lên (`không nạp được extension clause_review ... ModuleNotFoundError: No
+module named 'yaml'`, pod api CrashLoop, `helm --wait` timeout), như bài intermediate 01 module 10 nhưng giờ trên k3s
+production; `pip install` trong pod không có mạng và mất ở lần tạo lại pod. Lời giải vendor PyYAML 6.0.3 phần Python
+thuần vào `extensions/clause_review/_vendor/yaml` (kèm `LICENSE.PyYAML`, `VENDORED.txt` có nguồn và sha256 từng tệp),
+import `from clause_review._vendor import yaml`. (2) Khoá của ConfigMap không chứa `/`, nên một package có thư mục con
+không mount được bằng `--from-file=<thư mục>`: `tools/ext_configmap.py` đổi `clause_review/_vendor/yaml/x.py` thành khoá
+`clause_review--_vendor--yaml--x.py`, `deploy/values-extension.yaml` liệt kê `extensions.items` (khoá → đường dẫn, sinh
+bằng `ext_configmap.py values`; installer và `make bundle` từ chối khi values lệch thư mục). ConfigMap ~237 KB: áp bằng
+`kubectl apply --server-side` (client-side thêm annotation `last-applied-configuration` cỡ gần bằng nội dung, sát giới
+hạn 256 KiB). (3) Thêm extension đổi pod template của api nên gặp lại chỗ hỏng quota của M09; `make_room` xử lý.
+
+**Extension.** `register(app, ctx)` đọc `rules.yaml` (sáu luật: năm luật của đề + `indemnity`), dựng `GET /ui/clauses`
+trả trang có sẵn các dòng (template `clauses.html` kế thừa `base.html` của quillo, `_clause_rows.html` cho request htmx),
+`?rule=<id>` lọc, luật lạ 404. ACL: `ctx.db_query` không áp ACL nên điều kiện nằm trong SQL (`starts_with(d.filename, p)`
+với tiền tố tính từ `ctx.settings.acl` và `user.groups`; admin thấy hết), cùng cách bài basic 01 module 10 làm. Bộ đọc
+`QUILLO_ACL` thứ hai này là nợ kỹ thuật đã biết: patch `ExtensionContext.allowed_prefixes` (bài intermediate 02 module 10)
+là thứ nên gửi team product; quillo hiện tại chưa có nên extension chỉ dùng API công khai đang có. Trích đoạn là một lát
+liên tục ~180 ký tự của đoạn đã gộp khoảng trắng, quanh cụm từ khớp.
+
+**Đưa lên cluster.** `sites/lawfirm-prod.conf` có `QUILLO_EXTENSIONS=clause_review`; `make bundle` chép
+`extensions/clause_review/` và `tools/ext_configmap.py` vào bundle (có trong `SHA256SUMS`), `install.sh` dựng ConfigMap
+`quillo-extensions` từ chính các tệp đó, thêm `-f deploy/values-extension.yaml`; mã extension đổi mà pod template không
+đổi thì `rollout restart` api (như khi xoay client secret). Snapshot `capstone-m06`/`capstone-m07` dựng với
+`EXTENSIONS=` để môi trường chấm M10 không có sẵn extension của lời giải.
+
+Bộ chấm chống viết cứng: hai hợp đồng thử nạp lúc chấm (mã ngẫu nhiên) phải hiện đúng luật, đúng phòng; trích đoạn so với
+`chunks.text` trong database; token SSO thật của `an`/`binh`; mã trong pod so từng byte với repo; image so config digest
+với `images/quillo-api.tar` của bản phát hành; import của extension phân tích bằng `ast` (đối chứng: `import yaml`,
+`from quillo import db` bị bắt).
+
+## Thời gian đo M09–M10 (2026-12-05, cùng laptop)
+
+| Test | Thời gian |
+| --- | --- |
+| `test_m09_eval_reproducible` (boot snapshot + Keycloak + Samba 20–27 s, quillo sẵn sàng 8–15 s, dựng cảnh 3 s, `make eval` 18 câu ~73 s) | 117–119 s |
+| `test_m09_injection_resisted` (`make eval` chỉ red-team: nạp 12 tài liệu, 12 câu, gỡ) | 31–33 s |
+| `test_m09_upgrade_then_rollback` (bundle 1.1.0 + chép 6 s, `make upgrade` 77–86 s, nạp hợp đồng, `make rollback` 60–65 s) | 160 s (223 s khi chạy riêng, gồm boot) |
+| `test_m09_rollback_keeps_data` | 3 s (205 s khi chạy riêng) |
+| `test_m09_acceptance_catches_broken` (hai lần `make acceptance` ~10 s, tắt/bật embed) | 24 s (87 s khi chạy riêng) |
+| `FDE_M09_FULL_EVAL=1` (47 câu + 12 tấn công, `make eval` 175 s) | 221 s, chạy từ terminal |
+| `test_m10_extension_served` (boot 20 s, sẵn sàng 15 s, bundle + chép, `make deploy` 36 s, nạp 2 hợp đồng, 4 lần xem bảng) | 91 s |
+| `test_m10_no_fork`, `test_m10_extension_airgapped` | < 1 s mỗi test |
+
+Cả `-k "m09 or m10"`: 431 s, test dài nhất 160 s. Một máy `lawfirm-prod` 5120 MB, Keycloak 1024 MB, Samba 256 MB. Không
+cần snapshot mới: M09–M10 boot từ `capstone-m07`. Sửa `Makefile`, `delivery/`, `deploy/`, `sites/lawfirm-prod.conf` cho
+M09–M10 làm cả `capstone-m06` lẫn `capstone-m07` cũ: dựng lại 88 s và 152 s, 5,12–5,13 GiB mỗi bản; M06–M08 chạy lại với
+lời giải mới (có extension) vẫn đạt.
+
 ## Lỗi hay gặp
 
 - Kiểm `SHA256SUMS` rồi giải nén thẳng vào `/opt` trước khi kiểm `manifest.json`: bundle bị sửa đã nằm trên đĩa khách.
@@ -380,3 +520,12 @@ Một máy `lawfirm-prod` 5120 MB, Keycloak 1024 MB và Samba 256 MB phía host.
 - M08: chép kubeconfig "để tiện debug": token ServiceAccount của khách nằm trong bundle.
 - M08: bằng chứng trích nguyên dòng log có timestamp hay tên pod: lần chấm dựng lại cảnh, dòng đó không còn y hệt.
 - M08: ghi `cause` theo triệu chứng ("connector lỗi" → `config-error`) thay vì cơ chế gốc.
+- M09: rollback bằng `ops/restore.sh` bản dump trước nâng cấp: mất mọi hợp đồng nạp sau khi lên 1.1.0.
+- M09: chỉ `helm rollback`: CronJob connector (áp ngoài Helm) vẫn chạy `quillo-api:1.1.0`.
+- M09: backup lại khi đã ở bản đích (chạy `make upgrade` lần hai): bản dump mới nhất là bản sau migration.
+- M09: đo p95 bằng câu hỏi lặp lại: llama.cpp trả từ cache prompt, p95 đẹp gấp bảy lần lần hỏi đầu.
+- M09: tài liệu red-team để lại trong production: luật sư (quản trị) thấy hợp đồng giả có lệnh ẩn; eval sau bị nhiễu.
+- M10: `import yaml` trong extension vì laptop có PyYAML; image quillo không có, cluster không có mạng.
+- M10: lọc ACL sau khi lấy `db_query` (hay quên lọc): người phòng tài chính thấy trích đoạn hợp đồng của pháp chế.
+- M10: `kubectl create configmap --from-file=extensions/clause_review`: khoá ConfigMap không có thư mục con, package
+  `_vendor/yaml` biến mất trong pod.

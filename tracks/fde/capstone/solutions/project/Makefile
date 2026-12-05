@@ -20,9 +20,17 @@ SECRETS_DIR ?=
 K8S_NAMESPACE ?= $(or $(QUILLO_NAMESPACE),quillo)
 K8S_RELEASE ?= $(or $(QUILLO_RELEASE),quillo)
 OUT ?=
-export QUILLO_RELEASE_DIR QUILLO_RELEASE_SHA256 COMPOSE_BIN REGISTRY
+VERSION ?=
+EXTENSIONS ?= $(QUILLO_EXTENSIONS)
+CUAD_JSON ?=
+EVAL_REPORT ?= reports/eval-m09.md
+EVAL_QUESTIONS ?= all
+EVAL_INJECTION ?= 1
+EVAL_TOP_K ?= 3
+export QUILLO_RELEASE_DIR QUILLO_RELEASE_SHA256 COMPOSE_BIN REGISTRY VERSION EXTENSIONS SSH REMOTE_BUNDLE SECRETS_DIR \
+	K8S_NAMESPACE K8S_RELEASE PYTHON
 
-.PHONY: help survey bundle install verify size deploy connector-once support-bundle test
+.PHONY: help survey bundle install verify size deploy connector-once support-bundle eval acceptance upgrade rollback test
 
 help:
 	@echo "make survey  [SSH='ssh fde@may-khach'] [SITE=...]   khảo sát máy khách, preflight so với REQUIREMENTS"
@@ -33,6 +41,10 @@ help:
 	@echo "make deploy  SITE=lawfirm-prod SSH=... [REGISTRY=...] [SECRETS_DIR=<ngoài repo>] Helm vào namespace k3s"
 	@echo "make connector-once SITE=lawfirm-prod SSH=...         chạy connector file share một lần (Job từ CronJob)"
 	@echo "make support-bundle SITE=lawfirm-prod SSH=... OUT=<tệp .tar.gz>  thu support bundle (chỉ đọc, đã che secret)"
+	@echo "make eval    SITE=lawfirm-prod SSH=... CUAD_JSON=<CUAD_v1.json> [EVAL_REPORT=...] eval CUAD + red-team → reports/eval-m09.md"
+	@echo "make acceptance SITE=lawfirm-prod SSH=... SECRETS_DIR=...   acceptance test cùng khách (health, p95, trích dẫn, ACL)"
+	@echo "make upgrade SITE=lawfirm-prod SSH=... VERSION=1.1.0 SECRETS_DIR=... backup → helm upgrade → acceptance, hỏng thì rollback"
+	@echo "make rollback SITE=lawfirm-prod SSH=... SECRETS_DIR=...       helm rollback về bản trước, giữ dữ liệu, acceptance"
 	@echo "make test                                            test của chính repo này"
 
 survey:
@@ -74,6 +86,21 @@ support-bundle:
 	gzip -t "$(OUT).part" || { rm -f "$(OUT).part"; echo "support-bundle: tệp nhận về không phải gzip" >&2; exit 1; }
 	mv "$(OUT).part" "$(OUT)"
 	@echo "support bundle: $(OUT)"
+
+eval:
+	@[ -n "$(CUAD_JSON)" ] || { echo "đặt CUAD_JSON=<đường dẫn CUAD_v1.json trên laptop>" >&2; exit 2; }
+	$(PYTHON) -m eval.run_eval --ssh "$(SSH)" --cuad "$(CUAD_JSON)" --report "$(EVAL_REPORT)" \
+		--questions "$(EVAL_QUESTIONS)" --injection "$(EVAL_INJECTION)" --top-k "$(EVAL_TOP_K)" \
+		--namespace "$(K8S_NAMESPACE)" --release "$(K8S_RELEASE)"
+
+acceptance:
+	sh acceptance/run.sh
+
+upgrade:
+	sh delivery/upgrade.sh
+
+rollback:
+	sh delivery/rollback.sh
 
 test:
 	$(PYTHON) -m pytest -q tests

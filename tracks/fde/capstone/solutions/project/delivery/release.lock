@@ -1,3 +1,5 @@
 # Bản quillo giao cho khách này. Team product gửi sha256 của tệp tar qua kênh riêng (ticket), không đi cùng tệp.
+# QUILLO_VERSION là bản mặc định của `make bundle`; `make bundle VERSION=x.y.z` chọn bản khác đã ghim bên dưới.
 QUILLO_VERSION=1.0.0
-QUILLO_SHA256=80d3614a9565783ed584921837f1fd9ed013a00f293f4901792db4f6c6b6ea85
+QUILLO_SHA256_1_0_0=80d3614a9565783ed584921837f1fd9ed013a00f293f4901792db4f6c6b6ea85
+QUILLO_SHA256_1_1_0=5242f03cb7f058873139a3259cba8b578760ade56e963f1a0a1a7af44dba66a7

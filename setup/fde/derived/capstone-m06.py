@@ -41,7 +41,7 @@ def build(site):
     with fdekit.capstone_tmp() as tmp:
         bundle = Path(tmp) / "bundle"
         _make(project, "bundle", f"SITE={PROFILE}", f"BUNDLE_DIR={bundle}", f"QUILLO_RELEASE_DIR={tar.parent}",
-              f"QUILLO_RELEASE_SHA256={sha}", f"COMPOSE_BIN={compose}", timeout=300)
+              f"QUILLO_RELEASE_SHA256={sha}", f"COMPOSE_BIN={compose}", "EXTENSIONS=", timeout=300)
         site.vm.put(bundle, REMOTE_BUNDLE)
     _make(project, "deploy", f"SITE={PROFILE}", f"SSH={shlex.join(site.vm.ssh_command())}",
           f"REMOTE_BUNDLE={REMOTE_BUNDLE}", f"REGISTRY={site.registry}", timeout=600)

@@ -376,13 +376,13 @@
         "id": "m09",
         "title": "Eval trên nhãn CUAD, red-team prompt injection, nâng cấp v1.0 → v1.1 và rollback, acceptance test",
         "after": "09-production-trust",
-        "doc": "capstone/milestones/m09-eval-upgrade.md"
+        "doc": "capstone/milestones/m09-trust-upgrade.md"
       },
       {
         "id": "m10",
         "title": "Tuỳ biến cho workflow pháp chế (bảng rà soát điều khoản rủi ro), giữ fork tối thiểu",
         "after": "10-rapid-prototyping",
-        "doc": "capstone/milestones/m10-legal-workflow.md"
+        "doc": "capstone/milestones/m10-customization.md"
       },
       {
         "id": "m11",

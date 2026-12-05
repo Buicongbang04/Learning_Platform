@@ -1,0 +1,32 @@
+# Extension của khách nạp từ ConfigMap (không sửa mã quillo). Sinh bằng:
+#   python3 tools/ext_configmap.py values extensions > deploy/values-extension.yaml
+# Thêm/xoá tệp trong extensions/ thì sinh lại; installer từ chối khi tệp này lệch với extensions/.
+extensions:
+  configMap: quillo-extensions
+  modules: [clause_review]
+  items:
+    - {key: clause_review--__init__.py, path: clause_review/__init__.py}
+    - {key: clause_review--_vendor--LICENSE.PyYAML, path: clause_review/_vendor/LICENSE.PyYAML}
+    - {key: clause_review--_vendor--VENDORED.txt, path: clause_review/_vendor/VENDORED.txt}
+    - {key: clause_review--_vendor--__init__.py, path: clause_review/_vendor/__init__.py}
+    - {key: clause_review--_vendor--yaml--__init__.py, path: clause_review/_vendor/yaml/__init__.py}
+    - {key: clause_review--_vendor--yaml--composer.py, path: clause_review/_vendor/yaml/composer.py}
+    - {key: clause_review--_vendor--yaml--constructor.py, path: clause_review/_vendor/yaml/constructor.py}
+    - {key: clause_review--_vendor--yaml--cyaml.py, path: clause_review/_vendor/yaml/cyaml.py}
+    - {key: clause_review--_vendor--yaml--dumper.py, path: clause_review/_vendor/yaml/dumper.py}
+    - {key: clause_review--_vendor--yaml--emitter.py, path: clause_review/_vendor/yaml/emitter.py}
+    - {key: clause_review--_vendor--yaml--error.py, path: clause_review/_vendor/yaml/error.py}
+    - {key: clause_review--_vendor--yaml--events.py, path: clause_review/_vendor/yaml/events.py}
+    - {key: clause_review--_vendor--yaml--loader.py, path: clause_review/_vendor/yaml/loader.py}
+    - {key: clause_review--_vendor--yaml--nodes.py, path: clause_review/_vendor/yaml/nodes.py}
+    - {key: clause_review--_vendor--yaml--parser.py, path: clause_review/_vendor/yaml/parser.py}
+    - {key: clause_review--_vendor--yaml--reader.py, path: clause_review/_vendor/yaml/reader.py}
+    - {key: clause_review--_vendor--yaml--representer.py, path: clause_review/_vendor/yaml/representer.py}
+    - {key: clause_review--_vendor--yaml--resolver.py, path: clause_review/_vendor/yaml/resolver.py}
+    - {key: clause_review--_vendor--yaml--scanner.py, path: clause_review/_vendor/yaml/scanner.py}
+    - {key: clause_review--_vendor--yaml--serializer.py, path: clause_review/_vendor/yaml/serializer.py}
+    - {key: clause_review--_vendor--yaml--tokens.py, path: clause_review/_vendor/yaml/tokens.py}
+    - {key: clause_review--board.py, path: clause_review/board.py}
+    - {key: clause_review--rules.yaml, path: clause_review/rules.yaml}
+    - {key: clause_review--templates--_clause_rows.html, path: clause_review/templates/_clause_rows.html}
+    - {key: clause_review--templates--clauses.html, path: clause_review/templates/clauses.html}

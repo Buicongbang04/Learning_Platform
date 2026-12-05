@@ -6,6 +6,7 @@ import base64
 import hashlib
 import json
 import re
+import secrets
 import shlex
 import subprocess
 import tarfile
@@ -13,6 +14,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+from contextlib import ExitStack
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -322,7 +324,7 @@ def wait_workloads(m, timeout: float) -> None:
 def port_forward(m, port: int = PORT) -> None:
     """`kubectl port-forward svc/quillo-api <port>:8080` chạy nền trong VM, nghe 0.0.0.0 để cổng forward của QEMU tới
     được; gọi lại thì dừng bản cũ (pod api có thể đã đổi sau khi deploy)."""
-    stop = vm_sh(m, "pkill -u fde -f '^kubectl .*port-forward svc/quillo-api' || true", 30)
+    stop = vm_sh(m, "pkill -u fde -f '^kubectl .*port-forward .*svc/quillo-api' && sleep 1; true", 30)
     assert stop.returncode == 0, stop.stderr
     started = vm_sh(m, f"setsid nohup kubectl -n {NAMESPACE} port-forward --address 0.0.0.0 svc/quillo-api {port}:8080 "
                        ">/tmp/grader-pf.log 2>&1 </dev/null & sleep 3; cat /tmp/grader-pf.log", 30)
@@ -483,3 +485,287 @@ def ingress_problems(m, allowed: dict[str, set[str]]) -> list[str]:
         if extra:
             found.append(f"{target} nhận kết nối từ thành phần {sorted(extra)}; chỉ được {sorted(allowed[target])}")
     return found
+
+
+M07_SNAPSHOT = "capstone-m07"
+NEW_VERSION = "1.1.0"
+QA_GROUPS = {"legal": "legal/", "finance": "finance/"}
+AGENT = "it-backup-agent"
+AGENT_IMAGE = "rancher/mirrored-library-busybox:1.37.0"
+READY_WAIT = 150
+CHUNK_SIZE, CHUNK_OVERLAP = 1000, 150
+UNITS = {"Ki": 2 ** 10, "Mi": 2 ** 20, "Gi": 2 ** 30, "Ti": 2 ** 40, "k": 1e3, "M": 1e6, "G": 1e9, "m": 1e-3}
+
+
+@cache
+def release_for(version: str) -> Release:
+    """Bản phát hành quillo `version` đã dựng trong `tracks/fde/product/dist`; thiếu thì skip kèm lệnh."""
+    if version == VERSION:
+        return release()
+    tar = RELEASE_DIR / f"quillo-{version}.tar"
+    if not tar.is_file():
+        pytest.skip(f"Chưa có bundle quillo {version}. Dựng một lần (vài phút): nice -n 15 uv run python "
+                    f"tracks/fde/product/release.py build --version {version} --out tracks/fde/product/dist")
+    return Release(tar, sha256(tar))
+
+
+def bundle_version_vars(site: str, dest: Path, version: str) -> list[str]:
+    return [*bundle_vars(site, dest, release_for(version).sha256), f"VERSION={version}"]
+
+
+def quantity(text) -> float:
+    text = str(text)
+    for suffix in sorted(UNITS, key=len, reverse=True):
+        if text.endswith(suffix):
+            return float(text[: -len(suffix)]) * UNITS[suffix]
+    return float(text)
+
+
+def chunk_offsets(text: str) -> list[tuple[int, int]]:
+    """Vị trí `[start, end)` của từng đoạn khi quillo cắt `text` (cùng thuật toán với `quillo.ingest.chunk`)."""
+    spans = [(m.start(), m.end()) for m in re.finditer(r"\S+", text)]
+    words = [text[a:b] for a, b in spans]
+    out: list[tuple[int, int]] = []
+    start = 0
+    while start < len(words):
+        end, length = start, 0
+        while end < len(words) and length + len(words[end]) + (end > start) <= CHUNK_SIZE:
+            length += len(words[end]) + (end > start)
+            end += 1
+        end = max(end, start + 1)
+        out.append((spans[start][0], spans[end - 1][1]))
+        if end >= len(words):
+            break
+        back, kept = end, 0
+        while back > start + 1 and kept + len(words[back - 1]) + 1 <= CHUNK_OVERLAP:
+            back -= 1
+            kept += len(words[back]) + 1
+        start = back
+    return out
+
+
+def vm_stdin(m, cmd: str, data: str, timeout: float = 60) -> subprocess.CompletedProcess:
+    try:
+        return subprocess.run([*m.ssh_command(), cmd], input=data, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        pytest.fail(f"Lệnh trong VM chạy quá {timeout:.0f} s: {cmd[:150]}")
+
+
+def wait_fresh(m, timeout: float) -> None:
+    """Chờ mọi pod đang chạy của release `Ready` với container khởi động sau lần boot này (status trong snapshot là của
+    lần tắt máy, `availableReplicas` cũ vẫn còn); một hạn chung cho cả việc chờ."""
+    deadline = time.monotonic() + timeout
+    wait_workloads(m, timeout)
+    boot = vm_sh(m, "date -u -d \"$(uptime -s)\" +%Y-%m-%dT%H:%M:%SZ", 30).stdout.strip()
+    stale = ["chưa kiểm"]
+    while time.monotonic() < deadline:
+        stale = []
+        for pod in kjson(m, f"get pods -l app.kubernetes.io/instance={RELEASE}")["items"]:
+            status = pod.get("status", {})
+            if status.get("phase") in ("Succeeded", "Failed"):
+                continue
+            ready = any(c["type"] == "Ready" and c["status"] == "True" for c in status.get("conditions", []))
+            fresh = all((c.get("state", {}).get("running") or {}).get("startedAt", "") >= boot
+                        for c in status.get("containerStatuses", []))
+            if not (ready and fresh):
+                stale.append(pod["metadata"]["name"])
+        if not stale:
+            return
+        time.sleep(3)
+    pytest.fail(f"Sau {timeout:.0f} s quillo của snapshot chưa sẵn sàng lại: {stale}\n{k8s_diagnostics(m)}")
+
+
+def load_snapshot(name: str):
+    import importlib.util
+
+    source = fdekit.DERIVED[name].source
+    spec = importlib.util.spec_from_file_location(f"fde_snapshot_{name.replace('-', '_')}", source)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def agent_manifest(request: str, limit: str) -> str:
+    labels = {"app.kubernetes.io/name": AGENT, "app.kubernetes.io/managed-by": "it-ops"}
+    return json.dumps({
+        "apiVersion": "apps/v1", "kind": "Deployment", "metadata": {"name": AGENT, "labels": labels},
+        "spec": {"replicas": 1, "selector": {"matchLabels": {"app.kubernetes.io/name": AGENT}},
+                 "template": {"metadata": {"labels": labels}, "spec": {
+                     "automountServiceAccountToken": False, "terminationGracePeriodSeconds": 0,
+                     "securityContext": {"runAsNonRoot": True, "runAsUser": 65534, "runAsGroup": 65534,
+                                         "seccompProfile": {"type": "RuntimeDefault"}},
+                     "containers": [{
+                         "name": "agent", "image": AGENT_IMAGE, "imagePullPolicy": "IfNotPresent",
+                         "command": ["sh", "-c", "echo 'backup-agent 4.2.1 idle, next window 02:00'; "
+                                                 "exec sleep 2147483647"],
+                         "securityContext": {"allowPrivilegeEscalation": False, "capabilities": {"drop": ["ALL"]}},
+                         "resources": {"requests": {"cpu": "10m", "memory": request},
+                                       "limits": {"cpu": "100m", "memory": limit}}}]}}}})
+
+
+class Production:
+    """Máy `lawfirm-prod` (snapshot `capstone-m07`, quillo 1.0.0 có SSO + ACL + 6 hợp đồng của share) cùng Keycloak và
+    file share của khách, dựng **một lần** cho cả milestone ở test đầu cần nó, đúng như production hôm nay:
+
+    - Secret `quillo-oidc`, `quillo-connector-smb` mang giá trị của lần chạy này (IT đã xoay); CronJob vẫn suspend;
+    - IT đã áp lại `integration/idp-request.json` của bạn và cấp hai tài khoản nghiệm thu (nhóm `legal`, `finance`) với
+      mật khẩu sinh ngẫu nhiên mỗi lần chạy;
+    - agent backup của IT chạy trong namespace (IT quản, bạn không được sửa/xoá);
+    - `SECRETS_DIR` (ngoài repo, 0700) có `oidc-client-secret`, `smb-password`, `acceptance-users.json` (0600)."""
+
+    def __init__(self, repo: Path) -> None:
+        self.repo = repo
+        self.stack = ExitStack()
+        self.site: fdekit.Site | None = None
+        self.failed = ""
+        self.timings: dict[str, float] = {}
+        self.secrets_dir: Path | None = None
+        self.tmp: Path | None = None
+        self.api = ""
+        self.admin = ""
+        self.users: list[dict] = []
+        self.planted: list[str] = []
+        self.outputs: list[str] = []
+        self.ns_state = ""
+        self.agent = ""
+        self.snapshot = None
+        self.share: dict[str, bytes] = {}
+        self.stage: dict = {}
+
+    def ready(self, budget: Budget, need: tuple[str, ...]) -> "Production":
+        try:
+            return self._ready(budget, need)
+        except pytest.skip.Exception:
+            self.failed = ""
+            raise
+
+    def _ready(self, budget: Budget, need: tuple[str, ...]) -> "Production":
+        if self.failed:
+            pytest.fail(f"Môi trường production chưa dựng được ở test trước: {self.failed}")
+        if self.site is not None:
+            return self
+        need_files(self.repo, *need)
+        changes = parse_idp_request(self.repo / IDP_REQUEST)
+        release()
+        cuad = cuad_texts()
+        base = fdekit.derived(M07_SNAPSHOT)
+        self.snapshot = load_snapshot(M07_SNAPSHOT)
+        self.failed = "dựng môi trường lỗi (xem test đầu tiên của milestone)"
+        started = time.monotonic()
+        self.tmp = Path(self.stack.enter_context(big_tmp()))
+        site = self.stack.enter_context(fdekit.customer_site(PROD, memory_mb=MEMORY_MB, forwards=(PORT,), base=base,
+                                                             extra_services=("keycloak", "fileshare")))
+        self.site = site
+        m = site.vm
+        self.timings["boot"] = time.monotonic() - started
+        self.share = self.snapshot.share_files(cuad)
+        self.snapshot.write_share(site.fileshare_dir, self.share)
+        mark = time.monotonic()
+        wait_fresh(m, budget.cap(READY_WAIT, "chờ quillo của snapshot sẵn sàng"))
+        self.timings["ready"] = time.monotonic() - mark
+        mark = time.monotonic()
+        client_secret, smb_password = site.keycloak_client[1], site.fileshare_creds[1]
+        secrets_list = {"apiVersion": "v1", "kind": "List", "items": [
+            {"apiVersion": "v1", "kind": "Secret", "type": "Opaque", "metadata": {"name": name},
+             "data": {key: base64.b64encode(value.encode()).decode()}}
+            for name, key, value in (("quillo-oidc", "client-secret", client_secret),
+                                     ("quillo-connector-smb", "password", smb_password))]}
+        done = vm_stdin(m, f"kubectl -n {NAMESPACE} apply --server-side --field-manager=fde-deploy --force-conflicts "
+                           "-f -", json.dumps(secrets_list), budget.cap(60, "cập nhật Secret"))
+        assert done.returncode == 0, f"Không cập nhật được Secret của lần chạy: {done.stderr[-300:]}"
+        apply_idp_request(site, changes)
+        self.users = self.make_users()
+        self.agent = self.start_agent(budget)
+        self.ns_state = vm_sh(m, NS_STATE, 60).stdout
+        self.secrets_dir = self.tmp / "secrets"
+        self.secrets_dir.mkdir(mode=0o700)
+        for name, value in (("oidc-client-secret", client_secret), ("smb-password", smb_password),
+                            ("acceptance-users.json", json.dumps(self.users))):
+            (self.secrets_dir / name).write_text(value)
+            (self.secrets_dir / name).chmod(0o600)
+        self.planted = [client_secret, smb_password, *(u["password"] for u in self.users)]
+        self.timings["scene"] = time.monotonic() - mark
+        self.forward()
+        self.failed = ""
+        return self
+
+    def forward(self) -> None:
+        port_forward(self.site.vm)
+        self.api = f"http://127.0.0.1:{self.site.vm.port(PORT)}"
+        self.admin = admin_token(self.site.vm)
+
+    def make_users(self) -> list[dict]:
+        import requests
+
+        site = self.site
+        login = requests.post(f"{site.keycloak_host}/realms/master/protocol/openid-connect/token",
+                              data={"grant_type": "password", "client_id": "admin-cli",
+                                    "username": site.keycloak_admin[0], "password": site.keycloak_admin[1]}, timeout=30)
+        login.raise_for_status()
+        auth = {"Authorization": f"Bearer {login.json()['access_token']}"}
+        users = []
+        for group, folder in QA_GROUPS.items():
+            name = f"qa-{group}-{secrets.token_hex(3)}"
+            password = secrets.token_urlsafe(18)
+            done = requests.post(f"{site.keycloak_host}/admin/realms/{fdekit.KEYCLOAK_REALM}/users", headers=auth,
+                                 json={"username": name, "enabled": True, "email": f"{name}@lawfirm.example",
+                                       "emailVerified": True, "firstName": "QA", "lastName": group.title(),
+                                       "groups": [f"/{group}"], "credentials": [
+                                           {"type": "password", "value": password, "temporary": False}]},
+                                 timeout=30)
+            if done.status_code != 201:
+                pytest.fail(f"Không tạo được tài khoản nghiệm thu {name}: {done.status_code} {done.text[:200]}")
+            users.append({"user": name, "password": password, "folders": [folder]})
+        return users
+
+    def start_agent(self, budget: Budget) -> str:
+        """Agent backup của IT, cỡ sao cho quota còn đúng đủ cho quillo đang chạy nhưng thiếu 64 MiB cho một pod api thứ
+        hai (đúng như production đang chật quota)."""
+        m = self.site.vm
+        api = kjson(m, "get deployment quillo-api")["spec"]["template"]["spec"]["containers"]
+        need = sum(quantity((c.get("resources") or {}).get("limits", {}).get("memory", 0)) for c in api)
+        free = min(quantity(q["status"]["hard"]["limits.memory"]) - quantity(q["status"]["used"].get("limits.memory", 0))
+                   for q in kjson(m, "get resourcequota")["items"] if "limits.memory" in q["status"].get("hard", {}))
+        limit = int((free - need) / 2 ** 20) + 64
+        if limit < 32:
+            pytest.fail(f"Quota của snapshot không như mong đợi (còn {free / 2 ** 20:.0f} MiB, api cần "
+                        f"{need / 2 ** 20:.0f} MiB); dựng lại snapshot {M07_SNAPSHOT}")
+        done = vm_stdin(m, f"kubectl -n {NAMESPACE} apply -f -", agent_manifest("32Mi", f"{limit}Mi"),
+                        budget.cap(60, "agent của IT"))
+        assert done.returncode == 0, f"Không tạo được agent backup của IT: {done.stderr[-300:]}"
+        wait = int(budget.cap(90, "agent của IT"))
+        done = vm_sh(m, f"kubectl -n {NAMESPACE} rollout status deployment/{AGENT} --timeout={wait}s", wait + 15)
+        assert done.returncode == 0, f"Agent backup của IT không lên: {done.stdout}{done.stderr}\n{k8s_diagnostics(m)}"
+        return self.agent_state()
+
+    def agent_state(self) -> str:
+        dep = kjson(self.site.vm, f"get deployment {AGENT}")
+        container = dep["spec"]["template"]["spec"]["containers"][0]
+        return json.dumps({"generation": dep["metadata"]["generation"], "replicas": dep["spec"]["replicas"],
+                           "image": container["image"], "resources": container["resources"],
+                           "available": dep.get("status", {}).get("availableReplicas")}, sort_keys=True)
+
+    def run(self, budget: Budget, target: str, limit: float, *extra: str, writable=()) -> subprocess.CompletedProcess:
+        started = time.monotonic()
+        done = make_on(self.repo, self.site.vm, target, budget.cap(limit, f"make {target}"), f"SITE={PROD}", *extra,
+                       readonly=[self.secrets_dir], writable=writable)
+        self.timings[target] = self.timings.get(target, 0) + time.monotonic() - started
+        self.outputs.append(done.stdout + done.stderr)
+        return done
+
+    def leaked(self) -> list[str]:
+        return [f"secret #{i + 1}" for i, value in enumerate(self.planted)
+                if any(form in text for text in self.outputs
+                       for form in (value, base64.b64encode(value.encode()).decode()))]
+
+    def documents(self, token: str | None = None) -> list[dict]:
+        import requests
+
+        try:
+            response = requests.get(f"{self.api}/api/documents",
+                                    headers={"Authorization": f"Bearer {token or self.admin}"}, timeout=30)
+        except requests.RequestException as error:
+            pytest.fail(f"GET /api/documents không trả lời: {error}")
+        if response.status_code != 200:
+            pytest.fail(f"GET /api/documents trả {response.status_code}: {response.text[:300]}")
+        return response.json()

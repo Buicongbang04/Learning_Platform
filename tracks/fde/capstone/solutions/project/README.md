@@ -74,6 +74,11 @@ make deploy SITE=lawfirm-prod SSH="ssh fde@jump"             # Helm vào namespa
 make deploy SITE=lawfirm-prod SSH="ssh fde@jump" SECRETS_DIR=~/.config/quillo-lawfirm   # + SSO, ACL, connector
 make connector-once SITE=lawfirm-prod SSH="ssh fde@jump"     # đồng bộ file share một lần (Job từ CronJob)
 make support-bundle SITE=lawfirm-prod SSH="ssh fde@jump" OUT=quillo-support.tar.gz   # bundle hỗ trợ chỉ đọc, đã che secret
+make eval SITE=lawfirm-prod SSH="ssh fde@jump" CUAD_JSON=~/data/CUAD_v1.json   # eval CUAD + red-team → reports/eval-m09.md
+make acceptance SITE=lawfirm-prod SSH="ssh fde@jump" SECRETS_DIR=~/.config/quillo-lawfirm      # 4 mục nghiệm thu
+make bundle SITE=lawfirm-prod VERSION=1.1.0 QUILLO_RELEASE_DIR=~/releases                      # bundle bản mới
+make upgrade SITE=lawfirm-prod SSH="ssh fde@jump" VERSION=1.1.0 SECRETS_DIR=~/.config/quillo-lawfirm   # backup → helm → acceptance
+make rollback SITE=lawfirm-prod SSH="ssh fde@jump" SECRETS_DIR=~/.config/quillo-lawfirm        # helm rollback, giữ dữ liệu
 make test                                                    # test của repo (preflight)
 ```
 
@@ -89,8 +94,12 @@ make test                                                    # test của repo (
 | `SIZING` | `reports/sizing.md` | Tệp `make size` ghi frontmatter (thân giữ nguyên) |
 | `GPU`, `MODEL`, `SIZE_PREFIX` | `0`, GGUF trong bundle, `quillo-size` | `make size` trên máy GPU: image CUDA, GGUF khác, tiền tố tên container |
 | `REGISTRY` | `QUILLO_REGISTRY` của site | Registry nội bộ mà `make deploy` đẩy image vào và chart kéo từ đó |
-| `SECRETS_DIR` | rỗng (giữ Secret đang có) | Thư mục **ngoài repo** chứa `oidc-client-secret`, `smb-password` (0600); có thì tạo/xoay Secret và bật SSO + connector |
+| `SECRETS_DIR` | rỗng (giữ Secret đang có) | Thư mục **ngoài repo** chứa `oidc-client-secret`, `smb-password` (0600; có thì `deploy` tạo/xoay Secret và bật SSO + connector) và `acceptance-users.json` (tài khoản nghiệm thu, cho `acceptance`/`upgrade`/`rollback`) |
 | `OUT` | (bắt buộc cho `support-bundle`) | Tệp `.tar.gz` nhận support bundle kéo về từ jump host |
+| `VERSION` | `QUILLO_VERSION` trong `release.lock` | Bản quillo của `make bundle`; bản đích của `make upgrade` |
+| `EXTENSIONS` | `QUILLO_EXTENSIONS` của site | Extension trong `extensions/` đi vào bundle k3s (rỗng: không extension) |
+| `CUAD_JSON` | (bắt buộc cho `eval`) | `CUAD_v1.json` trên laptop; nhãn đọc lúc chạy, không vào repo |
+| `EVAL_REPORT`, `EVAL_QUESTIONS`, `EVAL_INJECTION`, `EVAL_TOP_K` | `reports/eval-m09.md`, `all`, `1`, `3` | Nơi ghi báo cáo (cùng tên `.json` cho bản ghi), câu chọn theo id hay `none`, có red-team không, `top_k` |
 
 Cần: GNU make, `sh`, `tar`, `sha256sum`, `curl`; Python 3.10+ với PyYAML cho `survey/preflight.py` và `pytest` cho
 `make test`. Máy khách cần Docker, `python3`, `curl`, `openssl`, `ss` (Ubuntu 22.04 có sẵn).
@@ -106,6 +115,10 @@ deploy/      values-lawfirm.yaml, values-sso.yaml, networkpolicy*.yaml, connecto
 connector/   sync_share.py (share SMB → inbox, gỡ tài liệu đã xoá), run_once.sh, wheelhouse/ + wheels.sha256
 integration/ idp-request.json (yêu cầu gửi IT cho Keycloak)
 support/     support_bundle.sh (POSIX sh, chỉ đọc, không root, che secret; IT chạy khi mở ticket)
+eval/        questions.json (47 câu trên 6 hợp đồng), run_eval.py, ask_remote.py (job trên jump host), metrics.py, attacks.py
+acceptance/  acceptance.json (câu chuẩn, ngưỡng p95), acceptance.py (job 4 mục), run.sh
+extensions/  clause_review/ (bảng rà soát điều khoản rủi ro, rules.yaml, PyYAML vendor trong _vendor/)
+tools/       remote.py (chạy job Python trên jump host qua stdin), quillo_job.py, ext_configmap.py
 tests/       test của repo
 ```
 
@@ -135,6 +148,15 @@ tests/       test của repo
   Secret, không kubeconfig, không `helm get manifest`; mọi output qua bộ lọc che URL userinfo, `password=`/`token=`,
   `Bearer`, JWT. Bundle đi qua email của bên thứ ba nên an toàn hơn đầy đủ; thiếu gì thì nhờ IT gõ thêm lệnh chỉ đọc.
 - **Không tự rollback ở m02–m03:** chỉ có một bản; installer dừng và ghi log ở bước lỗi. Nâng cấp/rollback làm ở m09.
+- **Eval trên chính hợp đồng của khách, số tái lập được:** [`reports/eval-m09.md`](reports/eval-m09.md) đo bằng `make eval`
+  trên cluster production; bản ghi từng câu ở `reports/eval-m09.json` để soát lại. Job eval chạy trên jump host, mã và
+  dữ liệu đi qua stdin, không để lại tệp; tài liệu red-team bị gỡ ngay sau khi hỏi.
+- **Nâng cấp có đường lui không mất dữ liệu:** backup trước bằng `ops/backup.sh`, acceptance sau nâng cấp, hỏng thì
+  `helm rollback` (schema 1.1.0 chỉ mở rộng nên không restore backup); quota chật thì thay pod api tại chỗ trong cửa sổ
+  bảo trì thay vì xin nới quota.
+- **Tuỳ biến bằng extension, không fork:** `extensions/clause_review` nạp từ ConfigMap, image quillo giữ nguyên bản phát
+  hành; phụ thuộc (PyYAML) vendor kèm vì cluster không có mạng. ACL nằm trong câu SQL vì `db_query` không áp ACL; đề xuất
+  `ExtensionContext.allowed_prefixes` cho team product.
 
 ## Giấy phép
 

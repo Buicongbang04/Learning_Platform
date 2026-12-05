@@ -205,9 +205,49 @@ python3 tools/push_images.py "$registry" "$release"/images/*.tar "$work/quillo-m
     || die "đẩy image lên $registry lỗi: $(tail -n 1 "$work/push.log")"
 sed 's/^/deploy:   /' "$work/push.log"
 rm -f "$work/quillo-models.tar"
+mkdir -p "$prefix/tools" && cp tools/push_images.py "$prefix/tools/push_images.py" \
+    || die "không giữ được tools/push_images.py ở $prefix/tools (rollback cần nó)"
 
 secret_digest() { { k get secret "$1" -o jsonpath='{.data}' 2>/dev/null || true; } | sha256sum | cut -d' ' -f1; }
+configmap_digest() { { k get configmap "$1" -o jsonpath='{.data}{.binaryData}' 2>/dev/null || true; } | sha256sum | cut -d' ' -f1; }
+make_room() {
+    local spec quotas verdict
+    spec=$(k get deployment "$name-api" -o json 2>/dev/null) || return 0
+    quotas=$(k get resourcequota -o json) || die "không đọc được ResourceQuota của $ns"
+    verdict=$(python3 -c '
+import json, sys
+units = {"Ki": 2**10, "Mi": 2**20, "Gi": 2**30, "Ti": 2**40, "k": 1e3, "M": 1e6, "G": 1e9, "m": 1e-3}
+def qty(text):
+    text = str(text)
+    for suffix in sorted(units, key=len, reverse=True):
+        if text.endswith(suffix):
+            return float(text[: -len(suffix)]) * units[suffix]
+    return float(text)
+spec = json.loads(sys.argv[1])["spec"]["template"]["spec"]
+need = {}
+for c in spec["containers"]:
+    for kind in ("requests", "limits"):
+        for res, value in ((c.get("resources") or {}).get(kind) or {}).items():
+            need[kind + "." + res] = need.get(kind + "." + res, 0) + qty(value)
+short = []
+for quota in json.loads(sys.argv[2])["items"]:
+    hard, used = quota["status"].get("hard", {}), quota["status"].get("used", {})
+    for res, amount in need.items():
+        if res in hard and qty(hard[res]) - qty(used.get(res, 0)) < amount:
+            short.append("%s %s: còn %g, pod api mới cần %g" % (quota["metadata"]["name"], res,
+                                                                qty(hard[res]) - qty(used.get(res, 0)), amount))
+print("; ".join(short))
+' "$spec" "$quotas") || die "không tính được chỗ trống trong quota"
+    if [ -n "$verdict" ]; then
+        say "   quota không đủ cho pod api thứ hai lúc rolling update ($verdict)"
+        say "   → thay pod api tại chỗ (maxSurge 0): api gián đoạn vài chục giây trong cửa sổ bảo trì, không xin nới quota"
+        k patch deployment "$name-api" --type=merge \
+            -p '{"spec":{"strategy":{"type":"RollingUpdate","rollingUpdate":{"maxSurge":0,"maxUnavailable":1}}}}' \
+            > /dev/null || die "không đổi được chiến lược rollout của $name-api"
+    fi
+}
 oidc_before=$(secret_digest quillo-oidc)
+ext_before=$(configmap_digest quillo-extensions)
 if [ "$secrets_from_stdin" -eq 1 ]; then
     say "6/9 tạo Secret quillo-oidc, quillo-connector-smb từ tệp của FDE (qua stdin, không ghi ra đĩa máy này)"
     printf '%s' "$secret_manifest" | k apply --server-side --field-manager=fde-deploy --force-conflicts -f - > /dev/null \
@@ -228,11 +268,22 @@ if [ "$integration" -eq 1 ]; then
     k apply -f deploy/networkpolicy-integration.yaml > /dev/null || die "không áp được deploy/networkpolicy-integration.yaml"
 fi
 
+values=(-f deploy/values-lawfirm.yaml)
+[ "$integration" -eq 0 ] || values+=(-f deploy/values-sso.yaml)
+if [ -d extensions ]; then
+    say "   extension của khách ($(ls extensions | tr '\n' ' ')) → ConfigMap quillo-extensions (server-side apply)"
+    python3 tools/ext_configmap.py manifest extensions deploy/values-extension.yaml > "$work/extensions.json" \
+        || die "đóng gói extension lỗi"
+    k apply --server-side --field-manager=fde-deploy --force-conflicts -f "$work/extensions.json" > /dev/null \
+        || die "không áp được ConfigMap quillo-extensions"
+    values+=(-f deploy/values-extension.yaml)
+fi
+ext_after=$(configmap_digest quillo-extensions)
+
 sso=tắt
 [ "$integration" -eq 0 ] || sso=bật
 say "8/9 helm upgrade --install $name (namespace $ns, SSO + ACL $sso)"
-values=(-f deploy/values-lawfirm.yaml)
-[ "$integration" -eq 0 ] || values+=(-f deploy/values-sso.yaml)
+make_room
 generation_before=$(k get deployment "$name-api" -o jsonpath='{.metadata.generation}' 2>/dev/null || true)
 if ! helm upgrade --install "$name" "$chart" -n "$ns" "${values[@]}" --set "image.registry=$registry" \
         --wait --timeout 150s > "$work/helm.log" 2>&1; then
@@ -242,11 +293,16 @@ if ! helm upgrade --install "$name" "$chart" -n "$ns" "${values[@]}" --set "imag
     die "helm upgrade --install không xong (pod chưa sẵn sàng); xem pod và event ở trên"
 fi
 generation_after=$(k get deployment "$name-api" -o jsonpath='{.metadata.generation}')
-if [ -n "$generation_before" ] && [ "$oidc_before" != "$oidc_after" ] && [ "$generation_before" = "$generation_after" ]; then
-    say "   client secret OIDC đổi mà pod api không đổi: khởi động lại api để đọc secret mới"
+if [ -n "$generation_before" ] && [ "$generation_before" = "$generation_after" ] \
+        && { [ "$oidc_before" != "$oidc_after" ] || [ "$ext_before" != "$ext_after" ]; }; then
+    say "   client secret OIDC hay mã extension đổi mà pod api không đổi: khởi động lại api để đọc bản mới"
     k rollout restart "deployment/$name-api" > /dev/null || die "không khởi động lại được api"
-    k rollout status "deployment/$name-api" --timeout=120s > /dev/null || die "api không lên lại sau khi đổi client secret"
 fi
+k rollout status "deployment/$name-api" --timeout=150s > /dev/null || {
+    k get pods -o wide >&2 || true
+    k logs "deployment/$name-api" --tail=20 >&2 || true
+    die "api không sẵn sàng sau helm upgrade (xem log ở trên)"
+}
 
 if [ "$integration" -eq 1 ]; then
     say "9/9 connector file share (ConfigMap mã + wheel, PVC trạng thái, CronJob)"

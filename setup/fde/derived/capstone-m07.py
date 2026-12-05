@@ -125,7 +125,7 @@ def build(site):
     with fdekit.capstone_tmp() as tmp:
         bundle = Path(tmp) / "bundle"
         _make(project, "bundle", f"SITE={PROFILE}", f"BUNDLE_DIR={bundle}", f"QUILLO_RELEASE_DIR={tar.parent}",
-              f"QUILLO_RELEASE_SHA256={sha}", f"COMPOSE_BIN={compose}", timeout=300)
+              f"QUILLO_RELEASE_SHA256={sha}", f"COMPOSE_BIN={compose}", "EXTENSIONS=", timeout=300)
         site.vm.put(bundle, REMOTE_BUNDLE)
         secrets_dir = Path(tmp) / "secrets"
         secrets_dir.mkdir(mode=0o700)
