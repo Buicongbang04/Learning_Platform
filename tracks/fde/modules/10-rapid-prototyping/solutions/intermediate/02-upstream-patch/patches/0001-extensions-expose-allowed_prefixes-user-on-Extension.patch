@@ -1,0 +1,137 @@
+From fd3d1ee76bb7beaad6db675af989a6a93760b12f Mon Sep 17 00:00:00 2001
+From: Field Engineer <fde@example.invalid>
+Date: Sat, 5 Dec 2026 14:52:56 +0700
+Subject: [PATCH] extensions: expose allowed_prefixes(user) on ExtensionContext
+
+ExtensionContext.db_query does not apply QUILLO_ACL, so every extension
+that lists documents must filter by folder itself. At one customer, three
+extensions written in one week each re-parsed QUILLO_ACL with their own
+code: two parsed it more loosely than quillo.acl.parse (no validation of
+group or folder names), and one did not filter at all and showed
+restricted contracts to every logged-in user.
+
+Expose the same function the API already uses for /api/ask and
+/api/documents, so extensions filter with quillo's own ACL rules:
+allowed_prefixes(user) returns the sorted folder prefixes the user may
+see, [] when none, and None for admin (sees everything).
+
+No behaviour change for existing endpoints or extensions; the new field
+is additive. test_allowed_prefixes_matches_acl checks that an extension
+filtering with it sees exactly what /api/documents shows, for admin, a
+user in two groups, a group mapped to two folders, and a user in no
+mapped group.
+---
+ README.md                |  5 +++--
+ src/quillo/app.py        |  3 ++-
+ src/quillo/extensions.py |  4 ++++
+ tests/test_extensions.py | 33 ++++++++++++++++++++++++++++++++-
+ 4 files changed, 41 insertions(+), 4 deletions(-)
+
+diff --git a/README.md b/README.md
+index 7031395..432a0ed 100644
+--- a/README.md
++++ b/README.md
+@@ -300,8 +300,9 @@ def register(app, ctx):
+ `ExtensionContext`: `settings`; `ask(question, top_k, user)` (như `/api/ask`, áp ACL của `user`); `db_query(sql,
+ params)` (đúng **một** câu lệnh, transaction **chỉ đọc**, timeout 5 s, trả list dict, **không** áp ACL); `templates` (Jinja tìm trong
+ `<thư mục module>/templates` trước, rồi template của quillo); `require_user` (dependency trả `User`, 401 khi chưa
+-đăng nhập). Extension không import được, thiếu `register` hay `register` ném lỗi thì **api không lên**, log
+-`không nạp được extension <tên>` kèm lỗi.
++đăng nhập); `allowed_prefixes(user)` (tiền tố thư mục `user` được xem theo `QUILLO_ACL`, `None` với admin: dùng nó
++để lọc kết quả `db_query` thay vì tự đọc lại `QUILLO_ACL`). Extension không import được, thiếu `register` hay
++`register` ném lỗi thì **api không lên**, log `không nạp được extension <tên>` kèm lỗi.
+ 
+ Extension là mã **tin cậy** chạy trong tiến trình api: nó thấy `settings` (kể cả token admin, client secret) và kết
+ nối database bằng user của quillo (trong compose là superuser của Postgres). Chế độ chỉ đọc của `db_query` chỉ chặn
+diff --git a/src/quillo/app.py b/src/quillo/app.py
+index 80932c3..aee15f0 100644
+--- a/src/quillo/app.py
++++ b/src/quillo/app.py
+@@ -328,5 +328,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
+             return db.read_only_query(conn, sql, params)
+ 
+     extensions.load(app, settings, lambda env: extensions.ExtensionContext(
+-        settings=settings, ask=ask, db_query=db_query, templates=env, require_user=auth.require_user))
++        settings=settings, ask=ask, db_query=db_query, templates=env, require_user=auth.require_user,
++        allowed_prefixes=allowed))
+     return app
+diff --git a/src/quillo/extensions.py b/src/quillo/extensions.py
+index aa84ccf..89173b9 100644
+--- a/src/quillo/extensions.py
++++ b/src/quillo/extensions.py
+@@ -38,6 +38,9 @@ class ExtensionContext:
+       nhiệm không lộ tài liệu cho người không được xem.
+     - `templates`: Jinja tìm trong `<thư mục module>/templates` trước, rồi tới template của quillo.
+     - `require_user`: dependency FastAPI trả `User` (401 khi chưa đăng nhập), dùng như `Depends(ctx.require_user)`.
++    - `allowed_prefixes(user)`: các tiền tố thư mục `user` được xem theo `QUILLO_ACL` (danh sách đã sắp xếp, rỗng khi
++      không được xem gì), `None` khi `user` là admin (xem tất cả). Cùng quy tắc với `/api/ask` và `/api/documents`;
++      dùng để lọc kết quả của `db_query`.
+     """
+ 
+     settings: Settings
+@@ -45,6 +48,7 @@ class ExtensionContext:
+     db_query: Callable[[str, Sequence], list[dict]]
+     templates: Jinja2Templates
+     require_user: Callable
++    allowed_prefixes: Callable[[User], list[str] | None]
+ 
+ 
+ def _import(name: str, root: Path):
+diff --git a/tests/test_extensions.py b/tests/test_extensions.py
+index 2167744..46f6afd 100644
+--- a/tests/test_extensions.py
++++ b/tests/test_extensions.py
+@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
+ 
+ from quillo import extensions
+ from quillo.app import create_app
+-from quillo_support import AUTH, make_settings, upload
++from quillo_support import AUTH, bearer, make_settings, sso_settings, upload
+ 
+ REPORT = '''
+ from fastapi import Depends
+@@ -34,6 +34,19 @@ def register(app, ctx):
+         return ctx.db_query(sql, None)
+ '''
+ 
++VISIBLE = """
++from fastapi import Depends
++
++
++def register(app, ctx):
++    @app.get("/ext/acme/visible")
++    def visible(user=Depends(ctx.require_user)):
++        prefixes = ctx.allowed_prefixes(user)
++        rows = ctx.db_query("SELECT filename FROM documents ORDER BY filename", ())
++        names = [r["filename"] for r in rows if prefixes is None or any(r["filename"].startswith(p) for p in prefixes)]
++        return {"prefixes": prefixes, "filenames": names}
++"""
++
+ 
+ def write_extension(root, name: str, body: str, template: str | None = None):
+     package = root / "acme"
+@@ -95,3 +108,21 @@ def test_extensions_from_env(tmp_path):
+ 
+     with pytest.raises(ConfigError, match="QUILLO_EXTENSIONS"):
+         Settings.from_env({**env, "QUILLO_EXTENSIONS": "acme/../x"})
++
++
++def test_allowed_prefixes_matches_acl(database_url, fake_llm, idp, tmp_path):
++    root = write_extension(tmp_path / "ext", "visible", VISIBLE)
++    settings = sso_settings(database_url, fake_llm.url, idp, acl="legal:legal/,finance:finance/,legal:shared/",
++                            extensions=("acme.visible",), extensions_path=str(root))
++    with TestClient(create_app(settings)) as client:
++        for folder, name in (("legal", "nda.txt"), ("finance", "loan.txt"), ("shared", "memo.txt"), ("", "misc.txt")):
++            fields = {"folder": folder} if folder else {}
++            assert upload(client, name, f"Document {name}. Governed by the law of New York.", **fields).status_code == 201
++        users = {"admin": AUTH, "an": bearer(idp.token("u-an", ["/legal"])),
++                 "binh": bearer(idp.token("u-binh", ["/finance", "/legal"])), "dung": bearer(idp.token("u-dung", ["/it"]))}
++        want = {"admin": None, "an": ["legal/", "shared/"], "binh": ["finance/", "legal/", "shared/"], "dung": []}
++        for who, headers in users.items():
++            body = client.get("/ext/acme/visible", headers=headers).json()
++            assert body["prefixes"] == want[who], who
++            listed = sorted(d["filename"] for d in client.get("/api/documents", headers=headers).json())
++            assert body["filenames"] == listed, who
+-- 
+2.47.3
+

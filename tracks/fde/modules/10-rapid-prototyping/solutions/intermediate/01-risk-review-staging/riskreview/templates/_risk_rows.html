@@ -1,0 +1,7 @@
+{% for r in rows %}
+<tr data-rule="{{ r.rule }}" data-file="{{ r.filename }}" data-chunk="{{ r.chunk }}" class="sev-{{ r.severity }}">
+  <td>{{ r.label }}</td><td>{{ r.severity }}</td><td>{{ r.filename }} <span class="muted">#{{ r.chunk }}</span></td><td>{{ r.snippet }}</td>
+</tr>
+{% else %}
+<tr><td colspan="4" class="muted">Không có đoạn nào khớp.</td></tr>
+{% endfor %}

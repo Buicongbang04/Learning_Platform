@@ -1,0 +1,48 @@
+# Bảng luật rủi ro của Phòng Pháp chế. Luật sư sửa tệp này; IT khởi động lại api để áp dụng.
+# severity: cao | trung-binh | thap. phrases: cụm từ tiếng Anh, khớp không phân biệt hoa thường.
+rules:
+  - id: doc-quyen
+    label: Điều khoản độc quyền
+    severity: cao
+    phrases:
+      - exclusive
+  - id: cham-dut-don-phuong
+    label: Bên kia được chấm dứt không cần lý do
+    severity: cao
+    phrases:
+      - for any reason
+      - for convenience
+      - without cause
+  - id: phat-vi-pham
+    label: Phạt vi phạm / bồi thường định trước
+    severity: cao
+    phrases:
+      - liquidated damages
+      - penalty
+  - id: khong-canh-tranh
+    label: Cam kết không cạnh tranh
+    severity: cao
+    phrases:
+      - non-compete
+      - not compete
+      - noncompetition
+  - id: gioi-han-trach-nhiem
+    label: Giới hạn trách nhiệm
+    severity: trung-binh
+    phrases:
+      - limitation of liability
+      - in no event shall
+      - consequential damages
+  - id: tu-dong-gia-han
+    label: Tự động gia hạn
+    severity: trung-binh
+    phrases:
+      - automatically renew
+      - renew automatically
+      - automatic renewal
+  - id: boi-thuong
+    label: Nghĩa vụ bồi thường
+    severity: thap
+    phrases:
+      - indemnify
+      - indemnification

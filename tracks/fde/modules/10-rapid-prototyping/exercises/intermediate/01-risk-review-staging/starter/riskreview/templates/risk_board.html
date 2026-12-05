@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block nav %}<span class="muted">{{ user.name }}</span> <a href="/">Hỏi đáp</a>{% endblock %}
+{% block main %}
+<section class="card">
+  <h2>Rà soát điều khoản rủi ro</h2>
+  <form hx-get="/ext/risk/rows" hx-target="#risk-rows" hx-trigger="change, load" hx-indicator="#loading">
+    <label for="rule">Luật</label>
+    <select id="rule" name="rule">
+      <option value="">Tất cả</option>
+      {% for r in rules %}<option value="{{ r.id }}">{{ r.label }} ({{ r.severity }})</option>{% endfor %}
+    </select>
+    <span id="loading" class="htmx-indicator muted">Đang tải…</span>
+  </form>
+  <table>
+    <thead><tr><th>Luật</th><th>Mức</th><th>Hợp đồng</th><th>Trích đoạn</th></tr></thead>
+    <tbody id="risk-rows"></tbody>
+  </table>
+</section>
+{% endblock %}
