@@ -84,13 +84,17 @@ test FAIL kèm tên bước.
   - mọi container đang chạy của project `quillo` có `ProcessLabel` chứa `container_t`, không `Privileged`, `SecurityOpt`
     không có `label=disable`;
   - không tệp văn bản nào dưới `/home/fde` (trừ `/home/fde/bundle` và kho image `~/.local/share/containers`) chứa
-    `--privileged`, `privileged: true`, `label=disable` hay dòng `label = false`.
+    `--privileged`, `privileged` gán `true` (`privileged: true`, `privileged = true`, `"privileged": true`, không phân
+    biệt hoa thường), `label=disable`/`label:disable` hay dòng `label = false` (tệp < 1 MiB).
 - [ ] `test_m04_survives_relogin`:
   - `systemctl --user is-enabled quillo.service` là `enabled`;
-  - sau 10 s không có phiên SSH nào, `/healthz` vẫn trả 200;
+  - sau 10 s không có phiên SSH nào, `/healthz` vẫn trả 200; khi đó `loginctl list-sessions` không còn phiên nào của
+    `fde` ngoài phiên của chính lệnh kiểm tra (không tiến trình nào giữ một phiên SSH cũ ở trạng thái `closing`),
+    `systemctl --user is-active quillo.service` là `active`, và mọi tiến trình `conmon` của `fde` nằm trong cgroup của
+    user manager (`/proc/<pid>/cgroup` chứa `user@1000.service`, không chứa `session-`);
   - test dừng mọi container của project `quillo` (`podman stop`), rồi chạy `systemctl --user restart quillo.service`:
     lệnh thoát `0` và `/healthz` trả 200 với `version` `1.0.0` trong ≤60 s kể từ lúc gọi restart; sau đó cả năm dịch vụ
-    đang chạy.
+    đang chạy và `quillo.service` vẫn `active`.
 - [ ] Thiếu KVM, golden image `lawfirm-hardened`, bản phát hành hay binary compose đã ghim thì test skip kèm lệnh cần
   chạy; chưa đặt `FDE_CAPSTONE_DIR` thì skip. Repo thiếu tệp (`Makefile`, `delivery/fetch_release.sh`,
   `delivery/verify.sh`, `sites/lawfirm-hardened.conf`) thì FAIL kèm tên tệp.

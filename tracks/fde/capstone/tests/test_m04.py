@@ -2,6 +2,7 @@ import json
 import re
 import shlex
 import time
+import urllib.error
 import urllib.request
 from contextlib import ExitStack
 from pathlib import Path
@@ -39,8 +40,24 @@ SITE_VAR = f"SITE={HARDENED}"
 QUILLO_PROCESSES = ("postgres", "llama-server", "uvicorn")
 UNSAFE = ("--privileged|privileged[\"']?[[:space:]]*[:=][[:space:]]*[\"']?true|label[=:][[:space:]]*[\"']?disable"
           "|^[[:space:]]*label[[:space:]]*=[[:space:]]*false")
-CONFIG_GREP = (f"find ~ -path ~/.local/share/containers -prune -o -path {REMOTE_BUNDLE} -prune -o -type f -size -1M "
+CONFIG_GREP = (f"find ~ -path ~/.local/share/containers -prune -o -path {REMOTE_BUNDLE} -prune -o -type f -size -1024k "
                f"-print0 | xargs -0 -r grep -IliE -e {shlex.quote(UNSAFE)} || true")
+UID = 1000
+SESSIONS = ("loginctl list-sessions --no-legend | awk -v me=\"$XDG_SESSION_ID\" '$3 == \"fde\" && $1 != me "
+            "{print $1}'")
+CONMON_CGROUPS = ("for p in $(pgrep -u fde -x conmon); do printf '%s %s\\n' \"$p\" "
+                  "\"$(grep -E '^[0-9]+:(name=systemd)?:' /proc/$p/cgroup | head -n 1 | cut -d: -f3)\"; done")
+
+
+def unit_active(m, when: str) -> None:
+    state = vm_sh(m, f"systemctl --user is-active {QUILLO_UNIT}", 30).stdout.strip()
+    assert state == "active", f"{QUILLO_UNIT} phải active {when}, đang {state!r}"
+
+
+def conmon_cgroups(m) -> list[tuple[str, str]]:
+    rows = [line.split(" ", 1) for line in vm_sh(m, CONMON_CGROUPS, 30).stdout.splitlines() if line.strip()]
+    assert rows, "Không thấy tiến trình conmon nào của fde"
+    return [(row[0], row[1] if len(row) > 1 else "") for row in rows]
 
 
 class Hardened:
@@ -52,13 +69,17 @@ class Hardened:
         self.stack = ExitStack()
         self.site: fdekit.Site | None = None
         self.install: str | None = None
+        self.failed = ""
         self.timings: dict[str, float] = {}
 
     def ready(self, budget: Budget) -> "Hardened":
         if self.site is not None:
             return self
+        if self.failed:
+            pytest.fail(f"Máy lawfirm-hardened chưa dựng được ở test trước: {self.failed}")
         need_files(self.repo, *DELIVERY)
         release()
+        self.failed = "make bundle, boot hoặc chép bundle lỗi (xem test đầu tiên của milestone)"
         started = time.monotonic()
         bundle = Path(self.stack.enter_context(big_tmp())) / "bundle"
         build_bundle(self.repo, HARDENED, bundle, budget.cap(BUNDLE_TIMEOUT, "make bundle"))
@@ -67,6 +88,7 @@ class Hardened:
         site.vm.put(bundle, REMOTE_BUNDLE)
         self.timings["boot+copy"] = time.monotonic() - started - self.timings["bundle"]
         self.site = site
+        self.failed = ""
         return self
 
     def installed(self, budget: Budget) -> fdekit.VM:
@@ -74,7 +96,7 @@ class Hardened:
         self.ready(budget)
         m = self.site.vm
         if self.install is None:
-            self.install = "đang chạy"
+            self.install = "make install bị dừng giữa chừng (quá thời gian hoặc lỗi của bộ chấm, xem test đầu tiên)"
             started = time.monotonic()
             done = make_on(self.repo, m, "install", budget.cap(HARDENED_INSTALL_TIMEOUT, "make install"), SITE_VAR)
             self.timings["install"] = time.monotonic() - started
@@ -94,8 +116,11 @@ def hardened(capstone):
 
 
 def registry_tags(site, repo: str) -> list[str]:
-    with urllib.request.urlopen(f"http://{site.registry_host}/v2/{repo}/tags/list", timeout=10) as response:
-        return json.load(response).get("tags") or []
+    try:
+        with urllib.request.urlopen(f"http://{site.registry_host}/v2/{repo}/tags/list", timeout=10) as response:
+            return json.load(response).get("tags") or []
+    except urllib.error.HTTPError:
+        return []
 
 
 def inspect_all(m) -> list[dict]:
@@ -165,6 +190,12 @@ def test_m04_survives_relogin(capstone, hardened):
 
     time.sleep(LOGOUT_SECONDS)
     healthz(url, budget.cap(15, f"/healthz sau {LOGOUT_SECONDS} s không phiên SSH"))
+    others = vm_sh(m, SESSIONS, 30).stdout.split()
+    assert not others, f"Còn phiên đăng nhập khác của fde ngoài phiên của bộ chấm: {others}"
+    unit_active(m, "khi không còn phiên SSH")
+    for pid, cgroup in conmon_cgroups(m):
+        assert f"/user@{UID}.service/" in cgroup and "/session-" not in cgroup, (
+            f"conmon {pid} phải nằm trong user manager (user@{UID}.service), không trong phiên SSH: {cgroup}")
 
     stop = vm_sh(m, "podman stop -t 10 $(podman ps -q --filter label=com.docker.compose.project=quillo)", 90)
     assert stop.returncode == 0, f"Test không dừng được container quillo: {stop.stderr[-800:]}"
@@ -179,3 +210,4 @@ def test_m04_survives_relogin(capstone, hardened):
     running = quillo_containers(m, "podman")
     stopped = sorted(svc for svc in SERVICES if running.get(svc, {}).get("status") != "running")
     assert not stopped, f"Sau restart {QUILLO_UNIT}, dịch vụ chưa chạy lại: {stopped}"
+    unit_active(m, "sau restart")

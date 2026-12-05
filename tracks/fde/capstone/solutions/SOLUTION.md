@@ -112,7 +112,8 @@ Ba VM boot nối tiếp (không bao giờ hai VM cùng lúc), mỗi VM 5120 MB. 
 
 `make bundle SITE=lawfirm-hardened` đọc `QUILLO_RUNTIME=podman` trong `sites/lawfirm-hardened.conf` và đặt
 `delivery/podman/install.sh` làm `install.sh` của bundle; `Makefile` `-include sites/$(SITE).conf` nên `SUDO` rỗng cho
-site Podman (vẫn không có `$(shell …)`). `verify.sh` dùng chung, tự chọn `docker` hay `podman`.
+site Podman (vẫn không có `$(shell …)`). Plan ghi target `install-podman`; lời giải giữ một target `make install` và chọn
+installer theo `SITE=lawfirm-hardened`, đúng interface trong đề M04. `verify.sh` dùng chung, tự chọn `docker` hay `podman`.
 
 Installer M03 chạy trên `lawfirm-hardened` gặp lần lượt các chỗ hỏng thật do hồ sơ khách, mỗi chỗ chỉ lộ ra khi chỗ
 trước đã sửa:
@@ -156,7 +157,7 @@ học); repo chưa có PC GPU nên test này chưa từng chạy, chỉ skip.
 
 | Test | Thời gian |
 | --- | --- |
-| `test_m04_rootless_install` (bundle 2,2 s, boot + chép 20,2 s, cài 63,9 s) | 88 s |
+| `test_m04_rootless_install` (bundle 2,2 s, boot + chép 20,2 s, cài 63,9 s) | 76–125 s (dao động theo tải máy) |
 | `test_m04_selinux_kept` | 0,5 s |
 | `test_m04_survives_relogin` (10 s không phiên SSH, `podman stop`, restart unit tới `/healthz` 200) | 30 s |
 | `test_m05_sizing_frontmatter` | < 0,1 s |

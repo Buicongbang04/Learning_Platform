@@ -115,6 +115,9 @@ def test_m05_benchmark_reproduces(capstone):
             m.put(work / "bundle", REMOTE_BUNDLE)
             timings["boot+copy"] = time.monotonic() - started - timings["bundle"]
             out = work / "sizing.md"
+            fresh = vm_sh(m, f"docker image inspect {CPU_IMAGE} >/dev/null 2>&1 && echo có; date +%s", 30).stdout.split()
+            assert fresh[0] != "có", f"VM mới không được có sẵn {CPU_IMAGE} (bộ chấm cần máy sạch)"
+            since = fresh[-1]
             mark = time.monotonic()
             done = make_on(capstone, m, "size", budget.cap(SIZE_TIMEOUT, "make size"), f"SIZING={out}",
                            writable=[work])
@@ -123,6 +126,11 @@ def test_m05_benchmark_reproduces(capstone):
             assert out.is_file(), f"make size SIZING={out} không ghi tệp đó"
             leftover = vm_sh(m, "docker ps -aq", 30).stdout.split()
             assert not leftover, f"make size để lại container trên máy: {leftover}"
+            ran = vm_sh(m, f"docker image inspect {CPU_IMAGE} >/dev/null 2>&1 && echo có; "
+                           f"docker events --since {since} --until $(date +%s) --filter event=start "
+                           f"--filter image={CPU_IMAGE} --format '{{{{.Actor.Attributes.name}}}}'", 60).stdout.split()
+            assert ran[:1] == ["có"], f"Sau make size máy vẫn chưa có {CPU_IMAGE}: benchmark không nạp image từ bundle"
+            assert ran[1:], f"make size không khởi động container nào từ {CPU_IMAGE}: số đo không đến từ llama.cpp"
             new = frontmatter(out)
             problems = sizing_problems(new)
             assert not problems, "sizing.md do make size ghi: " + "; ".join(problems)
@@ -192,4 +200,6 @@ def test_m05_gpu_optional(capstone):
         assert results["1"].get("gpu") == info["name"], (
             f"gpu phải là {info['name']!r}, nhận {results['1'].get('gpu')!r}")
         cpu, gpu = results["0"]["tokens_per_s"], results["1"]["tokens_per_s"]
+        numeric = all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (cpu, gpu))
+        assert numeric, f"tokens_per_s phải là số, nhận CPU {cpu!r}, GPU {gpu!r}"
         assert gpu > cpu, f"GPU {gpu} tokens/s không nhanh hơn CPU {cpu} tokens/s (llm-medium, -ngl 99)"

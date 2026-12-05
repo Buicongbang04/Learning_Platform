@@ -54,7 +54,7 @@ work=$(mktemp -d "$HOME/.$name.XXXXXX")
 chmod 0755 "$work"
 cleanup() { "$rt" rm -f "$name" >/dev/null 2>&1 || true; rm -rf "$work"; }
 trap cleanup EXIT
-trap 'exit 130' INT TERM HUP
+trap 'exit 130' INT TERM HUP PIPE
 
 tar_path=
 if [ -z "$model_file" ] || [ "$gpu_mode" != 1 ]; then

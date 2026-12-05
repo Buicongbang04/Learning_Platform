@@ -288,7 +288,7 @@ compose=("${base[@]}" -f "$site/compose.site.yaml")
 mkdir -p "$units"
 {
     printf '[Unit]\nDescription=quillo %s (compose trên Podman rootless)\n' "$version"
-    printf 'Requires=podman.socket\nAfter=podman.socket network-online.target\n\n'
+    printf 'Requires=podman.socket\nAfter=podman.socket\n\n'
     printf '[Service]\nType=oneshot\nRemainAfterExit=yes\nTimeoutStartSec=300\n'
     printf 'Environment=DOCKER_HOST=unix://%%t/podman/podman.sock\n'
     printf 'ExecStart=%s up -d --wait --wait-timeout 180 --pull never --remove-orphans\n' "${compose[*]}"

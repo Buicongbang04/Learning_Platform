@@ -81,6 +81,8 @@ uv run pytest tracks/fde/capstone -k m05 -q -rs     # ~1 phút, một VM lab-ope
   ngẫu nhiên trong 4608–5120 MB (bước 64 MB), chép bundle vào `/home/fde/bundle`, rồi chạy `make size SSH=<lệnh ssh của
   test> REMOTE_BUNDLE=/home/fde/bundle SIZING=<tệp tạm>` trong sandbox (repo chỉ đọc, chỉ ghi được thư mục của tệp tạm),
   ≤150 s, trong ngân sách chung 270 s:
+  - trước `make size` VM chưa có image `ghcr.io/ggml-org/llama.cpp:server-b11718`; sau đó image đã có (nạp từ bundle) và
+    `docker events` từ lúc gọi `make size` có ít nhất một sự kiện `start` của container từ image đó;
   - `make size` thoát `0`, ghi `SIZING`, frontmatter mới đạt mọi quy tắc của test trên (trừ `site` chỉ kiểm là `lab-open`);
   - không còn container nào trên máy;
   - `cpus` = `nproc` của VM, `mem_mb` lệch `MemTotal` của VM ≤2 MB, `gpu` null, `model` đúng quy tắc theo `MemTotal`,
@@ -90,10 +92,11 @@ uv run pytest tracks/fde/capstone -k m05 -q -rs     # ~1 phút, một VM lab-ope
     trong khoảng **0,75× – 1,33×** `VmHWM` đo lại;
   - so với `reports/sizing.md` đã commit: cùng `model` và `cpus`, `mem_mb` lệch ≤640 MB, và `tokens_per_s` đã commit
     trong khoảng **0,5× – 2×** số vừa đo (số trong báo cáo phải tái lập được trên cùng hồ sơ).
-- [ ] `test_m05_gpu_optional` (tuỳ chọn): skip kèm hướng dẫn khi chưa đặt `FDE_PC_SSH`, không bao giờ tự dò PC. Khi có PC:
-  test chép `sizing/benchmark.sh` vào `~/fde-ex-<run_id>/` trên PC rồi chạy hai lần `gpu=0` và `gpu=1`, cùng
+- [ ] `test_m05_gpu_optional` (tuỳ chọn): skip kèm hướng dẫn khi chưa đặt `FDE_PC_SSH`, không bao giờ tự dò PC. Khi có PC (đã
+  chuẩn bị như bước 3 của bài advanced 01 module 05: cả hai image `server-b11718` và `server-cuda-b11718` đã pull, GGUF
+  `llm-medium` ở `~/fde-models/`): test chép `sizing/benchmark.sh` vào `~/fde-ex-<run_id>/` trên PC rồi chạy hai lần `gpu=0` và `gpu=1`, cùng
   `model=fde-models/qwen2.5-1.5b-instruct-q4_k_m.gguf`, `bundle=fde-ex-<run_id>`, `prefix=fde-ex-<run_id>`, mỗi lần
-  ≤240 s: cả hai thoát `0`, stdout là YAML có `tokens_per_s`, không để lại container nào có tên chứa tiền tố đó, `gpu` của
+  ≤240 s: cả hai thoát `0`, stdout là YAML có `tokens_per_s` là số, không để lại container nào có tên chứa tiền tố đó, `gpu` của
   lần GPU khớp `nvidia-smi --query-gpu=name` trên PC, và `tokens_per_s` GPU > CPU.
 - [ ] Thiếu KVM, golden image `lab-open`, bản phát hành hay binary compose đã ghim thì test skip kèm lệnh cần chạy; chưa
   đặt `FDE_CAPSTONE_DIR` thì skip. Repo thiếu `Makefile`, `sizing/benchmark.sh` hay `reports/sizing.md` thì FAIL kèm tên

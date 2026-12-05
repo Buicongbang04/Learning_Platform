@@ -41,7 +41,8 @@ GPU không đổi quy tắc RAM: trọng số lên VRAM nhưng embedding, Postgr
   trên, lấy GGUF và image llama.cpp **từ chính bundle** sẽ cài (không tải gì), chạy một container với đúng cờ production
   `-c 4096 -np 1 -t <core vật lý>`, một request khởi động, rồi 3 request `n_predict` 64, `ignore_eos`, `cache_prompt`
   false, `temperature` 0. tokens/s = tổng `predicted_n` / tổng `predicted_ms`; RSS đỉnh là `VmHWM` của tiến trình server.
-  Container và thư mục tạm bị xoá kể cả khi bị ngắt.
+  Container và thư mục tạm bị xoá khi script thoát, kể cả khi bị ngắt (Ctrl-C, SIGTERM, mất SSH qua SIGHUP/SIGPIPE);
+  SIGKILL thì không dọn được, khi đó xoá tay container `quillo-size-*`.
 - Đo trên `lab-open` 5120 MB (cùng cấu hình 2 vCPU / 5 GB và cùng loại host với máy staging của khách) vì máy staging do
   IT khách quản và chạy benchmark ở đó cần phiếu thay đổi; ghi rõ điều đó trong báo cáo, và đo lại trên máy khách khi
   được phép. Ba lần đo liên tiếp: 47,0 / 45,0 / 45,4 tokens/s, RSS 612–613 MB. Trên máy dùng chung, ±30% giữa hai
