@@ -1,0 +1,99 @@
+#!/bin/sh
+set -u
+
+ns=${1:-quillo}
+release=${2:-quillo}
+version=quillo-support-k3s/1.0
+step_timeout=30
+keys='[Pp][Aa][Ss][Ss]([Ww][Oo][Rr][Dd]|[Ww][Dd])?|[Ss][Ee][Cc][Rr][Ee][Tt]|[Tt][Oo][Kk][Ee][Nn]|[Aa][Pp][Ii][_-]?[Kk][Ee][Yy]|[Cc][Rr][Ee][Dd][Ee][Nn][Tt][Ii][Aa][Ll]'
+
+[ -t 1 ] && { echo "support_bundle: stdout là terminal; chuyển hướng vào tệp .tar.gz" >&2; exit 2; }
+case $ns in *[!a-z0-9-]*|"") echo "support_bundle: namespace không hợp lệ: $ns" >&2; exit 2 ;; esac
+case $release in *[!a-z0-9-]*|"") echo "support_bundle: release không hợp lệ: $release" >&2; exit 2 ;; esac
+
+umask 077
+work=$(mktemp -d "${TMPDIR:-/tmp}/quillo-support.XXXXXX") || exit 1
+trap 'rm -rf "$work"' EXIT
+trap 'exit 130' HUP INT TERM
+root=$work/quillo-support
+mkdir -p "$root/system" "$root/k8s" "$root/logs" "$root/helm" "$root/quillo"
+
+mask() {
+    sed -E \
+        -e 's#(://[^/:@[:space:]]+):[^@/[:space:]]+@#\1:***@#g' \
+        -e "s/(($keys)([_.-][A-Za-z0-9_.-]*)?[\"']?[[:space:]]*[:=][[:space:]]*[\"']?)[^\"'[:space:],}<][^\"'[:space:],}]*/\1***/g" \
+        -e 's/([Bb][Ee][Aa][Rr][Ee][Rr][[:space:]]+)[A-Za-z0-9._~+\/=-]+/\1***/g' \
+        -e 's/eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*/***JWT***/g'
+}
+
+run() {
+    out=$1
+    shift
+    {
+        echo "\$ $*"
+        timeout "$step_timeout" "$@" 2>&1
+        echo "(exit $?)"
+    } | mask > "$root/$out"
+}
+
+k="kubectl -n $ns --request-timeout=20s"
+
+{
+    echo "collector: $version"
+    echo "collected_at: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    echo "host: $(hostname)"
+    echo "user: $(id -un)"
+    echo "namespace: $ns"
+    echo "release: $release"
+} > "$root/meta.txt"
+
+run system/os-release.txt cat /etc/os-release
+run system/uname.txt uname -a
+run system/uptime.txt uptime
+run system/df.txt df -h
+run system/df-inodes.txt df -i
+run system/memory.txt free -m
+run system/nproc.txt nproc
+
+run k8s/version.txt kubectl --request-timeout=20s version
+run k8s/can-i.txt $k auth can-i --list
+run k8s/get-all.txt $k get pods,deployments,statefulsets,replicasets,daemonsets,jobs,cronjobs,services,endpoints,persistentvolumeclaims,networkpolicies,poddisruptionbudgets -o wide
+run k8s/events.txt $k get events --sort-by=.lastTimestamp
+run k8s/events-warning.txt $k get events --field-selector type=Warning --sort-by=.lastTimestamp
+run k8s/describe-pods.txt $k describe pods
+run k8s/describe-deployments.txt $k describe deployments
+run k8s/describe-statefulsets.txt $k describe statefulsets
+run k8s/describe-jobs.txt $k describe jobs
+run k8s/describe-cronjobs.txt $k describe cronjobs
+run k8s/describe-pvc.txt $k describe persistentvolumeclaims
+run k8s/quota.txt $k describe resourcequota
+run k8s/limitrange.txt $k describe limitrange
+run k8s/networkpolicies.txt $k describe networkpolicies
+run k8s/secrets-names.txt $k get secrets
+run k8s/configmaps-names.txt $k get configmaps
+
+$k get pods -o jsonpath='{range .items[*]}{.metadata.name}{" "}{range .spec.initContainers[*]}{.name}{","}{end}{range .spec.containers[*]}{.name}{","}{end}{"\n"}{end}' \
+    2>/dev/null > "$work/containers"
+while read -r pod containers; do
+    case $pod in *[!a-z0-9.-]*|"") continue ;; esac
+    for c in $(echo "$containers" | tr ',' ' '); do
+        case $c in *[!a-z0-9-]*) continue ;; esac
+        run "logs/$pod.$c.log" $k logs "$pod" -c "$c" --tail=1000 --timestamps
+        if $k logs "$pod" -c "$c" --previous --tail=1 >/dev/null 2>&1; then
+            run "logs/$pod.$c.previous.log" $k logs "$pod" -c "$c" --previous --tail=1000 --timestamps
+        fi
+    done
+done < "$work/containers"
+
+run helm/list.txt helm list -n "$ns" -a
+run helm/history.txt helm history "$release" -n "$ns" --max 10
+run helm/values.txt helm get values "$release" -n "$ns"
+
+run quillo/healthz.txt $k exec "deploy/$release-api" -c api -- python -c \
+    "import urllib.request as u, urllib.error as e
+try:
+    r = u.urlopen('http://127.0.0.1:8080/healthz', timeout=10); print(r.status, r.read().decode()[:4000])
+except e.HTTPError as x:
+    print(x.code, x.read().decode()[:4000])"
+
+tar -C "$work" -czf - quillo-support

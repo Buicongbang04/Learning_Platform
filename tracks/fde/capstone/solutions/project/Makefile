@@ -18,9 +18,11 @@ SIZE_PREFIX ?= quillo-size
 REGISTRY ?= $(QUILLO_REGISTRY)
 SECRETS_DIR ?=
 K8S_NAMESPACE ?= $(or $(QUILLO_NAMESPACE),quillo)
+K8S_RELEASE ?= $(or $(QUILLO_RELEASE),quillo)
+OUT ?=
 export QUILLO_RELEASE_DIR QUILLO_RELEASE_SHA256 COMPOSE_BIN REGISTRY
 
-.PHONY: help survey bundle install verify size deploy connector-once test
+.PHONY: help survey bundle install verify size deploy connector-once support-bundle test
 
 help:
 	@echo "make survey  [SSH='ssh fde@may-khach'] [SITE=...]   khảo sát máy khách, preflight so với REQUIREMENTS"
@@ -30,6 +32,7 @@ help:
 	@echo "make size    SSH=... [REMOTE_BUNDLE=...] [GPU=1 MODEL=<gguf>] đo llama.cpp trên máy đích, ghi reports/sizing.md"
 	@echo "make deploy  SITE=lawfirm-prod SSH=... [REGISTRY=...] [SECRETS_DIR=<ngoài repo>] Helm vào namespace k3s"
 	@echo "make connector-once SITE=lawfirm-prod SSH=...         chạy connector file share một lần (Job từ CronJob)"
+	@echo "make support-bundle SITE=lawfirm-prod SSH=... OUT=<tệp .tar.gz>  thu support bundle (chỉ đọc, đã che secret)"
 	@echo "make test                                            test của chính repo này"
 
 survey:
@@ -63,6 +66,14 @@ endif
 
 connector-once:
 	$(SSH) sh -s -- $(K8S_NAMESPACE) < connector/run_once.sh
+
+support-bundle:
+	@case "$(OUT)" in *.tar.gz) ;; *) echo "OUT phải là đường dẫn tệp .tar.gz, nhận: '$(OUT)'" >&2; exit 2 ;; esac
+	$(SSH) sh -s -- $(K8S_NAMESPACE) $(K8S_RELEASE) < support/support_bundle.sh > "$(OUT).part" \
+		|| { rm -f "$(OUT).part"; echo "support-bundle: thu thập lỗi trên máy khách" >&2; exit 1; }
+	gzip -t "$(OUT).part" || { rm -f "$(OUT).part"; echo "support-bundle: tệp nhận về không phải gzip" >&2; exit 1; }
+	mv "$(OUT).part" "$(OUT)"
+	@echo "support bundle: $(OUT)"
 
 test:
 	$(PYTHON) -m pytest -q tests

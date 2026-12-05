@@ -977,7 +977,16 @@ def test_derived_loader_validates(tmp_path):
     spec = fdekit._load_derived(good)
     assert (spec.name, spec.profile, spec.site, spec.memory_mb) == ("demo", "lab-open", True, 3072)
     assert spec.inputs == (fdekit.ROOT / "tracks/fde/product", "a/b:1")
+    assert spec.services == ()
+    good.write_text(good.read_text() + 'SERVICES = ("keycloak", "fileshare")\n')
+    assert fdekit._load_derived(good).services == ("keycloak", "fileshare")
     for body, message in (
+        ('PROFILE = "lab-open"\nINPUTS = []\nSITE = False\nMEMORY_MB = None\nSERVICES = ("keycloak",)\n'
+         'def build(t):\n    pass\n', "SERVICES"),
+        ('PROFILE = "lab-open"\nINPUTS = []\nSITE = True\nMEMORY_MB = None\nSERVICES = ("smtp",)\n'
+         'def build(t):\n    pass\n', "SERVICES"),
+        ('PROFILE = "lab-open"\nINPUTS = []\nSITE = True\nMEMORY_MB = None\nSERVICES = "keycloak"\n'
+         'def build(t):\n    pass\n', "SERVICES"),
         ('PROFILE = "nope"\nINPUTS = []\nSITE = False\nMEMORY_MB = None\ndef build(t):\n    pass\n', "PROFILE"),
         ('PROFILE = "lab-open"\nINPUTS = []\nSITE = False\nMEMORY_MB = None\n', "build"),
         ('PROFILE = "lab-open"\nINPUTS = "x"\nSITE = False\nMEMORY_MB = None\ndef build(t):\n    pass\n', "INPUTS"),
@@ -986,6 +995,24 @@ def test_derived_loader_validates(tmp_path):
         bad.write_text(body)
         with pytest.raises(ValueError, match=message):
             fdekit._load_derived(bad)
+
+
+def test_build_derived_passes_services(tmp_path, monkeypatch):
+    golden = _fake_golden(tmp_path, monkeypatch)
+    seen = {}
+
+    @contextmanager
+    def fake_site(profile, **kwargs):
+        seen.update(kwargs, profile=profile)
+        yield fdekit.Site(vm=None, profile=fdekit.PROFILES[profile])
+
+    monkeypatch.setattr(fdekit, "prepare", lambda profile: golden)
+    monkeypatch.setattr(fdekit, "customer_site", fake_site)
+    monkeypatch.setattr(fdekit, "_seal_derived", lambda machine, gold, dest: dest.write_bytes(b"qcow"))
+    spec = fdekit.DerivedSpec("demo", "lab-open", lambda target: None, (), 3072, True, None, ("keycloak", "fileshare"))
+    path = fdekit._build_derived(spec)
+    assert path.read_bytes() == b"qcow"
+    assert seen == {"profile": "lab-open", "memory_mb": 3072, "extra_services": ("keycloak", "fileshare")}
 
 
 def test_cli_derive_unknown_and_list(capsys):

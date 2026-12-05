@@ -251,7 +251,9 @@ trong ngân sách 300 s: nó boot từ một **snapshot dẫn xuất** dựng m�
 
 - Đăng ký: tệp `setup/fde/derived/<tên>.py` có `PROFILE` (hồ sơ), `INPUTS` (list `Path` tương đối gốc repo hoặc chuỗi
   như version, digest), `SITE` (`True` thì `build` nhận `Site` của `customer_site`, không thì `VM`), `MEMORY_MB`
-  (`None` = RAM của hồ sơ) và hàm `build(target)`. Nạp vào `fdekit.DERIVED`.
+  (`None` = RAM của hồ sơ), tuỳ chọn `SERVICES` (dịch vụ phía host thêm cho `customer_site` lúc dựng, vd.
+  `("keycloak", "fileshare")`, chỉ khi `SITE = True`; dịch vụ vẫn không nằm trong snapshot) và hàm `build(target)`.
+  Nạp vào `fdekit.DERIVED`.
 - Dựng (chỉ bằng CLI, không tính vào 300 s): `nice -n 15 uv run python -m fdekit derive <tên>` (`--force` để dựng lại,
   `derive --list` xem trạng thái). Lệnh dựng golden nếu thiếu, boot hồ sơ, chạy `build`, xoá key SSH của lần dựng, tắt
   sạch, rồi ghi `data/raw/fde-images/derived/<tên>-<khoá>.qcow2` chỉ chứa phần khác golden (backing file là golden đã

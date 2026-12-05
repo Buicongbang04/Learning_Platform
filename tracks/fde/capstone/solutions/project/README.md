@@ -73,6 +73,7 @@ make bundle SITE=lawfirm-prod QUILLO_RELEASE_DIR=~/releases  # bundle cho cluste
 make deploy SITE=lawfirm-prod SSH="ssh fde@jump"             # Helm vào namespace quillo bằng kubeconfig của fde
 make deploy SITE=lawfirm-prod SSH="ssh fde@jump" SECRETS_DIR=~/.config/quillo-lawfirm   # + SSO, ACL, connector
 make connector-once SITE=lawfirm-prod SSH="ssh fde@jump"     # đồng bộ file share một lần (Job từ CronJob)
+make support-bundle SITE=lawfirm-prod SSH="ssh fde@jump" OUT=quillo-support.tar.gz   # bundle hỗ trợ chỉ đọc, đã che secret
 make test                                                    # test của repo (preflight)
 ```
 
@@ -89,6 +90,7 @@ make test                                                    # test của repo (
 | `GPU`, `MODEL`, `SIZE_PREFIX` | `0`, GGUF trong bundle, `quillo-size` | `make size` trên máy GPU: image CUDA, GGUF khác, tiền tố tên container |
 | `REGISTRY` | `QUILLO_REGISTRY` của site | Registry nội bộ mà `make deploy` đẩy image vào và chart kéo từ đó |
 | `SECRETS_DIR` | rỗng (giữ Secret đang có) | Thư mục **ngoài repo** chứa `oidc-client-secret`, `smb-password` (0600); có thì tạo/xoay Secret và bật SSO + connector |
+| `OUT` | (bắt buộc cho `support-bundle`) | Tệp `.tar.gz` nhận support bundle kéo về từ jump host |
 
 Cần: GNU make, `sh`, `tar`, `sha256sum`, `curl`; Python 3.10+ với PyYAML cho `survey/preflight.py` và `pytest` cho
 `make test`. Máy khách cần Docker, `python3`, `curl`, `openssl`, `ss` (Ubuntu 22.04 có sẵn).
@@ -97,12 +99,13 @@ Cần: GNU make, `sh`, `tar`, `sha256sum`, `curl`; Python 3.10+ với PyYAML cho
 
 ```text
 survey/      site_survey.sh (POSIX sh, không cần root, che user:pass trong proxy), preflight.py, REQUIREMENTS.yaml
-reports/     site-survey.md (báo cáo khoảng cách gửi IT), survey-*.json, preflight-*.json
+reports/     site-survey.md (báo cáo khoảng cách gửi IT), survey-*.json, preflight-*.json, incident-m08*.md
 sites/       cấu hình theo site: registry, địa chỉ bind, cổng
 delivery/    release.lock, fetch_release.sh, fetch_compose.sh, build_bundle.sh, install.sh, verify.sh
 deploy/      values-lawfirm.yaml, values-sso.yaml, networkpolicy*.yaml, connector.yaml (CronJob) cho cluster k3s
 connector/   sync_share.py (share SMB → inbox, gỡ tài liệu đã xoá), run_once.sh, wheelhouse/ + wheels.sha256
 integration/ idp-request.json (yêu cầu gửi IT cho Keycloak)
+support/     support_bundle.sh (POSIX sh, chỉ đọc, không root, che secret; IT chạy khi mở ticket)
 tests/       test của repo
 ```
 
@@ -128,6 +131,9 @@ tests/       test của repo
 - **Connector là CronJob dùng chính image quillo-api:** không thêm image; `smbprotocol`/`pyspnego` là wheel thuần
   Python (ghim sha256) trong ConfigMap, đường dẫn tài liệu tính bằng `quillo.ingest.document_path` của sản phẩm.
   Inbox là PVC RWO của worker: chạy được vì cluster một node; cluster nhiều node cần RWX hoặc tải lên qua API.
+- **Support bundle chỉ đọc, không bao giờ mang secret:** chỉ tên Secret/ConfigMap, không `-o yaml` của pod hay
+  Secret, không kubeconfig, không `helm get manifest`; mọi output qua bộ lọc che URL userinfo, `password=`/`token=`,
+  `Bearer`, JWT. Bundle đi qua email của bên thứ ba nên an toàn hơn đầy đủ; thiếu gì thì nhờ IT gõ thêm lệnh chỉ đọc.
 - **Không tự rollback ở m02–m03:** chỉ có một bản; installer dừng và ghi log ở bước lỗi. Nâng cấp/rollback làm ở m09.
 
 ## Giấy phép

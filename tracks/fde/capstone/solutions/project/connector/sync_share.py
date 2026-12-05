@@ -145,7 +145,7 @@ def sync(args: argparse.Namespace, password: str, quillo: Quillo) -> dict:
             temp, digest = fetch(root, args.port, rel, inbox)
         except (SMBException, OSError, ValueError) as error:
             report["errors"].append(rel)
-            print(f"không giao được {rel}: {type(error).__name__}", file=sys.stderr)
+            print(f"không giao được {rel}: {type(error).__name__}: {error}", file=sys.stderr)
             continue
         if old and old["sha256"] == digest:
             temp.unlink()

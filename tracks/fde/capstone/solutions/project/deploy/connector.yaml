@@ -18,6 +18,7 @@ metadata:
   labels: {app.kubernetes.io/name: quillo, app.kubernetes.io/instance: quillo, app.kubernetes.io/component: connector}
 spec:
   schedule: "*/15 * * * *"
+  startingDeadlineSeconds: 300
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3

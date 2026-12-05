@@ -86,6 +86,8 @@ SOLUTION=1 uv run pytest tracks/fde/capstone -q      # chấm lời giải tham 
   `uv run python -m fdekit derive capstone-m06`, không tính vào 300 s), rồi chạy `make` của **bạn** lên trên trạng thái
   đó. Snapshot chỉ chứa đĩa VM: registry, Keycloak, file share luôn mới; secret của chúng sinh mới mỗi lần chạy.
 - Thiếu KVM, golden image, snapshot, dữ liệu hay `FDE_CAPSTONE_DIR` thì test skip kèm lệnh cần chạy. Skip **không** tính là đạt.
+- M08 (sự cố hiện trường) chấm **hai bước**: lần đầu bộ chấm dựng một sự cố theo seed ngẫu nhiên, chạy support bundle
+  của bạn và in seed; bạn viết báo cáo từ bundle rồi chấm bằng `FDE_M08_SEED=<seed>` (xem đề M08).
 - Lời giải tham chiếu ở `capstone/solutions/` để kiểm bộ chấm và để bạn tham khảo khi bí; đừng chép nó sang repo riêng.
 
 ## 17 milestone

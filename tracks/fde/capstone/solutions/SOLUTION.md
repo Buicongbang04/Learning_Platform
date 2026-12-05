@@ -1,4 +1,4 @@
-# Lời giải tham chiếu capstone: M00–M07
+# Lời giải tham chiếu capstone: M00–M08
 
 `project/` là repo riêng mẫu của người học (không phải repo git lồng: test M00 chép nó vào thư mục tạm rồi
 `git init` + `git add -A` khi `SOLUTION=1`). Nó tự chứa: không import `testkit`/`fdekit`, không trỏ vào repo học; mọi
@@ -27,6 +27,7 @@ uv run pytest tracks/fde/capstone/solutions/project/tests -q        # test riên
 | `sizing/benchmark.sh`, `sizing/render.sh`, `reports/sizing.md` | M05 | Benchmark llama.cpp từ bundle, ghi frontmatter, báo cáo định cỡ |
 | `sites/lawfirm-prod.conf`, `delivery/k3s/install.sh`, `delivery/k3s/push_images.py`, `deploy/values-lawfirm.yaml`, `deploy/networkpolicy.yaml` | M06 | Site k3s (`QUILLO_RUNTIME=k3s`), installer 9 bước bằng kubeconfig namespace, đẩy image không Docker |
 | `integration/idp-request.json`, `deploy/values-sso.yaml`, `deploy/networkpolicy-integration.yaml`, `deploy/connector.yaml`, `connector/`, `delivery/k3s/secrets_tar.sh`, `reports/lawfirm-prod.md` | M07 | Yêu cầu Keycloak, SSO + ACL, connector CronJob, Secret từ tệp ngoài repo |
+| `support/support_bundle.sh`, target `support-bundle`, `reports/incident-m08.md`, `reports/incident-m08-<sự cố>.md` | M08 | Support bundle chỉ đọc đã che secret, báo cáo sự cố (một bản nộp cho seed 7, một bản tham chiếu cho mỗi sự cố) |
 
 ## M00
 
@@ -267,6 +268,83 @@ vẫn chiếm chỗ vì `fde` không có quyền `fstrim`).
 Lần chạy cả M06 + M07 sau review (máy đang chạy việc khác): 317 s tổng, test dài nhất 152 s. Mỗi milestone dùng một máy `lawfirm-prod`
 5120 MB (M07 thêm Keycloak 1024 MB và Samba 256 MB phía host).
 
+## M08: sự cố hiện trường (chỉ ghi ở đây)
+
+Sự cố, cách dựng, tập nguyên nhân chấp nhận và mẫu dấu vết trực tiếp ở `m08_scenarios.py` (bộ chấm nạp theo đường dẫn,
+người học không cần đọc để làm bài). Cả ba do môi trường của khách gây ra trên snapshot `capstone-m07`, cho **cùng một
+triệu chứng** (hợp đồng mới không vào, hợp đồng cũ hỏi bình thường), nên báo cáo viết cứng cho một sự cố không đạt ở hai
+sự cố kia:
+
+| Sự cố (`reports/incident-m08-<tên>.md`) | IT đã làm gì | Dấu vết trong bundle | `cause` chấp nhận |
+| --- | --- | --- | --- |
+| `smb-password-rotated` | Xoay mật khẩu `svc-quillo` theo chính sách hết hạn, không ai cập nhật Secret `quillo-connector-smb` | Log Job connector: `đồng bộ thất bại: LogonFailure: ... STATUS_LOGON_FAILURE: 0xc000006d` | `credentials` |
+| `share-permission` | Ứng dụng scan mới của phòng tài chính lưu tệp không kế thừa ACL; `svc-quillo` không đọc được tệp mới của `finance/` | Log connector: `không giao được finance/...: SMBOSError: ... 'STATUS_ACCESS_DENIED'`, JSON có `added` (legal) và `errors` (finance) | `permission` |
+| `quota-exhausted` | Nâng cấp agent backup `it-backup-agent` trong namespace với limits bộ nhớ bằng đúng phần trống của `quillo-quota` | Event `FailedCreate ... exceeded quota: quillo-quota, requested: limits.memory=256Mi, used: limits.memory=5Gi`, `quota.txt` `limits.memory 5Gi 5Gi` | `resource-limit` |
+
+Vì sao tập chấp nhận chỉ có một giá trị: bảng của đề định nghĩa theo cơ chế gốc và buộc chọn loại cụ thể nhất.
+Mật khẩu cũ trong Secret là "thông tin xác thực sai/hết hạn" (`credentials`), không phải `config-error` (cấu hình
+connector không đổi, đã chạy đúng tới hôm trước; `config-error` chỉ khi không loại nào khớp). Tệp không đọc được sau khi
+đăng nhập thành công (log có `added`) là `permission`, không phải `credentials`. Quota là giới hạn do nền tảng đặt
+(`resource-limit`), không phải thiếu RAM thật (`memory-pressure`: không pod nào được tạo, không OOM, node còn trống).
+Không có lỗi trong mã nào (`product-bug`) vì cùng bản cài chạy đúng khi môi trường đúng. Người học chọn loại khác cho
+một trong ba sự cố thì đề phải sai định nghĩa; nếu review tìm ra cách gọi tên khác bảo vệ được, thêm vào `accepted`.
+
+Dấu vết trực tiếp (`trace`): `STATUS_LOGON_FAILURE|LogonFailure|attempted logon is invalid|0xc000006d`,
+`STATUS_ACCESS_DENIED|access is denied|0xc0000022`, `exceeded quota`. Không chuỗi nào xuất hiện ở bundle của hai sự cố kia,
+và triệu chứng chung (`BackoffLimitExceeded`, Job `Failed`, "đồng bộ thất bại") không nằm trong mẫu. Để dấu vết của
+`share-permission` có nội dung, connector tham chiếu in cả thông điệp lỗi của từng tệp (`{type}: {error}`), trước đây chỉ
+in tên lớp lỗi.
+
+Báo cáo tham chiếu: `evidence` chỉ trích phần ổn định (không thời điểm, tên pod/Job, tên hợp đồng mới vốn đổi theo seed),
+nên một bản cho mỗi sự cố đạt với **mọi** seed rơi vào sự cố đó. `reports/incident-m08.md` là bản người học sẽ nộp, viết
+cho **seed 7** (`share-permission`); chấm bằng `FDE_CAPSTONE_DIR=<bản sao repo> FDE_M08_SEED=7` sau khi seed 7 đã được
+cấp. Seed → sự cố: `sorted(tên)[Random(seed).randrange(3)]`; seed 1–4, 8 là `quota-exhausted`, 5, 6, 10 là
+`smb-password-rotated`, 7, 9, 11 là `share-permission`.
+
+Dựng cảnh (chung): khôi phục share đúng như lúc dựng snapshot (connector thấy mtime đổi nhưng sha như cũ nên không giao
+lại), cập nhật `quillo-oidc` bằng client secret của Keycloak lần này (và `quillo-connector-smb`, trừ sự cố mật khẩu),
+agent backup busybox của IT (luôn có, chỉ khác requests/limits; mang ba secret gieo: mật khẩu trong env, URL có mật khẩu
+và `token=` trong log, khoá trong Secret riêng), `~/.bash_history` có token gieo, hai hợp đồng mới theo seed, bỏ suspend
+CronJob rồi chạy một Job dựng từ `jobTemplate` với tên đúng như CronJob controller đặt (`quillo-connector-<phút của mốc
+15 phút>`), không `ownerReference` để controller không phát event `UnexpectedJob` (dấu hiệu "có người chạy tay" không có
+thật ở hiện trường); mốc còn trong `startingDeadlineSeconds` thì dùng Job controller tự tạo.
+
+Snapshot `capstone-m07` (`setup/fde/derived/capstone-m07.py`, đăng ký `SERVICES = ("keycloak", "fileshare")`): dựng từ
+golden bằng lời giải này (IT áp `idp-request.json`, share 6 hợp đồng tất định, `make bundle`, `make deploy SECRETS_DIR`,
+`make connector-once`, chờ 6 tài liệu), rồi `suspend: true` CronJob và xoá Job của lần dựng: Secret trong snapshot mang
+client secret/mật khẩu của lần dựng, CronJob chạy ngay lúc boot sẽ thất bại bằng mật khẩu cũ trước khi bài kịp cập nhật.
+`deploy/connector.yaml` thêm `startingDeadlineSeconds: 300` để bỏ suspend sau nhiều ngày không sinh event
+`TooManyMissedTimes`. M09/M10 khởi động từ snapshot này phải cập nhật Secret (hay `make deploy SECRETS_DIR=...`, giữ
+nguyên `suspend` vì `kubectl apply` phía client không đụng trường không khai) rồi bỏ suspend nếu cần connector. Dựng
+2026-12-05: **135–146 s, 5,12 GiB**.
+
+Support bundle (`support/support_bundle.sh`, POSIX `sh`, user `fde`): từ chối stdout là terminal, kiểm tên namespace/
+release, `umask 077`, thư mục tạm `mktemp -d` dọn bằng `trap ... EXIT`; mọi lệnh qua `timeout 30` và bộ lọc `sed -E`
+(userinfo URL; giá trị sau khoá `password|passwd|secret|token|api_key|credential` khi khoá đứng riêng hay nối bằng `_.-`,
+nên `n_tokens = 512` của llama.cpp và `SecretName:` không bị che, còn `BACKUP_TARGET_PASSWORD:` thì có; giữ nguyên
+`<set to the key ...>`; `Bearer`; JWT). Thu: hệ điều hành, `df`, RAM; `kubectl version`, `auth can-i --list`, `get ... -o
+wide`, event (tất cả và `Warning`), `describe` pod/deploy/sts/job/cronjob/pvc/quota/limitrange/networkpolicy, **tên**
+Secret/ConfigMap (không giá trị), log 1000 dòng có timestamp của mọi container kể cả init và `--previous`, `helm list/
+history/get values`, `/healthz` qua `kubectl exec` (đọc, không đổi gì). Không `helm get manifest`, không `-o yaml` của pod
+hay Secret, không kubeconfig, không env của shell.
+
+Bộ chấm chống bundle hay báo cáo viết cứng: secret gieo mới mỗi lần chạy cộng mọi giá trị Secret thật của namespace
+(kể cả token ServiceAccount `fde`), tìm cả base64; mục bắt buộc đo ngay trước khi thu (tên pod có hậu tố mới, dòng log
+cuối, event mới); báo cáo chấm trên bundle của lần chấm, seed phải do lần điều tra cấp. Đã thử đối chứng: script đọc
+`kubectl get secrets -o yaml` và để lại `/tmp/leftover-bundle` FAIL cả hai test bundle; báo cáo `permission` với bằng chứng
+chung (dòng của agent) FAIL ở `cause` trên seed `quota-exhausted`; `cause` đúng mà không có dấu vết trực tiếp FAIL ở
+`trace`; repo rỗng FAIL (thiếu `Makefile`), không `FDE_CAPSTONE_DIR` thì skip.
+
+## Thời gian đo M08 (2026-12-05, cùng laptop)
+
+| Seed (sự cố) | Test đầu (boot snapshot + Keycloak, quillo `Ready` lại, dựng sự cố, `make support-bundle`) | Cả M08 |
+| --- | --- | --- |
+| 5 (`smb-password-rotated`) | 55 s (boot 20 s, sẵn sàng 18 s, sự cố 9 s, bundle 2,4 s) | 57 s |
+| 7 (`share-permission`) | 52 s (boot 20 s, sẵn sàng 15 s, sự cố 9 s, bundle 2,4 s) | 54 s |
+| 1 (`quota-exhausted`) | 46 s (boot 21 s, sẵn sàng 15 s, sự cố 2,4 s, bundle 2,3 s) | 48 s |
+
+Một máy `lawfirm-prod` 5120 MB, Keycloak 1024 MB và Samba 256 MB phía host.
+
 ## Lỗi hay gặp
 
 - Kiểm `SHA256SUMS` rồi giải nén thẳng vào `/opt` trước khi kiểm `manifest.json`: bundle bị sửa đã nằm trên đĩa khách.
@@ -290,3 +368,8 @@ Lần chạy cả M06 + M07 sau review (máy đang chạy việc khác): 317 s t
 - M07: `kubectl apply` ConfigMap chứa wheel: annotation `last-applied-configuration` vượt 256 KiB.
 - M07: connector không trạng thái, chép cả share mỗi lần: worker nạp lại mọi tệp (quillo thay cùng `doc_id`, `created_at`
   đổi, tốn embed), còn tệp đã xoá ở nguồn vẫn hỏi ra được.
+- M08: support bundle chạy `kubectl get pods -o yaml` hay `describe` mà không lọc: env viết thẳng của pod (kể cả của
+  workload không phải của bạn) đi theo email; `kubectl get secret -o yaml` thì giá trị chỉ là base64, không phải đã che.
+- M08: chép kubeconfig "để tiện debug": token ServiceAccount của khách nằm trong bundle.
+- M08: bằng chứng trích nguyên dòng log có timestamp hay tên pod: lần chấm dựng lại cảnh, dòng đó không còn y hệt.
+- M08: ghi `cause` theo triệu chứng ("connector lỗi" → `config-error`) thay vì cơ chế gốc.
