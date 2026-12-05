@@ -35,7 +35,7 @@ quillo, Keycloak, quota và mạng không liên quan.
   tạo, chạy và tự thoát.
 - `k8s/describe-cronjobs.txt`: mật khẩu đọc từ Secret `quillo-connector-smb` (bundle chỉ có tên Secret, không có giá
   trị); Secret không đổi kể từ lần deploy cuối, trong khi IT báo có bảo trì trong tuần.
-- `logs/it-backup-agent-*`, quota và các pod khác bình thường; `quillo/healthz.txt` trả `200` với `db`, `llm`, `embed`.
+- `logs/it-backup-agent-*`, quota và các pod khác bình thường: mọi pod của quillo `Running`/`Ready`, không restart mới.
 
 ## Nguyên nhân
 

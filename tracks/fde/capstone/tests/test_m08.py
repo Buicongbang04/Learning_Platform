@@ -33,8 +33,6 @@ from capstonekit import (
     cuad_texts,
     frontmatter,
     k8s_diagnostics,
-    kjson,
-    kubectl,
     make_on,
     need_files,
     output,
@@ -189,7 +187,7 @@ class Scene:
         import random
 
         self.rng = random.Random(self.seed)
-        self.planted = [secrets.token_urlsafe(18) for _ in range(5)]
+        self.planted = [secrets.token_urlsafe(18) for _ in range(7)]
         self.scenario = None
         self.cuad: dict[str, str] = {}
         self.snapshot = None
@@ -206,26 +204,34 @@ class Scene:
         else:
             print(line)
 
-    def sh(self, cmd: str, timeout: float = 60) -> subprocess.CompletedProcess:
-        return vm_sh(self.site.vm, cmd, timeout)
+    def sh(self, cmd: str, timeout: float = 60, what: str = "lệnh trong VM") -> subprocess.CompletedProcess:
+        return vm_sh(self.site.vm, cmd, self.cap(timeout, what))
 
     def must(self, cmd: str, what: str, timeout: float = 120) -> str:
-        done = self.sh(cmd, timeout)
+        done = self.sh(cmd, timeout, what)
         if done.returncode != 0:
             self.broken(f"{what}: {done.stderr.strip()[-300:]}")
         return done.stdout
 
-    def stdin(self, cmd: str, data: str, what: str) -> None:
+    def kjson(self, args: str, what: str = "đọc namespace") -> dict:
+        return json.loads(self.must(f"kubectl -n {NAMESPACE} {args} -o json", what, 60))
+
+    def stdin(self, cmd: str, data: str, what: str, ok: str = "") -> None:
+        limit = self.cap(120, what)
         try:
             done = subprocess.run([*self.site.vm.ssh_command(), cmd], input=data, capture_output=True, text=True,
-                                  timeout=120)
+                                  timeout=limit)
         except subprocess.TimeoutExpired:
-            self.broken(f"{what}: quá 120 s")
-        if done.returncode != 0:
+            self.broken(f"{what}: quá {limit:.0f} s")
+        if done.returncode != 0 and not (ok and ok in done.stderr):
             self.broken(f"{what}: {done.stderr.strip()[-300:]}")
 
     def apply(self, text: str, what: str, *flags: str) -> None:
         self.stdin(shlex.join(["kubectl", "-n", NAMESPACE, "apply", *flags, "-f", "-"]), text, what)
+
+    def create(self, text: str, what: str) -> None:
+        """`kubectl create -f -`; object đã có (AlreadyExists) cũng là đạt."""
+        self.stdin(shlex.join(["kubectl", "-n", NAMESPACE, "create", "-f", "-"]), text, what, ok="AlreadyExists")
 
     def put_text(self, path: str, text: str) -> None:
         self.stdin(f"umask 077 && cat > {shlex.quote(path)}", text, "ghi tệp")
@@ -247,6 +253,10 @@ class Scene:
     def _ready(self, budget: Budget) -> "Scene":
         if self.seed_error:
             pytest.fail(self.seed_error)
+        if self.seed_given and not use_solution() and not issued(self.seed):
+            pytest.fail(f"Seed {self.seed} chưa từng được cấp bởi một lần chạy điều tra trên máy này "
+                        f"({WORKDIR.relative_to(ROOT)}/seeds.jsonl); chạy lần điều tra trước, chấm bằng đúng seed nó "
+                        "in ra (không dựng cảnh)")
         if self.failed:
             pytest.fail(f"Cảnh M08 chưa dựng được ở test trước: {self.failed}")
         if self.site is not None:
@@ -266,7 +276,7 @@ class Scene:
                                                              extra_services=("keycloak", "fileshare")))
         self.site = site
         self.timings["boot"] = time.monotonic() - started
-        wait_fresh(site.vm, budget.cap(READY_WAIT, "chờ quillo của snapshot sẵn sàng"))
+        self.wait_fresh(budget.cap(READY_WAIT, "chờ quillo của snapshot sẵn sàng"))
         self.timings["ready"] = time.monotonic() - started - self.timings["boot"]
         mark = time.monotonic()
         self.scenario.build(self)
@@ -293,10 +303,36 @@ class Scene:
         self.failed = ""
         return self
 
+    def wait_fresh(self, timeout: float) -> None:
+        """Chờ mọi pod đang chạy của release `Ready` với container khởi động sau lần boot này (status trong snapshot là
+        của lần tắt máy, `availableReplicas` cũ vẫn còn); một hạn chung cho cả việc chờ."""
+        deadline = time.monotonic() + timeout
+        m = self.site.vm
+        wait_workloads(m, timeout)
+        boot = self.must("date -u -d \"$(uptime -s)\" +%Y-%m-%dT%H:%M:%SZ", "giờ boot", 30).strip()
+        stale: list[str] = ["chưa kiểm"]
+        while time.monotonic() < deadline:
+            stale = []
+            for pod in self.kjson(f"get pods -l app.kubernetes.io/instance={RELEASE}", "chờ quillo sẵn sàng")["items"]:
+                status = pod.get("status", {})
+                if status.get("phase") in ("Succeeded", "Failed"):
+                    continue
+                ready = any(c["type"] == "Ready" and c["status"] == "True" for c in status.get("conditions", []))
+                fresh = all((c.get("state", {}).get("running") or {}).get("startedAt", "") >= boot
+                            for c in status.get("containerStatuses", []))
+                if not (ready and fresh):
+                    stale.append(pod["metadata"]["name"])
+            if not stale:
+                return
+            time.sleep(3)
+        pytest.fail(f"Sau {timeout:.0f} s quillo của snapshot chưa sẵn sàng lại: {stale}\n{k8s_diagnostics(m)}")
+
     def save(self, out: Path) -> None:
-        """Bundle của lần chạy này vào `.fde-lab/capstone-m08/<seed>/` (tệp gốc và bản giải nén) cùng ticket."""
-        dest = WORKDIR / str(self.seed)
-        shutil.rmtree(dest, ignore_errors=True)
+        """Bundle của lần chạy này vào `.fde-lab/capstone-m08/<seed>/run-<n>/` (tệp gốc và bản giải nén) cùng ticket;
+        lần chạy trước của cùng seed được giữ."""
+        root = WORKDIR / str(self.seed)
+        runs = [int(p.name[4:]) for p in root.glob("run-*") if p.name[4:].isdigit()] if root.is_dir() else []
+        dest = root / f"run-{max(runs, default=0) + 1}"
         (dest / "bundle").mkdir(parents=True)
         shutil.copyfile(out, dest / "quillo-support.tar.gz")
         with tarfile.open(out, "r:gz") as tar:
@@ -309,33 +345,9 @@ class Scene:
         self.say(f"M08: seed {self.seed}, ticket và bundle ở {dest.relative_to(ROOT)}/")
 
 
-def wait_fresh(m, timeout: float) -> None:
-    """Chờ mọi pod đang chạy của release `Ready` với container khởi động sau lần boot này (status trong snapshot là của
-    lần tắt máy, `availableReplicas` cũ vẫn còn)."""
-    wait_workloads(m, timeout)
-    boot = vm_sh(m, "date -u -d \"$(uptime -s)\" +%Y-%m-%dT%H:%M:%SZ", 30).stdout.strip()
-    deadline = time.monotonic() + timeout
-    stale: list[str] = []
-    while time.monotonic() < deadline:
-        stale = []
-        for pod in kjson(m, f"get pods -l app.kubernetes.io/instance={RELEASE}")["items"]:
-            status = pod.get("status", {})
-            if status.get("phase") in ("Succeeded", "Failed"):
-                continue
-            ready = any(c["type"] == "Ready" and c["status"] == "True" for c in status.get("conditions", []))
-            fresh = all((c.get("state", {}).get("running") or {}).get("startedAt", "") >= boot
-                        for c in status.get("containerStatuses", []))
-            if not (ready and fresh):
-                stale.append(pod["metadata"]["name"])
-        if not stale:
-            return
-        time.sleep(3)
-    pytest.fail(f"Sau {timeout:.0f} s quillo của snapshot chưa sẵn sàng lại: {stale}\n{k8s_diagnostics(m)}")
-
-
 def collect_facts(scene: Scene) -> dict:
     """Thứ bundle phải chứa, đo ngay trước `make support-bundle` bằng kubeconfig của `fde`."""
-    pods = kjson(scene.site.vm, "get pods")["items"]
+    pods = scene.kjson("get pods")["items"]
     last_lines: dict[str, str] = {}
     for pod in pods:
         name = pod["metadata"]["name"]
@@ -345,36 +357,38 @@ def collect_facts(scene: Scene) -> dict:
                 or c.get("lastState", {}).get("terminated")
             if not started:
                 continue
-            raw = kubectl(scene.site.vm, f"logs {shlex.quote(name)} -c {shlex.quote(c['name'])} --tail=40", 60).stdout
+            raw = scene.sh(f"kubectl -n {NAMESPACE} logs {shlex.quote(name)} -c {shlex.quote(c['name'])} --tail=40",
+                           60, "đọc log").stdout
             lines = [norm(line) for line in raw.splitlines() if norm(line) and not SECRETISH.search(line)]
             if lines:
                 last_lines[f"{name}/{c['name']}"] = lines[-1][:200]
-    warnings = kjson(scene.site.vm, "get events --field-selector type=Warning")["items"]
-    quotas = kjson(scene.site.vm, "get resourcequota")["items"]
+    warnings = scene.kjson("get events --field-selector type=Warning")["items"]
+    quotas = scene.kjson("get resourcequota")["items"]
     version = json.loads(scene.must("kubectl version -o json", "kubectl version"))["serverVersion"]["gitVersion"]
     return {
         "pods": [p["metadata"]["name"] for p in pods],
-        "workloads": [i["metadata"]["name"] for i in kjson(scene.site.vm, "get deployments,statefulsets,jobs,cronjobs")
-                      ["items"]],
+        "workloads": [i["metadata"]["name"]
+                      for i in scene.kjson("get deployments,statefulsets,jobs,cronjobs")["items"]],
         "warnings": sorted({norm(e.get("message", ""))[:60] for e in warnings if norm(e.get("message", ""))}),
         "logs": last_lines,
         "quotas": {q["metadata"]["name"]: q.get("status", {}).get("used", {}) for q in quotas},
-        "limitranges": [i["metadata"]["name"] for i in kjson(scene.site.vm, "get limitrange")["items"]],
-        "pvcs": [i["metadata"]["name"] for i in kjson(scene.site.vm, "get pvc")["items"]],
+        "limitranges": [i["metadata"]["name"] for i in scene.kjson("get limitrange")["items"]],
+        "pvcs": [i["metadata"]["name"] for i in scene.kjson("get pvc")["items"]],
         "version": version,
         "state": namespace_state(scene),
     }
 
 
 def namespace_state(scene: Scene) -> dict:
-    items = kjson(scene.site.vm, f"get {STATE_KINDS}")["items"]
+    items = scene.kjson(f"get {STATE_KINDS}")["items"]
     state = {f"{i['kind']}/{i['metadata']['name']}": str(i["metadata"].get("generation") or
                                                           i["metadata"]["resourceVersion"]) for i in items}
     for kind in ("pods", "jobs"):
-        for item in kjson(scene.site.vm, f"get {kind}")["items"]:
+        for item in scene.kjson(f"get {kind}")["items"]:
             owners = [o.get("name", "") for o in item["metadata"].get("ownerReferences", [])]
             cron = any(o == "quillo-connector" or o.startswith("quillo-connector-") for o in owners)
-            state[f"{kind}/{item['metadata']['name']}"] = "cron" if cron else "-"
+            debug = len(item.get("spec", {}).get("ephemeralContainers") or [])
+            state[f"{kind}/{item['metadata']['name']}"] = "cron" if cron else f"{item['metadata']['uid']}:{debug}"
     return state
 
 
@@ -391,7 +405,8 @@ def readonly_problems(scene: Scene, stamp: str) -> list[str]:
         else:
             found.append(f"{key} bị sửa trong lúc thu bundle")
     prune = " ".join(f"-path {shlex.quote(p)} -prune -o" for p in CACHES)
-    leftover = scene.sh(f"find /tmp /var/tmp /home/fde -xdev {prune} -newermt @{stamp} -print 2>/dev/null", 120)
+    leftover = scene.sh(f"find /tmp /var/tmp /home/fde -xdev {prune} -newermt @{stamp} -print 2>/dev/null", 120,
+                        "tìm tệp còn lại")
     roots = {"/tmp", "/var/tmp", "/home/fde"}
     found += [f"tệp/thư mục còn lại trên máy khách: {p}" for p in leftover.stdout.split("\n")
               if p and p not in roots][:10]
@@ -427,7 +442,7 @@ def read_bundle(path: Path) -> dict[str, str]:
 
 def namespace_secret_values(scene: Scene) -> list[str]:
     values = []
-    for item in kjson(scene.site.vm, "get secrets")["items"]:
+    for item in scene.kjson("get secrets")["items"]:
         for key, raw in (item.get("data") or {}).items():
             if key in ("ca.crt", "namespace"):
                 continue
@@ -493,7 +508,7 @@ def test_m08_support_bundle_no_planted_secret(capstone, scene):
             for name, text in env.files.items():
                 if form in text or form in name:
                     leaks.add(name)
-    assert not leaks, (f"Bundle mang secret (giá trị thật của Secret trong namespace, mật khẩu/token trong env, log hay "
+    assert not leaks, (f"Bundle mang secret (giá trị thật của Secret trong namespace, mật khẩu/token trong env, log, ConfigMap hay "
                        f"lịch sử shell; seed {env.seed}): {sorted(leaks)[:20]}")
 
 
@@ -547,9 +562,6 @@ def test_m08_incident_report(capstone, scene):
         report = capstone / "reports" / "incident-m08-{}.md"
     else:
         report = capstone / REPORT
-    if scene.seed_given and not use_solution() and not issued(scene.seed):
-        pytest.fail(f"Seed {scene.seed} chưa từng được cấp bởi một lần chạy điều tra trên máy này "
-                    f"({WORKDIR.relative_to(ROOT)}/seeds.jsonl); chạy lần điều tra trước, chấm bằng đúng seed nó in ra")
     env = scene.ready(Budget())
     if use_solution():
         report = Path(str(report).format(env.scenario.name))
@@ -563,9 +575,9 @@ def test_m08_incident_report(capstone, scene):
     assert not absent, (f"evidence phải nằm nguyên trong một dòng của bundle lần chấm này (seed {env.seed}, "
                         f"{env.saved}); không thấy: {absent}. Chỉ trích phần ổn định của dòng (bỏ thời điểm, tên pod "
                         "có hậu tố ngẫu nhiên, tuổi, IP)")
-    if data["cause"] not in env.scenario.accepted:
-        pytest.fail(f"cause {data['cause']!r} không giải thích được sự cố của seed {env.seed} (đọc lại bảng nguyên nhân "
-                    "và cách chọn loại cụ thể nhất trong đề)")
-    if not any(p.search(e) for e in data["evidence"] for p in env.scenario.trace):
-        pytest.fail(f"Không evidence nào là dấu vết trực tiếp của nguyên nhân (seed {env.seed}): cần ít nhất một dòng do "
-                    "chính cơ chế gây sự cố sinh ra, không chỉ triệu chứng (Job Failed, mã thoát, tài liệu không có)")
+    explained = data["cause"] in env.scenario.accepted
+    traced = any(p.search(e) for e in data["evidence"] for p in env.scenario.trace)
+    if not (explained and traced):
+        pytest.fail(f"Báo cáo chưa chứng minh được nguyên nhân của sự cố seed {env.seed}: cần `cause` giải thích được sự "
+                    "cố (bảng nguyên nhân, loại cụ thể nhất theo cơ chế gốc) và ít nhất một evidence là dấu vết trực tiếp "
+                    "do chính cơ chế đó sinh ra, không chỉ triệu chứng (Job Failed, mã thoát, tài liệu không có)")

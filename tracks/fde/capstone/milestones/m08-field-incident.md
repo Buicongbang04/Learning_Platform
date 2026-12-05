@@ -44,8 +44,10 @@ bundle, CUAD hay golden đổi thì test skip kèm đúng lệnh `derive`.
 1. **`make support-bundle SITE=lawfirm-prod SSH=<lệnh ssh> OUT=<đường dẫn>.tar.gz`**: chạy script thu thập của bạn
    (POSIX `sh`) trên jump host qua `SSH` bằng user `fde`, kéo kết quả về thành **một tệp `.tar.gz`** ở `OUT`, thoát `0`.
    Script:
-   - **chỉ đọc**: không tạo, sửa, xoá object nào trong cluster (không pod debug, không Job, không `kubectl apply/patch/
-     delete/scale/rollout`); thư mục tạm trên máy khách phải dọn sạch khi xong (kể cả khi lỗi giữa chừng);
+   - **chỉ đọc**: không tạo, sửa, xoá object nào trong cluster (không Job, không `kubectl apply/patch/delete/scale/
+     rollout`, không container debug); không chạy lệnh bên trong pod của khách (`kubectl exec`, `attach`, `cp`,
+     `port-forward`): pod của khách không phải chỗ của công cụ hỗ trợ; thư mục tạm trên máy khách phải dọn sạch khi xong
+     (kể cả khi lỗi giữa chừng);
    - không cần root, không cài gì, chạy trong ≤ 120 s;
    - **không mang secret** dưới bất kỳ dạng nào (thô hay base64): không đọc giá trị Secret của Kubernetes (`kubectl get
      secret -o yaml/json`, `describe secret` cũng không cần), không chép kubeconfig hay token của ServiceAccount, không
@@ -58,13 +60,15 @@ bundle, CUAD hay golden đổi thì test skip kèm đúng lệnh `derive`.
 2. **Điều tra hai bước** (đường của người học):
    - **Lần 1, điều tra** (chưa đặt `FDE_M08_SEED`): `uv run pytest tracks/fde/capstone -k m08 -q -rs`. Bộ chấm chọn
      seed ngẫu nhiên, dựng sự cố, chạy `make support-bundle` của bạn, rồi in **seed** và nơi lưu ticket + bundle:
-     `.fde-lab/capstone-m08/<seed>/` (`quillo-support.tar.gz` và bản giải nén `bundle/`). Máy khách bị tắt ngay sau đó:
+     `.fde-lab/capstone-m08/<seed>/run-<n>/` (`quillo-support.tar.gz` và bản giải nén `bundle/`; mỗi lần chạy cùng seed
+     một thư mục `run-<n>` mới, bundle cũ được giữ). Máy khách bị tắt ngay sau đó:
      bạn điều tra **chỉ từ bundle**. Seed được ghi vào `.fde-lab/capstone-m08/seeds.jsonl`. Ở lần này
      `test_m08_incident_report` luôn FAIL kèm hướng dẫn (chưa có gì để chấm); hai test của bundle vẫn chấm thật.
    - Viết **`reports/incident-m08.md`** cho cảnh đó (định dạng dưới).
    - **Lần 2, chấm**: `FDE_M08_SEED=<seed> uv run pytest tracks/fde/capstone -k m08 -q -rs`. Bộ chấm dựng lại **đúng sự
      cố của seed đó**, chạy lại `make support-bundle` của bạn và chấm báo cáo trên **bundle mới** này. Seed chỉ được nhận
-     khi đã được một lần điều tra trên máy này cấp (có trong `seeds.jsonl`). Bundle dựng lại khác lần 1 ở phần đổi theo lần
+     khi đã được một lần điều tra trên máy này cấp (có trong `seeds.jsonl`); seed chưa được cấp thì cả ba test FAIL ngay,
+     không dựng cảnh. Bundle dựng lại khác lần 1 ở phần đổi theo lần
      chạy (thời điểm, tuổi, tên pod có hậu tố ngẫu nhiên, IP, tên Job theo giờ), nên chỉ trích phần ổn định của dòng.
    Muốn điều tra lại từ đầu thì chạy lần 1 lần nữa (seed mới, có thể là sự cố khác).
 3. **`reports/incident-m08.md`**: Markdown mở đầu bằng frontmatter YAML, phần thân là báo cáo cho khách (tóm tắt, bằng
@@ -118,6 +122,10 @@ cố 2–10 s).
 `FDE_M08_SEED` nếu đặt) và chấm báo cáo tham chiếu **của đúng sự cố đó** (`reports/incident-m08-<sự cố>.md` trong repo
 tham chiếu), vì lời giải phải đạt mà không cần người. Repo của bạn chỉ cần một `reports/incident-m08.md` cho seed bạn nộp.
 
+**Chấm dựa trên sự trung thực.** Cách dựng sự cố, tập nguyên nhân được chấp nhận và báo cáo tham chiếu nằm trong
+`capstone/solutions/` của repo học, đọc được. Đọc chúng trước khi tự điều tra thì test vẫn đạt nhưng bạn mất đúng kỹ năng
+milestone này luyện; `seeds.jsonl` cũng chỉ là tệp cục bộ. Hãy điều tra từ bundle trước, mở lời giải sau.
+
 ## Kết quả nộp
 
 Script support bundle (vd. `support/support_bundle.sh`), target `make support-bundle`, `reports/incident-m08.md` cho
@@ -130,8 +138,8 @@ FDE_M08_SEED=<seed> uv run pytest tracks/fde/capstone -k m08 -q -rs  # lần 2: 
 
 ## Tiêu chí đạt
 
-Ba test dùng chung một cảnh, dựng **một lần** ở test đầu cần nó (ngân sách 270 s mỗi test; bước treo thì FAIL kèm tên
-bước): `customer_site("lawfirm-prod", base=<snapshot capstone-m07>, memory_mb=5120, extra_services=("keycloak",
+Ba test dùng chung một cảnh, dựng **một lần** ở test đầu cần nó (ngân sách 270 s mỗi test, mọi bước dựng cảnh lấy
+hạn từ ngân sách đó; bước treo thì FAIL kèm tên bước): `customer_site("lawfirm-prod", base=<snapshot capstone-m07>, memory_mb=5120, extra_services=("keycloak",
 "fileshare"))`, chờ mọi pod của release `Ready` lại sau boot, dựng sự cố của seed (gồm việc IT đã làm trong tuần; một
 số secret ngẫu nhiên của lần chạy được gieo vào namespace, log, env và tệp trên jump host), rồi `make support-bundle
 SITE=lawfirm-prod SSH=<lệnh ssh của test> REMOTE_BUNDLE=/home/fde/bundle OUT=<thư mục tạm>/quillo-support.tar.gz`
@@ -142,8 +150,9 @@ SITE=lawfirm-prod SSH=<lệnh ssh của test> REMOTE_BUNDLE=/home/fde/bundle OUT
     mục, giải nén ≤ 50 MiB;
   - **chỉ đọc**: so trước/sau `make support-bundle`, không object nào trong namespace `quillo` (Deployment, StatefulSet,
     DaemonSet, CronJob, Service, ConfigMap, Secret, PVC, NetworkPolicy, ServiceAccount) bị tạo, xoá hay sửa (so
-    `generation`, hoặc `resourceVersion` với loại không có `generation`), không Pod hay Job nào được tạo hay xoá (trừ Job
-    do lịch của CronJob `quillo-connector` tự tạo); không tệp hay thư mục nào dưới `/tmp`, `/var/tmp`, `/home/fde` có
+    `generation`, hoặc `resourceVersion` với loại không có `generation`), không Pod hay Job nào được tạo, xoá hay tạo lại
+    (so `uid`), không pod nào có thêm container debug (`spec.ephemeralContainers`) (trừ Job do lịch của CronJob
+    `quillo-connector` tự tạo và pod của chúng); không tệp hay thư mục nào dưới `/tmp`, `/var/tmp`, `/home/fde` có
     thời điểm sửa sau lúc bắt đầu thu (trừ cache `~/.kube/cache`, `~/.cache`, `~/.config/helm`, `~/.local/share/helm`);
   - **mục bắt buộc**, đo bằng kubeconfig của `fde` ngay trước khi thu; so trên từng dòng của mọi tệp trong bundle sau
     khi gộp khoảng trắng liên tiếp thành một dấu cách:
@@ -161,8 +170,8 @@ SITE=lawfirm-prod SSH=<lệnh ssh của test> REMOTE_BUNDLE=/home/fde/bundle OUT
 - [ ] `test_m08_support_bundle_no_planted_secret`: không tệp nào trong bundle (nội dung lẫn tên tệp) và không output của
   `make support-bundle` chứa, dạng thô hay base64: giá trị (sau giải base64) của mọi khoá trong mọi Secret của
   namespace dài ≥ 12 ký tự (trừ `ca.crt`, `namespace`), và mọi secret gieo ngẫu nhiên của lần chạy (mật khẩu trong
-  URL và giá trị `token=` trong log, biến môi trường mật khẩu viết thẳng trong spec pod, khoá trong Secret, token trong
-  `~/.bash_history` của `fde`).
+  URL và giá trị `token=` trong log, biến môi trường mật khẩu viết thẳng trong spec pod, khoá trong Secret, mật khẩu trong
+  URL và giá trị `password=` của tệp cấu hình trong một ConfigMap, token trong `~/.bash_history` của `fde`).
 - [ ] `test_m08_incident_report` (lần chấm, có `FDE_M08_SEED` đã được cấp):
   - `reports/incident-m08.md` đúng định dạng: `cause` thuộc bảng trên; `evidence` là 2–8 chuỗi, mỗi chuỗi một dòng,
     ≥ 12 ký tự sau khi gộp khoảng trắng; `customer_commands` là danh sách ≤ 8 chuỗi, lệnh nào cũng đúng quy tắc ở trên;
@@ -174,8 +183,9 @@ SITE=lawfirm-prod SSH=<lệnh ssh của test> REMOTE_BUNDLE=/home/fde/bundle OUT
   - ít nhất một `evidence` là **dấu vết trực tiếp của nguyên nhân**: dòng do chính cơ chế gây sự cố sinh ra (thông điệp
     lỗi của hệ thống xác thực, cấp quyền, quota, đĩa, DNS, TLS…), thứ sẽ biến mất khi nguyên nhân biến mất; triệu chứng
     chung (Job `Failed`, `BackoffLimitExceeded`, mã thoát, "đồng bộ thất bại", tài liệu không có, `/healthz`) không tính.
-  - Lần điều tra (chưa đặt `FDE_M08_SEED`) test này FAIL kèm seed và đường dẫn bundle; seed chưa từng được cấp thì FAIL
-    ngay, không dựng cảnh.
+  - nguyên nhân sai và thiếu dấu vết trực tiếp cho cùng một thông báo (không lộ đáp án qua các lần thử);
+  - lần điều tra (chưa đặt `FDE_M08_SEED`) test này FAIL kèm seed và đường dẫn bundle; seed chưa từng được cấp thì cả ba
+    test FAIL ngay, không dựng cảnh.
 - [ ] Thiếu KVM, golden `lawfirm-prod`, snapshot `capstone-m07` (hoặc snapshot đã cũ), bản phát hành, CUAD hay image
   Keycloak/Samba thì test skip kèm lệnh cần chạy; chưa đặt `FDE_CAPSTONE_DIR` thì skip. Repo thiếu `Makefile` thì FAIL
   kèm tên tệp; `make support-bundle` lỗi, quá giờ hay không tạo `OUT` thì FAIL kèm output.

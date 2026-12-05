@@ -16,11 +16,11 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/quillo-support.XXXXXX") || exit 1
 trap 'rm -rf "$work"' EXIT
 trap 'exit 130' HUP INT TERM
 root=$work/quillo-support
-mkdir -p "$root/system" "$root/k8s" "$root/logs" "$root/helm" "$root/quillo"
+mkdir -p "$root/system" "$root/k8s" "$root/logs" "$root/helm"
 
 mask() {
     sed -E \
-        -e 's#(://[^/:@[:space:]]+):[^@/[:space:]]+@#\1:***@#g' \
+        -e 's#(://[^/:@[:space:]]+):[^@[:space:]]*@#\1:***@#g' \
         -e "s/(($keys)([_.-][A-Za-z0-9_.-]*)?[\"']?[[:space:]]*[:=][[:space:]]*[\"']?)[^\"'[:space:],}<][^\"'[:space:],}]*/\1***/g" \
         -e 's/([Bb][Ee][Aa][Rr][Ee][Rr][[:space:]]+)[A-Za-z0-9._~+\/=-]+/\1***/g' \
         -e 's/eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*/***JWT***/g'
@@ -88,12 +88,5 @@ done < "$work/containers"
 run helm/list.txt helm list -n "$ns" -a
 run helm/history.txt helm history "$release" -n "$ns" --max 10
 run helm/values.txt helm get values "$release" -n "$ns"
-
-run quillo/healthz.txt $k exec "deploy/$release-api" -c api -- python -c \
-    "import urllib.request as u, urllib.error as e
-try:
-    r = u.urlopen('http://127.0.0.1:8080/healthz', timeout=10); print(r.status, r.read().decode()[:4000])
-except e.HTTPError as x:
-    print(x.code, x.read().decode()[:4000])"
 
 tar -C "$work" -czf - quillo-support

@@ -297,14 +297,18 @@ in tên lớp lỗi.
 
 Báo cáo tham chiếu: `evidence` chỉ trích phần ổn định (không thời điểm, tên pod/Job, tên hợp đồng mới vốn đổi theo seed),
 nên một bản cho mỗi sự cố đạt với **mọi** seed rơi vào sự cố đó. `reports/incident-m08.md` là bản người học sẽ nộp, viết
-cho **seed 7** (`share-permission`); chấm bằng `FDE_CAPSTONE_DIR=<bản sao repo> FDE_M08_SEED=7` sau khi seed 7 đã được
-cấp. Seed → sự cố: `sorted(tên)[Random(seed).randrange(3)]`; seed 1–4, 8 là `quota-exhausted`, 5, 6, 10 là
-`smb-password-rotated`, 7, 9, 11 là `share-permission`.
+cho **seed 7** (rơi vào `share-permission`). Seed 7 không do lần điều tra cấp, nên muốn chấm bản này theo đường của
+người học thì thêm tay một dòng vào sổ seed rồi chạy:
+
+```bash
+echo '{"seed": 7, "at": "thêm tay"}' >> .fde-lab/capstone-m08/seeds.jsonl
+FDE_CAPSTONE_DIR=<bản sao repo tham chiếu> FDE_M08_SEED=7 uv run pytest tracks/fde/capstone -k m08 -q -rs
+```
 
 Dựng cảnh (chung): khôi phục share đúng như lúc dựng snapshot (connector thấy mtime đổi nhưng sha như cũ nên không giao
 lại), cập nhật `quillo-oidc` bằng client secret của Keycloak lần này (và `quillo-connector-smb`, trừ sự cố mật khẩu),
-agent backup busybox của IT (luôn có, chỉ khác requests/limits; mang ba secret gieo: mật khẩu trong env, URL có mật khẩu
-và `token=` trong log, khoá trong Secret riêng), `~/.bash_history` có token gieo, hai hợp đồng mới theo seed, bỏ suspend
+agent backup busybox của IT (luôn có, chỉ khác requests/limits; mang các secret gieo: mật khẩu trong env, URL có mật
+khẩu và `token=` trong log, khoá trong Secret riêng, `agent.conf` trong ConfigMap có URL kèm mật khẩu và `password=`), `~/.bash_history` có token gieo, hai hợp đồng mới theo seed, bỏ suspend
 CronJob rồi chạy một Job dựng từ `jobTemplate` với tên đúng như CronJob controller đặt (`quillo-connector-<phút của mốc
 15 phút>`), không `ownerReference` để controller không phát event `UnexpectedJob` (dấu hiệu "có người chạy tay" không có
 thật ở hiện trường); mốc còn trong `startingDeadlineSeconds` thì dùng Job controller tự tạo.
@@ -325,15 +329,18 @@ nên `n_tokens = 512` của llama.cpp và `SecretName:` không bị che, còn `B
 `<set to the key ...>`; `Bearer`; JWT). Thu: hệ điều hành, `df`, RAM; `kubectl version`, `auth can-i --list`, `get ... -o
 wide`, event (tất cả và `Warning`), `describe` pod/deploy/sts/job/cronjob/pvc/quota/limitrange/networkpolicy, **tên**
 Secret/ConfigMap (không giá trị), log 1000 dòng có timestamp của mọi container kể cả init và `--previous`, `helm list/
-history/get values`, `/healthz` qua `kubectl exec` (đọc, không đổi gì). Không `helm get manifest`, không `-o yaml` của pod
+history/get values`. Không `kubectl exec` vào pod của khách (bộ chấm không phân biệt được exec chỉ đọc), không
+`helm get manifest`, không `-o yaml` của pod
 hay Secret, không kubeconfig, không env của shell.
 
 Bộ chấm chống bundle hay báo cáo viết cứng: secret gieo mới mỗi lần chạy cộng mọi giá trị Secret thật của namespace
 (kể cả token ServiceAccount `fde`), tìm cả base64; mục bắt buộc đo ngay trước khi thu (tên pod có hậu tố mới, dòng log
 cuối, event mới); báo cáo chấm trên bundle của lần chấm, seed phải do lần điều tra cấp. Đã thử đối chứng: script đọc
-`kubectl get secrets -o yaml` và để lại `/tmp/leftover-bundle` FAIL cả hai test bundle; báo cáo `permission` với bằng chứng
-chung (dòng của agent) FAIL ở `cause` trên seed `quota-exhausted`; `cause` đúng mà không có dấu vết trực tiếp FAIL ở
-`trace`; repo rỗng FAIL (thiếu `Makefile`), không `FDE_CAPSTONE_DIR` thì skip.
+`kubectl get secrets -o yaml` và để lại `/tmp/leftover-bundle` FAIL cả hai test bundle; script ghi `kubectl get configmaps
+-o yaml` không qua bộ lọc FAIL ở secret gieo trong ConfigMap (qua bộ lọc thì đạt: URL userinfo và `password=` bị che);
+báo cáo `permission` với bằng chứng chung (dòng của agent) FAIL trên seed `quota-exhausted`; `cause` đúng mà không có dấu
+vết trực tiếp FAIL (cùng một thông báo với `cause` sai, để các lần thử không lộ đáp án); seed chưa cấp FAIL cả ba test
+trong ~0,1 s, không boot; repo rỗng FAIL (thiếu `Makefile`), không `FDE_CAPSTONE_DIR` thì skip.
 
 ## Thời gian đo M08 (2026-12-05, cùng laptop)
 
