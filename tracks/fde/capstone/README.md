@@ -82,7 +82,10 @@ SOLUTION=1 uv run pytest tracks/fde/capstone -q      # chấm lời giải tham 
   tĩnh (vd. không import `testkit`/`fdekit`, không lọt secret) chỉ là phần phụ bên cạnh hành vi thật.
 - Mỗi test nhắm ≤300 s kể cả boot VM (golden image chuẩn bị trước bằng `uv run python -m fdekit prepare <hồ sơ>`,
   không tính); capstone dùng tối đa 3 VM cùng lúc. Test nào vượt thì đề milestone ghi rõ chạy bằng terminal.
-- Thiếu KVM, golden image, dữ liệu hay `FDE_CAPSTONE_DIR` thì test skip kèm lệnh cần chạy. Skip **không** tính là đạt.
+- Từ M07, máy khách khởi động từ **snapshot dẫn xuất** dựng sẵn bằng lời giải tham chiếu của milestone trước (vd.
+  `uv run python -m fdekit derive capstone-m06`, không tính vào 300 s), rồi chạy `make` của **bạn** lên trên trạng thái
+  đó. Snapshot chỉ chứa đĩa VM: registry, Keycloak, file share luôn mới; secret của chúng sinh mới mỗi lần chạy.
+- Thiếu KVM, golden image, snapshot, dữ liệu hay `FDE_CAPSTONE_DIR` thì test skip kèm lệnh cần chạy. Skip **không** tính là đạt.
 - Lời giải tham chiếu ở `capstone/solutions/` để kiểm bộ chấm và để bạn tham khảo khi bí; đừng chép nó sang repo riêng.
 
 ## 17 milestone

@@ -69,6 +69,10 @@ make install SSH="ssh fde@staging"                           # sudo bash ~/bundl
 make verify SSH="ssh fde@staging"                            # /healthz, đủ 5 dịch vụ, image từ registry nội bộ
 make install SITE=lawfirm-hardened SSH="ssh fde@hardened"    # máy Podman rootless: không sudo, unit systemd --user
 make size SSH="ssh fde@lab"                                  # benchmark llama.cpp từ bundle → reports/sizing.md
+make bundle SITE=lawfirm-prod QUILLO_RELEASE_DIR=~/releases  # bundle cho cluster k3s (values, NetworkPolicy, connector)
+make deploy SITE=lawfirm-prod SSH="ssh fde@jump"             # Helm vào namespace quillo bằng kubeconfig của fde
+make deploy SITE=lawfirm-prod SSH="ssh fde@jump" SECRETS_DIR=~/.config/quillo-lawfirm   # + SSO, ACL, connector
+make connector-once SITE=lawfirm-prod SSH="ssh fde@jump"     # đồng bộ file share một lần (Job từ CronJob)
 make test                                                    # test của repo (preflight)
 ```
 
@@ -83,6 +87,8 @@ make test                                                    # test của repo (
 | `REMOTE_BUNDLE` | `bundle` khi có `SSH` | Thư mục bundle trên máy khách |
 | `SIZING` | `reports/sizing.md` | Tệp `make size` ghi frontmatter (thân giữ nguyên) |
 | `GPU`, `MODEL`, `SIZE_PREFIX` | `0`, GGUF trong bundle, `quillo-size` | `make size` trên máy GPU: image CUDA, GGUF khác, tiền tố tên container |
+| `REGISTRY` | `QUILLO_REGISTRY` của site | Registry nội bộ mà `make deploy` đẩy image vào và chart kéo từ đó |
+| `SECRETS_DIR` | rỗng (giữ Secret đang có) | Thư mục **ngoài repo** chứa `oidc-client-secret`, `smb-password` (0600); có thì tạo/xoay Secret và bật SSO + connector |
 
 Cần: GNU make, `sh`, `tar`, `sha256sum`, `curl`; Python 3.10+ với PyYAML cho `survey/preflight.py` và `pytest` cho
 `make test`. Máy khách cần Docker, `python3`, `curl`, `openssl`, `ss` (Ubuntu 22.04 có sẵn).
@@ -94,6 +100,9 @@ survey/      site_survey.sh (POSIX sh, không cần root, che user:pass trong pr
 reports/     site-survey.md (báo cáo khoảng cách gửi IT), survey-*.json, preflight-*.json
 sites/       cấu hình theo site: registry, địa chỉ bind, cổng
 delivery/    release.lock, fetch_release.sh, fetch_compose.sh, build_bundle.sh, install.sh, verify.sh
+deploy/      values-lawfirm.yaml, values-sso.yaml, networkpolicy*.yaml, connector.yaml (CronJob) cho cluster k3s
+connector/   sync_share.py (share SMB → inbox, gỡ tài liệu đã xoá), run_once.sh, wheelhouse/ + wheels.sha256
+integration/ idp-request.json (yêu cầu gửi IT cho Keycloak)
 tests/       test của repo
 ```
 
@@ -111,6 +120,14 @@ tests/       test của repo
   [`reports/lawfirm-hardened.md`](reports/lawfirm-hardened.md).
 - **Định cỡ bằng số đo trên đúng bundle:** [`reports/sizing.md`](reports/sizing.md); máy 5 GB chạy `llm-small`,
   `llm-medium` cần ≥ 6 GB RAM.
+- **Production trên k3s không cần quyền mới:** installer `delivery/k3s/install.sh` chạy bằng kubeconfig namespace,
+  đẩy image bằng Python chuẩn từ jump host, NetworkPolicy riêng cạnh `default-deny`; chi tiết và danh sách tài nguyên ở
+  [`reports/lawfirm-prod.md`](reports/lawfirm-prod.md).
+- **Secret đi qua stdin, không qua đĩa hay đối số:** `make deploy SECRETS_DIR=...` đóng tar hai tệp trên laptop, installer
+  đọc vào bộ nhớ và tạo Secret bằng `kubectl apply --server-side`; values chỉ nêu tên Secret.
+- **Connector là CronJob dùng chính image quillo-api:** không thêm image; `smbprotocol`/`pyspnego` là wheel thuần
+  Python (ghim sha256) trong ConfigMap, đường dẫn tài liệu tính bằng `quillo.ingest.document_path` của sản phẩm.
+  Inbox là PVC RWO của worker: chạy được vì cluster một node; cluster nhiều node cần RWX hoặc tải lên qua API.
 - **Không tự rollback ở m02–m03:** chỉ có một bản; installer dừng và ghi log ở bước lỗi. Nâng cấp/rollback làm ở m09.
 
 ## Giấy phép

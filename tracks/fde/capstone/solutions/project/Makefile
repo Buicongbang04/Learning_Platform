@@ -4,7 +4,7 @@ SITE ?= lawfirm-staging
 BUNDLE_DIR ?= dist/bundle-$(SITE)
 SSH ?=
 -include sites/$(SITE).conf
-SUDO ?= $(if $(filter podman,$(QUILLO_RUNTIME)),,sudo)
+SUDO ?= $(if $(filter podman k3s,$(QUILLO_RUNTIME)),,sudo)
 REMOTE_BUNDLE ?= $(if $(SSH),bundle,$(BUNDLE_DIR))
 PYTHON ?= python3
 QUILLO_RELEASE_DIR ?=
@@ -15,9 +15,12 @@ SIZE_SITE ?= lab-open
 GPU ?= 0
 MODEL ?=
 SIZE_PREFIX ?= quillo-size
+REGISTRY ?= $(QUILLO_REGISTRY)
+SECRETS_DIR ?=
+K8S_NAMESPACE ?= $(or $(QUILLO_NAMESPACE),quillo)
 export QUILLO_RELEASE_DIR QUILLO_RELEASE_SHA256 COMPOSE_BIN
 
-.PHONY: help survey bundle install verify size test
+.PHONY: help survey bundle install verify size deploy connector-once test
 
 help:
 	@echo "make survey  [SSH='ssh fde@may-khach'] [SITE=...]   khảo sát máy khách, preflight so với REQUIREMENTS"
@@ -25,6 +28,8 @@ help:
 	@echo "make install [SSH=...] [REMOTE_BUNDLE=...]           cài từ bundle đã chép sang máy khách"
 	@echo "make verify  [SSH=...] [REMOTE_BUNDLE=...]           kiểm quillo đang chạy đúng"
 	@echo "make size    SSH=... [REMOTE_BUNDLE=...] [GPU=1 MODEL=<gguf>] đo llama.cpp trên máy đích, ghi reports/sizing.md"
+	@echo "make deploy  SITE=lawfirm-prod SSH=... [REGISTRY=...] [SECRETS_DIR=<ngoài repo>] Helm vào namespace k3s"
+	@echo "make connector-once SITE=lawfirm-prod SSH=...         chạy connector file share một lần (Job từ CronJob)"
 	@echo "make test                                            test của chính repo này"
 
 survey:
@@ -46,6 +51,16 @@ size:
 	$(SSH) sh -s -- bundle=$(REMOTE_BUNDLE) site=$(SIZE_SITE) gpu=$(GPU) model=$(MODEL) prefix=$(SIZE_PREFIX) \
 		< sizing/benchmark.sh > $(SIZING).front || { rm -f $(SIZING).front; exit 1; }
 	sh sizing/render.sh $(SIZING).front $(SIZING) reports/sizing.md; rc=$$?; rm -f $(SIZING).front; exit $$rc
+
+deploy:
+ifeq ($(strip $(SECRETS_DIR)),)
+	$(SSH) bash $(REMOTE_BUNDLE)/install.sh --registry $(REGISTRY) < /dev/null
+else
+	sh delivery/k3s/secrets_tar.sh "$(SECRETS_DIR)" | $(SSH) bash $(REMOTE_BUNDLE)/install.sh --registry $(REGISTRY) --secrets-stdin
+endif
+
+connector-once:
+	$(SSH) sh -s -- $(K8S_NAMESPACE) < connector/run_once.sh
 
 test:
 	$(PYTHON) -m pytest -q tests

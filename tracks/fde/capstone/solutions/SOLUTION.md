@@ -1,4 +1,4 @@
-# Lời giải tham chiếu capstone: M00–M05
+# Lời giải tham chiếu capstone: M00–M07
 
 `project/` là repo riêng mẫu của người học (không phải repo git lồng: test M00 chép nó vào thư mục tạm rồi
 `git init` + `git add -A` khi `SOLUTION=1`). Nó tự chứa: không import `testkit`/`fdekit`, không trỏ vào repo học; mọi
@@ -25,6 +25,8 @@ uv run pytest tracks/fde/capstone/solutions/project/tests -q        # test riên
 | `tests/test_preflight.py` | M01 | Test riêng của repo |
 | `sites/lawfirm-hardened.conf`, `delivery/podman/install.sh` | M04 | Site Podman rootless (`QUILLO_RUNTIME=podman`), installer 10 bước không sudo |
 | `sizing/benchmark.sh`, `sizing/render.sh`, `reports/sizing.md` | M05 | Benchmark llama.cpp từ bundle, ghi frontmatter, báo cáo định cỡ |
+| `sites/lawfirm-prod.conf`, `delivery/k3s/install.sh`, `delivery/k3s/push_images.py`, `deploy/values-lawfirm.yaml`, `deploy/networkpolicy.yaml` | M06 | Site k3s (`QUILLO_RUNTIME=k3s`), installer 9 bước bằng kubeconfig namespace, đẩy image không Docker |
+| `integration/idp-request.json`, `deploy/values-sso.yaml`, `deploy/networkpolicy-integration.yaml`, `deploy/connector.yaml`, `connector/`, `delivery/k3s/secrets_tar.sh`, `reports/lawfirm-prod.md` | M07 | Yêu cầu Keycloak, SSO + ACL, connector CronJob, Secret từ tệp ngoài repo |
 
 ## M00
 
@@ -167,6 +169,92 @@ học); repo chưa có PC GPU nên test này chưa từng chạy, chỉ skip.
 Ba test M04 dùng chung một máy `lawfirm-hardened` 5120 MB (fixture `module`, `make install` một lần). Không cần snapshot
 dẫn xuất.
 
+## M06: Helm vào namespace k3s (chỉ ghi ở đây)
+
+`make bundle SITE=lawfirm-prod` đọc `QUILLO_RUNTIME=k3s`: `install.sh` của bundle là `delivery/k3s/install.sh`, thêm
+`tools/push_images.py`, `deploy/*.yaml`, `connector/` (mã + hai wheel, kiểm `connector/wheels.sha256` lúc dựng).
+`make deploy` = `$(SSH) bash $(REMOTE_BUNDLE)/install.sh --registry $(REGISTRY)`; plan ghi `make deploy SSH=...
+REGISTRY=...`, lời giải giữ thêm `SITE=lawfirm-prod` để chọn site như mọi target khác.
+
+Installer (bash, user `fde`, không sudo), đường lỗi đã truy:
+
+| Bước | Thay đổi | Lỗi thì |
+| --- | --- | --- |
+| 1 `SHA256SUMS` + danh sách bắt buộc (gồm values, NetworkPolicy, connector) | không | dừng, nêu tệp |
+| 2 preflight: `kubectl`, `helm`, `python3`; API server `/readyz`; `kubectl auth can-i create` 9 loại tài nguyên trong namespace; registry `/v2/`; đĩa | không | dừng, nêu loại tài nguyên thiếu quyền |
+| 3 luồng tar theo `manifest.json` | không | dừng |
+| 4 giải nén `~/quillo/releases/<bản>` qua `.partial` (bản có rồi thì kiểm lại cây) | `~/quillo` | xoá `.partial`, dừng |
+| 5 `ops/models_image.py` → `push_images.py` (HEAD blob trước, chỉ đẩy cái thiếu) | registry | dừng |
+| 6 Secret từ stdin (`--secrets-stdin`, đọc vào bộ nhớ trước mọi bước khác rồi `exec </dev/null`) | Secret | dừng |
+| 7 NetworkPolicy (tích hợp khi cả hai Secret tồn tại) | NetworkPolicy | dừng |
+| 8 `helm upgrade --install --wait --timeout 150s`; client secret đổi mà pod api không đổi ⇒ `rollout restart` | release | in pod + event, dừng (release ở trạng thái `failed`, chạy lại sau khi sửa) |
+| 9 connector: ConfigMap `--server-side`, PVC + CronJob | ConfigMap, CronJob | dừng |
+
+Bốn lớp hỏng do cluster của khách (giống module 06, giờ trên repo của chính mình): LimitRange `max` + quota ⇒ không pod
+nào (event `FailedCreate`); PSA restricted; image chưa có trong registry và jump host không có Docker; `default-deny`
+⇒ api không `Ready` (`/healthz` 503). Thứ tự, triệu chứng và cách xử lý ở `project/reports/lawfirm-prod.md`.
+
+NetworkPolicy tự viết (`deploy/networkpolicy.yaml`) thay vì bật `networkPolicy.enabled` của chart: cùng luồng, nhưng
+nằm trong repo của FDE để M07 thêm luồng tới Keycloak/share mà không đụng values của vendor. Bật NetworkPolicy của chart
+cũng đạt test (nguồn chọn theo `app.kubernetes.io/component`, không `namespaceSelector`). Pod thử của bộ chấm mang nhãn
+`app.kubernetes.io/name=quillo`, `instance=quillo`, `component=probe`: luật chọn nguồn theo `instance=quillo` (mọi pod
+của release) sẽ trượt, đúng ý "chỉ thành phần cần".
+
+Bộ chấm không tạo được pod ở namespace khác (kubeconfig của `fde` chỉ có namespace `quillo`, máy không sudo), nên "không
+mở cho namespace khác" chấm bằng phân tích NetworkPolicy đang chạy (không `namespaceSelector`/`ipBlock`, không luật
+thiếu `from` trên db/llm/embed) cộng pod thử trong namespace.
+
+## M07: SSO, connector, ACL (chỉ ghi ở đây)
+
+- **Secret:** `make deploy SECRETS_DIR=<dir>` chạy `delivery/k3s/secrets_tar.sh` trên laptop (từ chối thư mục nằm trong
+  repo, tệp thiếu/rỗng/symlink, quyền rộng hơn `0600`, stdout là terminal) rồi pipe tar vào `install.sh --secrets-stdin`
+  qua SSH. Installer đọc tar vào bộ nhớ bằng `python3 -c` (mã, không phải secret, nằm trong đối số), dựng `List` hai
+  Secret `quillo-oidc`, `quillo-connector-smb` và `kubectl apply --server-side -f -` (không annotation
+  `last-applied-configuration` chứa giá trị). Không đối số, biến môi trường hay tệp nào trên jump host mang secret.
+  Không có `SECRETS_DIR` thì giữ Secret đang có: tích hợp bật khi cả hai Secret tồn tại (M08–M10 deploy lại không cần
+  thư mục secret; đổi secret thì chạy lại với `SECRETS_DIR`).
+- **SSO + ACL:** `deploy/values-sso.yaml` (issuer `http://10.0.2.102:8080/realms/lawfirm`, `existingSecret: quillo-oidc`,
+  `acl: legal:legal/,finance:finance/`); NetworkPolicy `quillo-api-to-idp`. Mapper nhóm qua `integration/idp-request.json`.
+  Client secret đổi (mỗi lần chạy test, hay IT xoay) mà spec pod api không đổi thì installer `rollout restart` api: quillo
+  đọc tệp secret lúc khởi động.
+- **Connector:** CronJob chạy chính image `quillo-api:1.0.0` (đã có trong registry và containerd), mã + wheel
+  `smbprotocol 1.17.0`/`pyspnego 0.12.4` (thuần Python, nạp thẳng từ `.whl` qua `PYTHONPATH`, `cryptography`/`psycopg`
+  có sẵn trong image) trong ConfigMap; uid 10001 như worker, `readOnlyRootFilesystem`. Thuật toán như bài basic 02
+  module 07 (liệt kê một lượt, cổng mtime+size, sha256, ghi `.part` rồi `os.replace`, state ghi sau mỗi tệp) cộng hai
+  việc của production: tệp bị xoá ⇒ `DELETE FROM documents WHERE id = <sha[:16]> AND filename = <đường dẫn đã lưu>`
+  (chunk theo `ON DELETE CASCADE`; đường dẫn tính bằng `quillo.ingest.document_path` để khớp cách worker làm sạch tên);
+  tệp bị sửa ⇒ giao bản mới rồi gỡ bản cũ theo cùng điều kiện. Điều kiện kép tránh gỡ nhầm tài liệu cùng nội dung đã
+  chuyển thư mục. State trong PVC riêng `quillo-connector-state` (không để trong inbox của worker). Ghi DB trực tiếp là
+  đường vòng có ý thức vì 1.0.0 chưa có API xoá; đã ghi vào product feedback.
+- `make connector-once` = `kubectl create job --from=cronjob/quillo-connector`, chờ `Complete`/`Failed` (≤100 s), in
+  log; Job lỗi (connector thoát 1 khi có lỗi từng tệp, 2 khi lỗi cả phiên) ⇒ make thoát khác 0.
+- Inbox là PVC RWO của worker: connector mount được vì cluster một node. Cluster nhiều node cần RWX hoặc tải lên qua
+  `POST /api/documents` (field `folder`).
+
+Bộ chấm chống output viết cứng: hợp đồng CUAD thêm mã ngẫu nhiên mỗi lần chạy (doc_id không đoán được), client secret và
+mật khẩu share sinh mới mỗi lần (Keycloak/Samba của `fdekit`) và được tìm cả dạng base64 trong release Helm, spec, log
+`make` và tệp trên máy khách; chạy connector lần hai so `created_at` và cây inbox thật.
+
+Snapshot `capstone-m06` (`setup/fde/derived/capstone-m06.py`): `customer_site("lawfirm-prod")` + `make bundle` +
+`make deploy` của lời giải này, xoá `/home/fde/bundle`, kiểm `/healthz` trong pod api. Khoá gồm `Makefile`,
+`delivery/`, `deploy/`, `connector/`, `sites/lawfirm-prod.conf`, bundle 1.0.0 và sha compose: sửa các tệp đó thì M07
+skip "snapshot đã cũ" kèm lệnh `derive`. Dựng 2026-12-05: **82 s, 5,12 GiB** (qcow2 chỉ phần khác golden; bundle đã xoá
+vẫn chiếm chỗ vì `fde` không có quyền `fstrim`).
+
+## Thời gian đo M06–M07 (2026-12-05, cùng laptop)
+
+| Test | Thời gian |
+| --- | --- |
+| `test_m06_helm_namespace_scoped` (bundle 2,2 s, boot + k3s sẵn sàng + chép 16–17 s, `make deploy` 38–53 s gồm đẩy image ~15 s, `helm --wait` ~20 s) | 60–74 s |
+| `test_m06_networkpolicy_minimal` (exec từ api/worker/db, pod thử) | 9 s |
+| `test_m06_healthz` (port-forward, upload, ask) | 5 s |
+| `test_m07_sso_acl` (bundle, boot snapshot + Keycloak 23–28 s, IT áp mapper, `make deploy` 34–45 s, connector, worker nạp 6 hợp đồng, 3 user, 2 ask) | 123–137 s |
+| `test_m07_connector_idempotent` (connector ×2, chờ 25 s, xoá + sửa, chờ nạp) | 54 s (cả ba lần `make connector-once` tổng 21–23 s) |
+| `test_m07_secrets_not_in_values` | 2 s |
+
+Lần chạy cả M06 + M07 cuối (máy đang chạy việc khác): 284 s tổng. Mỗi milestone dùng một máy `lawfirm-prod`
+5120 MB (M07 thêm Keycloak 1024 MB và Samba 256 MB phía host).
+
 ## Lỗi hay gặp
 
 - Kiểm `SHA256SUMS` rồi giải nén thẳng vào `/opt` trước khi kiểm `manifest.json`: bundle bị sửa đã nằm trên đĩa khách.
@@ -181,3 +269,12 @@ dẫn xuất.
 - M04: `chcon`/`setenforce`/`label=disable` để "chạy cho được": nhãn mất khi IT `restorecon`, hoặc vi phạm baseline.
 - M04: unit `systemd --user` chạy `compose up` không `--wait`: `restart` trả về trước khi dịch vụ khoẻ, IT tưởng đã lên.
 - M05: chia tổng token cho tổng thời gian request (gồm prompt eval, tải model) thay vì dùng `timings.predicted_*`.
+- M06: `helm install` không `--wait`: "deployed" trong khi không pod nào được tạo; script báo thành công.
+- M06: NetworkPolicy "allow all trong namespace" cho nhanh: api lên, nhưng mọi pod (kể cả pod lạ) vào được database.
+- M06: xin IT gỡ `default-deny` hay hạ PSA: vi phạm chính sách, và IT có ValidatingAdmissionPolicy chặn sửa
+  `default-deny`.
+- M07: `--set oidc.clientSecret=...` hoặc client secret trong values: nằm trong Secret release của Helm (`helm get
+  values`) và lịch sử shell.
+- M07: `kubectl apply` ConfigMap chứa wheel: annotation `last-applied-configuration` vượt 256 KiB.
+- M07: connector không trạng thái, chép cả share mỗi lần: worker nạp lại mọi tệp (quillo thay cùng `doc_id`, `created_at`
+  đổi, tốn embed), còn tệp đã xoá ở nguồn vẫn hỏi ra được.

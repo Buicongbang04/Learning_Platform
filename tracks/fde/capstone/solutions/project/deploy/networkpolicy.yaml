@@ -1,0 +1,69 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: quillo-api
+  namespace: quillo
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/instance: quillo, app.kubernetes.io/component: api}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports: [{port: 8080}]
+  egress:
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/instance: quillo, app.kubernetes.io/component: db}}}]
+      ports: [{port: 5432}]
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/instance: quillo, app.kubernetes.io/component: llm}}}, {podSelector: {matchLabels: {app.kubernetes.io/instance: quillo, app.kubernetes.io/component: embed}}}]
+      ports: [{port: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: quillo-worker
+  namespace: quillo
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/instance: quillo, app.kubernetes.io/component: worker}}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/instance: quillo, app.kubernetes.io/component: db}}}]
+      ports: [{port: 5432}]
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/instance: quillo, app.kubernetes.io/component: embed}}}]
+      ports: [{port: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: quillo-db
+  namespace: quillo
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/instance: quillo, app.kubernetes.io/component: db}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app.kubernetes.io/instance: quillo, app.kubernetes.io/component: api}}}, {podSelector: {matchLabels: {app.kubernetes.io/instance: quillo, app.kubernetes.io/component: worker}}}]
+      ports: [{port: 5432}]
+  egress: []
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: quillo-llm
+  namespace: quillo
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/instance: quillo, app.kubernetes.io/component: llm}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app.kubernetes.io/instance: quillo, app.kubernetes.io/component: api}}}]
+      ports: [{port: 8080}]
+  egress: []
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: quillo-embed
+  namespace: quillo
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/instance: quillo, app.kubernetes.io/component: embed}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app.kubernetes.io/instance: quillo, app.kubernetes.io/component: api}}}, {podSelector: {matchLabels: {app.kubernetes.io/instance: quillo, app.kubernetes.io/component: worker}}}]
+      ports: [{port: 8080}]
+  egress: []

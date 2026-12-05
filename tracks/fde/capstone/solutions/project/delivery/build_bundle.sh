@@ -33,7 +33,18 @@ runtime=$(sed -n 's/^QUILLO_RUNTIME=//p' "$conf" | tail -n 1)
 case ${runtime:-docker} in
     docker) cp "$root/delivery/install.sh" "$stage/install.sh" ;;
     podman) cp "$root/delivery/podman/install.sh" "$stage/install.sh" ;;
-    *) die "sites/$site.conf: QUILLO_RUNTIME phải là docker hoặc podman, nhận '$runtime'" ;;
+    k3s)
+        (cd "$root/connector/wheelhouse" && sha256sum --quiet --strict -c ../wheels.sha256) \
+            || die "wheel của connector không khớp connector/wheels.sha256"
+        cp "$root/delivery/k3s/install.sh" "$stage/install.sh"
+        cp "$root/delivery/k3s/push_images.py" "$stage/tools/push_images.py"
+        mkdir -p "$stage/deploy" "$stage/connector"
+        cp "$root"/deploy/*.yaml "$stage/deploy/"
+        cp "$root/connector/sync_share.py" "$root"/connector/wheelhouse/*.whl "$stage/connector/"
+        chmod 0755 "$stage/deploy" "$stage/connector"
+        chmod 0644 "$stage"/deploy/* "$stage"/connector/* "$stage/tools/push_images.py"
+        ;;
+    *) die "sites/$site.conf: QUILLO_RUNTIME phải là docker, podman hoặc k3s, nhận '$runtime'" ;;
 esac
 cp "$root/delivery/verify.sh" "$stage/verify.sh"
 cp "$conf" "$stage/site.conf"

@@ -1,0 +1,83 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: quillo-connector-state
+  namespace: quillo
+  labels: {app.kubernetes.io/name: quillo, app.kubernetes.io/instance: quillo, app.kubernetes.io/component: connector}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 64Mi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: quillo-connector
+  namespace: quillo
+  labels: {app.kubernetes.io/name: quillo, app.kubernetes.io/instance: quillo, app.kubernetes.io/component: connector}
+spec:
+  schedule: "*/15 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 900
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels: {app.kubernetes.io/name: quillo, app.kubernetes.io/instance: quillo, app.kubernetes.io/component: connector}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
+            seccompProfile: {type: RuntimeDefault}
+          containers:
+            - name: connector
+              image: "@REGISTRY@/quillo-api:@VERSION@"
+              imagePullPolicy: IfNotPresent
+              command: [python, /opt/connector/sync_share.py]
+              args: [--server, 10.0.2.103, --share, contracts, --user, svc-quillo,
+                     --password-file, /etc/quillo-connector/password, --inbox, /data/inbox,
+                     --state, /var/lib/quillo-connector/state.json]
+              env:
+                - name: PYTHONPATH
+                  value: /opt/connector/smbprotocol-1.17.0-py3-none-any.whl:/opt/connector/pyspnego-0.12.4-py3-none-any.whl:/app/src
+                - name: QUILLO_DB_PASSWORD
+                  valueFrom:
+                    secretKeyRef: {name: quillo-auth, key: db-password}
+                - name: QUILLO_DATABASE_URL
+                  value: postgresql://quillo:$(QUILLO_DB_PASSWORD)@quillo-db:5432/quillo
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: [ALL]}
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: 500m, memory: 256Mi}
+              volumeMounts:
+                - {name: code, mountPath: /opt/connector, readOnly: true}
+                - {name: smb, mountPath: /etc/quillo-connector, readOnly: true}
+                - {name: inbox, mountPath: /data/inbox}
+                - {name: state, mountPath: /var/lib/quillo-connector}
+                - {name: tmp, mountPath: /tmp}
+          volumes:
+            - name: code
+              configMap: {name: quillo-connector}
+            - name: smb
+              secret:
+                secretName: quillo-connector-smb
+                defaultMode: 0440
+                items: [{key: password, path: password}]
+            - name: inbox
+              persistentVolumeClaim: {claimName: quillo-inbox}
+            - name: state
+              persistentVolumeClaim: {claimName: quillo-connector-state}
+            - name: tmp
+              emptyDir: {sizeLimit: 64Mi}

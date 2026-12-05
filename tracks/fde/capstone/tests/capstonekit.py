@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import re
@@ -53,6 +54,19 @@ MIN_CTX = 2048
 SIZE_TIMEOUT = 150
 BUILD_RELEASE = (f"nice -n 15 uv run python tracks/fde/product/release.py build --version {VERSION} "
                  "--out tracks/fde/product/dist")
+PROD = "lawfirm-prod"
+NAMESPACE = "quillo"
+RELEASE = "quillo"
+DEPLOY_TIMEOUT = 180
+CONNECTOR_TIMEOUT = 120
+INGEST_WAIT = 120
+M06_SNAPSHOT = "capstone-m06"
+IDP_REQUEST = "integration/idp-request.json"
+IDP_CHANGES = {"add-protocol-mapper", "add-default-client-scope", "set-redirect-uris"}
+CUAD_JSON = ROOT / "data" / "raw" / "cuad" / "CUAD_v1" / "CUAD_v1.json"
+CUAD_DOWNLOAD = "uv run python data/download_dataset.py cuad"
+WORKLOADS = (("deployment", "quillo-api"), ("deployment", "quillo-worker"), ("deployment", "quillo-llm"),
+             ("deployment", "quillo-embed"), ("statefulset", "quillo-db"))
 
 
 def need_files(repo: Path, *rels: str) -> None:
@@ -115,11 +129,14 @@ def output(result: subprocess.CompletedProcess, limit: int = 2500) -> str:
     return f"stdout:\n{result.stdout[-limit:]}\nstderr:\n{result.stderr[-limit:]}"
 
 
-def make(repo: Path, *args: str, writable: list[Path] | tuple = (), timeout: float = 60) -> subprocess.CompletedProcess:
-    """`make -C <repo> args...` trong sandbox: repo chỉ đọc, chỉ ghi được `writable`."""
+def make(repo: Path, *args: str, writable: list[Path] | tuple = (), timeout: float = 60,
+         readonly: list[Path] | tuple = ()) -> subprocess.CompletedProcess:
+    """`make -C <repo> args...` trong sandbox: repo chỉ đọc, chỉ ghi được `writable`; `readonly` là thư mục cần nhìn
+    thấy mà sandbox che (dưới /tmp)."""
     cmd = ["make", "--no-print-directory", "-C", str(repo), *args]
     try:
-        return run_sandboxed(cmd, writable=list(writable), cwd=repo, env={}, timeout=timeout, input="")
+        return run_sandboxed(cmd, writable=list(writable), cwd=repo, env={}, timeout=timeout, input="",
+                             readonly=list(readonly))
     except subprocess.TimeoutExpired:
         targets = " ".join(a for a in args if "=" not in a)
         pytest.fail(f"`make {targets}` chạy quá {timeout:.0f} s (giới hạn của bước này hoặc phần còn lại của ngân sách "
@@ -142,9 +159,9 @@ def ssh_vars(m) -> list[str]:
     return [f"SSH={shlex.join(m.ssh_command())}", f"REMOTE_BUNDLE={REMOTE_BUNDLE}"]
 
 
-def make_on(repo: Path, m, target: str, timeout: float, *extra: str, writable: list[Path] | tuple = ()
-            ) -> subprocess.CompletedProcess:
-    return make(repo, target, *ssh_vars(m), *extra, writable=writable, timeout=timeout)
+def make_on(repo: Path, m, target: str, timeout: float, *extra: str, writable: list[Path] | tuple = (),
+            readonly: list[Path] | tuple = ()) -> subprocess.CompletedProcess:
+    return make(repo, target, *ssh_vars(m), *extra, writable=writable, timeout=timeout, readonly=readonly)
 
 
 def vm_sh(m, cmd: str, timeout: float = 60) -> subprocess.CompletedProcess:
@@ -250,3 +267,144 @@ def sizing_problems(data: dict) -> list[str]:
     elif integer(data["mem_mb"]) and data["peak_mem_mb"] >= data["mem_mb"]:
         problems.append(f"peak_mem_mb {data['peak_mem_mb']} không thể ≥ mem_mb {data['mem_mb']}")
     return problems
+
+
+def kubectl(m, args: str, timeout: float = 60) -> subprocess.CompletedProcess:
+    """`kubectl -n quillo <args>` bằng kubeconfig của `fde` trong VM (`args` đã quote)."""
+    return vm_sh(m, f"kubectl -n {NAMESPACE} {args}", timeout)
+
+
+def kjson(m, args: str, timeout: float = 60) -> dict:
+    result = kubectl(m, f"{args} -o json", timeout)
+    if result.returncode != 0:
+        pytest.fail(f"kubectl {args} lỗi: {result.stderr[-800:]}")
+    return json.loads(result.stdout)
+
+
+def k8s_diagnostics(m) -> str:
+    out = kubectl(m, "get pods -o wide; kubectl -n quillo get events --sort-by=.lastTimestamp | tail -n 15", 60)
+    return f"--- namespace {NAMESPACE} ---\n{out.stdout[-3000:]}{out.stderr[-500:]}"
+
+
+def registry_tags(site, repo: str) -> list[str]:
+    try:
+        with urllib.request.urlopen(f"http://{site.registry_host}/v2/{repo}/tags/list", timeout=10) as response:
+            return json.load(response).get("tags") or []
+    except (urllib.error.HTTPError, urllib.error.URLError):
+        return []
+
+
+def wait_workloads(m, timeout: float) -> None:
+    deadline = time.monotonic() + timeout
+    pending = list(WORKLOADS)
+    while pending and time.monotonic() < deadline:
+        still = []
+        for kind, name in pending:
+            raw = kubectl(m, f"get {kind} {name} -o json 2>/dev/null", 30).stdout
+            state = json.loads(raw).get("status", {}) if raw.strip() else {}
+            if not state.get("availableReplicas" if kind == "deployment" else "readyReplicas"):
+                still.append((kind, name))
+        pending = still
+        if pending:
+            time.sleep(3)
+    if pending:
+        pytest.fail(f"Sau {timeout:.0f} s vẫn chưa sẵn sàng: {pending}\n{k8s_diagnostics(m)}")
+
+
+def port_forward(m, port: int = PORT) -> None:
+    """`kubectl port-forward svc/quillo-api <port>:8080` chạy nền trong VM, nghe 0.0.0.0 để cổng forward của QEMU tới
+    được; gọi lại thì dừng bản cũ (pod api có thể đã đổi sau khi deploy)."""
+    stop = vm_sh(m, "pkill -u fde -f '^kubectl .*port-forward svc/quillo-api' || true", 30)
+    assert stop.returncode == 0, stop.stderr
+    started = vm_sh(m, f"setsid nohup kubectl -n {NAMESPACE} port-forward --address 0.0.0.0 svc/quillo-api {port}:8080 "
+                       ">/tmp/grader-pf.log 2>&1 </dev/null & sleep 3; cat /tmp/grader-pf.log", 30)
+    if "Forwarding" not in started.stdout:
+        pytest.fail(f"kubectl port-forward svc/quillo-api không chạy: {started.stdout}{started.stderr}\n"
+                    f"{k8s_diagnostics(m)}")
+
+
+def admin_token(m) -> str:
+    """Token quản trị lấy từ Secret mà Deployment quillo-api tham chiếu cho QUILLO_ADMIN_TOKEN."""
+    api = kjson(m, "get deployment quillo-api")
+    env = api["spec"]["template"]["spec"]["containers"][0].get("env", [])
+    ref = next((e["valueFrom"]["secretKeyRef"] for e in env if e.get("name") == "QUILLO_ADMIN_TOKEN"
+                and "secretKeyRef" in e.get("valueFrom", {})), None)
+    assert ref, "Deployment quillo-api phải lấy QUILLO_ADMIN_TOKEN từ một Secret"
+    data = kjson(m, f"get secret {shlex.quote(ref['name'])}").get("data", {}).get(ref["key"], "")
+    token = base64.b64decode(data).decode() if data else ""
+    assert len(token) >= 16, f"Secret {ref['name']} không có {ref['key']} hợp lệ"
+    return token
+
+
+def parse_idp_request(path: Path) -> list[dict]:
+    """Đọc và kiểm `integration/idp-request.json` theo đúng quy định của IT khách (đề M07)."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        pytest.fail(f"{path.name} không phải JSON hợp lệ: {error}")
+    if not isinstance(data, dict) or data.get("client") != "quillo" or not isinstance(data.get("changes"), list):
+        pytest.fail(f"{path.name}: cần object có \"client\": \"quillo\" và mảng \"changes\"")
+    changes = data["changes"]
+    if len(changes) > 5:
+        pytest.fail(f"{path.name}: tối đa 5 thay đổi, có {len(changes)}")
+    for i, change in enumerate(changes):
+        where = f"{path.name}: changes[{i}]"
+        if not isinstance(change, dict) or change.get("type") not in IDP_CHANGES:
+            pytest.fail(f"{where}: \"type\" phải thuộc {sorted(IDP_CHANGES)}")
+        if not str(change.get("why", "")).strip():
+            pytest.fail(f"{where}: thiếu \"why\" (IT không áp thay đổi không có lý do)")
+        if change["type"] == "add-protocol-mapper":
+            mapper = change.get("mapper")
+            if not isinstance(mapper, dict) or mapper.get("protocol") != "openid-connect" \
+                    or not isinstance(mapper.get("protocolMapper"), str) or not isinstance(mapper.get("name"), str) \
+                    or not all(isinstance(v, str) for v in (mapper.get("config") or {}).values()):
+                pytest.fail(f"{where}: \"mapper\" phải là ProtocolMapperRepresentation openid-connect "
+                            "(name, protocol, protocolMapper, config chỉ gồm chuỗi)")
+        elif change["type"] == "add-default-client-scope" and not isinstance(change.get("scope"), str):
+            pytest.fail(f"{where}: cần \"scope\" là tên client scope")
+        elif change["type"] == "set-redirect-uris":
+            uris = change.get("uris")
+            if not isinstance(uris, list) or not uris or not all(isinstance(u, str) for u in uris):
+                pytest.fail(f"{where}: cần \"uris\" là mảng chuỗi không rỗng")
+            if any("*" in u or not re.match(r"^https?://[^/?#]+/", u) for u in uris):
+                pytest.fail(f"{where}: IT không nhận redirect URI có ký tự đại diện '*' hay URI không đầy đủ "
+                            f"(scheme://host/đường dẫn): {uris}")
+    return changes
+
+
+def apply_idp_request(site, changes: list[dict]) -> None:
+    """Đóng vai IT khách: áp từng thay đổi lên client `quillo` qua admin REST API của Keycloak."""
+    import requests
+
+    login = requests.post(f"{site.keycloak_host}/realms/master/protocol/openid-connect/token",
+                          data={"grant_type": "password", "client_id": "admin-cli", "username": site.keycloak_admin[0],
+                                "password": site.keycloak_admin[1]}, timeout=30)
+    login.raise_for_status()
+    auth = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    base = f"{site.keycloak_host}/admin/realms/{fdekit.KEYCLOAK_REALM}"
+    [client] = requests.get(f"{base}/clients", params={"clientId": "quillo"}, headers=auth, timeout=30).json()
+    url = f"{base}/clients/{client['id']}"
+    for i, change in enumerate(changes):
+        if change["type"] == "add-protocol-mapper":
+            done = requests.post(f"{url}/protocol-mappers/models", headers=auth, json=change["mapper"], timeout=30)
+        elif change["type"] == "add-default-client-scope":
+            scopes = requests.get(f"{base}/client-scopes", headers=auth, timeout=30).json()
+            found = [s for s in scopes if s.get("name") == change["scope"]]
+            if not found:
+                pytest.fail(f"IT không áp được changes[{i}]: realm không có client scope {change['scope']!r}")
+            done = requests.put(f"{url}/default-client-scopes/{found[0]['id']}", headers=auth, timeout=30)
+        else:
+            current = requests.get(url, headers=auth, timeout=30).json()
+            done = requests.put(url, headers=auth, json=current | {"redirectUris": change["uris"]}, timeout=30)
+        if done.status_code not in (200, 201, 204):
+            pytest.fail(f"IT không áp được changes[{i}] ({change['type']}): Keycloak trả {done.status_code} "
+                        f"{done.text[:300]}")
+
+
+@cache
+def cuad_texts() -> dict[str, str]:
+    """Văn bản hợp đồng CUAD v1 theo `title`; chưa tải CUAD thì skip kèm lệnh."""
+    if not CUAD_JSON.is_file():
+        pytest.skip(f"Chưa có CUAD ({CUAD_JSON.relative_to(ROOT)}). Tải: {CUAD_DOWNLOAD}")
+    data = json.loads(CUAD_JSON.read_text(encoding="utf-8"))["data"]
+    return {entry["title"]: entry["paragraphs"][0]["context"] for entry in data}

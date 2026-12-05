@@ -346,19 +346,19 @@
         "id": "m04",
         "title": "Chạy dưới ràng buộc bảo mật của khách: không root, SELinux",
         "after": "04-restricted-hosts",
-        "doc": "capstone/milestones/m04-restricted-host.md"
+        "doc": "capstone/milestones/m04-hardened-host.md"
       },
       {
         "id": "m05",
         "title": "Định cỡ model theo phần cứng, CPU fallback, (tuỳ chọn) chạy trên PC GPU",
         "after": "05-gpu-field",
-        "doc": "capstone/milestones/m05-model-sizing.md"
+        "doc": "capstone/milestones/m05-sizing.md"
       },
       {
         "id": "m06",
         "title": "Cài bằng Helm vào namespace k3s của khách, không cluster-admin",
         "after": "06-k8s-at-customer",
-        "doc": "capstone/milestones/m06-helm-namespace.md"
+        "doc": "capstone/milestones/m06-helm-k3s.md"
       },
       {
         "id": "m07",
