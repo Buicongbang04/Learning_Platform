@@ -67,6 +67,8 @@ make bundle SITE=lawfirm-staging QUILLO_RELEASE_DIR=~/releases   # dist/bundle-l
 # chép dist/bundle-lawfirm-staging/ sang máy khách (thư mục ~/bundle), đọc sha256(SHA256SUMS) cho IT qua điện thoại
 make install SSH="ssh fde@staging"                           # sudo bash ~/bundle/install.sh trên máy khách
 make verify SSH="ssh fde@staging"                            # /healthz, đủ 5 dịch vụ, image từ registry nội bộ
+make install SITE=lawfirm-hardened SSH="ssh fde@hardened"    # máy Podman rootless: không sudo, unit systemd --user
+make size SSH="ssh fde@lab"                                  # benchmark llama.cpp từ bundle → reports/sizing.md
 make test                                                    # test của repo (preflight)
 ```
 
@@ -79,6 +81,8 @@ make test                                                    # test của repo (
 | `COMPOSE_BIN` | tải về `.cache/` | Binary compose v5.6.1 đã có sẵn; luôn kiểm sha ghim |
 | `SSH` | rỗng (chạy tại máy này) | Lệnh SSH tới máy khách |
 | `REMOTE_BUNDLE` | `bundle` khi có `SSH` | Thư mục bundle trên máy khách |
+| `SIZING` | `reports/sizing.md` | Tệp `make size` ghi frontmatter (thân giữ nguyên) |
+| `GPU`, `MODEL`, `SIZE_PREFIX` | `0`, GGUF trong bundle, `quillo-size` | `make size` trên máy GPU: image CUDA, GGUF khác, tiền tố tên container |
 
 Cần: GNU make, `sh`, `tar`, `sha256sum`, `curl`; Python 3.10+ với PyYAML cho `survey/preflight.py` và `pytest` cho
 `make test`. Máy khách cần Docker, `python3`, `curl`, `openssl`, `ss` (Ubuntu 22.04 có sẵn).
@@ -102,6 +106,11 @@ tests/       test của repo
   phát hành. Cả hai nằm trong bundle nên không chống được người sửa cả hai; vì vậy sha của `SHA256SUMS` đi qua kênh riêng.
 - **Bundle tái lập được:** cùng bản phát hành, cùng compose, cùng site ⇒ `SHA256SUMS` giống hệt từng byte, để IT so
   hai lần giao.
+- **Máy siết bảo mật dùng installer riêng, không hạ bảo vệ nào:** Podman rootless dưới `fde`, nhãn SELinux đúng
+  (`:z`/`:Z`) thay vì `label=disable`, unit `systemd --user` thay vì `restart:`; chi tiết ở
+  [`reports/lawfirm-hardened.md`](reports/lawfirm-hardened.md).
+- **Định cỡ bằng số đo trên đúng bundle:** [`reports/sizing.md`](reports/sizing.md); máy 5 GB chạy `llm-small`,
+  `llm-medium` cần ≥ 6 GB RAM.
 - **Không tự rollback ở m02–m03:** chỉ có một bản; installer dừng và ghi log ở bước lỗi. Nâng cấp/rollback làm ở m09.
 
 ## Giấy phép

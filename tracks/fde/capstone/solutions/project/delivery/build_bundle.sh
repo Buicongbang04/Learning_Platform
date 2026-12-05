@@ -29,7 +29,12 @@ sh "$root/delivery/fetch_release.sh" "$stage"
 version=$(sed -n 's/^QUILLO_VERSION=//p' "$root/delivery/release.lock")
 sh "$root/delivery/fetch_compose.sh" "$stage/tools/docker-compose"
 tar -xOf "$stage/quillo-$version.tar" "quillo-$version/REQUIREMENTS.yaml" > "$stage/REQUIREMENTS.yaml"
-cp "$root/delivery/install.sh" "$stage/install.sh"
+runtime=$(sed -n 's/^QUILLO_RUNTIME=//p' "$conf" | tail -n 1)
+case ${runtime:-docker} in
+    docker) cp "$root/delivery/install.sh" "$stage/install.sh" ;;
+    podman) cp "$root/delivery/podman/install.sh" "$stage/install.sh" ;;
+    *) die "sites/$site.conf: QUILLO_RUNTIME phải là docker hoặc podman, nhận '$runtime'" ;;
+esac
 cp "$root/delivery/verify.sh" "$stage/verify.sh"
 cp "$conf" "$stage/site.conf"
 chmod 0644 "$stage/quillo-$version.tar" "$stage/REQUIREMENTS.yaml" "$stage/site.conf"

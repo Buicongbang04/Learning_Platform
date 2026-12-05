@@ -3,21 +3,28 @@ SHELL := /bin/sh
 SITE ?= lawfirm-staging
 BUNDLE_DIR ?= dist/bundle-$(SITE)
 SSH ?=
-SUDO ?= sudo
+-include sites/$(SITE).conf
+SUDO ?= $(if $(filter podman,$(QUILLO_RUNTIME)),,sudo)
 REMOTE_BUNDLE ?= $(if $(SSH),bundle,$(BUNDLE_DIR))
 PYTHON ?= python3
 QUILLO_RELEASE_DIR ?=
 QUILLO_RELEASE_SHA256 ?=
 COMPOSE_BIN ?=
+SIZING ?= reports/sizing.md
+SIZE_SITE ?= lab-open
+GPU ?= 0
+MODEL ?=
+SIZE_PREFIX ?= quillo-size
 export QUILLO_RELEASE_DIR QUILLO_RELEASE_SHA256 COMPOSE_BIN
 
-.PHONY: help survey bundle install verify test
+.PHONY: help survey bundle install verify size test
 
 help:
 	@echo "make survey  [SSH='ssh fde@may-khach'] [SITE=...]   khảo sát máy khách, preflight so với REQUIREMENTS"
 	@echo "make bundle  SITE=... QUILLO_RELEASE_DIR=...         dựng bundle offline vào BUNDLE_DIR"
 	@echo "make install [SSH=...] [REMOTE_BUNDLE=...]           cài từ bundle đã chép sang máy khách"
 	@echo "make verify  [SSH=...] [REMOTE_BUNDLE=...]           kiểm quillo đang chạy đúng"
+	@echo "make size    SSH=... [REMOTE_BUNDLE=...] [GPU=1 MODEL=<gguf>] đo llama.cpp trên máy đích, ghi reports/sizing.md"
 	@echo "make test                                            test của chính repo này"
 
 survey:
@@ -34,6 +41,11 @@ install:
 
 verify:
 	$(SSH) sh $(REMOTE_BUNDLE)/verify.sh
+
+size:
+	$(SSH) sh -s -- bundle=$(REMOTE_BUNDLE) site=$(SIZE_SITE) gpu=$(GPU) model=$(MODEL) prefix=$(SIZE_PREFIX) \
+		< sizing/benchmark.sh > $(SIZING).front || { rm -f $(SIZING).front; exit 1; }
+	sh sizing/render.sh $(SIZING).front $(SIZING) reports/sizing.md; rc=$$?; rm -f $(SIZING).front; exit $$rc
 
 test:
 	$(PYTHON) -m pytest -q tests

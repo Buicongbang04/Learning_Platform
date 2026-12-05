@@ -40,6 +40,17 @@ TAMPER_TIMEOUT = 60
 VERIFY_TIMEOUT = 60
 TEST_BUDGET = 270
 FRONTMATTER = re.compile(r"^---\n([\s\S]*?)\n---\n")
+HARDENED = "lawfirm-hardened"
+HARDENED_INSTALL_TIMEOUT = 200
+RESTART_WAIT = 60
+LOGOUT_SECONDS = 10
+QUILLO_UNIT = "quillo.service"
+SIZING_REPORT = "reports/sizing.md"
+SIZING_SITE = "lab-open"
+SIZING_MODELS = ("llm-small", "llm-medium")
+MEDIUM_MIN_MB = 6144
+MIN_CTX = 2048
+SIZE_TIMEOUT = 150
 BUILD_RELEASE = (f"nice -n 15 uv run python tracks/fde/product/release.py build --version {VERSION} "
                  "--out tracks/fde/product/dist")
 
@@ -131,8 +142,9 @@ def ssh_vars(m) -> list[str]:
     return [f"SSH={shlex.join(m.ssh_command())}", f"REMOTE_BUNDLE={REMOTE_BUNDLE}"]
 
 
-def make_on(repo: Path, m, target: str, timeout: float) -> subprocess.CompletedProcess:
-    return make(repo, target, *ssh_vars(m), timeout=timeout)
+def make_on(repo: Path, m, target: str, timeout: float, *extra: str, writable: list[Path] | tuple = ()
+            ) -> subprocess.CompletedProcess:
+    return make(repo, target, *ssh_vars(m), *extra, writable=writable, timeout=timeout)
 
 
 def vm_sh(m, cmd: str, timeout: float = 60) -> subprocess.CompletedProcess:
@@ -158,14 +170,15 @@ def healthz(url: str, timeout: float = 60) -> dict:
     pytest.fail(f"{url} không trả 200 sau {timeout:.0f} s ({last})")
 
 
-def quillo_containers(m) -> dict[str, dict]:
-    """Container của project compose `quillo` trong VM: dịch vụ → id, image, trạng thái, StartedAt."""
-    ids = vm_sh(m, "docker ps -aq --filter label=com.docker.compose.project=quillo", 30).stdout.split()
+def quillo_containers(m, runtime: str = "docker") -> dict[str, dict]:
+    """Container của project compose `quillo` trong VM: dịch vụ → id, image, trạng thái, StartedAt. `runtime` là
+    `docker` hoặc `podman` (Podman rootless: chỉ thấy container của user `fde`)."""
+    ids = vm_sh(m, f"{runtime} ps -aq --filter label=com.docker.compose.project=quillo", 30).stdout.split()
     if not ids:
         return {}
     fmt = ('{{index .Config.Labels "com.docker.compose.service"}}|{{.Id}}|{{.Config.Image}}|{{.State.Status}}|'
            '{{.State.StartedAt}}')
-    raw = vm_sh(m, f"docker inspect -f {shlex.quote(fmt)} {' '.join(ids)}", 30).stdout
+    raw = vm_sh(m, f"{runtime} inspect -f {shlex.quote(fmt)} {' '.join(ids)}", 30).stdout
     found = {}
     for line in raw.strip().splitlines():
         service, cid, image, status, started = line.split("|")
@@ -193,3 +206,47 @@ def read_sums(path: Path) -> dict[str, str]:
         assert match, f"SHA256SUMS dòng {n} không đúng định dạng sha256sum: {line!r}"
         sums[match.group(2).removeprefix("./")] = match.group(1)
     return sums
+
+
+def sizing_model(mem_mb: int) -> str:
+    """Quy tắc chọn model của M05 theo RAM máy (`MemTotal`, MB)."""
+    return "llm-medium" if mem_mb >= MEDIUM_MIN_MB else "llm-small"
+
+
+def sizing_problems(data: dict) -> list[str]:
+    """Các lỗi của frontmatter `reports/sizing.md` theo đề M05 (rỗng là đạt)."""
+    def integer(value) -> bool:
+        return isinstance(value, int) and not isinstance(value, bool)
+
+    def number(value) -> bool:
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+    problems = []
+    missing = [key for key in ("site", "cpus", "mem_mb", "gpu", "model", "threads", "ctx", "tokens_per_s",
+                               "peak_mem_mb") if key not in data]
+    if missing:
+        return [f"thiếu trường {', '.join(missing)}"]
+    if not isinstance(data["site"], str) or not data["site"].strip():
+        problems.append(f"site phải là tên hồ sơ (chuỗi), nhận {data['site']!r}")
+    if not integer(data["cpus"]) or data["cpus"] < 1:
+        problems.append(f"cpus phải là số nguyên ≥ 1, nhận {data['cpus']!r}")
+    if not integer(data["mem_mb"]) or data["mem_mb"] < 512:
+        problems.append(f"mem_mb phải là số nguyên MB (MemTotal), nhận {data['mem_mb']!r}")
+    if data["gpu"] is not None and (not isinstance(data["gpu"], str) or not data["gpu"].strip()):
+        problems.append(f"gpu phải là null hoặc tên GPU, nhận {data['gpu']!r}")
+    if data["model"] not in SIZING_MODELS:
+        problems.append(f"model phải là một trong {SIZING_MODELS}, nhận {data['model']!r}")
+    elif integer(data["mem_mb"]) and data["model"] != sizing_model(data["mem_mb"]):
+        problems.append(f"mem_mb {data['mem_mb']} thì theo quy tắc của đề model phải là {sizing_model(data['mem_mb'])}, "
+                        f"nhận {data['model']}")
+    if not integer(data["threads"]) or data["threads"] < 1 or (integer(data["cpus"]) and data["threads"] > data["cpus"]):
+        problems.append(f"threads phải là số nguyên trong 1..cpus, nhận {data['threads']!r}")
+    if not integer(data["ctx"]) or data["ctx"] < MIN_CTX:
+        problems.append(f"ctx phải là số nguyên ≥ {MIN_CTX}, nhận {data['ctx']!r}")
+    if not number(data["tokens_per_s"]) or data["tokens_per_s"] <= 0:
+        problems.append(f"tokens_per_s phải là số đo > 0, nhận {data['tokens_per_s']!r}")
+    if not number(data["peak_mem_mb"]) or data["peak_mem_mb"] <= 0:
+        problems.append(f"peak_mem_mb phải là số đo > 0, nhận {data['peak_mem_mb']!r}")
+    elif integer(data["mem_mb"]) and data["peak_mem_mb"] >= data["mem_mb"]:
+        problems.append(f"peak_mem_mb {data['peak_mem_mb']} không thể ≥ mem_mb {data['mem_mb']}")
+    return problems

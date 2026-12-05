@@ -19,8 +19,8 @@ Phòng pháp chế của một tập đoàn muốn trợ lý AI tra cứu và r�
 | Luật sư hỏi bằng ngôn ngữ tự nhiên, cần dẫn nguồn | Câu trả lời phải trích đúng điều khoản; eval chứng minh điều đó bằng số |
 
 "Máy khách" là VM của hồ sơ `lawfirm-staging` (Ubuntu 22.04, không ra internet, chỉ thấy registry nội bộ HTTP ở
-`10.0.2.101:5000`, Docker không có plugin compose) dựng bằng `fdekit.customer_site`. Các milestone sau thêm cluster
-k3s của khách (m06), Keycloak và file share (m07), và một khách mới hoàn toàn cho bài đánh giá cuối (m16).
+`10.0.2.101:5000`, Docker không có plugin compose) dựng bằng `fdekit.customer_site`. Các milestone sau thêm máy chủ
+siết bảo mật của phòng (`lawfirm-hardened`, m04), cluster k3s của khách (m06), Keycloak và file share (m07), và một khách mới hoàn toàn cho bài đánh giá cuối (m16).
 
 ## Dữ liệu thật: CUAD
 

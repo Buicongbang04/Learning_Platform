@@ -1,4 +1,4 @@
-# Lời giải tham chiếu capstone: M00–M03
+# Lời giải tham chiếu capstone: M00–M05
 
 `project/` là repo riêng mẫu của người học (không phải repo git lồng: test M00 chép nó vào thư mục tạm rồi
 `git init` + `git add -A` khi `SOLUTION=1`). Nó tự chứa: không import `testkit`/`fdekit`, không trỏ vào repo học; mọi
@@ -23,6 +23,8 @@ uv run pytest tracks/fde/capstone/solutions/project/tests -q        # test riên
 | `delivery/release.lock`, `fetch_release.sh`, `fetch_compose.sh`, `build_bundle.sh` | M02 | Lấy bản phát hành + compose, kiểm sha, dựng bundle tái lập |
 | `delivery/install.sh`, `delivery/verify.sh` | M02–M03 | Installer 9 bước, kiểm tra sau cài |
 | `tests/test_preflight.py` | M01 | Test riêng của repo |
+| `sites/lawfirm-hardened.conf`, `delivery/podman/install.sh` | M04 | Site Podman rootless (`QUILLO_RUNTIME=podman`), installer 10 bước không sudo |
+| `sizing/benchmark.sh`, `sizing/render.sh`, `reports/sizing.md` | M05 | Benchmark llama.cpp từ bundle, ghi frontmatter, báo cáo định cỡ |
 
 ## M00
 
@@ -106,6 +108,64 @@ nguồn gốc cần sha của `SHA256SUMS` gửi qua kênh riêng (`build_bundle
 Ba VM boot nối tiếp (không bao giờ hai VM cùng lúc), mỗi VM 5120 MB. Hai test M03 dùng chung một máy (fixture
 `module`, dựng lười trong test đầu cần nó để lỗi dựng là FAIL chứ không phải ERROR).
 
+## M04: máy siết bảo mật (chỉ ghi ở đây)
+
+`make bundle SITE=lawfirm-hardened` đọc `QUILLO_RUNTIME=podman` trong `sites/lawfirm-hardened.conf` và đặt
+`delivery/podman/install.sh` làm `install.sh` của bundle; `Makefile` `-include sites/$(SITE).conf` nên `SUDO` rỗng cho
+site Podman (vẫn không có `$(shell …)`). `verify.sh` dùng chung, tự chọn `docker` hay `podman`.
+
+Installer M03 chạy trên `lawfirm-hardened` gặp lần lượt các chỗ hỏng thật do hồ sơ khách, mỗi chỗ chỉ lộ ra khi chỗ
+trước đã sửa:
+
+| Triệu chứng | Nguyên nhân | Xử lý trong `delivery/podman/install.sh` |
+| --- | --- | --- |
+| `sudo` đòi mật khẩu | `fde` không có sudo | Installer chạy bằng `fde`, từ chối chạy bằng root; mọi thứ dưới `~/quillo`, `~/.config` |
+| `python3: command not found` | Rocky 8 tối giản chỉ có `/usr/libexec/platform-python` (3.6) | Dò `python3` rồi `platform-python`; mã Python của installer viết cho 3.6 |
+| `docker: command not found` | Không Docker, chỉ Podman | `podman load`; tên image Podman ghi là `localhost/pgvector/…`, `docker.io/library/quillo-api…` nên chuẩn hoá tên trước khi khớp với compose |
+| `http: server gave HTTP response to HTTPS client` khi `podman push` | Registry HTTP chưa khai là insecure cho Podman | Thêm `[[registry]] location="10.0.2.101:5000" insecure=true` vào `~/.config/containers/registries.conf` của user (sao lưu, trả lại nếu `podman info` lỗi) |
+| `failed to connect to the docker API at unix:///var/run/docker.sock` | `podman.socket` của user chưa bật | `systemctl --user enable --now podman.socket`, `DOCKER_HOST=unix://$XDG_RUNTIME_DIR/podman/podman.sock` |
+| `llm`/`embed` thoát ngay: `failed to load model` | Nhãn `user_home_t` của `models/`; `container_t` không đọc được | Ghép volume `models:/models:ro,z` trong `compose.site.yaml`; `z` (dùng chung) vì `llm` và `embed` cùng đọc, `Z` sẽ làm container thứ hai mất quyền |
+| `dependency failed to start: container quillo-api-1 had unexpected health status ""` | Image `quillo-api` lưu dạng OCI (Docker 29, containerd store); Podman bỏ `HEALTHCHECK` của image OCI | `healthcheck` của `api` khai trong `compose.site.yaml`. Podman 4.9 qua API compat tách `CMD` theo khoảng trắng (`SyntaxError: invalid syntax`), nên lệnh Python viết không có khoảng trắng |
+| `worker`: `/data/inbox không ghi được với uid 10001` | uid 10001 trong container là uid 110000 ngoài host (subuid), thư mục thuộc `fde` | `podman unshare chown 10001:10001 ~/quillo/data/inbox`; xoá thư mục đó về sau cũng phải qua `podman unshare` |
+| Mọi thứ dừng khi IT khởi động lại dịch vụ / máy | Podman rootless không có daemon, `restart:` không chạy lại sau reboot | Unit `~/.config/systemd/user/quillo.service` (oneshot, `RemainAfterExit`, `ExecStart` compose up `--wait`, `ExecStop` compose stop, `WantedBy=default.target`); installer kiểm linger và dừng nếu IT chưa bật |
+
+Không chỗ nào cần hạ SELinux: `getenforce` vẫn `Enforcing`, container chạy `container_t`, không `privileged`, không
+`label=disable`. Installer ghi ra máy: `~/quillo/{releases,bin,site,data,current,quillo.env,install.log}`,
+`~/.config/containers/registries.conf`, `~/.config/systemd/user/quillo.service`, kho image của user.
+
+Chạy lại cùng bản: unit đang active thì installer gọi thẳng `compose up -d --wait` (không tạo lại container), unit chỉ
+được ghi lại khi nội dung đổi.
+
+## M05: định cỡ
+
+Quy tắc: `mem_mb` (`MemTotal`) < 6144 ⇒ `llm-small`, còn lại `llm-medium`. `make size` chạy `sizing/benchmark.sh` qua
+`SSH` bằng `sh -s` (không chép script lên máy), tham số `khoá=giá trị` để giá trị rỗng không mất khi `ssh` ghép lệnh.
+Benchmark lấy GGUF và image llama.cpp từ chính `quillo-1.0.0.tar` trong bundle, chạy server `--user 65534` (thư mục tạm
+`0755` để uid đó đọc được model), đọc `VmHWM`, in chín trường ra stdout; `sizing/render.sh` thay frontmatter của
+`SIZING` (hoặc lấy thân từ `reports/sizing.md`) qua tệp `.partial`. JSON của llama.cpp đọc bằng `sed` nên script chạy cả
+trên máy không có Python.
+
+Bộ chấm chống số viết cứng: VM boot với RAM ngẫu nhiên 4608–5120 MB (`mem_mb` phải khớp `MemTotal` ±2 MB) và bộ chấm tự
+đo lại cùng model/luồng/context trên cùng VM. Số commit trong `reports/sizing.md`: ba lần đo liên tiếp trên `lab-open`
+5120 MB được 47,0 / 45,0 / 45,4 tokens/s, `VmHWM` 612–613 MB.
+
+`test_m05_gpu_optional` chạy thẳng `benchmark.sh` trên PC qua `fdekit.PC.ssh` (sandbox của `make` che khoá SSH của người
+học); repo chưa có PC GPU nên test này chưa từng chạy, chỉ skip.
+
+## Thời gian đo M04–M05 (2026-12-05, cùng laptop)
+
+| Test | Thời gian |
+| --- | --- |
+| `test_m04_rootless_install` (bundle 2,2 s, boot + chép 20,2 s, cài 63,9 s) | 88 s |
+| `test_m04_selinux_kept` | 0,5 s |
+| `test_m04_survives_relogin` (10 s không phiên SSH, `podman stop`, restart unit tới `/healthz` 200) | 30 s |
+| `test_m05_sizing_frontmatter` | < 0,1 s |
+| `test_m05_benchmark_reproduces` (bundle 2,4 s, boot + chép 14,1 s, `make size` 17,4 s gồm nạp image, đo lại 8,4 s) | 44 s |
+| `test_m05_gpu_optional` | skip (chưa đặt `FDE_PC_SSH`) |
+
+Ba test M04 dùng chung một máy `lawfirm-hardened` 5120 MB (fixture `module`, `make install` một lần). Không cần snapshot
+dẫn xuất.
+
 ## Lỗi hay gặp
 
 - Kiểm `SHA256SUMS` rồi giải nén thẳng vào `/opt` trước khi kiểm `manifest.json`: bundle bị sửa đã nằm trên đĩa khách.
@@ -115,3 +175,8 @@ Ba VM boot nối tiếp (không bao giờ hai VM cùng lúc), mỗi VM 5120 MB. 
 - `verify.sh` chỉ `curl /healthz`: báo đạt khi `worker` đã chết (không ai nạp tài liệu mới).
 - `verify.sh` đọc cột Status của `docker ps`: container `Restarting` vẫn nằm trong `docker ps`, `worker` không có
   healthcheck nên không bao giờ `unhealthy`; lời giải kiểm `.State.Status == running` bằng `docker inspect` cho từng dịch vụ.
+- M04: thêm `:Z` cho `models/` dùng chung giữa `llm` và `embed`: container tạo sau đổi nhãn MCS, container kia mất quyền
+  đọc model ở lần restart kế tiếp.
+- M04: `chcon`/`setenforce`/`label=disable` để "chạy cho được": nhãn mất khi IT `restorecon`, hoặc vi phạm baseline.
+- M04: unit `systemd --user` chạy `compose up` không `--wait`: `restart` trả về trước khi dịch vụ khoẻ, IT tưởng đã lên.
+- M05: chia tổng token cho tổng thời gian request (gồm prompt eval, tải model) thay vì dùng `timings.predicted_*`.
