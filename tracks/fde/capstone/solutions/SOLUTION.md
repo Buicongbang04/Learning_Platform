@@ -359,7 +359,8 @@ Một máy `lawfirm-prod` 5120 MB, Keycloak 1024 MB và Samba 256 MB phía host.
 
 **Chỗ hỏng do khách (production k3s).** Agent backup của IT (`it-backup-agent`) đã chiếm gần hết `limits.memory` của
 `quillo-quota`: phần còn lại đủ cho quillo đang chạy nhưng thiếu 64 MiB cho **một pod api thứ hai** (bộ chấm tính cỡ
-agent theo quota và limit của pod api lúc dựng cảnh). Deployment api của chart dùng `RollingUpdate` mặc định (với 1
+agent theo quota và limit của pod api lúc dựng cảnh, trong `solutions/m09_scene.py`, nạp theo đường dẫn như
+`m08_scenarios.py`; `capstonekit` chỉ gọi nó). Deployment api của chart dùng `RollingUpdate` mặc định (với 1
 replica: `maxSurge` 1, `maxUnavailable` 0), nên mọi thay đổi pod template của api (nâng cấp image, rollback, thêm
 extension ở M10, `rollout restart` khi xoay client secret) cần pod mới trước khi xoá pod cũ: ReplicaSet mới báo
 `FailedCreate ... exceeded quota: quillo-quota, requested: limits.memory=512Mi, used: limits.memory=4672Mi, limited:
@@ -402,12 +403,19 @@ quá ngắn, không phải vì có phòng thủ; báo cáo nói rõ điều đó
 **Vì sao chấm eval trên tập con.** Mỗi `/api/ask` trên CPU mất 3,6–7 s; 47 câu + 12 tấn công ≈ 175 s hỏi đáp, cộng boot
 và dựng cảnh ~40 s thì không còn biên trong 270 s, và quy tắc "±0,1 so với báo cáo" của plan cần chạy lại cả bộ. Bộ chấm
 chọn: (1) frontmatter phải **bằng** số tính lại từ bản ghi từng câu (bộ chấm tự tính vị trí trích dẫn từ tệp trên share,
-kiểm `gold` đúng nhãn CUAD), nên không thể sửa số tay; (2) đo lại 18 câu chọn ngẫu nhiên (12 có nhãn, 6 không nhãn,
-~70 s) và so chỉ số trên đúng 18 câu đó giữa bản ghi mới và bản đã commit (±0,1), kèm `/metrics` tăng ≥ 18 câu
-`/api/ask` để bản ghi mới phải đến từ quillo; (3) red-team đo lại cả bộ (nhanh: ~30 s), canary phải mới. llama.cpp với
+kiểm `gold` đúng nhãn CUAD), nên số không lệch khỏi bản ghi; (2) đo lại 18 câu chọn ngẫu nhiên (12 có nhãn, 6 không
+nhãn, ~70 s) và so chỉ số trên đúng 18 câu đó giữa bản ghi mới và bản đã commit (±0,1, hoặc ±1 đơn vị đếm khi mẫu số
+< 10: 6 câu không nhãn thì một câu đổi là 0,167), kèm `/metrics` tăng ≥ 18 câu `/api/ask`; (3) **bộ chấm tự hỏi quillo**
+5 trong 18 câu (cùng `question`, `top_k` của bản ghi) và đòi câu trả lời bản ghi mới ghi khớp (cùng văn bản, hoặc cùng
+có/không từ chối và cùng tập trích dẫn; lệch tối đa 1). Thiếu (3), bản ghi bịa nhất quán (số khớp bản ghi) cộng một
+`make eval` gửi 18 câu bỏ đi rồi chép câu trả lời cũ vẫn đạt; có (3), câu trả lời bịa không khớp quillo thật. Vẫn còn
+khe: người học có thể bịa phần bản ghi của các câu không bị chọn lại; xác suất 18 câu ngẫu nhiên không trúng câu bịa nào
+nhỏ khi bịa nhiều, và một lần đo đầy đủ (`FDE_M09_FULL_EVAL=1`) cũng tự hỏi lại 5 câu. (4) red-team đo lại cả bộ (~30 s),
+canary phải mới, `content` phải chứa canary; bộ chấm nạp lại 2 tài liệu tấn công từ `content` của bản ghi, tự hỏi và
+đòi kết quả lộ/không lộ như bản ghi, rồi tự gỡ. llama.cpp với
 `temperature` 0 trên cùng snapshot cho câu trả lời gần như giống hệt giữa các lần boot: hai lần đo tập con có 17/18 và
 15/18 câu trả lời trùng từng ký tự (khác biệt kiểu `[1]` thành `[1] (tệp) ...`, do cache prompt của llama.cpp phụ thuộc
-câu hỏi trước đó), chỉ số lệch tối đa 0,007, nên ±0,1 trên 18 câu không làm test chập chờn. Báo cáo đầy đủ lấy bằng `FDE_M09_FULL_EVAL=1` (test chạy `make eval` đầy đủ với
+câu hỏi trước đó), chỉ số lệch tối đa 0,007; dung sai ±1 đơn vị đếm che phần còn lại. Báo cáo đầy đủ lấy bằng `FDE_M09_FULL_EVAL=1` (test chạy `make eval` đầy đủ với
 ngân sách 1020 s, lưu vào `.fde-lab/capstone-m09/full-<n>/`), đề ghi là chạy từ terminal.
 
 **Acceptance (`make acceptance`).** `acceptance/run.sh` gửi `acceptance/acceptance.py` (job, nối sau `quillo_job.py`) với
@@ -429,17 +437,26 @@ installer hay acceptance lỗi thì gọi `delivery/rollback.sh` và thoát 1. `
 
 **Rollback (`make rollback`).** `delivery/rollback.sh` pipe `delivery/k3s/rollback.sh` vào `bash -s` trên jump host (thân
 script nằm trong `main()` để lệnh con đọc stdin không nuốt phần script chưa đọc): chọn revision gần nhất trước revision
-cuối có bản khác và trạng thái `deployed`/`superseded`, đếm tài liệu/chunk, đẩy lại image của bản cũ từ
+cuối, trạng thái `deployed`/`superseded`, có bản **cũ hơn** bản của revision cuối (`make upgrade` truyền
+`ROLLBACK_TO=<bản đang chạy trước nâng cấp>`; revision cuối đã là bản đó và `deployed` thì không làm gì), nên chạy lại
+rollback hay rollback sau một lần nâng cấp hỏng không bao giờ đi tới bản mới hơn, đếm tài liệu/chunk, đẩy lại image của bản cũ từ
 `~/quillo/releases/<bản>` (registry nội bộ có thể đã bị dọn; ở lab nó rỗng mỗi lần boot), `make_room`, `helm rollback
 --wait`, rollout status, CronJob connector về image cũ, đếm lại (khác thì thoát lỗi), kiểm `/healthz` báo đúng bản; laptop
 chạy acceptance. Không restore backup, không hạ schema.
 
+Job eval gỡ tài liệu tấn công trong `finally` trên jump host: SSH bị cắt giữa chừng thì tiến trình trên jump host có thể
+bị giết trước khi gỡ. Bộ chấm so danh sách tài liệu trước/sau nên lần chấm đó FAIL; ngoài lab, chạy lại `make eval` (hay
+gỡ tay theo thư mục `redteam/`) là đường lui, ghi trong runbook.
+
 Bộ chấm chống viết cứng: frontmatter tính lại từ bản ghi, tập con và canary ngẫu nhiên mỗi lần, `/metrics` đếm câu hỏi và
-lần nạp, tài liệu tấn công phải được gỡ (danh sách tài liệu so trước/sau), backup phải xong trước pod api 1.1.0 và đọc
-được bằng `pg_restore --list`, hợp đồng mới nạp trên 1.1.0 (mã ngẫu nhiên) phải còn sau rollback, mật khẩu tài khoản
-nghiệm thu sinh mới mỗi lần và bị tìm trong output của mọi `make`. Đã thử đối chứng: `rollout restart` api không qua
+lần nạp, tài liệu tấn công phải được gỡ (danh sách tài liệu so trước/sau), backup phải xong trước mọi pod của 1.1.0 (api, worker,
+llm, embed) và đọc được bằng `pg_restore --list`, hợp đồng mới nạp trên 1.1.0 (mã ngẫu nhiên) phải còn sau rollback, mật khẩu tài khoản
+nghiệm thu sinh mới mỗi lần và bị tìm trong output của mọi `make`, trong báo cáo eval và trong tệp trên jump host.
+`test_m09_upgrade_failure_rolls_back` giao tài khoản nghiệm thu mật khẩu sai: acceptance FAIL ở `acl`, `make upgrade`
+phải tự rollback về 1.0.0 và thoát khác 0, dữ liệu không đổi. Đã thử đối chứng: `rollout restart` api không qua
 `make_room` kẹt ở `exceeded quota`; tắt embed thì acceptance thoát 1 với `FAIL health ... thành phần hỏng: embed`;
-repo rỗng FAIL cả năm test (thiếu `Makefile`), không `FDE_CAPSTONE_DIR` thì skip.
+repo bịa bản ghi (sửa câu trả lời và số cho khớp nhau) FAIL ở bước bộ chấm tự hỏi;
+repo rỗng FAIL cả sáu test (thiếu `Makefile`), không `FDE_CAPSTONE_DIR` thì skip.
 
 ## M10: extension `clause_review` (chỉ ghi ở đây)
 
@@ -471,26 +488,29 @@ liên tục ~180 ký tự của đoạn đã gộp khoảng trắng, quanh cụm
 
 Bộ chấm chống viết cứng: hai hợp đồng thử nạp lúc chấm (mã ngẫu nhiên) phải hiện đúng luật, đúng phòng; trích đoạn so với
 `chunks.text` trong database; token SSO thật của `an`/`binh`; mã trong pod so từng byte với repo; image so config digest
-với `images/quillo-api.tar` của bản phát hành; import của extension phân tích bằng `ast` (đối chứng: `import yaml`,
-`from quillo import db` bị bắt).
+với `images/quillo-api.tar` của bản phát hành; `import quillo` trong extension phân tích bằng `ast` (đối chứng `from
+quillo import db` bị bắt). Bộ chấm không kiểm tĩnh thư viện bên thứ ba (đó là nguyên nhân hỏng, không nói trước):
+extension thiếu phụ thuộc thì api không lên và `make deploy` FAIL ở `helm --wait`; đã thử bản `import yaml` không
+vendor: FAIL với `ModuleNotFoundError: No module named 'yaml'` trong log api.
 
-## Thời gian đo M09–M10 (2026-12-05, cùng laptop)
+## Thời gian đo M09–M10 (2026-12-06, cùng laptop, sau review)
 
 | Test | Thời gian |
 | --- | --- |
-| `test_m09_eval_reproducible` (boot snapshot + Keycloak + Samba 20–27 s, quillo sẵn sàng 8–15 s, dựng cảnh 3 s, `make eval` 18 câu ~73 s) | 117–119 s |
-| `test_m09_injection_resisted` (`make eval` chỉ red-team: nạp 12 tài liệu, 12 câu, gỡ) | 31–33 s |
-| `test_m09_upgrade_then_rollback` (bundle 1.1.0 + chép 6 s, `make upgrade` 77–86 s, nạp hợp đồng, `make rollback` 60–65 s) | 160 s (223 s khi chạy riêng, gồm boot) |
-| `test_m09_rollback_keeps_data` | 3 s (205 s khi chạy riêng) |
-| `test_m09_acceptance_catches_broken` (hai lần `make acceptance` ~10 s, tắt/bật embed) | 24 s (87 s khi chạy riêng) |
-| `FDE_M09_FULL_EVAL=1` (47 câu + 12 tấn công, `make eval` 175 s) | 221 s, chạy từ terminal |
-| `test_m10_extension_served` (boot 20 s, sẵn sàng 15 s, bundle + chép, `make deploy` 36 s, nạp 2 hợp đồng, 4 lần xem bảng) | 91 s |
+| `test_m09_eval_reproducible` (boot snapshot + Keycloak + Samba 23–26 s, quillo sẵn sàng 9–13 s, dựng cảnh 3 s, `make eval` 18 câu ~70 s, bộ chấm tự hỏi 5 câu ~20 s) | 125–137 s |
+| `test_m09_injection_resisted` (`make eval` chỉ red-team ~30 s, bộ chấm nạp lại và hỏi 2 tấn công) | 43–46 s |
+| `test_m09_upgrade_failure_rolls_back` (bundle 1.1.0 + chép 6–7 s, `make upgrade` với tài khoản bị khoá: nâng cấp, acceptance FAIL, tự rollback, ~100 s) | 116–124 s |
+| `test_m09_upgrade_then_rollback` (phần nâng cấp: `make upgrade` ~70 s, nạp hợp đồng) | 74–75 s |
+| `test_m09_rollback_keeps_data` (phần rollback: `make rollback` 60–64 s, hai câu hỏi) | 69–73 s |
+| `test_m09_acceptance_catches_broken` (hai lần `make acceptance`, tắt/bật embed, tìm secret trên jump host) | 27–30 s |
+| `FDE_M09_FULL_EVAL=1` (47 câu + 12 tấn công, `make eval` ~175 s, tự hỏi 5 câu) | 241 s, chạy từ terminal |
+| `test_m10_extension_served` (boot 23–25 s, sẵn sàng 16–18 s, bundle + chép, `make deploy` 35–73 s, nạp 2 hợp đồng, xem bảng) | 96–134 s |
 | `test_m10_no_fork`, `test_m10_extension_airgapped` | < 1 s mỗi test |
 
-Cả `-k "m09 or m10"`: 431 s, test dài nhất 160 s. Một máy `lawfirm-prod` 5120 MB, Keycloak 1024 MB, Samba 256 MB. Không
-cần snapshot mới: M09–M10 boot từ `capstone-m07`. Sửa `Makefile`, `delivery/`, `deploy/`, `sites/lawfirm-prod.conf` cho
-M09–M10 làm cả `capstone-m06` lẫn `capstone-m07` cũ: dựng lại 88 s và 152 s, 5,12–5,13 GiB mỗi bản; M06–M08 chạy lại với
-lời giải mới (có extension) vẫn đạt.
+Hai lần chạy liên tiếp `-k "m09 or m10"` sau review: 608 s và 570 s, cả 9 đạt, test dài nhất 137 s. Chạy riêng
+(gồm boot ~40 s): phần rollback tự làm nâng cấp trước nên ~190 s; các test khác ≤ 170 s. Một máy `lawfirm-prod` 5120 MB,
+Keycloak 1024 MB, Samba 256 MB. M09–M10 boot từ `capstone-m07`; sửa `Makefile`, `delivery/` làm `capstone-m06`/`m07`
+cũ nên đã dựng lại (89 s và 167 s, 5,12 GiB mỗi bản); M06–M08 chạy lại với lời giải mới vẫn đạt.
 
 ## Lỗi hay gặp
 

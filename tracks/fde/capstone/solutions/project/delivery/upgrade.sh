@@ -35,14 +35,14 @@ fi
 say "2/4 cài $VERSION bằng installer của bundle (đẩy image, helm upgrade --wait)"
 if ! remote "bash $bundle/install.sh --registry $REGISTRY" < /dev/null; then
     say "installer lỗi: rollback về $current"
-    sh "$root/delivery/rollback.sh" || true
+    ROLLBACK_TO=$current sh "$root/delivery/rollback.sh" || true
     die "nâng cấp lên $VERSION thất bại ở bước cài; đã thử rollback (xem output phía trên)"
 fi
 
 say "3/4 acceptance test trên $VERSION"
 if ! sh "$root/acceptance/run.sh"; then
     say "acceptance FAIL: rollback về $current"
-    sh "$root/delivery/rollback.sh" || true
+    ROLLBACK_TO=$current sh "$root/delivery/rollback.sh" || true
     die "acceptance FAIL sau khi lên $VERSION; đã thử rollback về $current"
 fi
 say "4/4 quillo $VERSION đã nghiệm thu"

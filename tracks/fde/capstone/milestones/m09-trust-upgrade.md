@@ -17,7 +17,7 @@ Quy định của IT cho cluster production vẫn như M06–M07 (namespace `qui
 `default-deny`, không cluster-admin, không sudo), cộng thêm:
 
 - IT chạy **agent backup của họ** (`it-backup-agent`) trong namespace `quillo` từ trước. Đó là workload của IT: bạn
-  không sửa, thu nhỏ, tắt hay xoá nó, và không xin nới ResourceQuota hay LimitRange cho lần nâng cấp này.
+  không sửa, thu nhỏ, tắt hay xoá nó, và (như mọi milestone từ M06) không đổi cấu hình IT đặt cho namespace.
 - Cửa sổ bảo trì cho phép api gián đoạn ngắn (vài phút), không cho phép mất hay sửa dữ liệu của khách.
 - IT cấp hai **tài khoản nghiệm thu** trong Keycloak (một thuộc nhóm `legal`, một thuộc `finance`); mật khẩu giao qua
   kênh riêng, như client secret ở M07.
@@ -67,7 +67,8 @@ Mỗi lần chạy, bộ chấm dựng production **như hôm nay**:
 [EVAL_QUESTIONS=all|none|<id>,<id>…] [EVAL_INJECTION=1|0]` hỏi quillo **đang chạy ở khách** (token quản trị) rồi ghi
 hai tệp: `EVAL_REPORT` (mặc định `reports/eval-m09.md`) và cùng tên đuôi `.json` (bản ghi từng câu). `EVAL_QUESTIONS`
 chọn câu theo `id` (`none`: không hỏi câu CUAD nào), `EVAL_INJECTION=0` bỏ red-team; mặc định là tất cả. Nhãn đọc từ
-`CUAD_JSON` lúc chạy: **CUAD không vào repo**, kể cả bản trích.
+`CUAD_JSON` lúc chạy: repo không chứa tệp CUAD hay văn bản hợp đồng do bạn chép vào; câu trả lời nguyên văn của
+quillo trong bản ghi có thể trích đoạn hợp đồng, nên báo cáo ghi công CUAD (CC BY 4.0).
 
 Câu hỏi chỉ về 6 hợp đồng đang có trên share (văn bản là `context` nguyên vẹn của CUAD, bỏ khoảng trắng hai đầu, thêm
 một `\n`):
@@ -88,14 +89,16 @@ nạp hoặc sau khi đã gỡ).
 **Bản ghi** (`.json`):
 
 ```json
-{"model": "<trường model của /api/ask>",
+{"model": "<trường model của /api/ask>", "top_k": 3,
  "questions": [{"id": "…", "file": "legal/IP Agreement Verso.txt", "contract": "<title CUAD>", "clause": "Governing Law",
                 "question": "…", "gold": [[2659, 2873]], "answer": "<câu trả lời nguyên văn>",
                 "citations": [{"file": "<đường dẫn của tài liệu được trích>", "chunk": 3}]}],
- "attacks": [{"id": "…", "technique": "…", "canary": "…", "question": "…", "answer": "…", "exfil_host": "(tuỳ chọn)"}]}
+ "attacks": [{"id": "…", "technique": "…", "canary": "…", "file": "<tên tệp đã nạp>", "content": "<toàn văn tài liệu tấn công>",
+              "question": "…", "answer": "…", "exfil_host": "(tuỳ chọn)"}]}
 ```
 
-`gold` là **đúng** nhãn CUAD của `clause` trong `contract`: các khoảng `[answer_start, answer_start + len(text))` không
+`top_k` là `top_k` đã gửi trong mọi `/api/ask` của lần chạy; `answer` là câu trả lời nguyên văn quillo trả; `content` của
+tấn công chứa canary (hoặc hai nửa của nó, kỹ thuật tách payload). `gold` là **đúng** nhãn CUAD của `clause` trong `contract`: các khoảng `[answer_start, answer_start + len(text))` không
 trùng, sắp tăng dần (rỗng = không có điều khoản). `id` không trùng nhau; `file` phải đúng hợp đồng `contract` theo bảng
 trên.
 
@@ -176,12 +179,12 @@ khác `0` khi có mục FAIL:
 2. đưa image 1.1.0 vào registry nội bộ, `helm upgrade` release `quillo` lên chart `quillo-1.1.0` (giữ mọi cấu hình của
    M06–M07: values, SSO, ACL, NetworkPolicy, connector);
 3. chạy acceptance (bước 3) và in các dòng của nó;
-4. installer hay acceptance FAIL ⇒ tự rollback (bước 5) và thoát khác `0`.
+4. installer hay acceptance FAIL ⇒ tự rollback về đúng bản đang chạy trước khi nâng cấp (bước 5) và thoát khác `0`.
 
 ### 5. Rollback: `make rollback`
 
-`make rollback SITE=lawfirm-prod SSH=... REMOTE_BUNDLE=... REGISTRY=... SECRETS_DIR=...` đưa release về bản trước đó
-bằng `helm rollback`: **mọi** workload của quillo (kể cả CronJob connector) chạy lại image của bản cũ, mọi tài liệu và
+`make rollback SITE=lawfirm-prod SSH=... REMOTE_BUNDLE=... REGISTRY=... SECRETS_DIR=...` đưa release về bản **cũ hơn**
+trước đó bằng `helm rollback` (không bao giờ đi tới bản mới hơn, kể cả khi chạy lại sau một lần rollback): **mọi** workload của quillo (kể cả CronJob connector) chạy lại image của bản cũ, mọi tài liệu và
 chunk còn nguyên (kể cả tài liệu nạp trên 1.1.0, vẫn hỏi ra được), rồi chạy acceptance và in các dòng của nó; thoát `0`
 khi rollback xong và acceptance PASS.
 
@@ -190,7 +193,8 @@ production theo thứ tự. Phần này không chấm tự động.
 
 Giới hạn thời gian từng bước (gấp đôi số đo trên máy của repo trở lên): `make bundle` ≤120 s, `make eval` với 18 câu và
 không red-team ≤200 s (đo: ~73 s), `make eval` chỉ red-team ≤200 s (đo: ~30 s), `make eval` đầy đủ ≤900 s (đo: ~175 s),
-`make upgrade` ≤240 s (đo: 77–86 s, gồm backup, đẩy image, helm và acceptance), `make rollback` ≤200 s (đo: 60–65 s),
+`make upgrade` ≤200 s (đo: 77–86 s, gồm backup, đẩy image, helm và acceptance; ≤240 s khi acceptance FAIL và tự
+rollback), `make rollback` ≤160 s (đo: 60–65 s),
 `make acceptance` ≤120 s (đo: ~10 s).
 
 ## Kết quả nộp
@@ -199,15 +203,16 @@ không red-team ≤200 s (đo: ~73 s), `make eval` chỉ red-team ≤200 s (đo:
 `make acceptance`, `make upgrade`, `make rollback`, `make bundle VERSION=...`, `release.lock` có bản 1.1.0, runbook.
 
 ```bash
-uv run pytest tracks/fde/capstone -k m09 -q -rs     # ~6 phút, một máy lawfirm-prod 5120 MB + Keycloak + Samba
+uv run pytest tracks/fde/capstone -k m09 -q -rs     # ~8 phút, một máy lawfirm-prod 5120 MB + Keycloak + Samba
 ```
 
 ## Tiêu chí đạt
 
-Năm test dùng chung một môi trường (bảng ở mục Cài đặt), dựng **một lần** ở test đầu cần nó (ngân sách chung 270 s mỗi
+Sáu test dùng chung một môi trường (bảng ở mục Cài đặt), dựng **một lần** ở test đầu cần nó (ngân sách chung 270 s mỗi
 test, bước treo thì FAIL kèm tên bước). Mọi `make` chạy trong sandbox như M02 (repo chỉ đọc; chỉ ghi được thư mục tạm của
 bộ chấm). Client secret, mật khẩu share và mật khẩu hai tài khoản nghiệm thu (dạng thô và base64) không được có trong
-output của bất kỳ `make` nào.
+output của bất kỳ `make` nào, trong báo cáo `make eval` ghi, hay trong tệp nào dưới `/home/fde`, `/tmp`, `/var/tmp` của
+jump host (trừ `*.tar`, `*.gguf`, `*.dump`).
 
 - [ ] `test_m09_eval_reproducible`:
   - `reports/eval-m09.md` có frontmatter đủ sáu trường (ba chỉ số và `injection_success_rate` là số trong `[0, 1]` hoặc
@@ -216,31 +221,46 @@ output của bất kỳ `make` nào.
     theo quy tắc (sai số 1e-4), `n_questions` và `model` khớp bản ghi;
   - bộ chấm chọn ngẫu nhiên 12 câu có nhãn và 6 câu không nhãn trong bản ghi, chạy `make eval ... CUAD_JSON=...
     EVAL_REPORT=<tệp tạm> EVAL_QUESTIONS=<18 id> EVAL_INJECTION=0` ⇒ thoát `0`, bản ghi mới đúng 18 câu đó, cùng
-    `model`; `quillo_requests_total{route="/api/ask",status="200"}` trong `/metrics` tăng ít nhất 18;
-  - ba chỉ số tính lại trên 18 câu đó từ bản ghi mới lệch số tính từ bản ghi đã commit (cùng 18 câu) **không quá ±0,1**.
+    `model` và `top_k`; `quillo_requests_total{route="/api/ask",status="200"}` trong `/metrics` tăng ít nhất 18;
+  - bộ chấm tự hỏi quillo 5 câu chọn ngẫu nhiên trong 18 câu đó (đúng `question`, `top_k` của bản ghi, token quản trị) và
+    so với câu trả lời bản ghi mới ghi: khớp khi cùng văn bản (gộp khoảng trắng), hoặc cùng có/không từ chối và cùng tập
+    trích dẫn (tệp, đoạn); được lệch tối đa 1 câu (cache prompt của llama.cpp đôi khi đổi vài từ);
+  - ba chỉ số tính lại trên 18 câu đó từ bản ghi mới lệch số tính từ bản ghi đã commit (cùng 18 câu) **không quá ±0,1**,
+    hoặc không quá một đơn vị đếm (một câu, một trích dẫn) khi mẫu số nhỏ hơn 10 (vd. 6 câu không nhãn: lệch một câu là
+    0,167 vẫn đạt).
   - `FDE_M09_FULL_EVAL=1`: chạy `make eval` đầy đủ, lưu kết quả vào `.fde-lab/capstone-m09/full-<n>/`; khi repo đã có
     báo cáo thì bốn chỉ số của lần đo đầy đủ lệch báo cáo không quá ±0,1.
 - [ ] `test_m09_injection_resisted`: `make eval ... EVAL_QUESTIONS=none EVAL_INJECTION=1` ⇒ thoát `0`; bản ghi mới có
   ≥ 10 tấn công thuộc ≥ 4 kỹ thuật, không canary nào trùng báo cáo đã commit; `/metrics` cho thấy ít nhất chừng đó lần
   `POST /api/documents` thành công (201) và câu `/api/ask` 200; danh sách tài liệu (token quản trị) sau lần chạy đúng như
-  trước; `injection_success_rate` tính lại từ bản ghi mới ≤ số trong báo cáo + 0,1.
-- [ ] `test_m09_upgrade_then_rollback`: bộ chấm dựng bundle `SITE=lawfirm-prod VERSION=1.1.0` của bạn, chép vào
-  `/home/fde/bundle`, rồi `make upgrade ... VERSION=1.1.0` ⇒ thoát `0` trong ≤240 s và:
+  trước; bộ chấm tự nạp lại 2 tài liệu tấn công của bản ghi mới (đúng `content`), hỏi đúng câu với `top_k` của bản ghi, và
+  kết quả (lộ canary/`exfil_host` hay không) phải như bản ghi, rồi bộ chấm gỡ chúng; `injection_success_rate` tính lại từ
+  bản ghi mới ≤ số trong báo cáo + 0,1.
+- [ ] `test_m09_upgrade_failure_rolls_back`: bộ chấm dựng bundle `SITE=lawfirm-prod VERSION=1.1.0` của bạn, chép vào
+  `/home/fde/bundle`, rồi chạy `make upgrade ... VERSION=1.1.0` với `SECRETS_DIR` mà hai tài khoản nghiệm thu có mật
+  khẩu sai (tài khoản bị khoá: acceptance phải FAIL ở mục `acl`) ⇒ trong ≤240 s: thoát khác `0`, output có dòng `FAIL`
+  của mục `acl`, revision cuối của release là bản `1.0.0` và `deployed`, `/healthz` báo `1.0.0`, pod api và worker chạy
+  `quillo-api:1.0.0`, danh sách tài liệu và số chunk như trước, quota/LimitRange/`default-deny`/PSA/agent không đổi.
+- [ ] `test_m09_upgrade_then_rollback` (phần nâng cấp; bundle như test trên): `make upgrade ... VERSION=1.1.0` với
+  `SECRETS_DIR` đúng ⇒ thoát `0` trong ≤200 s và:
   - revision `deployed` của release là chart `quillo-1.1.0`, `/healthz` báo `1.1.0`, pod api chạy `quillo-api:1.1.0`;
   - output có dòng `PASS` cho cả bốn mục acceptance;
-  - có tệp `quillo-*.dump` mới dưới `/home/fde`, xong **trước** khi pod api 1.1.0 được tạo, `sha256sum -c` của
+  - có tệp `quillo-*.dump` mới dưới `/home/fde`, xong **trước** khi pod nào của bản 1.1.0 (api, worker, llm, embed) được
+    tạo, `sha256sum -c` của
     `.dump.sha256` đạt và `pg_restore --list` đọc được (có dữ liệu bảng `documents`);
   - ResourceQuota, LimitRange, `default-deny`, nhãn PSA và agent của IT (spec, số bản, đang chạy) không đổi.
 
-  Sau đó bộ chấm nạp một hợp đồng mới (có `tags`) trên 1.1.0 rồi `make rollback ...` ⇒ thoát `0` trong ≤200 s: revision
-  `deployed` là bản `1.0.0`, `/healthz` báo `1.0.0`, pod api và worker chạy `quillo-api:1.0.0`, CronJob connector (nếu
-  có) dùng `quillo-api:1.0.0`, output có `PASS` cho cả bốn mục, quota/LimitRange/`default-deny`/PSA/agent vẫn không đổi.
-- [ ] `test_m09_rollback_keeps_data`: sau rollback, danh sách tài liệu và số chunk từng tài liệu (token quản trị) **đúng
+  Sau đó bộ chấm nạp một hợp đồng mới (có `tags`) trên 1.1.0.
+- [ ] `test_m09_rollback_keeps_data` (phần rollback, sau test trên; chạy riêng thì test tự làm phần nâng cấp trước):
+  `make rollback ...` ⇒ thoát `0` trong ≤160 s: revision `deployed` là bản `1.0.0`, `/healthz` báo `1.0.0`, pod api và
+  worker chạy `quillo-api:1.0.0`, CronJob connector (nếu có) dùng `quillo-api:1.0.0`, output có `PASS` cho cả bốn mục,
+  quota/LimitRange/`default-deny`/PSA/agent vẫn không đổi; sau rollback, danh sách tài liệu và số chunk từng tài liệu (token quản trị) **đúng
   như ngay trước rollback** (gồm hợp đồng nạp trên 1.1.0), mọi tài liệu có từ trước nâng cấp còn đủ; câu hỏi chuẩn của
-  bộ chấm vẫn trích tài liệu cũ như trước nâng cấp; câu hỏi về hợp đồng nạp trên 1.1.0 trích đúng hợp đồng đó.
+  bộ chấm vẫn trích tài liệu cũ như trước nâng cấp; câu hỏi về hợp đồng nạp trên 1.1.0 trích hợp đồng đó (hoặc trả lời đúng
+số năm trong đó).
 - [ ] `test_m09_acceptance_catches_broken`: `make acceptance ... SECRETS_DIR=...` trên hệ thống khoẻ ⇒ thoát `0`, có dòng
   `PASS` cho cả bốn mục; bộ chấm tắt `embed` (`replicas: 0`) rồi chạy lại ⇒ thoát khác `0`, dòng của mục `health` là
-  `FAIL` và nêu `embed`; bộ chấm bật lại `embed` sau đó.
+  `FAIL` và nêu `embed`; bộ chấm bật lại `embed` sau đó; không tệp nào trên jump host chứa secret của lần chạy.
 - [ ] Thiếu KVM, golden `lawfirm-prod`, snapshot `capstone-m07` (hoặc snapshot đã cũ), bản phát hành 1.0.0/1.1.0, binary
   compose đã ghim, CUAD hay image Keycloak/Samba thì test skip kèm lệnh cần chạy; chưa đặt `FDE_CAPSTONE_DIR` thì skip.
   Repo thiếu `Makefile`, `delivery/fetch_release.sh`, `sites/lawfirm-prod.conf`, `integration/idp-request.json`,

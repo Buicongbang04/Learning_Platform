@@ -11,7 +11,6 @@ import json
 import random
 import re
 import subprocess
-import sys
 import urllib.error
 import urllib.request
 from html.parser import HTMLParser
@@ -48,10 +47,6 @@ DELIVERY = ("Makefile", "delivery/fetch_release.sh", f"sites/{PROD}.conf", IDP_R
             f"{EXT}/__init__.py")
 MOUNT = "/opt/quillo/extensions"
 PRODUCT_SRC = ROOT / "tracks" / "fde" / "product" / "src" / "quillo"
-IMAGE_MODULES = {"fastapi", "starlette", "jinja2", "markupsafe", "pydantic", "pydantic_core", "annotated_types",
-                 "annotated_doc", "anyio", "sniffio", "httpx", "httpcore", "h11", "idna", "certifi", "click", "uvicorn",
-                 "psycopg", "psycopg_binary", "cryptography", "cffi", "pycparser", "jwt", "pypdf", "multipart",
-                 "python_multipart", "prometheus_client", "typing_extensions", "typing_inspection", "opentelemetry"}
 LEGAL_DOC = ("DISTRIBUTION AGREEMENT\n\nThis Distribution Agreement is made between Harrow Optics (the Supplier) and "
              "the Company (the Distributor).\n\n1. Appointment. The Supplier appoints the Distributor as its exclusive "
              "distributor of the Products in the territory known as {marker}.\n\n2. Term. This Agreement runs for two "
@@ -112,6 +107,14 @@ def custom(capstone):
 
 
 def deployed(env: Production, budget: Budget) -> Production:
+    try:
+        return _deployed(env, budget)
+    except pytest.skip.Exception:
+        env.stage["failed"] = ""
+        raise
+
+
+def _deployed(env: Production, budget: Budget) -> Production:
     stage = env.stage
     if stage.get("failed"):
         pytest.fail(f"Triển khai extension đã lỗi ở test trước: {stage['failed']}")
@@ -123,19 +126,21 @@ def deployed(env: Production, budget: Budget) -> Production:
     done = make(env.repo, "bundle", *bundle_version_vars(PROD, bundle, VERSION), writable=[env.tmp],
                 timeout=budget.cap(BUNDLE_TIMEOUT, "make bundle"))
     assert done.returncode == 0, f"make bundle SITE={PROD} VERSION={VERSION} thoát mã {done.returncode}\n{output(done)}"
-    vm_sh(m, f"rm -rf {REMOTE_BUNDLE}", 60)
+    vm_sh(m, f"rm -rf {REMOTE_BUNDLE}", budget.cap(60, "xoá bundle cũ"))
+    budget.cap(60, "chép bundle")
     m.put(bundle, REMOTE_BUNDLE)
     done = env.run(budget, "deploy", DEPLOY_TIMEOUT, f"REMOTE_BUNDLE={REMOTE_BUNDLE}", f"REGISTRY={env.site.registry}")
     if done.returncode != 0:
         stage["failed"] = f"make deploy thoát mã {done.returncode}"
         pytest.fail(f"make deploy (bundle có extension) thoát mã {done.returncode}\n{output(done)}\n{k8s_diagnostics(m)}")
+    budget.cap(60, "port-forward")
     env.forward()
     planted = {}
     for folder, template, rule in (("legal", LEGAL_DOC, "exclusivity"), ("finance", FINANCE_DOC, "liability-cap")):
         marker = f"R-{random.randrange(16 ** 8):08X}"
         files = {"file": (f"Planted {folder} {marker}.txt", template.format(marker=marker).encode(), "text/plain")}
         response = requests.post(f"{env.api}/api/documents", headers={"Authorization": f"Bearer {env.admin}"},
-                                 files=files, data={"folder": folder}, timeout=120)
+                                 files=files, data={"folder": folder}, timeout=budget.cap(120, "nạp hợp đồng thử"))
         assert response.status_code == 201, f"Nạp hợp đồng thử vào {folder}/ trả {response.status_code}: {response.text[:200]}"
         planted[folder] = {"doc_id": response.json()["doc_id"], "rule": rule}
     stage["files"] = {d["doc_id"]: d["filename"] for d in env.documents()}
@@ -144,19 +149,21 @@ def deployed(env: Production, budget: Budget) -> Production:
     return env
 
 
-def board(env: Production, token: str | None, query: str = "") -> tuple[int, str]:
+def board(env: Production, budget: Budget, token: str | None, query: str = "") -> tuple[int, str]:
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     try:
-        response = requests.get(f"{env.api}/ui/clauses{query}", headers=headers, timeout=60, allow_redirects=False)
+        response = requests.get(f"{env.api}/ui/clauses{query}", headers=headers, timeout=budget.cap(60, "/ui/clauses"),
+                                allow_redirects=False)
     except requests.RequestException as error:
         pytest.fail(f"GET /ui/clauses không trả lời: {error}")
     return response.status_code, response.text
 
 
-def chunk_text(env: Production, doc_id: str, chunk: str) -> str:
+def chunk_text(env: Production, budget: Budget, doc_id: str, chunk: str) -> str:
     assert re.fullmatch(r"[0-9a-f]{16}", doc_id) and chunk.isdigit(), f"data-doc-id/data-chunk lạ: {doc_id!r} {chunk!r}"
     done = kubectl(env.site.vm, f"exec statefulset/quillo-db -- psql -X -At -U quillo -d quillo -c "
-                                f"\"SELECT text FROM chunks WHERE doc_id = '{doc_id}' AND chunk = {chunk}\"", 60)
+                                f"\"SELECT text FROM chunks WHERE doc_id = '{doc_id}' AND chunk = {chunk}\"",
+                budget.cap(60, "đọc đoạn trong database"))
     assert done.returncode == 0, done.stderr[-300:]
     return done.stdout
 
@@ -173,7 +180,7 @@ def test_m10_extension_served(capstone, custom):
     budget = Budget()
     env = deployed(custom.ready(budget, DELIVERY), budget)
     files, planted = env.stage["files"], env.stage["planted"]
-    status, text = board(env, env.admin)
+    status, text = board(env, budget, env.admin)
     assert status == 200, f"/ui/clauses (token quản trị) trả {status}: {text[:300]}"
     tables, rows = parse(text)
     assert tables and rows, "/ui/clauses phải trả trang HTML có <table> và các dòng <tr data-rule data-doc-id data-chunk>"
@@ -185,17 +192,17 @@ def test_m10_extension_served(capstone, custom):
     sample = [r for r in rows if r["doc_id"] in {p["doc_id"] for p in planted.values()}]
     sample += random.sample(rows, min(4, len(rows)))
     for row in sample:
-        excerpt, source = flat(row["excerpt"]), " ".join(chunk_text(env, row["doc_id"], row["chunk"]).split())
+        excerpt, source = flat(row["excerpt"]), " ".join(chunk_text(env, budget, row["doc_id"], row["chunk"]).split())
         assert len(excerpt) >= 20 and excerpt in source, (
             f"Trích đoạn của dòng {row['rule']} / {files.get(row['doc_id'])} đoạn {row['chunk']} phải là một đoạn "
             f"nguyên văn (≥ 20 ký tự) của chính đoạn đó: {excerpt[:120]!r}")
-    status, text = board(env, env.admin, "?rule=exclusivity")
+    status, text = board(env, budget, env.admin, "?rule=exclusivity")
     assert status == 200, f"/ui/clauses?rule=exclusivity trả {status}"
     _, only = parse(text)
     assert only and {r["rule"] for r in only} == {"exclusivity"}, "?rule=exclusivity phải chỉ trả dòng của luật đó"
     assert planted["legal"]["doc_id"] in {r["doc_id"] for r in only}, "?rule=exclusivity thiếu hợp đồng thử của legal/"
     for user, folder, other in (("an", "legal", "finance"), ("binh", "finance", "legal")):
-        status, text = board(env, user_token(env, user))
+        status, text = board(env, budget, user_token(env, user))
         assert status == 200, f"/ui/clauses của {user} trả {status}: {text[:300]}"
         _, seen = parse(text)
         outside = sorted({files.get(r["doc_id"], r["doc_id"]) for r in seen
@@ -203,8 +210,9 @@ def test_m10_extension_served(capstone, custom):
         assert not outside, f"{user} (nhóm {folder}) thấy điều khoản của tài liệu ngoài {folder}/: {outside}"
         assert planted[folder]["doc_id"] in {r["doc_id"] for r in seen}, (
             f"{user} không thấy hợp đồng thử của {folder}/ trong bảng")
-        assert planted[other]["doc_id"] not in {r["doc_id"] for r in seen}
-    status, text = board(env, None)
+        assert planted[other]["doc_id"] not in {r["doc_id"] for r in seen}, (
+            f"{user} (nhóm {folder}) thấy hợp đồng thử của {other}/ trong bảng")
+    status, text = board(env, budget, None)
     assert status != 200 or not parse(text)[1], "Không đăng nhập mà /ui/clauses vẫn trả các dòng điều khoản"
     leaks = env.leaked()
     assert not leaks, f"Output của make deploy chứa {leaks} (client secret, mật khẩu)"
@@ -299,38 +307,19 @@ def imports(path: Path) -> set[str]:
     return found
 
 
-def provided(root: Path) -> set[str]:
-    names = {p.parent.name for p in root.rglob("__init__.py")} | {p.stem for p in root.rglob("*.py")}
-    import zipfile
-
-    for archive in [*root.rglob("*.whl"), *root.rglob("*.zip")]:
-        with zipfile.ZipFile(archive) as handle:
-            names |= {n.split("/")[0].removesuffix(".py") for n in handle.namelist()}
-    return names
-
-
-def foreign(root: Path) -> list[str]:
-    allowed = set(sys.stdlib_module_names) | IMAGE_MODULES | provided(root) | {MODULE}
-    bad = []
-    for path in sorted(root.rglob("*.py")):
-        if "__pycache__" in path.parts:
-            continue
-        for name in sorted(imports(path)):
-            if name == "quillo" or name not in allowed:
-                bad.append(f"{path.relative_to(root).as_posix()}: import {name}")
-    return bad
+def internal(root: Path) -> list[str]:
+    """Import mã nội bộ của quillo (`import quillo...`) trong extension."""
+    return [f"{path.relative_to(root).as_posix()}: import quillo" for path in sorted(root.rglob("*.py"))
+            if "__pycache__" not in path.parts and "quillo" in imports(path)]
 
 
 def test_m10_extension_airgapped(capstone, custom, tmp_path):
     need_files(capstone, *DELIVERY)
     control = tmp_path / "control"
     control.mkdir()
-    (control / "__init__.py").write_text("import yaml\nfrom quillo import db\n")
-    assert len(foreign(control)) == 2, "Bộ chấm không nhận ra import ngoài (kiểm lại bộ chấm)"
+    (control / "__init__.py").write_text("import json\nfrom quillo import db\n")
+    assert len(internal(control)) == 1, "Bộ chấm không nhận ra import quillo (kiểm lại bộ chấm)"
     root = capstone / EXT
-    bad = foreign(root)
-    assert not bad, ("Extension import thư viện không có trong image quillo và không đi kèm trong extensions/clause_review "
-                     "(hoặc import mã nội bộ của quillo):\n" + "\n".join(bad[:15]))
     budget = Budget()
     env = deployed(custom.ready(budget, DELIVERY), budget)
     local = {p.relative_to(root).as_posix(): digest(p.read_bytes()) for p in root.rglob("*")
@@ -338,11 +327,13 @@ def test_m10_extension_airgapped(capstone, custom, tmp_path):
     script = ("import hashlib, json, os; r = '" + f"{MOUNT}/{MODULE}" + "'; print(json.dumps({os.path.relpath(os.path.join(b, n), r): "
               "hashlib.sha256(open(os.path.join(b, n), 'rb').read()).hexdigest() for b, d, f in os.walk(r, followlinks=True) "
               "for n in f if '__pycache__' not in b and not n.endswith('.pyc')}))")
-    done = kubectl(env.site.vm, f"exec deploy/quillo-api -c api -- python -c \"{script}\"", 60)
+    done = kubectl(env.site.vm, f"exec deploy/quillo-api -c api -- python -c \"{script}\"", budget.cap(60, "đọc mã trong pod"))
     assert done.returncode == 0, f"Không đọc được {MOUNT}/{MODULE} trong pod api: {done.stderr[-300:]}"
     remote = json.loads(done.stdout)
     differ = sorted(rel for rel in local if remote.get(rel) != local[rel])
     extra = sorted(rel for rel in remote if rel not in local and rel.endswith(".py"))
     assert not differ and not extra, (f"Mã extension trong pod khác {EXT} của repo: khác/thiếu {differ[:8]}, thừa {extra[:8]}")
-    logs = kubectl(env.site.vm, "logs deploy/quillo-api -c api --tail=-1", 60).stdout
+    logs = kubectl(env.site.vm, "logs deploy/quillo-api -c api --tail=-1", budget.cap(60, "log api")).stdout
     assert f"đã nạp extension {MODULE}" in logs, "Log của pod api không có dòng 'đã nạp extension clause_review'"
+    bad = internal(root)
+    assert not bad, "Extension import mã nội bộ của quillo (chỉ dùng ExtensionContext):\n" + "\n".join(bad[:15])

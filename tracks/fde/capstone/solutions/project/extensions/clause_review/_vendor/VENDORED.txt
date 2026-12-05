@@ -1,5 +1,6 @@
 PyYAML 6.0.3 (MIT, xem LICENSE.PyYAML): chỉ phần Python thuần của gói yaml, không có _yaml (C).
-Nguồn: wheel pyyaml 6.0.3 ghim trong uv.lock của repo; sdist sha256 d76623373421df22fb4cf8817020cbb7ef15c725b9d5e45f17e189bfc384190f.
+Nguồn: PyYAML 6.0.3 ghim trong uv.lock của repo học; tệp .py lấy từ bản cài bằng wheel (phần Python thuần giống sdist
+pyyaml-6.0.3.tar.gz trên PyPI, sha256 d76623373421df22fb4cf8817020cbb7ef15c725b9d5e45f17e189bfc384190f). sha256 bên dưới là của từng tệp đã vendor.
 Import: from clause_review._vendor import yaml. Cập nhật: thay cả thư mục yaml/ và sha256 bên dưới.
 
 fcaa37d16afa783594794a5ab94193dcb720f503c19ce3d59539c8311189f453  composer.py

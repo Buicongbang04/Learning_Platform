@@ -4,9 +4,21 @@ set -euo pipefail
 PY_HISTORY='
 import json, sys
 history = sorted(json.load(open(sys.argv[1])), key=lambda r: r["revision"])
-latest = history[-1]
-older = [r for r in history[:-1] if r["status"] in ("deployed", "superseded") and r["app_version"] != latest["app_version"]]
-print(latest["app_version"], older[-1]["revision"] if older else "-", older[-1]["app_version"] if older else "-")
+wanted, latest = sys.argv[2], history[-1]
+def key(version):
+    try:
+        return tuple(int(part) for part in version.split("."))
+    except ValueError:
+        return ()
+older = [r for r in history[:-1] if r["status"] in ("deployed", "superseded")]
+if wanted:
+    older = [r for r in older if r["app_version"] == wanted and key(wanted) < key(latest["app_version"])]
+else:
+    older = [r for r in older if key(r["app_version"]) < key(latest["app_version"])]
+if wanted and latest["status"] == "deployed" and latest["app_version"] == wanted:
+    print(latest["app_version"], "done", wanted)
+else:
+    print(latest["app_version"], older[-1]["revision"] if older else "-", older[-1]["app_version"] if older else "-")
 '
 PY_QUOTA='
 import json, sys
@@ -31,7 +43,7 @@ print(", ".join(short))
 '
 
 main() {
-    ns=${1:?namespace} name=${2:?release} registry=${3:?registry} bundle=${4:-bundle}
+    ns=${1:?namespace} name=${2:?release} registry=${3:?registry} bundle=${4:-bundle} wanted=${5:-}
     prefix=$HOME/quillo
     work=$(mktemp -d)
     trap 'rm -rf "$work"' EXIT
@@ -43,6 +55,7 @@ main() {
 
     [[ $ns =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ && $name =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]] || die "namespace/release lạ"
     [[ $registry =~ ^[A-Za-z0-9.-]+(:[0-9]{1,5})?$ ]] || die "registry không hợp lệ: $registry"
+    [[ -z $wanted || $wanted =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "bản đích không hợp lệ: $wanted"
 
     counts() {
         k exec "statefulset/$name-db" -- psql -X -q -At -U quillo -d quillo \
@@ -51,8 +64,13 @@ main() {
 
     say "1/6 chọn bản quay về từ helm history"
     helm -n "$ns" history "$name" -o json --max 50 > "$work/history.json" || die "không đọc được helm history của $name"
-    read -r current target target_version < <(python3 -c "$PY_HISTORY" "$work/history.json") || die "không phân tích được helm history"
-    [ "$target" != "-" ] || die "không có revision nào trước đó với bản khác $current; không có gì để rollback"
+    read -r current target target_version < <(python3 -c "$PY_HISTORY" "$work/history.json" "$wanted") \
+        || die "không phân tích được helm history"
+    if [ "$target" = "done" ]; then
+        say "   revision cuối đã là bản $wanted và đang deployed: không rollback (không bao giờ đi tới bản mới hơn)"
+        return 0
+    fi
+    [ "$target" != "-" ] || die "không có revision cũ hơn bản $current${wanted:+ với bản $wanted} để quay về"
     say "   đang chạy $current, quay về revision $target (bản $target_version)"
 
     before=$(counts) || die "không đếm được tài liệu/chunk trước rollback"

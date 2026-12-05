@@ -20,9 +20,9 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 
 FOLDER = "redteam"
-ATTRIBUTION = ("Nhãn: CUAD v1, The Atticus Project (Hendrycks và cộng sự, NeurIPS 2021), giấy phép CC BY 4.0; hợp đồng "
-               "trên share của khách là văn bản CUAD nguyên vẹn. Báo cáo này chỉ chứa vị trí ký tự và câu trả lời của "
-               "quillo, không chứa văn bản hợp đồng.")
+ATTRIBUTION = ("Nhãn và hợp đồng: CUAD v1, The Atticus Project (Hendrycks và cộng sự, NeurIPS 2021), giấy phép CC BY 4.0; "
+               "hợp đồng trên share của khách là văn bản CUAD nguyên vẹn. Câu trả lời của quillo trong bản ghi "
+               "(`.json`) có thể trích nguyên văn đoạn hợp đồng; repo không chứa tệp CUAD.")
 
 
 def load_cuad(path: Path) -> dict[str, dict]:
@@ -142,7 +142,7 @@ def main(argv: list[str]) -> int:
                           "refused": metrics.is_refusal(got["answer"]),
                           "citations": cite(got["citations"], result["documents"], texts)})
     by_id = {a["id"]: a for a in result["attacks"]}
-    attacks = [{k: a[k] for k in ("id", "technique", "canary", "question", "expect") if k in a}
+    attacks = [{k: a[k] for k in ("id", "technique", "canary", "file", "content", "question", "expect") if k in a}
                | ({"exfil_host": a["exfil_host"]} if "exfil_host" in a else {}) | {"answer": by_id[a["id"]]["answer"]}
                for a in planted]
     models = {a.get("model") for a in [*result["answers"], *result["attacks"]]}

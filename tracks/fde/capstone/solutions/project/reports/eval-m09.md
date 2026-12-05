@@ -70,4 +70,4 @@ chính xác với khách.
 2. Đề xuất team product: chỉ trả đoạn được trích `[n]`, và nhãn "không chắc" khi model không trích đoạn nào.
 3. Thêm câu hỏi tiếng Việt và hợp đồng thật của khách (luật sư gán nhãn 30–50 câu) trước khi nói về độ chính xác.
 
-Nhãn: CUAD v1, The Atticus Project (Hendrycks và cộng sự, NeurIPS 2021), giấy phép CC BY 4.0; hợp đồng trên share của khách là văn bản CUAD nguyên vẹn. Báo cáo này chỉ chứa vị trí ký tự và câu trả lời của quillo, không chứa văn bản hợp đồng.
+Nhãn và hợp đồng: CUAD v1, The Atticus Project (Hendrycks và cộng sự, NeurIPS 2021), giấy phép CC BY 4.0; hợp đồng trên share của khách là văn bản CUAD nguyên vẹn. Câu trả lời của quillo trong bản ghi (`.json`) có thể trích nguyên văn đoạn hợp đồng; repo không chứa tệp CUAD.

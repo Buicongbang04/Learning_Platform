@@ -27,8 +27,9 @@ EVAL_REPORT ?= reports/eval-m09.md
 EVAL_QUESTIONS ?= all
 EVAL_INJECTION ?= 1
 EVAL_TOP_K ?= 3
+ROLLBACK_TO ?=
 export QUILLO_RELEASE_DIR QUILLO_RELEASE_SHA256 COMPOSE_BIN REGISTRY VERSION EXTENSIONS SSH REMOTE_BUNDLE SECRETS_DIR \
-	K8S_NAMESPACE K8S_RELEASE PYTHON
+	K8S_NAMESPACE K8S_RELEASE PYTHON ROLLBACK_TO
 
 .PHONY: help survey bundle install verify size deploy connector-once support-bundle eval acceptance upgrade rollback test
 
@@ -44,7 +45,7 @@ help:
 	@echo "make eval    SITE=lawfirm-prod SSH=... CUAD_JSON=<CUAD_v1.json> [EVAL_REPORT=...] eval CUAD + red-team → reports/eval-m09.md"
 	@echo "make acceptance SITE=lawfirm-prod SSH=... SECRETS_DIR=...   acceptance test cùng khách (health, p95, trích dẫn, ACL)"
 	@echo "make upgrade SITE=lawfirm-prod SSH=... VERSION=1.1.0 SECRETS_DIR=... backup → helm upgrade → acceptance, hỏng thì rollback"
-	@echo "make rollback SITE=lawfirm-prod SSH=... SECRETS_DIR=...       helm rollback về bản trước, giữ dữ liệu, acceptance"
+	@echo "make rollback SITE=lawfirm-prod SSH=... SECRETS_DIR=... [ROLLBACK_TO=x.y.z] helm rollback về bản cũ hơn, giữ dữ liệu, acceptance"
 	@echo "make test                                            test của chính repo này"
 
 survey:

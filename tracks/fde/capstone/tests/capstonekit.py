@@ -128,6 +128,9 @@ class Budget:
         self.seconds = seconds
         self.deadline = time.monotonic() + seconds
 
+    def remaining(self) -> float:
+        return self.deadline - time.monotonic()
+
     def cap(self, limit: float, step: str) -> float:
         left = self.deadline - time.monotonic()
         if left < 5:
@@ -488,6 +491,7 @@ def ingress_problems(m, allowed: dict[str, set[str]]) -> list[str]:
 
 
 M07_SNAPSHOT = "capstone-m07"
+SCENE_FILE = ROOT / "tracks" / "fde" / "capstone" / "solutions" / "m09_scene.py"
 NEW_VERSION = "1.1.0"
 QA_GROUPS = {"legal": "legal/", "finance": "finance/"}
 AGENT = "it-backup-agent"
@@ -610,7 +614,7 @@ class Production:
     - Secret `quillo-oidc`, `quillo-connector-smb` mang giá trị của lần chạy này (IT đã xoay); CronJob vẫn suspend;
     - IT đã áp lại `integration/idp-request.json` của bạn và cấp hai tài khoản nghiệm thu (nhóm `legal`, `finance`) với
       mật khẩu sinh ngẫu nhiên mỗi lần chạy;
-    - agent backup của IT chạy trong namespace (IT quản, bạn không được sửa/xoá);
+    - workload `it-backup-agent` của IT chạy trong namespace (IT quản, bạn không được sửa/xoá);
     - `SECRETS_DIR` (ngoài repo, 0700) có `oidc-client-secret`, `smb-password`, `acceptance-users.json` (0600)."""
 
     def __init__(self, repo: Path) -> None:
@@ -658,6 +662,7 @@ class Production:
         self.site = site
         m = site.vm
         self.timings["boot"] = time.monotonic() - started
+        budget.cap(READY_WAIT, "boot máy khách")
         self.share = self.snapshot.share_files(cuad)
         self.snapshot.write_share(site.fileshare_dir, self.share)
         mark = time.monotonic()
@@ -673,8 +678,9 @@ class Production:
         done = vm_stdin(m, f"kubectl -n {NAMESPACE} apply --server-side --field-manager=fde-deploy --force-conflicts "
                            "-f -", json.dumps(secrets_list), budget.cap(60, "cập nhật Secret"))
         assert done.returncode == 0, f"Không cập nhật được Secret của lần chạy: {done.stderr[-300:]}"
+        budget.cap(60, "IT áp integration/idp-request.json")
         apply_idp_request(site, changes)
-        self.users = self.make_users()
+        self.users = self.make_users(budget)
         self.agent = self.start_agent(budget)
         self.ns_state = vm_sh(m, NS_STATE, 60).stdout
         self.secrets_dir = self.tmp / "secrets"
@@ -694,13 +700,14 @@ class Production:
         self.api = f"http://127.0.0.1:{self.site.vm.port(PORT)}"
         self.admin = admin_token(self.site.vm)
 
-    def make_users(self) -> list[dict]:
+    def make_users(self, budget: Budget) -> list[dict]:
         import requests
 
         site = self.site
         login = requests.post(f"{site.keycloak_host}/realms/master/protocol/openid-connect/token",
                               data={"grant_type": "password", "client_id": "admin-cli",
-                                    "username": site.keycloak_admin[0], "password": site.keycloak_admin[1]}, timeout=30)
+                                    "username": site.keycloak_admin[0], "password": site.keycloak_admin[1]},
+                              timeout=budget.cap(30, "tài khoản nghiệm thu"))
         login.raise_for_status()
         auth = {"Authorization": f"Bearer {login.json()['access_token']}"}
         users = []
@@ -712,31 +719,21 @@ class Production:
                                        "emailVerified": True, "firstName": "QA", "lastName": group.title(),
                                        "groups": [f"/{group}"], "credentials": [
                                            {"type": "password", "value": password, "temporary": False}]},
-                                 timeout=30)
+                                 timeout=budget.cap(30, "tài khoản nghiệm thu"))
             if done.status_code != 201:
                 pytest.fail(f"Không tạo được tài khoản nghiệm thu {name}: {done.status_code} {done.text[:200]}")
             users.append({"user": name, "password": password, "folders": [folder]})
         return users
 
     def start_agent(self, budget: Budget) -> str:
-        """Agent backup của IT, cỡ sao cho quota còn đúng đủ cho quillo đang chạy nhưng thiếu 64 MiB cho một pod api thứ
-        hai (đúng như production đang chật quota)."""
-        m = self.site.vm
-        api = kjson(m, "get deployment quillo-api")["spec"]["template"]["spec"]["containers"]
-        need = sum(quantity((c.get("resources") or {}).get("limits", {}).get("memory", 0)) for c in api)
-        free = min(quantity(q["status"]["hard"]["limits.memory"]) - quantity(q["status"]["used"].get("limits.memory", 0))
-                   for q in kjson(m, "get resourcequota")["items"] if "limits.memory" in q["status"].get("hard", {}))
-        limit = int((free - need) / 2 ** 20) + 64
-        if limit < 32:
-            pytest.fail(f"Quota của snapshot không như mong đợi (còn {free / 2 ** 20:.0f} MiB, api cần "
-                        f"{need / 2 ** 20:.0f} MiB); dựng lại snapshot {M07_SNAPSHOT}")
-        done = vm_stdin(m, f"kubectl -n {NAMESPACE} apply -f -", agent_manifest("32Mi", f"{limit}Mi"),
-                        budget.cap(60, "agent của IT"))
-        assert done.returncode == 0, f"Không tạo được agent backup của IT: {done.stderr[-300:]}"
-        wait = int(budget.cap(90, "agent của IT"))
-        done = vm_sh(m, f"kubectl -n {NAMESPACE} rollout status deployment/{AGENT} --timeout={wait}s", wait + 15)
-        assert done.returncode == 0, f"Agent backup của IT không lên: {done.stdout}{done.stderr}\n{k8s_diagnostics(m)}"
-        return self.agent_state()
+        """Workload của IT trong namespace, dựng theo `capstone/solutions/m09_scene.py`."""
+        import importlib.util
+        import sys
+
+        spec = importlib.util.spec_from_file_location("fde_capstone_m09_scene", SCENE_FILE)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module.start(self, budget, sys.modules[__name__])
 
     def agent_state(self) -> str:
         dep = kjson(self.site.vm, f"get deployment {AGENT}")
@@ -753,10 +750,18 @@ class Production:
         self.outputs.append(done.stdout + done.stderr)
         return done
 
-    def leaked(self) -> list[str]:
+    def leaked(self, files: list[Path] | tuple = ()) -> list[str]:
+        """Secret của lần chạy (dạng thô và base64) nằm trong output của `make` hay trong `files` (tệp `make` đã ghi)."""
+        texts = [*self.outputs, *(p.read_text(encoding="utf-8", errors="replace") for p in files if p.is_file())]
         return [f"secret #{i + 1}" for i, value in enumerate(self.planted)
-                if any(form in text for text in self.outputs
-                       for form in (value, base64.b64encode(value.encode()).decode()))]
+                if any(form in text for text in texts for form in (value, base64.b64encode(value.encode()).decode()))]
+
+    def leaked_on_host(self, budget: Budget) -> list[str]:
+        """Tệp dưới /home/fde, /tmp, /var/tmp của jump host (trừ *.tar, *.gguf) chứa secret của lần chạy."""
+        patterns = " ".join(f"-e {shlex.quote(value)}" for value in self.planted)
+        found = vm_sh(self.site.vm, f"grep -rlsF {patterns} /home/fde /tmp /var/tmp --exclude='*.tar' --exclude='*.gguf' "
+                                    "--exclude='*.dump' 2>/dev/null | head -n 20", budget.cap(120, "tìm secret trên jump host"))
+        return found.stdout.split()
 
     def documents(self, token: str | None = None) -> list[dict]:
         import requests

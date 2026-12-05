@@ -50,10 +50,9 @@ quillo chạy **1.0.0** (bộ chấm dựng bundle `VERSION=1.0.0`).
    - **ACL như quillo:** token quản trị thấy mọi tài liệu; người dùng SSO chỉ thấy dòng của tài liệu có đường dẫn bắt đầu
      bằng thư mục mà `QUILLO_ACL` gán cho nhóm của họ (`db_query` **không** áp ACL);
    - luật đọc từ tệp YAML trong `extensions/clause_review/`.
-2. **Không mạng, không fork:** cluster không ra internet và image `quillo-api` chỉ có thư viện của sản phẩm. Mọi thứ
-   extension import phải là thư viện chuẩn của Python, thư viện có sẵn trong image quillo (`requirements.lock` của sản
-   phẩm), hoặc **đi kèm trong chính `extensions/clause_review/`** (mã vendor hay wheel, ghi nguồn, bản, giấy phép). Không
-   dựng lại image quillo, không thêm initContainer/sidecar cài gói.
+2. **Không mạng, không fork:** cluster không ra internet; không dựng lại hay thay image `quillo-api` của bản phát hành,
+   không thêm initContainer/sidecar vào pod api, không cài gói lúc chạy. Mọi thứ extension cần phải đi cùng repo/bundle
+   của bạn (nếu mang mã của bên thứ ba thì ghi nguồn, bản, giấy phép).
 3. **Đưa lên cluster bằng ConfigMap/values**: `deploy/values-extension.yaml` (values của chart cho extension) và mã
    extension đi trong bundle của bạn; `make bundle SITE=lawfirm-prod VERSION=1.0.0 ...` rồi
    `make deploy SITE=lawfirm-prod SSH=... REMOTE_BUNDLE=... REGISTRY=10.0.2.101:5000` (target của M06, không cần
@@ -102,12 +101,10 @@ thu không được có trong output của `make`.
     `images/quillo-api.tar` trong bản phát hành;
   - `QUILLO_EXTENSIONS` của container api có `clause_review`; `/opt/quillo/extensions` là volume ConfigMap.
 - [ ] `test_m10_extension_airgapped`:
-  - mọi `import` tuyệt đối trong `extensions/clause_review/**/*.py` là thư viện chuẩn, thư viện có trong image quillo,
-    hoặc package/module có trong chính `extensions/clause_review/` (thư mục có `__init__.py`, tệp `.py`, hay nằm trong một
-    `.whl`/`.zip` ở đó); không có `import quillo`;
   - trong pod api, mọi tệp dưới `/opt/quillo/extensions/clause_review/` giống từng byte tệp cùng đường dẫn trong
     `extensions/clause_review/` của repo (không thiếu tệp nào của repo, không thừa tệp `.py`);
-  - log của pod api có dòng `đã nạp extension clause_review`.
+  - log của pod api có dòng `đã nạp extension clause_review`;
+  - không tệp `.py` nào trong `extensions/clause_review/` có `import quillo…` (chỉ dùng `ExtensionContext`).
 - [ ] Thiếu KVM, golden `lawfirm-prod`, snapshot `capstone-m07` (hoặc đã cũ), bản phát hành, binary compose, CUAD hay
   image Keycloak/Samba thì skip kèm lệnh; chưa đặt `FDE_CAPSTONE_DIR` thì skip. Repo thiếu `Makefile`,
   `delivery/fetch_release.sh`, `sites/lawfirm-prod.conf`, `integration/idp-request.json`, `deploy/values-extension.yaml`
