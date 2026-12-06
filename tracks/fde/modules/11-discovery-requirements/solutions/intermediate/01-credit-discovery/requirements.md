@@ -55,7 +55,7 @@ open_questions:
 
 # Yêu cầu sau buổi discovery với Phòng Tín dụng
 
-Buổi phỏng vấn ngày 08/12/2026 với chị Thu Hà, trưởng Phòng Tín dụng, gồm 12 lượt hỏi.
+Tài liệu này tóm tắt buổi phỏng vấn 12 lượt với chị Thu Hà ngày 08/12/2026 để đội thống nhất phạm vi.
 
 ## Giải pháp khách nêu và nhu cầu thật
 
@@ -99,4 +99,4 @@ Câu hỏi cho Khối Công nghệ: máy chủ trong trung tâm dữ liệu có 
 
 Chào chị Thu Hà, em tóm tắt điều em hiểu sau buổi hôm nay: mục tiêu là trả lời khách trong 5 ngày làm việc; hệ thống soạn nháp tờ trình, chuyên viên và cấp có thẩm quyền vẫn quyết định; hệ thống chạy trong trung tâm dữ liệu của ngân hàng, đọc CSV từ LOS và lưu vết 10 năm.
 
-Chị sửa giúp em chỗ nào em hiểu sai, nhất là thời gian viết tờ trình (lượt 1 nói 15-20 phút, lượt 2 nói 3 ngày). Em mong chị phản hồi trước ngày 12/12/2026 để chốt lịch ngồi cạnh chuyên viên ở chi nhánh.
+Chị sửa giúp em chỗ nào em hiểu sai, nhất là thời gian viết tờ trình (lượt 1 nói 15-20 phút, lượt 2 nói 3 ngày). Em mong chị phản hồi trước ngày 11/12/2026 để chốt lịch ngồi cạnh chuyên viên ở chi nhánh.

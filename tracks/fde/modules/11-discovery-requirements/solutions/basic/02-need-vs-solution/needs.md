@@ -24,6 +24,7 @@ rewrites:
   - id: C10
     need: Hồ sơ giá trị nhỏ, đủ giấy tờ, được trả lời khách nhanh hơn nhiều so với hạn 15 ngày, mà quyết định từ chối vẫn có thẩm định viên ký.
 ---
+
 # Nhu cầu phía sau các giải pháp khách đề xuất
 
 Bốn câu trong buổi khảo sát là giải pháp khách tự nghĩ ra. Tài liệu này ghi lại nhu cầu thật phía sau chúng để thống nhất với anh Khoa trước khi ước lượng.
@@ -32,7 +33,7 @@ Bốn câu trong buổi khảo sát là giải pháp khách tự nghĩ ra. Tài 
 
 Người hưởng lợi là khách hàng, và kết quả họ cần là biết hồ sơ bồi thường đang ở bước nào mà không phải gọi tổng đài.
 
-Chị Ngân cho biết gần một nửa trong khoảng 3.000 cuộc gọi mỗi tuần tới tổng đài chỉ để hỏi hồ sơ đến đâu.
+Quy mô vấn đề: tổng đài nhận khoảng 3.000 cuộc gọi mỗi tuần, gần một nửa chỉ để hỏi hồ sơ đến đâu.
 
 Câu hỏi lại anh Khoa: "Vì sao anh muốn khách tra trên Zalo, và khách hiện hỏi qua kênh nào nhiều nhất?"
 

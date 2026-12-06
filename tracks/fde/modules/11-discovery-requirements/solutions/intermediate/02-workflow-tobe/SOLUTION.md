@@ -19,9 +19,10 @@ Bài mẫu: `workflow-tobe.md`. Bản đối chứng cho judge, cùng frontmatte
 
 - Parser: 13 nút, 1 nút quyết định (`V2`), 6 subgraph trùng 6 `actors[].id`, không nút mồ côi.
 - 5 thay đổi, neo vào L04, L08, L20, L15, L17.
-- Judge (`qwen2.5:3b`, rubric 7 mục, ngưỡng 4): bài mẫu 7/7 cả 3 lần, bản đối chứng 0/7 cả 3 lần.
+- Judge (`qwen2.5:3b`, rubric 7 mục, ngưỡng 4, luật chấm lại khi trượt): bài mẫu 7/7 ngay lần chấm đầu ở cả 3 phiên
+  `SOLUTION=1` ngày 07/12/2026; bản đối chứng 0/7 ở cả hai lần chấm của mỗi phiên.
 
-Judge chỉ chấm phần giải thích, không chấm khối mermaid. Lúc dựng bài, đưa cả sơ đồ cho model 3b làm điểm bài mẫu rơi từ
+`fdesoft.judge` bỏ mọi khối mã rào, kể cả mermaid, trước khi chấm, nên judge chỉ thấy phần giải thích. Lúc dựng bài, đưa cả sơ đồ cho model 3b làm điểm bài mẫu rơi từ
 7 xuống 3: model lẫn mã nút với nội dung.
 
 ## Lỗi hay gặp

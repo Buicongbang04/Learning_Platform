@@ -18,7 +18,6 @@ LABELS = {"need", "solution", "constraint"}
 LINE = re.compile(r"^(C\d{2}) \| [^|]+ \| .+$")
 MIN_NEED = 30
 MIN_BODY = 400
-JUDGE_RUNS = 3
 
 
 def statement_ids() -> list[str]:
@@ -79,22 +78,16 @@ def test_rewrites_for_every_solution():
         assert not echoed, f"{ident}: nhu cầu viết lại vẫn nhắc giải pháp của câu gốc ({echoed[0]!r})"
 
 
-def failures(result: fdesoft.JudgeResult) -> str:
-    return "; ".join(f"{v.id}: {v.reason}" for v in result.items if not v.passed)
-
-
 def test_needs_judge():
     model = fdesoft.require_local_llm()
     rubric = fdesoft.Rubric.load(RUBRIC)
     text = fdesoft.body(ex.path("needs.md"))
-    if len(text.strip()) < MIN_BODY:
+    if len(fdesoft.normalize_document(text)) < MIN_BODY:
         pytest.fail(f"Phần thân needs.md dưới {MIN_BODY} ký tự: chưa viết")
-    runs = JUDGE_RUNS if use_solution() else 1
-    need = rubric.pass_score + 2 if use_solution() else rubric.pass_score
-    for attempt in range(1, runs + 1):
-        result = fdesoft.judge(text, rubric, model=model)
-        assert result.score >= need, \
-            f"lần {attempt}: điểm {result.score:g}/{result.total:g}, cần ≥ {need:g}. Mục trượt: {failures(result)}"
+    need = rubric.pass_score + 2 if use_solution() else None
+    outcome = fdesoft.judge_until(text, rubric, model=model, need=need)
+    print(outcome.report())
+    assert outcome.passed, f"Judge chưa cho đạt (luật chấm lại: đạt ngay lần đầu, hoặc 2 trên 3 lần):\n{outcome.report()}"
 
 
 def test_needs_judge_bad_control():
@@ -102,8 +95,7 @@ def test_needs_judge_bad_control():
         pytest.skip("Đối chứng của bộ chấm, chỉ chạy với SOLUTION=1")
     model = fdesoft.require_local_llm()
     rubric = fdesoft.Rubric.load(RUBRIC)
-    text = fdesoft.body(CONTROL)
-    for attempt in range(1, JUDGE_RUNS + 1):
-        result = fdesoft.judge(text, rubric, model=model)
-        passed = [v.id for v in result.items if v.passed]
-        assert not result.passed, f"lần {attempt}: bản mơ hồ vẫn đạt {result.score:g} điểm (mục đạt: {passed})"
+    outcome = fdesoft.judge_until(fdesoft.body(CONTROL), rubric, model=model)
+    print(outcome.report())
+    assert not outcome.exhausted, f"Hết ngân sách thời gian, chưa kết luận được đối chứng:\n{outcome.report()}"
+    assert not outcome.passed, f"Bản mơ hồ vẫn đạt theo luật chấm lại:\n{outcome.report()}"

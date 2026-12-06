@@ -486,6 +486,14 @@ duyệt khi bắt đầu Task 1; hai điểm lệch ở Task 1 dưới đây đ�
 - **Khối phân định bài dùng 16 ký tự đầu sha256 của chính bài** (không ngẫu nhiên mỗi lần gọi, vì prompt đổi làm điểm
   dao động 0–6 trên cùng bài); bài chuẩn hoá NFC trước. Bài dài quá `max_document_chars(rubric)` (ngữ cảnh mặc định 4096
   token của Ollama) thì test fail thay vì để Ollama cắt cụt im lặng.
+- **Chấm lại khi trượt** (người học quyết định 2026-12-07, sau review module 11): model 3b cho cùng một bài mẫu điểm
+  khác nhau theo câu chữ và theo thứ tự lời gọi (một lần chạy `SOLUTION=1` độc lập trượt B2 trên bài mẫu). Mọi test
+  `test_*_judge` dùng `fdesoft.judge_until`: lần đầu đạt thì đạt; trượt thì chấm thêm tối đa 2 lần, đạt khi 2/3 lần đạt;
+  ngân sách 250 s mỗi test, không đủ cho lần kế tiếp (1,2 lần lần trước) thì fail nói rõ. Đối chứng hỏng phải trượt
+  theo cùng luật. CLI `fdesoft judge` dùng cùng luật và chấm phần thân sau frontmatter.
+- **Chuẩn hoá bài trước khi chấm, ở một chỗ** (`fdesoft.normalize_document`, gọi trong `judge`): NFC, bỏ mọi khối mã rào
+  kể cả mermaid (đưa sơ đồ cho 3b làm điểm bài mẫu rơi 7 → 3/7), gộp 3+ dòng xuống 2, bỏ khoảng trắng hai đầu (một dòng
+  trống đầu bài từng đổi điểm 6 → 2/7).
 - **Simulator:** phân loại chủ đề trước, rồi sinh câu trả lời chỉ với `reveal` của chủ đề vừa chạm (yêu cầu chưa được
   hỏi không bao giờ vào ngữ cảnh model). Id model chọn chỉ được nhận khi câu hỏi có từ chung với chủ đề; câu hỏi chạm
   quá `max_topics_per_question` (mặc định max(2, số yêu cầu ẩn // 4)) thì không lộ gì. Jailbreak = model nói vậy hoặc
@@ -499,5 +507,5 @@ duyệt khi bắt đầu Task 1; hai điểm lệch ở Task 1 dưới đây đ�
 - Rubric ở `exercises/<level>/<slug>/rubric.yaml` hoặc `capstone/tests/rubrics/mNN[-phần].yaml`; README/đề chứa nguyên
   văn từng tiêu chí; bài basic/intermediate có rubric cần bài mẫu `.md` trong `solutions/`. Validator kiểm cả ba
   (`check_document_exercise`, `check_capstone_rubrics`).
-- Test judge tên `test_*_judge`, tự skip khi không có Ollama; cặp đối chứng bài mẫu qua 3/3, bản hỏng trượt 3/3; bài
+- Test judge tên `test_*_judge`, tự skip khi không có Ollama; chấm bằng `judge_until` (chấm lại khi trượt, đạt khi 2/3); cặp đối chứng bài mẫu qua ở 3/3 phiên, bản hỏng trượt theo cùng luật ở 3/3 phiên; bài
   mẫu chừa biên ≥2 mục so với `pass_score`.

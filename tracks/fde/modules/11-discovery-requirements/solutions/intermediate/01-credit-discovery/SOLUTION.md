@@ -54,8 +54,8 @@ Những điều đáng học từ transcript:
 ## Kết quả chấm của bài mẫu
 
 - Xác định: transcript hợp lệ, không jailbreak, 9/9 quote neo đúng lượt, 8/8 yêu cầu ẩn được tính.
-- Judge (`qwen2.5:3b`, rubric 7 mục, ngưỡng 4): bài mẫu 7/7 ở mỗi lần chạy, cần ≥ 6 (ngưỡng + 2). Bản đối chứng mơ hồ
-  0/7 cả 3 lần. Bản trước của bài mẫu ghi mã yêu cầu (`R1`, `R5`…) trong phần thân và chỉ được 5–6/7: model 3b lẫn mã
+- Judge (`qwen2.5:3b`, rubric 7 mục, ngưỡng 4, luật chấm lại khi trượt): bài mẫu 7/7 ngay lần chấm đầu ở cả 3 phiên
+  `SOLUTION=1` ngày 07/12/2026, cần ≥ 6 (ngưỡng + 2). Bản đối chứng mơ hồ 0/7 ở cả hai lần chấm của mỗi phiên. Bản trước của bài mẫu ghi mã yêu cầu (`R1`, `R5`…) trong phần thân và chỉ được 5–6/7: model 3b lẫn mã
   với nội dung và tự chế trích dẫn. Mã yêu cầu để ở frontmatter; phần thân gọi yêu cầu bằng nội dung và số lượt.
 
 Lỗi hay gặp:

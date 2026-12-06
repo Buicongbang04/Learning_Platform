@@ -7,7 +7,7 @@ Bắt đầu từ quyết định cần có ở ngày thứ 10, rồi đi ngư�
 ra nhu cầu phía sau nó, và các ràng buộc có thể giết dự án. Các ràng buộc có thời gian chờ dài (duyệt nhà cung cấp, quyền
 dùng dữ liệu, điều khoản bảo mật với khách FDI) phải được hỏi ngay ngày 1–2.
 
-Bài mẫu dưới đây có khoảng 720 từ ngoài bảng và đạt 20/20 theo rubric; phần cuối giải thích cách chấm.
+Bài mẫu dưới đây có khoảng 850 từ ngoài bảng và đạt 20/20 theo rubric; phần cuối giải thích cách chấm.
 
 ---
 
@@ -41,6 +41,12 @@ trưởng nhóm CSKH và Khối Công nghệ xác nhận. Nếu một ràng bu�
 
 Mọi câu hỏi mở đầu hỏi về việc đã xảy ra ("lần gần nhất", "email tiếp theo"), không hỏi tính năng mong muốn. Câu trả lời
 về quá khứ cụ thể ít bị tô vẽ hơn câu trả lời về mong muốn.
+
+Thứ tự gặp có chủ đích. Sponsor và trưởng nhóm CSKH ngày 1 để biết quyết định cần có và ai làm gì. Khối Công nghệ, An toàn
+thông tin và Pháp chế ngày 2, vì câu trả lời của họ có thể loại bỏ cả một hướng làm (đọc hộp thư chung, đưa dữ liệu ra
+ngoài). Nhân viên CSKH gặp sau buổi shadowing đầu tiên, để câu hỏi bám vào điều đã thấy chứ không vào điều đã nghe kể.
+Khách hàng doanh nghiệp chỉ gặp khi sponsor đồng ý và có người của Khối DVKH cùng nghe, để không làm phiền quan hệ khách
+hàng của họ.
 
 ## 3. Quan sát và artefact
 
@@ -99,7 +105,8 @@ CSKH và Khối Công nghệ ngày 9, phản hồi trước 9 giờ ngày 10. M�
 nhờ khách sửa chỗ sai, không hỏi "anh chị thấy ổn không".
 
 Ghi chép: mỗi buổi có biên bản trong ngày, ghi câu nói nguyên văn quan trọng kèm người nói. Không ghi âm nếu khách không
-đồng ý bằng lời ở đầu buổi.
+đồng ý bằng lời ở đầu buổi. Biên bản đánh số từng câu nói, để tài liệu yêu cầu dẫn được về đúng chỗ, và một yêu cầu chỉ
+được xếp vào phạm vi pilot khi có ít nhất một nguồn là người dùng hằng ngày hoặc một buổi quan sát.
 
 ## 7. Rủi ro của chính đợt discovery
 

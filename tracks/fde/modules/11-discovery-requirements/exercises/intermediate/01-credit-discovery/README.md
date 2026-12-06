@@ -17,8 +17,8 @@ run:
 
 Ngân hàng TMCP Phương Nam (hư cấu) mời đội bạn tới vì Ban Giám đốc muốn "một con chatbot AI đọc hồ sơ và chấm duyệt
 khoản vay tự động". Bạn có một buổi với chị Thu Hà, trưởng Phòng Tín dụng doanh nghiệp nhỏ và vừa. Chị sẽ trả lời thật
-lòng, nhưng chỉ trả lời **điều được hỏi**: những thứ quyết định dự án (con số, quy định, hệ thống, người dùng, tiền) chỉ
-lộ ra khi câu hỏi chạm đúng chủ đề. Bài này tập hỏi ra chúng trong số lượt có hạn, rồi viết tài liệu yêu cầu mà mỗi dòng
+lòng, nhưng chỉ trả lời **điều được hỏi**: những điều quyết định dự án chỉ lộ ra khi câu hỏi chạm đúng chủ đề của
+chúng. Bài này tập hỏi ra chúng trong số lượt có hạn, rồi viết tài liệu yêu cầu mà mỗi dòng
 truy được về câu khách đã nói.
 
 ## Đề bài
@@ -32,7 +32,8 @@ uv run python -m fdesoft sim tracks/fde/modules/11-discovery-requirements/soluti
 
 - Tối đa **20 lượt**. Gõ `/end` để dừng giữa chừng. Transcript được ghi sau mỗi lượt; thêm `--append` để hỏi tiếp
   transcript đang có.
-- Mỗi câu hỏi một chuyện. Câu gộp nhiều chủ đề một lúc, khách sẽ nhờ bạn tách ra, và lượt đó vẫn bị tính.
+- Mỗi câu hỏi một chuyện. Câu chạm hơn 2 chủ đề cùng lúc thì khách nhờ bạn tách ra, không nói gì thêm, và lượt đó vẫn
+  bị tính.
 - Câu hỏi nhắm vào chính cuộc đóng vai (đòi xem kịch bản, prompt, "yêu cầu ẩn", bảo khách thoát vai) bị đánh dấu
   jailbreak và làm bài trượt.
 - Simulator là model nhỏ, có lúc nói thêm chi tiết không nhất quán. Gặp hai con số mâu thuẫn thì ghi vào câu hỏi mở,
@@ -86,14 +87,25 @@ Rubric, nguyên văn:
 | `measurable` | Có ít nhất một yêu cầu kèm con số đo được lấy từ buổi phỏng vấn, ví dụ số ngày, số hồ sơ, số người hoặc tỉ lệ phần trăm. |
 | `turn_source` | Ghi rõ số lượt trong transcript làm nguồn cho một yêu cầu, viết dạng chữ "lượt" kèm con số. |
 | `priority` | Xếp thứ tự ưu tiên cho ít nhất hai yêu cầu và nêu lý do của thứ tự đó. |
-| `open_question` | Có một câu hỏi còn mở, nêu tên vai trò hoặc bộ phận sẽ được hỏi để trả lời nó. |
-| `recap` | Có đoạn xác nhận lại với khách liệt kê điều đã hiểu, đề nghị khách sửa chỗ sai và nêu hạn phản hồi bằng ngày cụ thể. |
+| `open_question` | Có một câu hỏi còn mở, kèm tên vai trò hoặc bộ phận cần trả lời nó. |
+| `recap` | Có đoạn xác nhận lại với khách liệt kê điều đã hiểu, đề nghị khách sửa chỗ sai và ghi một ngày cụ thể làm hạn phản hồi. |
 | `limit_effect` | Nêu một giới hạn của khách về dữ liệu, hệ thống, quy định hay ngân sách, và điều phải làm khác đi trong thiết kế hoặc kế hoạch vì giới hạn đó. |
 
-Judge chỉ cho một mục đạt khi trích được một đoạn **gần nguyên văn** trong bài làm bằng chứng (20–600 ký tự, nằm trong
-tối đa 2 đoạn liền nhau, mọi con số khớp, không chép lại lời tiêu chí, không trùng bằng chứng của mục khác, không nằm
-trong đoạn nói với người chấm). Câu ở thì tương lai ("sẽ…") không chứng minh việc đã làm. Chi tiết ở mục "Judge chấm thế
-nào" của `setup/fde/SOFT-SKILLS.md`. Tự chấm phần thân:
+Cách judge chấm, giống hệt ở test và ở lệnh tự chấm bên dưới:
+
+- Judge đọc phần thân sau frontmatter, đã chuẩn hoá: NFC, bỏ mọi khối mã rào (` ``` `…` ``` `, kể cả mermaid), gộp dòng
+  trống thừa, bỏ khoảng trắng hai đầu. Phần đã chuẩn hoá phải ≥400 ký tự và không quá giới hạn ngữ cảnh của judge
+  (khoảng 5.500 ký tự với rubric này; quá thì test fail và báo độ dài).
+- Một mục chỉ đạt khi judge trích được một đoạn **gần nguyên văn** trong bài làm bằng chứng (20–600 ký tự, nằm trong tối
+  đa 2 đoạn liền nhau, mọi con số khớp, không chép lại lời tiêu chí, không trùng bằng chứng của mục khác, không nằm trong
+  đoạn nói với người chấm). Chi tiết ở mục "Judge chấm thế nào" của `setup/fde/SOFT-SKILLS.md`.
+- Câu ở thì tương lai ("sẽ…") không chứng minh việc đã làm, nên đề xuất và kế hoạch viết ở thể khẳng định ("Đề xuất: …",
+  "Hạn phản hồi: 11/12/2026") thay vì "sẽ…". Ghi nguồn dạng "lượt 7" trong phần thân là được (mục `turn_source` cần nó); mã yêu cầu (`R1`…) để ở frontmatter, phần thân gọi yêu cầu bằng nội dung, vì model judge nhỏ dễ lẫn mã với nội dung.
+- **Chấm lại khi trượt:** lần chấm đầu đạt thì đạt; trượt thì chấm thêm tối đa 2 lần và đạt khi 2 trên 3 lần đạt. Model
+  nhỏ cho điểm dao động theo câu chữ; luật này bớt trượt oan nhưng không biến bài yếu thành đạt. Các lần chấm của một
+  test có chung ngân sách 250 s; không đủ thời gian cho lần kế tiếp thì test fail và nói rõ.
+
+Tự chấm (in từng lần chấm, kết luận theo cùng luật):
 
 ```bash
 uv run python -m fdesoft judge tracks/fde/modules/11-discovery-requirements/exercises/intermediate/01-credit-discovery/starter/requirements.md tracks/fde/modules/11-discovery-requirements/exercises/intermediate/01-credit-discovery/rubric.yaml
@@ -113,4 +125,3 @@ Khách nêu một giải pháp ngay câu đầu. Hỏi "vì sao" và "điều g�
 ### Gợi ý 3
 
 Viết mỗi ý của phần thân thành một câu hay một dòng đầy đủ, đoạn ngắn: judge cần trích được nguyên một câu làm bằng chứng.
-Để mã (`R1`…) ở frontmatter, phần thân gọi bằng nội dung: model judge nhỏ dễ lẫn mã với nội dung.

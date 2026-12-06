@@ -61,10 +61,10 @@ flowchart LR
 
 | Loại | Ví dụ | Dùng khi | Rủi ro |
 | --- | --- | --- | --- |
-| Mở, về việc đã xảy ra | "Chị kể giúp em hồ sơ gần nhất bị trễ: nó dừng ở đâu?" | Mở đầu mỗi chủ đề | Tốn thời gian nếu không dẫn về một chủ đề |
-| Mở, về mong muốn | "Chị muốn hệ thống làm gì?" | Gần như không bao giờ | Khách trả lời bằng giải pháp, thường là thứ vừa xem trong demo của đối thủ |
-| Đóng | "Mỗi tháng bao nhiêu hồ sơ?" | Chốt số liệu sau khi đã nghe câu chuyện | Hỏi đóng quá sớm thì chỉ nghe điều mình đã đoán |
-| Dẫn dắt | "Tự động hoá như vậy là hợp lý đúng không ạ?" | Không dùng | Câu "ừ" của khách bị ghi thành yêu cầu |
+| Mở, về việc đã xảy ra | "Anh kể giúp em lần gần nhất dây chuyền dừng: chuyện gì xảy ra trước đó?" | Mở đầu mỗi chủ đề | Tốn thời gian nếu không dẫn về một chủ đề |
+| Mở, về mong muốn | "Anh muốn hệ thống làm gì?" | Gần như không bao giờ | Khách trả lời bằng giải pháp, thường là thứ vừa xem trong demo của đối thủ |
+| Đóng | "Tuần trước dây chuyền dừng mấy lần?" | Chốt số liệu sau khi đã nghe câu chuyện | Hỏi đóng quá sớm thì chỉ nghe điều mình đã đoán |
+| Dẫn dắt | "Có cảnh báo sớm thì đỡ dừng máy hơn, anh thấy vậy chứ?" | Không dùng | Câu "ừ" của khách bị ghi thành yêu cầu |
 
 Vài thói quen tách người hỏi giỏi khỏi người hỏi kém:
 

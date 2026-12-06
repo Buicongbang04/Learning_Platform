@@ -44,7 +44,7 @@ Một câu có thể bảo vệ được hai nhãn. Bộ chấm chấp nhận m�
 | --- | --- | --- |
 | `labels` | mapping | Đúng 12 khoá `C01`…`C12`, mỗi giá trị là `need`, `solution` hoặc `constraint` |
 | `rewrites` | danh sách | **Đúng một** mục `{id, need}` cho mỗi câu bạn gắn nhãn `solution`, không thừa không thiếu |
-| `rewrites[].need` | chuỗi ≥30 ký tự | Nhu cầu phía sau giải pháp đó, viết thành kết quả cho người cụ thể. **Không** được nhắc lại cách làm khách đề xuất: bộ chấm kiểm một danh sách từ lấy từ chính câu gốc (tên công cụ, tên sản phẩm, cụm như "tự động duyệt"), so không dấu, không phân biệt hoa thường, theo ranh giới từ |
+| `rewrites[].need` | chuỗi ≥30 ký tự | Nhu cầu phía sau giải pháp đó, viết thành kết quả cho người cụ thể. **Không** được nhắc lại cách làm khách đề xuất: bộ chấm kiểm một danh sách từ gồm tên công cụ, sản phẩm hay cách làm trong câu gốc (vd. "tự động duyệt") và các cách gọi khác của chúng (vd. "bảng điều khiển" cho dashboard, "trí tuệ nhân tạo" cho AI), so không dấu, không phân biệt hoa thường, theo ranh giới từ |
 
 **Phần thân** là ghi chú gửi đội trước khi ước lượng: với mỗi giải pháp, ai hưởng lợi, vấn đề lớn cỡ nào (con số khách
 đã nói), câu hỏi lại khách, phương án khác, cái giá nếu làm y như khách nói, ràng buộc liên quan, chỉ số đo. Phần thân
@@ -73,10 +73,21 @@ Rubric, nguyên văn:
 | `rule_link` | Nêu một ràng buộc kỹ thuật hoặc quy định của khách khiến cách làm phải thay đổi. |
 | `target` | Nêu giá trị hiện tại và giá trị mục tiêu của một chỉ số. |
 
-Judge chỉ cho một mục đạt khi trích được một đoạn **gần nguyên văn** trong bài làm bằng chứng (20–600 ký tự, nằm trong
-tối đa 2 đoạn liền nhau, mọi con số khớp, không chép lại lời tiêu chí, không trùng bằng chứng của mục khác, không nằm
-trong đoạn nói với người chấm). Câu ở thì tương lai ("sẽ…") không chứng minh việc đã làm. Chi tiết ở mục "Judge chấm thế
-nào" của `setup/fde/SOFT-SKILLS.md`. Tự chấm phần thân:
+Cách judge chấm, giống hệt ở test và ở lệnh tự chấm bên dưới:
+
+- Judge đọc phần thân sau frontmatter, đã chuẩn hoá: NFC, bỏ mọi khối mã rào (` ``` `…` ``` `, kể cả mermaid), gộp dòng
+  trống thừa, bỏ khoảng trắng hai đầu. Phần đã chuẩn hoá phải ≥400 ký tự và không quá giới hạn ngữ cảnh của judge
+  (khoảng 5.700 ký tự với rubric này; quá thì test fail và báo độ dài).
+- Một mục chỉ đạt khi judge trích được một đoạn **gần nguyên văn** trong bài làm bằng chứng (20–600 ký tự, nằm trong tối
+  đa 2 đoạn liền nhau, mọi con số khớp, không chép lại lời tiêu chí, không trùng bằng chứng của mục khác, không nằm trong
+  đoạn nói với người chấm). Chi tiết ở mục "Judge chấm thế nào" của `setup/fde/SOFT-SKILLS.md`.
+- Câu ở thì tương lai ("sẽ…") không chứng minh việc đã làm, nên đề xuất và kế hoạch viết ở thể khẳng định ("Đề xuất: …",
+  "Hạn phản hồi: 11/12/2026") thay vì "sẽ…". Mã câu (`C01`…) để ở frontmatter; phần thân gọi giải pháp bằng nội dung ("chatbot Zalo"), vì model judge nhỏ dễ lẫn mã với nội dung.
+- **Chấm lại khi trượt:** lần chấm đầu đạt thì đạt; trượt thì chấm thêm tối đa 2 lần và đạt khi 2 trên 3 lần đạt. Model
+  nhỏ cho điểm dao động theo câu chữ; luật này bớt trượt oan nhưng không biến bài yếu thành đạt. Các lần chấm của một
+  test có chung ngân sách 250 s; không đủ thời gian cho lần kế tiếp thì test fail và nói rõ.
+
+Tự chấm (in từng lần chấm, kết luận theo cùng luật):
 
 ```bash
 uv run python -m fdesoft judge tracks/fde/modules/11-discovery-requirements/exercises/basic/02-need-vs-solution/starter/needs.md tracks/fde/modules/11-discovery-requirements/exercises/basic/02-need-vs-solution/rubric.yaml
@@ -96,4 +107,3 @@ Ràng buộc trả lời câu "điều gì vẫn đúng dù ta chọn cách làm
 ### Gợi ý 3
 
 Viết phần thân mỗi ý một câu đầy đủ, đoạn ngắn: judge cần trích được nguyên một câu làm bằng chứng.
-Để mã (`C01`…) ở frontmatter, phần thân gọi bằng nội dung: model judge nhỏ dễ lẫn mã với nội dung.

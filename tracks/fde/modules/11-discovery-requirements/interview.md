@@ -10,14 +10,15 @@ kiện; câu hỏi về mong muốn cho danh sách tính năng. Cuối buổi t�
 
 Ghi nhận nó như một giả thuyết, không phải yêu cầu. Tôi hỏi chatbot đó sẽ giúp ai, việc gì đang xảy ra mà họ muốn nó hết
 xảy ra, và đo bằng gì. Thường phía sau là một nhu cầu như "nhân viên mới mất nửa giờ để tìm đúng quy định", và có
-những cách rẻ hơn (sắp xếp lại tài liệu, một ô tìm kiếm tốt) hay hợp hơn chatbot. Tôi không bác bỏ ý của khách trước mặt họ. Tôi đưa cả phương án của họ lẫn
-phương án khác vào cùng một bảng so sánh theo nhu cầu đã thống nhất.
+những cách rẻ hơn (sắp xếp lại tài liệu, một ô tìm kiếm tốt) hay hợp hơn chatbot. Tôi không bác bỏ ý của khách trước
+mặt họ. Tôi đưa cả phương án của họ lẫn phương án khác vào cùng một bảng so sánh theo nhu cầu đã thống nhất.
 
 ## Câu hỏi dẫn dắt là gì, vì sao nguy hiểm trong discovery?
 
-Là câu đã chứa sẵn đáp án người hỏi mong ("như vậy là hợp lý đúng không ạ?", "chắc tầm vài trăm?"). Khách lịch sự sẽ đồng
-ý, và câu "ừ" đó bị ghi thành yêu cầu. Nó còn neo con số theo người hỏi. Tôi thay bằng câu mở ("phần nào mất thời gian
-nhất?") và chỉ dùng câu đóng để chốt số liệu sau khi đã nghe câu chuyện.
+Là câu đã chứa sẵn đáp án người hỏi mong, ví dụ "màn hình mới gọn hơn hẳn, anh thấy vậy chứ?" hay "ca đêm chắc dừng máy
+khoảng chục lần?". Khách lịch sự sẽ đồng ý, và câu đồng ý đó bị ghi thành yêu cầu. Câu có con số gợi sẵn còn neo câu trả
+lời theo người hỏi. Tôi thay bằng câu mở về một sự việc cụ thể và chỉ dùng câu đóng để chốt số liệu sau khi đã nghe câu
+chuyện.
 
 ## "5 whys" dùng thế nào mà khách không thấy bị tra hỏi?
 
@@ -35,7 +36,7 @@ cuối.
 ## Workflow as-is cần có những gì để dùng được?
 
 Mỗi bước: ai làm, trên hệ thống hay giấy tờ gì, bàn giao cho ai, chờ bao lâu, và nguồn (câu khách nói hay điều tôi thấy).
-Cần cả nhánh ngoại lệ, vì nhánh "thiếu hàng" hay "hồ sơ bị trả về" thường dài gấp nhiều lần nhánh chuẩn. Điểm chờ ghi
+Cần cả nhánh ngoại lệ, vì nhánh "chờ linh kiện" hay "đơn bị trả lại" thường dài gấp nhiều lần nhánh chuẩn. Điểm chờ ghi
 bằng thời gian theo lời khách, vì đó là số để sau này so to-be với as-is.
 
 ## To-be khác một sơ đồ "lý tưởng" ở chỗ nào?
@@ -65,9 +66,9 @@ vào ngày cụ thể). Một ngày giao hứa vội là cam kết sai đầu ti
 
 ## Hai người bên khách nói hai con số khác nhau. Bạn ghi gì vào tài liệu?
 
-Ghi cả hai, kèm ai nói và lúc nào, đánh dấu là câu hỏi mở, và đưa vào email xác nhận. Thường cả hai đều đúng theo cách
-của mình: một người tính thời gian làm, người kia tính thời gian chờ. Tìm ra vì sao chúng khác nhau thường là phát hiện
-quan trọng nhất của buổi. Tôi đo trực tiếp khi shadowing nếu được.
+Ghi cả hai, kèm ai nói và lúc nào, đánh dấu là câu hỏi mở, và đưa vào email xác nhận. Không tự chọn con số "hợp lý hơn".
+Thường mỗi người đo một thứ khác nhau (theo ca hay theo ngày, tính hay không tính ngày nghỉ, cả quy trình hay chỉ phần của
+mình). Tìm ra vì sao chúng khác nhau hay cho biết ranh giới thật của quy trình. Nếu được, tôi đo trực tiếp khi quan sát.
 
 ## Bạn xác nhận lại yêu cầu với khách thế nào?
 
@@ -77,9 +78,10 @@ yêu cầu, mỗi yêu cầu có nguồn; yêu cầu không có nguồn bị đ�
 
 ## Bạn nhận bàn giao một dự án mà buổi discovery đầu đã hứa sai. Bạn gỡ thế nào?
 
-Đọc lại biên bản hay transcript, liệt kê các cam kết, đánh dấu cam kết nào chưa có căn cứ. Tôi gửi khách một email tóm tắt
-điều đã hiểu, rút lại các cam kết đó kèm lý do bằng ngôn ngữ của khách ("cần hiểu quy trình ký trước khi hứa ngày"), và
-đề nghị bước tiếp có ngày. Không đổ lỗi cho đồng nghiệp trước mặt khách: với khách, đội là một.
+Trước hết thống nhất trong nội bộ: người đã hứa, quản lý của tôi và tôi cùng xem cam kết nào có căn cứ, cam kết nào không
+giữ được, và ai nói với khách. Sau đó nói với khách sớm, một lần, kèm cái họ nhận được thay thế (mốc có căn cứ, một việc
+nhỏ giúp được ngay). Để càng lâu, cam kết sai càng thành kế hoạch của khách. Với khách, đội là một, nên không có chuyện
+"người trước hứa sai".
 
 ## Bạn dùng LLM trong discovery thế nào mà không làm hỏng nó?
 

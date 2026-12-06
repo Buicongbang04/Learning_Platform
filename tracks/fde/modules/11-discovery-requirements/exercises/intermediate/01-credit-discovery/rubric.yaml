@@ -12,10 +12,10 @@ items:
     criterion: Xếp thứ tự ưu tiên cho ít nhất hai yêu cầu và nêu lý do của thứ tự đó.
     weight: 1
   - id: open_question
-    criterion: Có một câu hỏi còn mở, nêu tên vai trò hoặc bộ phận sẽ được hỏi để trả lời nó.
+    criterion: Có một câu hỏi còn mở, kèm tên vai trò hoặc bộ phận cần trả lời nó.
     weight: 1
   - id: recap
-    criterion: Có đoạn xác nhận lại với khách liệt kê điều đã hiểu, đề nghị khách sửa chỗ sai và nêu hạn phản hồi bằng ngày cụ thể.
+    criterion: Có đoạn xác nhận lại với khách liệt kê điều đã hiểu, đề nghị khách sửa chỗ sai và ghi một ngày cụ thể làm hạn phản hồi.
     weight: 1
   - id: limit_effect
     criterion: Nêu một giới hạn của khách về dữ liệu, hệ thống, quy định hay ngân sách, và điều phải làm khác đi trong thiết kế hoặc kế hoạch vì giới hạn đó.

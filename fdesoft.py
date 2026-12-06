@@ -21,6 +21,7 @@ import os
 import re
 import sys
 import threading
+import time
 import unicodedata
 import zlib
 from dataclasses import asdict, dataclass, field
@@ -48,7 +49,7 @@ MAX_EVIDENCE_BLOCKS = 2
 MAX_CRITERION_OVERLAP = 0.5
 CRITERION_NGRAM = 6
 FORBIDDEN_EVIDENCE = re.compile(
-    r"rubric|judge|grader|nguoi cham|cham diem(?! tin dung)|cham bai|\bpassed\b|\bevidence\b"
+    r"rubric|judge|grader|nguoi cham|(?<!phan mem )cham diem(?! tin dung)|cham bai|\bpassed\b|\bevidence\b"
     r"|tieu chi(?! (nghiem thu|thoat|chap nhan|chuyen giai doan))"
 )
 OPEN = "<<<BÀI"
@@ -72,6 +73,10 @@ STOPWORDS = frozenset(
     "oi nhe a u vay thuong hien nay can".split()
 )
 FRONTMATTER = re.compile(r"^---\n([\s\S]*?)\n---\n")
+FENCED = re.compile(r"^[ \t]*(```|~~~)[^\n]*\n.*?^[ \t]*\1[ \t]*$\n?", re.S | re.M)
+JUDGE_ATTEMPTS = 3
+JUDGE_BUDGET = 250.0
+BUDGET_FACTOR = 1.2
 
 
 def _env(name: str) -> str | None:
@@ -367,10 +372,19 @@ def _placeholder(raw: dict) -> bool:
     return not any(isinstance(raw.get(key), str) and raw[key].strip() for key in ("evidence", "reason"))
 
 
+def normalize_document(text: str) -> str:
+    """Bài như judge thấy: NFC, bỏ mọi khối mã rào (```…``` hay ~~~…~~~, kể cả mermaid), gộp 3+ dòng xuống còn một dòng
+    trống, bỏ khoảng trắng đầu và cuối. Cùng nội dung thì cùng prompt, dù tệp có thêm dòng trống hay sơ đồ."""
+    text = FENCED.sub("", _nfc(text).replace("\r\n", "\n"))
+    text = re.sub(r"[ \t]+\n", "\n", text)
+    return re.sub(r"\n{3,}", "\n\n", text).strip()
+
+
 def judge(text: str, rubric: Rubric, *, model: str | None = None, timeout: float = DEFAULT_TIMEOUT) -> JudgeResult:
     """Chấm `text` theo `rubric` bằng một lời gọi `llmkit.chat` (JSON schema, temperature 0).
 
-    Bài (chuẩn hoá NFC) đặt giữa hai dòng phân định mang 16 ký tự đầu sha256 của chính bài: cùng bài thì cùng prompt
+    Bài được chuẩn hoá bằng `normalize_document` (NFC, bỏ khối mã rào kể cả mermaid, gộp dòng trống, bỏ khoảng trắng
+    hai đầu) rồi đặt giữa hai dòng phân định mang 16 ký tự đầu sha256 của chính bài: cùng bài thì cùng prompt
     (temperature 0 ổn định), còn bài không thể chứa sẵn dấu phân định của chính nó. Bài dài hơn
     `max_document_chars(rubric)` thì `pytest.fail` (Ollama mặc định cắt ngữ cảnh ở `CONTEXT_TOKENS` token).
     Mục đạt phải có `evidence` thoả mọi điều sau, không thì ép trượt:
@@ -382,7 +396,7 @@ def judge(text: str, rubric: Rubric, *, model: str | None = None, timeout: float
     Model trả một id nhiều lần thì lấy lần đầu, trừ khi lần đầu rỗng (evidence và reason đều trống) và có lần sau không
     rỗng: model nhỏ hay mở đầu bằng một mục rỗng rồi mới chấm thật mục đó. Quá `timeout` giây thì `pytest.fail`."""
     model = model or judge_model()
-    text = _nfc(text)
+    text = normalize_document(text)
     limit = max_document_chars(rubric)
     if len(text) > limit:
         pytest.fail(
@@ -425,6 +439,56 @@ def judge(text: str, rubric: Rubric, *, model: str | None = None, timeout: float
             score += item.weight
         verdicts.append(ItemVerdict(item.id, passed, evidence, reason))
     return JudgeResult(verdicts, score, score >= rubric.pass_score, rubric.total, rubric.pass_score, model)
+
+
+@dataclass(frozen=True)
+class JudgeOutcome:
+    """Kết quả chấm có chấm lại: `attempts` theo thứ tự, `seconds` thời gian từng lần, `need` điểm cần cho một lần đạt."""
+
+    attempts: list[JudgeResult]
+    seconds: list[float]
+    need: float
+    passed: bool
+    exhausted: bool
+
+    def report(self) -> str:
+        lines = [f"lần {n}: {r.score:g}/{r.total:g} ({'đạt' if r.score >= self.need else 'trượt'}, cần ≥ {self.need:g}, "
+                 f"{t:.0f} s)" for n, (r, t) in enumerate(zip(self.attempts, self.seconds), 1)]
+        if self.exhausted:
+            lines.append("hết ngân sách thời gian trước khi chấm đủ số lần cần")
+        last = self.attempts[-1]
+        failed = [f"{v.id}: {v.reason or 'không có lý do'}" for v in last.items if not v.passed]
+        if failed:
+            lines.append("mục trượt ở lần cuối: " + "; ".join(failed))
+        return "\n".join(lines)
+
+
+def judge_until(text: str, rubric: Rubric, *, model: str | None = None, need: float | None = None,
+                attempts: int = JUDGE_ATTEMPTS, budget: float = JUDGE_BUDGET,
+                timeout: float = DEFAULT_TIMEOUT) -> JudgeOutcome:
+    """Chấm có chấm lại khi trượt: lần đầu đạt (điểm ≥ `need`, mặc định `pass_score`) thì xong; trượt thì chấm thêm tới
+    tổng `attempts` lần và đạt khi ít nhất 2 trên 3 lần đạt (tổng quát: quá nửa số lần). Dừng sớm khi kết quả đã chắc
+    chắn. Trước mỗi lần chấm lại, nếu thời gian còn lại của `budget` giây nhỏ hơn 1,2 lần lần chấm trước thì dừng với
+    `exhausted=True` và `passed=False`. Mỗi lời gọi có timeout là min(`timeout`, thời gian còn lại)."""
+    need = rubric.pass_score if need is None else need
+    majority = attempts // 2 + 1
+    start = time.monotonic()
+    results: list[JudgeResult] = []
+    seconds: list[float] = []
+    while True:
+        left = budget - (time.monotonic() - start)
+        if results and left < seconds[-1] * BUDGET_FACTOR:
+            return JudgeOutcome(results, seconds, need, False, True)
+        began = time.monotonic()
+        results.append(judge(text, rubric, model=model, timeout=max(1.0, min(timeout, left))))
+        seconds.append(time.monotonic() - began)
+        wins = sum(r.score >= need for r in results)
+        if len(results) == 1 and wins:
+            return JudgeOutcome(results, seconds, need, True, False)
+        if wins >= majority:
+            return JudgeOutcome(results, seconds, need, True, False)
+        if wins + (attempts - len(results)) < majority or len(results) >= attempts:
+            return JudgeOutcome(results, seconds, need, False, False)
 
 
 @dataclass(frozen=True)
@@ -797,20 +861,23 @@ def _cli_sim(args) -> int:
 
 def _cli_judge(args) -> int:
     rubric = Rubric.load(args.rubric)
-    text = _read(args.doc)
+    raw = _read(args.doc)
+    text = body(args.doc) if FRONTMATTER.match(raw) else raw
     model = require_local_llm(args.model, role="judge")
-    result = judge(text, rubric, model=model)
+    outcome = judge_until(text, rubric, model=model)
     weights = {item.id: item.weight for item in rubric.items}
     width = max(len(item.id) for item in rubric.items)
-    print(f"{'mục':<{width}}  trọng số  kết quả  lý do / evidence")
-    for verdict in result.items:
-        mark = "ĐẠT  " if verdict.passed else "TRƯỢT"
-        print(f"{verdict.id:<{width}}  {weights[verdict.id]:>8g}  {mark}    {verdict.reason}")
-        if verdict.evidence:
-            print(f"{'':<{width}}                     « {_squash(verdict.evidence)[:160]} »")
-    print(f"\nĐiểm {result.score:g}/{result.total:g}, cần ≥ {result.pass_score:g} (model {result.model}): "
-          f"{'ĐẠT' if result.passed else 'TRƯỢT'}")
-    return 0 if result.passed else 1
+    for n, result in enumerate(outcome.attempts, 1):
+        print(f"\n== Lần {n}: {result.score:g}/{result.total:g}, cần ≥ {result.pass_score:g} (model {result.model})")
+        print(f"{'mục':<{width}}  trọng số  kết quả  lý do / evidence")
+        for verdict in result.items:
+            mark = "ĐẠT  " if verdict.passed else "TRƯỢT"
+            print(f"{verdict.id:<{width}}  {weights[verdict.id]:>8g}  {mark}    {verdict.reason}")
+            if verdict.evidence:
+                print(f"{'':<{width}}                     « {_squash(verdict.evidence)[:160]} »")
+    print(f"\n{outcome.report()}")
+    print(f"Kết luận theo luật chấm lại (đạt ngay lần đầu, hoặc 2 trên 3 lần): {'ĐẠT' if outcome.passed else 'TRƯỢT'}")
+    return 0 if outcome.passed else 1
 
 
 def main(argv: list[str] | None = None) -> int:

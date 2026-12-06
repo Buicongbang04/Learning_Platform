@@ -46,16 +46,18 @@ Viết `starter/workflow-tobe.md` cho cùng khách.
    - dòng đầu `flowchart` hoặc `graph` kèm hướng `TD`, `TB`, `LR`, `RL`, `BT`;
    - nút `id` kèm hình tuỳ chọn: `[..]`, `(..)`, `{..}` (nút quyết định), `([..])`, `[(..)]`, `((..))`, `{{..}}`,
      `[/../]`, `>..]`; nhãn không chứa dấu đóng của chính hình đó;
-   - cạnh `-->`, `---`, `-.->`, `==>`, `-- chữ -->`, có thể kèm nhãn `|chữ|` sau mũi tên; nối chuỗi `A --> B --> C`
-     được; **không** hỗ trợ `&`;
+   - cạnh `-->`, `---`, `-.->`, `==>`, `-- chữ -->` (chữ có thể chứa `-`, `>`; phải có dấu cách hai bên), có thể kèm
+     nhãn `|chữ|` sau mũi tên; nối chuỗi `A --> B --> C` được;
    - `subgraph id` hoặc `subgraph id[nhãn]` … `end`, lồng được;
-   - bỏ qua dòng trống, `%%` chú thích, `classDef`, `class`, `style`, `linkStyle`, `click`, `direction`.
+   - bỏ qua dòng trống, `%%` chú thích, `classDef`, `class`, `style`, `linkStyle`, `click`, `direction`;
+   - **không** hỗ trợ: `&` (`A & B --> C`), cạnh viết liền không dấu cách kiểu `A-- có-->B`, nhiều câu lệnh trên một dòng
+     ngăn bằng `;`, gắn class kiểu `A:::lop`, và dùng `end` hay `subgraph` làm id nút.
 
    Sơ đồ cần ≥8 nút (id subgraph không tính là nút), ≥1 nút quyết định `{..}`, và **không có nút mồ côi** (nút không có
    cạnh nào).
 2. Phần giải thích (mọi thứ ngoài khối mermaid) là lý do của các thay đổi: vấn đề của as-is, ai phụ trách bước mới,
-   điểm chờ nào rút ngắn, bước nào giữ nguyên và vì sao, rủi ro, chỉ số so sánh. Phần này ≥400 ký tự và là phần judge
-   chấm. Khối mermaid không được đưa cho judge.
+   điểm chờ nào rút ngắn, bước nào giữ nguyên và vì sao, rủi ro, chỉ số so sánh. Đây là phần judge chấm: judge bỏ mọi
+   khối mã rào, kể cả khối mermaid, trước khi chấm (giới hạn độ dài ở mục Tiêu chí đạt).
 
 ## Tiêu chí đạt
 
@@ -82,11 +84,25 @@ Rubric, nguyên văn:
 | `metric` | Nêu một chỉ số dùng để so to-be với as-is, kèm giá trị hiện tại của chỉ số đó. |
 | `system_split` | Nói rõ trong cùng một bước, việc nào hệ thống tự làm và việc nào người vẫn phải làm. |
 
-Judge chỉ cho một mục đạt khi trích được một đoạn **gần nguyên văn** trong phần giải thích làm bằng chứng (20–600 ký tự,
-nằm trong tối đa 2 đoạn liền nhau, mọi con số khớp, không chép lại lời tiêu chí, không trùng bằng chứng của mục khác,
-không nằm trong đoạn nói với người chấm). Câu ở thì tương lai ("sẽ…") không chứng minh việc đã làm. Chi tiết ở mục "Judge
-chấm thế nào" của `setup/fde/SOFT-SKILLS.md`. Lệnh `uv run python -m fdesoft judge <bài> <rubric>` chấm cả tệp, kể cả khối
-mermaid; muốn tự chấm đúng như test, chép phần giải thích sang một tệp riêng rồi chấm tệp đó.
+Cách judge chấm, giống hệt ở test và ở lệnh tự chấm bên dưới:
+
+- Judge đọc phần thân sau frontmatter, đã chuẩn hoá: NFC, bỏ mọi khối mã rào (` ``` `…` ``` `, kể cả mermaid), gộp dòng
+  trống thừa, bỏ khoảng trắng hai đầu. Phần đã chuẩn hoá phải ≥400 ký tự và không quá giới hạn ngữ cảnh của judge
+  (khoảng 5.700 ký tự với rubric này; quá thì test fail và báo độ dài).
+- Một mục chỉ đạt khi judge trích được một đoạn **gần nguyên văn** trong bài làm bằng chứng (20–600 ký tự, nằm trong tối
+  đa 2 đoạn liền nhau, mọi con số khớp, không chép lại lời tiêu chí, không trùng bằng chứng của mục khác, không nằm trong
+  đoạn nói với người chấm). Chi tiết ở mục "Judge chấm thế nào" của `setup/fde/SOFT-SKILLS.md`.
+- Câu ở thì tương lai ("sẽ…") không chứng minh việc đã làm, nên đề xuất và kế hoạch viết ở thể khẳng định ("Đề xuất: …",
+  "Hạn phản hồi: 11/12/2026") thay vì "sẽ…". Mã lượt (`L04`) và id nút mermaid để ở frontmatter và sơ đồ; phần giải thích gọi sự việc bằng nội dung.
+- **Chấm lại khi trượt:** lần chấm đầu đạt thì đạt; trượt thì chấm thêm tối đa 2 lần và đạt khi 2 trên 3 lần đạt. Model
+  nhỏ cho điểm dao động theo câu chữ; luật này bớt trượt oan nhưng không biến bài yếu thành đạt. Các lần chấm của một
+  test có chung ngân sách 250 s; không đủ thời gian cho lần kế tiếp thì test fail và nói rõ.
+
+Tự chấm (in từng lần chấm, kết luận theo cùng luật):
+
+```bash
+uv run python -m fdesoft judge tracks/fde/modules/11-discovery-requirements/exercises/intermediate/02-workflow-tobe/starter/workflow-tobe.md tracks/fde/modules/11-discovery-requirements/exercises/intermediate/02-workflow-tobe/rubric.yaml
+```
 
 ## Gợi ý
 

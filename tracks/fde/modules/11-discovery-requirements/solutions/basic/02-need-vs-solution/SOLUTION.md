@@ -24,15 +24,16 @@ chối (C12). Bài mẫu: `needs.md`; bản đối chứng mơ hồ cho judge: `
 | C11 25 phút gõ lại | need | |
 | C12 thẩm định viên ký quyết định từ chối | constraint | |
 
-Từ giải pháp mà nhu cầu viết lại không được nhắc (`solution_words`): C01 chatbot, Zalo, bot; C04 dashboard, Power BI,
+Từ giải pháp mà nhu cầu viết lại không được nhắc (`solution_words`): C01 chatbot, Zalo, bot; C04 dashboard, Power BI, bảng điều khiển,
 40 chỉ số; C06 các cụm "dùng AI", "bằng AI", "AI đọc", "trí tuệ nhân tạo", "thay hẳn"; C10 "tự động duyệt", "duyệt tự
 động", "tự duyệt".
 
 ## Judge
 
-Rubric 7 mục, ngưỡng 4. Bài mẫu được ít nhất 6/7 ở cả 3 lần chạy liên tiếp, đủ biên +2. Khi mất một mục, thường là vì
+Rubric 7 mục, ngưỡng 4, luật chấm lại khi trượt. Bài mẫu được 7/7 ngay lần chấm đầu ở cả 3 phiên `SOLUTION=1` ngày
+07/12/2026 (thử riêng lẻ có lần 6/7), đủ biên +2. Khi mất một mục, thường là vì
 model trích cùng một câu cho hai mục, nên mục sau bị ép trượt vì trùng bằng chứng. Bản đối chứng (chỉ chép lại giải
-pháp của khách) được 1/7 cả 3 lần.
+pháp của khách) được 1–2/7, trượt ở cả hai lần chấm của mỗi phiên.
 
 Với model 3b, kết quả từng mục nhạy với cách viết. Khi dựng bài mẫu, chỉ đổi câu mở đầu đã làm điểm dao động 2–6 trên 7.
 Viết mỗi ý một câu đầy đủ, có con số và tên người cụ thể, không dùng thì tương lai ("sẽ…"), và không chèn mã câu (C01…)

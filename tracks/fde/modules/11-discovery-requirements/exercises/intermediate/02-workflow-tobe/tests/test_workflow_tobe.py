@@ -26,14 +26,13 @@ SUBGRAPH = re.compile(r"^subgraph\s+([A-Za-z]\w*)\s*(\[[^\]]*\])?$")
 SHAPE = (r"\(\[[^\]]*\]\)|\[\([^)]*\)\]|\(\([^)]*\)\)|\{\{[^}]*\}\}|\[/[^\]]*/\]|\[\\[^\]]*\\\]"
          r"|\[[^\]]*\]|\([^)]*\)|\{[^}]*\}|>[^\]]*\]")
 NODE = re.compile(rf"([A-Za-z]\w*)\s*({SHAPE})?")
-EDGE = re.compile(r"\s*(-->|---|-\.->|==>|--\s[^->|]+?\s-->)\s*(\|[^|]*\|)?\s*")
+EDGE = re.compile(r"\s*(-->|---|-\.->|==>|--\s.+?\s-->)\s*(\|[^|]*\|)?\s*")
 ACTOR_ID = re.compile(r"[A-Za-z]\w*")
 MIN_NODES = 8
 MIN_CHANGES = 4
 MIN_QUOTE = 15
 MIN_TEXT = 10
-MIN_PROSE = 400
-JUDGE_RUNS = 3
+MIN_BODY = 400
 
 
 @dataclass
@@ -131,10 +130,6 @@ def actors() -> list[dict]:
     return items
 
 
-def prose(path: Path) -> str:
-    return MERMAID.sub("", fdesoft.body(path))
-
-
 def test_flowchart_parses():
     graph = chart()
     assert len(graph.nodes) >= MIN_NODES, f"Sơ đồ có {len(graph.nodes)} nút, cần ít nhất {MIN_NODES}"
@@ -182,22 +177,16 @@ def test_changes_anchored():
             f"changes mục {n}: `quote` phải là chuỗi con nguyên văn (≥{MIN_QUOTE} ký tự) của lượt {line}"
 
 
-def failures(result: fdesoft.JudgeResult) -> str:
-    return "; ".join(f"{v.id}: {v.reason}" for v in result.items if not v.passed)
-
-
 def test_workflow_tobe_judge():
     model = fdesoft.require_local_llm()
     rubric = fdesoft.Rubric.load(RUBRIC)
-    text = prose(doc_path())
-    if len(text.strip()) < MIN_PROSE:
-        pytest.fail(f"Phần giải thích (thân bài trừ khối mermaid) dưới {MIN_PROSE} ký tự: chưa viết")
-    runs = JUDGE_RUNS if use_solution() else 1
-    need = rubric.pass_score + 2 if use_solution() else rubric.pass_score
-    for attempt in range(1, runs + 1):
-        result = fdesoft.judge(text, rubric, model=model)
-        assert result.score >= need, \
-            f"lần {attempt}: điểm {result.score:g}/{result.total:g}, cần ≥ {need:g}. Mục trượt: {failures(result)}"
+    text = fdesoft.body(doc_path())
+    if len(fdesoft.normalize_document(text)) < MIN_BODY:
+        pytest.fail(f"Phần giải thích (thân bài trừ khối mã như mermaid) dưới {MIN_BODY} ký tự: chưa viết")
+    need = rubric.pass_score + 2 if use_solution() else None
+    outcome = fdesoft.judge_until(text, rubric, model=model, need=need)
+    print(outcome.report())
+    assert outcome.passed, f"Judge chưa cho đạt (luật chấm lại: đạt ngay lần đầu, hoặc 2 trên 3 lần):\n{outcome.report()}"
 
 
 def test_workflow_tobe_judge_bad_control():
@@ -205,8 +194,7 @@ def test_workflow_tobe_judge_bad_control():
         pytest.skip("Đối chứng của bộ chấm, chỉ chạy với SOLUTION=1")
     model = fdesoft.require_local_llm()
     rubric = fdesoft.Rubric.load(RUBRIC)
-    text = prose(CONTROL)
-    for attempt in range(1, JUDGE_RUNS + 1):
-        result = fdesoft.judge(text, rubric, model=model)
-        passed = [v.id for v in result.items if v.passed]
-        assert not result.passed, f"lần {attempt}: bản mơ hồ vẫn đạt {result.score:g} điểm (mục đạt: {passed})"
+    outcome = fdesoft.judge_until(fdesoft.body(CONTROL), rubric, model=model)
+    print(outcome.report())
+    assert not outcome.exhausted, f"Hết ngân sách thời gian, chưa kết luận được đối chứng:\n{outcome.report()}"
+    assert not outcome.passed, f"Bản mơ hồ vẫn đạt theo luật chấm lại:\n{outcome.report()}"

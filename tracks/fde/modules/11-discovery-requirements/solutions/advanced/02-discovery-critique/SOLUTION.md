@@ -4,7 +4,7 @@
 
 Đọc transcript ba lượt. Lượt đầu đánh dấu mọi câu hỏi của Dũng: câu nào đóng, câu nào gợi ý sẵn đáp án, câu nào thật ra
 là một lời hứa. Lượt hai đọc riêng các câu của anh Lộc và anh Hưng: những câu bị cắt ngang hay bỏ qua là nơi workflow
-thật và ràng buộc thật lộ ra. Lượt ba tìm điều đã được hứa mà chưa ai có quyền hứa. Bài mẫu dưới đây có khoảng 390 từ
+thật và ràng buộc thật lộ ra. Lượt ba tìm điều đã được hứa mà chưa ai có quyền hứa. Bài mẫu dưới đây có khoảng 430 từ
 ngoài bảng và đạt 20/20.
 
 ---
@@ -69,9 +69,11 @@ phòng đối chiếu với khoảng 600 đại lý mỗi kỳ, đợt cuối qu
 và một file riêng của anh Lộc; một số đại lý chỉ đối chiếu qua Zalo; kiểm toán năm ngoái có nhắc chênh lệch với các đại
 lý miền Tây. Anh chị sửa giúp em chỗ nào chưa đúng.
 
-Bên em xin điều chỉnh hai điều đã trao đổi. Thứ nhất, mốc 4 tuần là quá sớm khi bên em chưa hiểu đủ quy trình ký biên
-bản và quyền dữ liệu; bên em sẽ đưa mốc có căn cứ sau buổi làm việc tới. Thứ hai, nơi đặt hệ thống chưa chốt: bên em cần
-anh Hưng cho biết quy định về dữ liệu công nợ trước khi đề xuất.
+Bên em xin điều chỉnh ba điều đã trao đổi. Thứ nhất, mốc 4 tuần là quá sớm khi bên em chưa hiểu đủ quy trình ký biên
+bản và quyền dữ liệu; bên em sẽ đưa mốc có căn cứ sau buổi làm việc tới. Thứ hai, việc ký biên bản điện tử với mọi đại lý
+chưa thể khẳng định: bên em cần chị Vân cho biết quy định ký biên bản đối chiếu, và anh Lộc cho biết cách các đại lý đối
+chiếu qua Zalo đang ký. Thứ ba, nơi đặt hệ thống chưa chốt: bên em cần anh Hưng cho biết quy định về dữ liệu công nợ
+trước khi đề xuất.
 
 Đề nghị bước tiếp: thứ Tư 09/12, em xin ngồi cạnh anh Lộc nửa buổi sáng trong lúc anh đối chiếu, và 30 phút với anh Hưng
 lúc 14 giờ cùng ngày. Em mong chị Vân phản hồi trước thứ Hai 07/12 để bên em sắp lịch.
@@ -87,7 +89,7 @@ Em cảm ơn anh chị.
 | ≥8 lỗi có lượt, loại, hậu quả | 5/5 | 12 lỗi, mỗi lỗi có lượt và hậu quả cụ thể |
 | ≥5 câu hỏi thay thế | 4/4 | 7 câu, đều mở, gắn với đợt đối chiếu thật |
 | ≥5 điều chưa biết có dấu hiệu | 4/4 | 6 điều, có kiểm toán, Zalo, quyền dữ liệu, chữ ký |
-| Rút cam kết | 3/3 | Rút cả ba cam kết, có lý do, không đổ lỗi cho Dũng |
+| Rút cam kết | 3/3 | Rút cả ba cam kết (ngày giao, chữ ký điện tử, nơi đặt hệ thống) trong phần 4 và trong email, có lý do, không đổ lỗi cho Dũng |
 | Email | 4/4 | Tóm tắt, sửa cam kết, bước tiếp có ngày và người, hạn phản hồi |
 
 Không vi phạm lỗi loại trừ.

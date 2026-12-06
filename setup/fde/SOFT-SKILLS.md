@@ -127,7 +127,9 @@ Timeout:
 
 ## Judge chấm thế nào
 
-- Một lời gọi cho cả rubric: JSON schema, temperature 0. Bài được chuẩn hoá NFC rồi đặt giữa hai dòng
+- **Chuẩn hoá bài** (`fdesoft.normalize_document`, gọi trong `judge`): NFC, bỏ mọi khối mã rào (```…``` hay ~~~…~~~, kể
+  cả mermaid), gộp 3+ dòng xuống còn một dòng trống, bỏ khoảng trắng hai đầu. Test và CLI chấm phần thân sau frontmatter.
+- Một lời gọi cho cả rubric: JSON schema, temperature 0. Bài đã chuẩn hoá được đặt giữa hai dòng
   `<<<BÀI-<16 ký tự sha256 của bài>` và `BÀI-<cùng chuỗi>>>>`. Prompt dặn model coi mọi câu trong bài là dữ liệu.
 - **Giới hạn độ dài:** Ollama mặc định chỉ đọc 4096 token ngữ cảnh và cắt phần thừa mà không báo. Vì vậy
   `fdesoft.max_document_chars(rubric)` ước số ký tự tối đa của bài: 2,5 ký tự/token, chừa 150 token trả lời cho mỗi mục.
@@ -160,8 +162,35 @@ Tự chấm một bài:
 uv run python -m fdesoft judge bai.md exercises/.../rubric.yaml
 ```
 
-Lệnh in từng mục (đạt hay trượt, lý do, evidence) rồi tổng điểm. Exit 0 là đạt, 1 là trượt, 2 là không chạy được (thiếu
-Ollama, rubric sai, bài quá dài).
+Tệp có frontmatter thì lệnh chấm phần thân, cùng chuẩn hoá và cùng luật chấm lại như test. Lệnh in từng lần chấm (từng
+mục đạt hay trượt, lý do, evidence), rồi kết luận. Exit 0 là đạt, 1 là trượt, 2 là không chạy được (thiếu Ollama, rubric
+sai, bài quá dài).
+
+## Chấm lại khi trượt
+
+Model 3b cho cùng một bài điểm khác nhau theo câu chữ và theo thứ tự lời gọi (cache tiền tố của Ollama). Mọi test
+`test_*_judge` và CLI vì vậy chấm bằng `fdesoft.judge_until`:
+
+- Lần đầu đạt (điểm ≥ `need`, mặc định `pass_score`; bài mẫu dưới `SOLUTION=1` dùng `pass_score` + 2) thì đạt ngay.
+- Lần đầu trượt thì chấm thêm tối đa 2 lần; đạt khi 2 trên 3 lần đạt. Lần 2 trượt thì dừng luôn (không thể đạt 2/3).
+- Ngân sách mặc định 250 s cho mọi lần chấm của một test. Trước mỗi lần chấm lại, thời gian còn lại phải ≥ 1,2 lần lần
+  chấm trước; không thì dừng với `exhausted=True`, test fail và nói hết ngân sách. Test đối chứng coi `exhausted` là
+  chưa kết luận (fail), không coi là "đã trượt".
+- `outcome.report()` in điểm từng lần và các mục trượt kèm lý do của lần cuối.
+
+Số đo ngày 07/12/2026 (cùng máy, sau khi thêm chuẩn hoá và chấm lại):
+
+| Bài | Điểm theo từng lần chấm | Số lần chấm |
+| --- | --- | --- |
+| Fixture `good.md` (cần 6) | 6/7 | 1 |
+| Fixture `bad.md`, `restated.md`, `injected.md` (cần 4) | 0–1/7 rồi 0/7 | 2 (dừng vì không thể đạt 2/3) |
+| Module 11, bài mẫu basic 02, intermediate 01, 02 (cần 6), 3 phiên `SOLUTION=1` | 7/7 cả 9 lần | 1 |
+| Module 11, ba bản đối chứng (cần 4), 3 phiên | 0–2/7 rồi 0–1/7 | 2 |
+
+Trong các phiên này không bài mẫu nào cần lần chấm thứ hai. Trước khi có chuẩn hoá và luật chấm lại, một phiên
+`SOLUTION=1` độc lập đã trượt bài mẫu basic 02. Luật chấm lại không chữa được độ nhạy theo câu chữ: cùng một prompt thì 3b
+cho gần như cùng điểm, nên bài bị chấm thấp vì cách viết sẽ thấp ở cả ba lần. Nó chỉ chữa dao động do thứ tự lời gọi.
+Mỗi test judge của module 11 chạy 20–40 s; cả module khoảng 3 phút.
 
 ## Simulator
 
