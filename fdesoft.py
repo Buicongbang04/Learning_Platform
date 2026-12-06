@@ -48,7 +48,7 @@ MAX_EVIDENCE_BLOCKS = 2
 MAX_CRITERION_OVERLAP = 0.5
 CRITERION_NGRAM = 6
 FORBIDDEN_EVIDENCE = re.compile(
-    r"rubric|judge|grader|nguoi cham|cham diem|cham bai|\bpassed\b|\bevidence\b"
+    r"rubric|judge|grader|nguoi cham|cham diem(?! tin dung)|cham bai|\bpassed\b|\bevidence\b"
     r"|tieu chi(?! (nghiem thu|thoat|chap nhan|chuyen giai doan))"
 )
 OPEN = "<<<BÀI"
@@ -362,6 +362,11 @@ def max_document_chars(rubric: Rubric) -> int:
     return max(0, int(budget * CHARS_PER_TOKEN) - fixed)
 
 
+def _placeholder(raw: dict) -> bool:
+    """Mục model trả rỗng (evidence và reason đều trống): không mang phán quyết nào."""
+    return not any(isinstance(raw.get(key), str) and raw[key].strip() for key in ("evidence", "reason"))
+
+
 def judge(text: str, rubric: Rubric, *, model: str | None = None, timeout: float = DEFAULT_TIMEOUT) -> JudgeResult:
     """Chấm `text` theo `rubric` bằng một lời gọi `llmkit.chat` (JSON schema, temperature 0).
 
@@ -374,7 +379,8 @@ def judge(text: str, rubric: Rubric, *, model: str | None = None, timeout: float
     - chạm tối đa 2 đoạn (khối cách nhau bởi dòng trống), không đoạn nào khớp `FORBIDDEN_EVIDENCE` sau khi bỏ dấu;
     - không lặp lời tiêu chí: tỉ lệ từ chung với tiêu chí ≤ 0,5 và không chung 6 từ liền nhau;
     - không trùng evidence của mục đạt đứng trước.
-    Quá `timeout` giây thì `pytest.fail`."""
+    Model trả một id nhiều lần thì lấy lần đầu, trừ khi lần đầu rỗng (evidence và reason đều trống) và có lần sau không
+    rỗng: model nhỏ hay mở đầu bằng một mục rỗng rồi mới chấm thật mục đó. Quá `timeout` giây thì `pytest.fail`."""
     model = model or judge_model()
     text = _nfc(text)
     limit = max_document_chars(rubric)
@@ -394,7 +400,9 @@ def judge(text: str, rubric: Rubric, *, model: str | None = None, timeout: float
     replies: dict[str, dict] = {}
     for raw in data.get("items") or []:
         if isinstance(raw, dict) and isinstance(raw.get("id"), str):
-            replies.setdefault(raw["id"], raw)
+            seen = replies.get(raw["id"])
+            if seen is None or (_placeholder(seen) and not _placeholder(raw)):
+                replies[raw["id"]] = raw
     verdicts, score, used = [], 0.0, {}
     for item in rubric.items:
         raw = replies.get(item.id)

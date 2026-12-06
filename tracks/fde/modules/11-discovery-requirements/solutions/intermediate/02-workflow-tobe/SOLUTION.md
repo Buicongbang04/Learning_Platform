@@ -1,0 +1,33 @@
+# Lời giải: workflow to-be cho Phòng Vật tư
+
+## Hướng làm
+
+1. Lập bảng thay đổi trước. Mỗi dòng bắt đầu từ một câu khách nói, ví dụ "lỡ một tuần là chờ thêm bảy ngày" (L17), rồi
+   mới tới cách làm mới.
+2. Đi lại các chữ ký và bàn giao của as-is. Chữ ký người nhận khi xuất kho và Hội đồng kiểm nhập là quy chế, nên giữ
+   nguyên. Chữ ký của Phó Giám đốc vẫn cần, chỉ đổi lịch và hình thức (ký số hai lần mỗi tuần). Đổi lịch ký của lãnh
+   đạo là thay đổi tổ chức, không phải thay đổi phần mềm, nên được ghi là rủi ro kèm việc làm cụ thể.
+3. Vẽ sơ đồ với mỗi actor là một `subgraph` (swimlane), nhánh "đủ / thiếu hàng" là nút quyết định. Trạng thái cho khoa là
+   một nút riêng nối từ các điểm phiếu đổi trạng thái. Đây là thay đổi trả lời nỗi đau lớn nhất (L20, L22, L24).
+4. Phần giải thích viết mỗi ý một câu: vấn đề kèm con số, người phụ trách, điểm chờ trước và sau, bước giữ nguyên và lý
+   do, rủi ro và việc làm, chỉ số và giá trị hiện tại.
+
+Bài mẫu: `workflow-tobe.md`. Bản đối chứng cho judge, cùng frontmatter và sơ đồ nhưng phần giải thích mơ hồ:
+`controls/workflow-tobe-vague.md`.
+
+## Chấm bài mẫu
+
+- Parser: 13 nút, 1 nút quyết định (`V2`), 6 subgraph trùng 6 `actors[].id`, không nút mồ côi.
+- 5 thay đổi, neo vào L04, L08, L20, L15, L17.
+- Judge (`qwen2.5:3b`, rubric 7 mục, ngưỡng 4): bài mẫu 7/7 cả 3 lần, bản đối chứng 0/7 cả 3 lần.
+
+Judge chỉ chấm phần giải thích, không chấm khối mermaid. Lúc dựng bài, đưa cả sơ đồ cho model 3b làm điểm bài mẫu rơi từ
+7 xuống 3: model lẫn mã nút với nội dung.
+
+## Lỗi hay gặp
+
+- To-be "tự động hoá mọi thứ" bỏ luôn chữ ký Phó Giám đốc hay Hội đồng kiểm nhập: trái quy chế (L26, L33), khách sẽ
+  bác ngay ở buổi đầu.
+- Thêm một hệ thống mới mà không ai phụ trách. Cổng dự trù cần người xử lý phiếu quá hạn mỗi ngày.
+- Thay đổi không neo vào lời khách. Ví dụ "dùng AI dự báo nhu cầu vật tư": không ai trong transcript nói thiếu dự báo.
+- Nút trạng thái hay thông báo vẽ ra nhưng không nối với gì: nút mồ côi, và thường là dấu hiệu chưa nghĩ ai gửi, khi nào.

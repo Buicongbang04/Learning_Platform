@@ -1,0 +1,22 @@
+actors:
+  khoa: [khoa lâm sàng, khoa, khoa nội, điều dưỡng, điều dưỡng trưởng, trưởng khoa, hộ lý]
+  vat_tu: [phòng vật tư, vật tư, nhân viên vật tư, trưởng phòng vật tư, anh tú, chị hằng]
+  thu_kho: [thủ kho, kho, kho vật tư]
+  ke_toan: [tài chính, kế toán, tài chính - kế toán, tckt, phòng tài chính, phòng kế toán]
+  giam_doc: [giám đốc, phó giám đốc, pgđ, ban giám đốc, lãnh đạo bệnh viện, lãnh đạo]
+  nha_cung_cap: [nhà cung cấp, ncc, nhà thầu, nhà phân phối, công ty cung ứng, supplier, vendor]
+systems:
+  giay: [giấy, phiếu giấy, phiếu dự trù, mẫu phiếu, bản giấy, phiếu xuất kho giấy, giấy tờ, hồ sơ giấy]
+  excel: [excel, bảng tính, file tổng hợp, file dự trù, spreadsheet]
+  his: [his, phần mềm kho, phân hệ kho, phần mềm quản lý kho, phần mềm bệnh viện, phần mềm his]
+  email: [email, e-mail, thư điện tử, mail]
+  dien_thoai: [điện thoại, zalo, gọi điện, nhắn tin, phone]
+stages:
+  lap_phieu: [L02, L31]
+  chuyen_phieu: [L04, L06, L33]
+  nhap_excel: [L08, L28, L31]
+  doi_chieu_ton: [L10, L11]
+  duyet_mua: [L15, L17, L22]
+  dat_hang: [L19]
+  nhan_xuat: [L13, L26, L33]
+waits: [L04, L10, L15, L17, L19, L22, L24]
