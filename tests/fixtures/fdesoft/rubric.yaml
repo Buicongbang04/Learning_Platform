@@ -1,6 +1,6 @@
 items:
   - id: impact
-    criterion: Nêu tác động lên khách bằng số cụ thể (bao nhiêu người dùng hoặc yêu cầu bị ảnh hưởng, kéo dài bao lâu).
+    criterion: Nêu tác động lên khách bằng con số, gồm số người dùng hoặc số yêu cầu bị ảnh hưởng và thời gian gián đoạn tính bằng phút hoặc giờ.
     weight: 1
   - id: timeline
     criterion: Có dòng thời gian với giờ cụ thể cho lúc phát hiện, lúc tìm ra nguyên nhân và lúc dịch vụ phục hồi.
@@ -15,9 +15,9 @@ items:
     criterion: Nêu thao tác khắc phục đã làm và cách đã kiểm chứng rằng dịch vụ hoạt động lại.
     weight: 1
   - id: prevention
-    criterion: Có ít nhất một hành động phòng ngừa cụ thể, kèm người phụ trách và hạn hoàn thành.
+    criterion: Có ít nhất một hành động phòng ngừa cụ thể, ghi tên người phụ trách và ngày hạn hoàn thành.
     weight: 1
   - id: customer_comm
-    criterion: Nêu đã báo cho khách những gì, qua kênh nào và vào lúc nào.
+    criterion: Nêu giờ cụ thể đã báo cho khách, kênh đã dùng (email, điện thoại, chat) và nội dung đã báo.
     weight: 1
 pass_score: 4
