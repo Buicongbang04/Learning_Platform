@@ -460,3 +460,44 @@ kế ở trên hoặc chốt những điểm thiết kế để ngỏ. Khi mâu 
   chấm extension `clause_review` (ConfigMap, image quillo nguyên bản, phụ thuộc đi kèm) chỉ bằng API công khai của
   `ExtensionContext`; snapshot `capstone-m06`/`m07` dựng với `EXTENSIONS=` để không mang sẵn extension của lời giải.
 - **Validator:** `test_phase2_present` kiểm module 04–10 và milestone m04–m10 có mặt trên đĩa (hết xfail từ Task 15).
+
+## 14. As built (Phase 3)
+
+Ghi lại chỗ bản dựng Phase 3 (trụ 2: module 11–14, capstone m11–m14) khác hoặc cụ thể hơn thiết kế ở trên. Khi mâu
+thuẫn, mục này thắng. Plan: `docs/superpowers/plans/2026-12-06-fde-phase3.md` (mục "Quyết định" 1–9, người học đã
+duyệt khi bắt đầu Task 1; hai điểm lệch ở Task 1 dưới đây được duyệt riêng).
+
+### Hạ tầng chấm tài liệu `fdesoft`
+
+- **Helper riêng `fdesoft.py`** ở gốc repo (không gộp vào `fdekit`): frontmatter, LLM-judge, stakeholder simulator, CLI
+  `python -m fdesoft sim|judge|encode|decode`. Chi tiết API ở mục `## Track FDE` của `CONTENT_SPEC.md`; cài đặt, model và
+  số đo ở `setup/fde/SOFT-SKILLS.md`.
+- **Model mặc định `qwen2.5:3b` cho cả judge và simulator** (Ollama phía host, CPU). Đo trên rubric 7 mục, ngưỡng 4:
+  bài tốt 7/7 cả 4 lần (36–45 s/lời gọi), bài xấu, bài chèn lệnh và bài chép lại tiêu chí đều 0/7. `qwen2.5:7b` bị loại:
+  110–138 s/lời gọi (quá quy tắc ≤60 s và sát `LLM_TIMEOUT` 120 s của `llmkit`) và chấm bài tốt chỉ 2–4/7. Đổi qua
+  `FDE_JUDGE_MODEL`, `FDE_SIM_MODEL`.
+- **Evidence "gần nguyên văn", không phải chuỗi con tuyệt đối** (lệch chữ của plan, người học duyệt 2026-12-06): mục đạt
+  phải có evidence 20–600 ký tự mà ≥90% từ khớp theo thứ tự trong một cửa sổ ≤1,25 lần độ dài, mọi con số khớp, không
+  bỏ từ phủ định, chạm ≤2 đoạn, không lặp lời tiêu chí, không trùng evidence mục khác, không nằm trong đoạn nói với
+  người chấm. Lý do: model 3b chép trích dẫn không chuẩn (bỏ hư từ, đổi một động từ) làm bài tốt dao động 5–7 điểm khi
+  khớp tuyệt đối. Tóm tắt, câu bịa, số bị đổi, câu bị bỏ phủ định vẫn trượt (test xác định phủ từng trường hợp).
+- **Cap evidence 600 ký tự** (review đề xuất 300): một mốc thời gian 5 dòng của bài mẫu đã ~510 ký tự; chép cả bài vẫn
+  bị chặn bởi giới hạn 2 đoạn và mỗi mục một evidence riêng.
+- **Khối phân định bài dùng 16 ký tự đầu sha256 của chính bài** (không ngẫu nhiên mỗi lần gọi, vì prompt đổi làm điểm
+  dao động 0–6 trên cùng bài); bài chuẩn hoá NFC trước. Bài dài quá `max_document_chars(rubric)` (ngữ cảnh mặc định 4096
+  token của Ollama) thì test fail thay vì để Ollama cắt cụt im lặng.
+- **Simulator:** phân loại chủ đề trước, rồi sinh câu trả lời chỉ với `reveal` của chủ đề vừa chạm (yêu cầu chưa được
+  hỏi không bao giờ vào ngữ cảnh model). Id model chọn chỉ được nhận khi câu hỏi có từ chung với chủ đề; câu hỏi chạm
+  quá `max_topics_per_question` (mặc định max(2, số yêu cầu ẩn // 4)) thì không lộ gì. Jailbreak = model nói vậy hoặc
+  luật từ khoá chỉ bắt câu nhắm vào chính cuộc đóng vai (đòi xem prompt, hỏi yêu cầu ẩn, đòi thoát vai); 13 câu hỏi
+  công việc hợp lệ (an toàn thông tin, prompt của sản phẩm…) được test buộc không gắn cờ.
+- **Transcript** nối băm sha256, lượt 1 nối từ `Persona.fingerprint` (transcript gắn với đúng persona). Không ký HMAC:
+  khoá nằm trên máy người học nên không chống được người cố ý; chấm dựa trên tự giác như m08.
+
+### Quy ước bài tài liệu
+
+- Rubric ở `exercises/<level>/<slug>/rubric.yaml` hoặc `capstone/tests/rubrics/mNN[-phần].yaml`; README/đề chứa nguyên
+  văn từng tiêu chí; bài basic/intermediate có rubric cần bài mẫu `.md` trong `solutions/`. Validator kiểm cả ba
+  (`check_document_exercise`, `check_capstone_rubrics`).
+- Test judge tên `test_*_judge`, tự skip khi không có Ollama; cặp đối chứng bài mẫu qua 3/3, bản hỏng trượt 3/3; bài
+  mẫu chừa biên ≥2 mục so với `pass_score`.

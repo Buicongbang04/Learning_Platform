@@ -908,6 +908,23 @@ bắt buộc** (vd. scope must/should/won't, ước lượng có `min`/`max`, r�
 - Stakeholder simulator: persona và yêu cầu ẩn chỉ nằm trong `solutions/`; tài liệu yêu cầu chấm theo số yêu cầu ẩn
   hỏi ra được.
 
+Quy ước cụ thể (validator `tests/test_fde_track.py` kiểm các điểm có dấu ✓):
+
+- Rubric của bài nằm ở `exercises/<level>/<slug>/rubric.yaml`, của milestone ở `capstone/tests/rubrics/mNN.yaml` hoặc
+  `mNN-<phần>.yaml` (nhiều tài liệu trong một milestone). Định dạng theo `fdesoft.Rubric` (bảng helper bên dưới). ✓ load
+  được; ✓ README bài (hoặc đề milestone) chứa **nguyên văn** từng `criterion` (so sau khi gộp khoảng trắng).
+- Bài basic/intermediate có `rubric.yaml` thì `solutions/<level>/<slug>/` có ít nhất một bài mẫu `.md` ngoài
+  `SOLUTION.md` để `SOLUTION=1` chạy được judge ✓. Bài advanced chỉ cần `SOLUTION.md` (bài mẫu + rubric).
+- Test chấm xác định (frontmatter, số tính lại, trích dẫn neo nguồn, tập chấp nhận) không gọi model và chạy trước. Test
+  gọi judge đặt tên `test_*_judge`, mở đầu bằng `model = fdesoft.require_local_llm()` (tự skip kèm lệnh `ollama pull`
+  khi máy không có Ollama/model), gọi `fdesoft.judge(fdesoft.body(path), Rubric.load(...), model=model)` rồi
+  `assert result.passed` với thông báo liệt kê mục trượt và `reason`. Judge không bao giờ thay một kiểm xác định.
+- Mỗi rubric có cặp đối chứng trong lời giải: bài mẫu qua judge 3/3 lần, một bản hỏng (cắt hay làm mơ hồ phần lập luận)
+  trượt 3/3 lần; test đối chứng chỉ chạy khi `SOLUTION=1` (vd. `test_m11_judge_bad_control`). `pass_score` chừa biên:
+  bài mẫu đạt ít nhất `pass_score` + 2 mục trọng số 1.
+- Fixture tình huống (transcript phỏng vấn, log dự án, ticket) do builder viết thì README bài ghi rõ là hư cấu; số liệu
+  thật lấy từ nguồn có ghi công (CUAD) hoặc từ chính capstone của người học (m05, m09).
+
 ### Helper `fdesoft`
 
 `fdesoft.py` ở gốc repo (tách khỏi `fdekit` vì không đụng VM), test riêng ở `tests/test_fdesoft.py`. Judge và simulator
