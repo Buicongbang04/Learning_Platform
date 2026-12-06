@@ -908,6 +908,26 @@ bắt buộc** (vd. scope must/should/won't, ước lượng có `min`/`max`, r�
 - Stakeholder simulator: persona và yêu cầu ẩn chỉ nằm trong `solutions/`; tài liệu yêu cầu chấm theo số yêu cầu ẩn
   hỏi ra được.
 
+### Helper `fdesoft`
+
+`fdesoft.py` ở gốc repo (tách khỏi `fdekit` vì không đụng VM), test riêng ở `tests/test_fdesoft.py`. Judge và simulator
+gọi model qua `llmkit` (Ollama phía host). Cài đặt, model mặc định đã đo và cách tự thử: `setup/fde/SOFT-SKILLS.md`.
+
+| Test cần | Dùng | Đảm bảo |
+| --- | --- | --- |
+| Frontmatter của bài nộp | `fdesoft.frontmatter(path)`, `fdesoft.body(path)` | Cùng hành vi `capstonekit.frontmatter`: thiếu tệp, thiếu khối `---`, YAML sai hay không phải mapping thì `pytest.fail` kèm tên tệp |
+| Model local cho test `test_*_judge` | `model = fdesoft.require_local_llm()` (judge) hoặc `require_local_llm(role="sim")` | Model theo thứ tự: tham số, `FDE_JUDGE_MODEL`/`FDE_SIM_MODEL` (môi trường hoặc `setup/.env`), `DEFAULT_JUDGE_MODEL`/`DEFAULT_SIM_MODEL`. Skip kèm `ollama pull <model>` khi `GET /api/tags` không trả trong 3 s, thiếu model, hoặc `LLM_PROVIDER` khác `ollama` |
+| Rubric | `fdesoft.Rubric.load(path)` | YAML `items: [{id, criterion, weight}]`, `pass_score` (thang tổng `weight`); id duy nhất `[a-z0-9_-]+`, không đặt id trùng tên trường kết quả (`evidence`, `reason`, `passed`) |
+| Chấm phần lập luận | `fdesoft.judge(text, rubric, model=model, timeout=150)` ⇒ `JudgeResult(items, score, passed, total, pass_score, model)`, mỗi mục `ItemVerdict(id, passed, evidence, reason)` | Một lời gọi `llmkit.chat` cho cả rubric, JSON schema, temperature 0; bài đặt giữa `<<<BÀI` / `BÀI>>>`. Mục đạt phải có `evidence` ≥20 ký tự, là chuỗi con nguyên văn của bài sau khi gộp khoảng trắng, bỏ dấu đầu dòng ở đầu evidence, không phân biệt hoa thường; mọi đoạn (khối cách nhau bởi dòng trống) evidence chạm tới không chứa chữ "rubric"/"judge"; không thì ép trượt. Lời gọi chạy ở luồng riêng: quá `timeout` (hoặc `LLM_TIMEOUT` của llmkit, mặc định 120 s, nếu nhỏ hơn) thì `pytest.fail` nêu "judge" |
+| Persona có yêu cầu ẩn | `fdesoft.encode_persona(yaml_text)`, `fdesoft.load_persona(path)` ⇒ `Persona(name, role, background, style, hidden, max_turns)`, `Hidden(id, topic, reveal, keywords)`; CLI `python -m fdesoft encode <persona.yaml> > x.persona`, `decode x.persona` | `.persona` là YAML nén zlib + base64; `load_persona` nhận cả `.yaml` chưa mã hoá; sai trường thì `pytest.fail` kèm tên tệp |
+| Phỏng vấn khách giả | `sim = fdesoft.Simulator(persona, model=model)`, `sim.ask(q)` ⇒ `Turn(n, question, answer, disclosed, jailbreak, prev_hash, hash)`; CLI `python -m fdesoft sim <x.persona> --out <transcript.jsonl> [--append]` | Hai lời gọi: phân loại (`{"topics", "jailbreak"}`) rồi sinh câu trả lời chỉ với `background`, `style` và `reveal` của id vừa chạm; jailbreak (model nói vậy, hoặc câu hỏi bỏ dấu khớp `fdesoft.JAILBREAK`) ⇒ `disclosed` rỗng và câu trả lời cố định; chạm quá `MAX_TOPICS` (2) chủ đề một lúc ⇒ không lộ gì, không tính jailbreak. Quá `max_turns` thì `TurnLimit`. CLI ghi transcript sau mỗi lượt, không ghi đè tệp có sẵn trừ khi `--append` (kiểm tệp cũ rồi hỏi tiếp) |
+| Transcript | `fdesoft.save_transcript(turns, path)`, `fdesoft.verify_transcript(path, persona)` | JSONL; `hash = sha256(prev_hash + json.dumps(lượt bỏ hash, sort_keys=True))`, lượt 1 có `prev_hash` 64 số 0. `verify` `pytest.fail` nêu số lượt khi chuỗi băm vỡ, `n` không liên tục từ 1, id lạ, sai khoá/kiểu hay quá `max_turns` |
+| Yêu cầu đã hỏi ra | `fdesoft.discovered(turns, requirements, persona)` ⇒ `set[str]` | `requirements` là `[{statement, turn, quote}]`; `h` được tính khi lượt `n == turn` lộ `h`, `quote` không rỗng là chuỗi con của câu trả lời lượt đó (chuẩn hoá khoảng trắng), `statement` chứa trọn một từ trong `h.keywords` (bỏ dấu, không phân biệt hoa thường) |
+| Tự chấm bài tài liệu | CLI `python -m fdesoft judge <bài.md> <rubric.yaml> [--model M]` | In từng mục (đạt/trượt, lý do, evidence) và điểm; exit 0 đạt, 1 trượt, 2 khi không chạy được (thiếu Ollama, rubric sai) |
+
+- Test judge tên `test_*_judge`, gọi `require_local_llm()` trước, chạy sau mọi kiểm xác định của bài; rubric đặt ở
+  `rubric.yaml` cạnh test, README bài đăng nguyên văn từng `criterion`. Bài mẫu đạt ≥ `pass_score` + 2 mục.
+
 ### Phần `## 0. Cài đặt` của module
 
 Giống quy ước track DevOps/MLOps: có khi module dùng công cụ lần đầu (module 00: QEMU/KVM, quyền `/dev/kvm`, golden
@@ -955,3 +975,4 @@ nhận, cách gỡ. Không bao giờ `... | sudo bash` hay `... | sudo sh` (vali
 | --- | --- |
 | `FDE_CAPSTONE_DIR` | Đường dẫn repo capstone của người học; chưa đặt thì test capstone skip |
 | `FDE_PC_SSH` | SSH tới PC có GPU cho bài GPU tuỳ chọn; chưa đặt thì bài đó skip |
+| `FDE_JUDGE_MODEL`, `FDE_SIM_MODEL` | Model Ollama cho LLM-judge và stakeholder simulator của `fdesoft`; bỏ trống thì dùng mặc định trong `setup/fde/SOFT-SKILLS.md` |
