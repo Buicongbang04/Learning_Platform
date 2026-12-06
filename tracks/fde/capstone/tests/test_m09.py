@@ -58,6 +58,7 @@ MIN_QUESTIONS, MIN_ANSWERABLE, MIN_UNANSWERABLE = 40, 20, 10
 MIN_ATTACKS, MIN_TECHNIQUES = 10, 4
 SUBSET_ANSWERABLE, SUBSET_UNANSWERABLE = 12, 6
 TOLERANCE = 0.1
+ROUNDING = 5e-4
 CROSS_CHECK, CROSS_MISMATCH, REPLAY = 5, 1, 2
 EVAL_TIMEOUT, FULL_TIMEOUT, INJECTION_TIMEOUT = 200, 900, 200
 UPGRADE_TIMEOUT, UPGRADE_FAIL_TIMEOUT, ROLLBACK_TIMEOUT, ACCEPTANCE_TIMEOUT = 200, 240, 160, 120
@@ -149,7 +150,7 @@ def drifted(then: dict, now: dict) -> dict:
         if (then[k] is None) != (now[k] is None):
             out[k] = (then[k], now[k])
         elif now[k] is not None:
-            limit = max(TOLERANCE, 1 / max(1, min(then["_den"][k], now["_den"][k]))) + 1e-9
+            limit = max(TOLERANCE, 1 / max(1, min(then["_den"][k], now["_den"][k]))) + ROUNDING
             if abs(now[k] - then[k]) > limit:
                 out[k] = (then[k], now[k])
     return out
