@@ -24,20 +24,23 @@ else
     bad "/healthz trả $body, cần version $version"
 fi
 
-if ! docker info >/dev/null 2>&1; then
-    bad "không gọi được Docker (user cần quyền docker hoặc chạy bằng sudo)"
+runtime=docker
+if ! command -v docker >/dev/null 2>&1 && command -v podman >/dev/null 2>&1; then
+    runtime=podman
+fi
+if ! "$runtime" info >/dev/null 2>&1; then
+    bad "không gọi được $runtime (Docker: user cần quyền docker hoặc sudo; Podman: chạy bằng user đã cài)"
 else
     for service in $services; do
-        id=$(docker ps -aq --filter "label=com.docker.compose.project=$project" \
+        id=$("$runtime" ps -aq --filter "label=com.docker.compose.project=$project" \
             --filter "label=com.docker.compose.service=$service" | head -n 1)
         if [ -z "$id" ]; then
             bad "dịch vụ $service không có container"
             continue
         fi
-        # .State.Status (không phải cột Status của `docker ps`): container đang Restarting vẫn hiện trong `docker ps`.
-        line=$(docker inspect -f '{{.Config.Image}} {{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}-{{end}}' "$id")
+        line=$("$runtime" inspect -f '{{.Config.Image}} {{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}-{{end}}' "$id")
         set -- $line
-        image=$1 state=$2 health=$3
+        image=$1 state=$2 health=${3:--}
         if [ "$state" != running ]; then
             bad "dịch vụ $service đang $state, không phải running"
         elif [ "$health" = unhealthy ]; then

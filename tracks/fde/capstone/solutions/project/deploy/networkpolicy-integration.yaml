@@ -1,0 +1,38 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: quillo-api-to-idp
+  namespace: quillo
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/instance: quillo, app.kubernetes.io/component: api}}
+  policyTypes: [Egress]
+  egress:
+    - to: [{ipBlock: {cidr: 10.0.2.102/32}}]
+      ports: [{port: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: quillo-connector
+  namespace: quillo
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/instance: quillo, app.kubernetes.io/component: connector}}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to: [{ipBlock: {cidr: 10.0.2.103/32}}]
+      ports: [{port: 445}]
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/instance: quillo, app.kubernetes.io/component: db}}}]
+      ports: [{port: 5432}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: quillo-db-from-connector
+  namespace: quillo
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/instance: quillo, app.kubernetes.io/component: db}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app.kubernetes.io/instance: quillo, app.kubernetes.io/component: connector}}}]
+      ports: [{port: 5432}]

@@ -98,6 +98,11 @@ uv run python tracks/fde/product/release.py verify tracks/fde/product/dist/quill
 Cần Docker và mạng lúc build (pull image theo digest, tải model qua `fdekit.fetch_model` lần đầu). `--llm llm-medium`
 đổi sang Qwen2.5-1.5B (nặng hơn ~0,6 GB, nên dùng khi khách có nhiều RAM/GPU). `dist/` nằm trong `.gitignore`.
 
+`build` **không dựng lại** khi `quillo-<version>.tar` đã có trong `--out`: nó in "đã có, giữ nguyên" và thoát 0. Bundle
+không tái lập từng byte (image `quillo-api` dựng lại có digest khác), mà sha256 của bundle là đầu vào của các snapshot
+dẫn xuất (`setup/fde/derived/`), nên dựng lại âm thầm làm mọi snapshot đó thành cũ. Muốn dựng lại thật (sửa mã sản phẩm,
+đổi `--llm`) thì thêm `--force`, rồi chạy lại các lệnh `derive` mà test báo cũ.
+
 ```text
 quillo-1.0.0/
 ├── manifest.json        {"version", "files": {đường dẫn: sha256}, "images": [ref@digest…, "quillo-api:1.0.0"],

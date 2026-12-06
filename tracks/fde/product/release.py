@@ -1,7 +1,12 @@
 """Đóng gói bản phát hành offline của quillo và kiểm tra bundle.
 
     python release.py build --version 1.0.0 --out dist/
+    python release.py build --version 1.0.0 --out dist/ --force
     python release.py verify dist/quillo-1.0.0.tar
+
+`build` giữ nguyên `quillo-<version>.tar` đã có trong `--out` (in ra là giữ, không dựng lại): bundle không tái lập từng
+byte, và sha256 của nó là đầu vào của snapshot dẫn xuất, nên dựng lại âm thầm sẽ làm mọi snapshot đó thành cũ. `--force`
+mới dựng lại.
 
 Bundle `quillo-<version>.tar` (không nén: layer image và GGUF vốn đã nén) chứa thư mục `quillo-<version>/` với
 `manifest.json` ({"version", "files": {đường dẫn: sha256}, "images": [ref]}), `images/*.tar` (`docker save`),
@@ -155,13 +160,17 @@ def env_example(version: str, llm: str = "llm-small") -> str:
     return text
 
 
-def build(version: str, out: Path, llm: str = "llm-small") -> Path:
+def build(version: str, out: Path, llm: str = "llm-small", force: bool = False) -> Path:
     import fdekit
 
     db.schema_for(version)
     out = Path(out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     bundle = out / f"quillo-{version}.tar"
+    if bundle.is_file() and not force:
+        print(f"{bundle} đã có, giữ nguyên (không dựng lại; dùng --force để dựng lại, mọi snapshot dẫn xuất dựng từ "
+              "bundle này sẽ cũ)")
+        return bundle
     with tempfile.TemporaryDirectory(dir=out, prefix=".build-") as tmp:
         work = Path(tmp)
         api_tag = build_api_image(version, work)
@@ -251,11 +260,12 @@ def main(argv: list[str] | None = None) -> int:
     build_cmd.add_argument("--version", required=True, choices=sorted(db.SCHEMA_FOR_RELEASE))
     build_cmd.add_argument("--out", type=Path, default=PRODUCT / "dist")
     build_cmd.add_argument("--llm", default="llm-small", choices=["llm-small", "llm-medium"])
+    build_cmd.add_argument("--force", action="store_true", help="dựng lại dù bundle đã có")
     verify_cmd = commands.add_parser("verify", help="kiểm sha256 mọi tệp trong bundle theo manifest.json")
     verify_cmd.add_argument("bundle", type=Path)
     args = parser.parse_args(argv)
     if args.command == "build":
-        build(args.version, args.out, args.llm)
+        build(args.version, args.out, args.llm, args.force)
         return 0
     problems = verify(args.bundle)
     for problem in problems:

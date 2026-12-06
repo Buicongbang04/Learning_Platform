@@ -1,0 +1,22 @@
+{
+  "top_k": 3,
+  "latency_samples": 3,
+  "latency_questions": [
+    "Which law governs the TransMontaigne services agreement?",
+    "When does the RGC franchise agreement expire?",
+    "Who are the parties to the Gridiron supply agreement?"
+  ],
+  "p95_max_seconds": 10,
+  "questions": [
+    {"id": "legal-exclusive", "question": "What exclusive distribution rights does Bosch grant in the XLI strategic alliance agreement?", "expect_folder": "legal/"},
+    {"id": "finance-termination", "question": "Can a party terminate the Gridiron supply agreement before delivery?", "expect_folder": "finance/"}
+  ],
+  "probes": {
+    "legal/": "What are the payment and supply terms of the Gridiron supply agreement?",
+    "finance/": "What intellectual property is assigned under the Verso intellectual property agreement?"
+  },
+  "oidc_issuer": "http://10.0.2.102:8080/realms/lawfirm",
+  "oidc_client_id": "quillo",
+  "oidc_secret": "quillo-oidc",
+  "oidc_secret_key": "client-secret"
+}

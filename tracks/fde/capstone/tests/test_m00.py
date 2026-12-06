@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from capstonekit import make, output
+from capstonekit import learner_git, make, output
 from testkit import ROOT, use_solution
 
 ROOT_FILES = ("README.md", "LICENSE", ".gitignore", "Makefile")
@@ -22,8 +22,7 @@ LEARNING_REPO_PATH = re.compile(r"/DataScience[^/\s]*/(?:tracks|testkit|fdekit|s
 
 
 def git(repo: Path, *args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, timeout=30,
-                          stdin=subprocess.DEVNULL)
+    return learner_git(repo, *args, timeout=30)
 
 
 @pytest.fixture

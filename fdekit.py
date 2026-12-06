@@ -1500,7 +1500,7 @@ def _resolve_input(item: Path | str) -> Path | str:
 @dataclass(frozen=True)
 class DerivedSpec:
     """Snapshot dẫn xuất: golden của `profile` sau khi `build(target)` chạy lời giải tham chiếu trên nó. `target` là
-    `VM` (hoặc `Site` khi `site`). Khoá cache gồm sha golden, tệp đăng ký `source` và từng phần tử `inputs` theo thứ tự
+    `VM` (hoặc `Site` khi `site`, có thêm dịch vụ phía host `services` lúc dựng). Khoá cache gồm sha golden, tệp đăng ký `source` và từng phần tử `inputs` theo thứ tự
     (`Path`: sha nội dung tệp/cây thư mục, `str`: chính chuỗi)."""
 
     name: str
@@ -1510,6 +1510,7 @@ class DerivedSpec:
     memory_mb: int | None = None
     site: bool = False
     source: Path | None = None
+    services: tuple[str, ...] = ()
 
     @property
     def key_inputs(self) -> tuple[Path | str, ...]:
@@ -1533,7 +1534,8 @@ class DerivedSpec:
 
 def _load_derived(path: Path) -> DerivedSpec:
     """Nạp `setup/fde/derived/<tên>.py`: hằng `PROFILE`, `INPUTS` (`Path` tương đối gốc repo hoặc tuyệt đối: băm nội
-    dung; `str`: băm chính chuỗi, vd. version hay digest image), `SITE`, `MEMORY_MB` và hàm `build(target)`."""
+    dung; `str`: băm chính chuỗi, vd. version hay digest image), `SITE`, `MEMORY_MB`, tuỳ chọn `SERVICES` (dịch vụ phía
+    host thêm cho `customer_site` lúc dựng, chỉ khi `SITE`) và hàm `build(target)`."""
     name = path.stem
     if not _DERIVED_NAME.fullmatch(name):
         raise ValueError(f"{path}: tên snapshot dẫn xuất chỉ gồm a-z, 0-9, '-'")
@@ -1554,7 +1556,12 @@ def _load_derived(path: Path) -> DerivedSpec:
     memory_mb = getattr(module, "MEMORY_MB", None)
     if not isinstance(site, bool) or not (memory_mb is None or isinstance(memory_mb, int) and 512 <= memory_mb <= 5120):
         raise ValueError(f"{path}: SITE phải là bool, MEMORY_MB là None hoặc số nguyên 512–5120")
-    return DerivedSpec(name, profile, build, inputs, memory_mb, site, path)
+    services = getattr(module, "SERVICES", ())
+    if isinstance(services, str) or not isinstance(services, (tuple, list)) \
+            or any(item not in EXTRA_SERVICES for item in services) or (services and not site):
+        raise ValueError(f"{path}: SERVICES là dãy tên trong {EXTRA_SERVICES} và chỉ dùng khi SITE = True, "
+                         f"nhận {services!r}")
+    return DerivedSpec(name, profile, build, inputs, memory_mb, site, path, tuple(services))
 
 
 DERIVED: dict[str, DerivedSpec] = {path.stem: _load_derived(path) for path in sorted(DERIVED_DIR.glob("*.py"))}
@@ -1627,7 +1634,7 @@ def _build_derived(spec: DerivedSpec, *, force: bool = False) -> Path:
         part = path.with_name(path.name + ".part")
         try:
             if spec.site:
-                with customer_site(spec.profile, memory_mb=memory_mb) as site:
+                with customer_site(spec.profile, memory_mb=memory_mb, extra_services=spec.services) as site:
                     spec.build(site)
                     _seal_derived(site.vm, golden, part)
             else:

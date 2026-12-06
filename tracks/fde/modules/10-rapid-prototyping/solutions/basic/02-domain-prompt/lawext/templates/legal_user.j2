@@ -1,0 +1,8 @@
+Câu hỏi của luật sư: {{ question }}
+
+Các đoạn hợp đồng:
+{% for p in passages %}
+[{{ p.n }}] Tệp: {{ p.filename }}
+{{ p.text }}
+{% endfor %}
+Trả lời theo đúng quy định ở trên.

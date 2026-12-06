@@ -1,0 +1,334 @@
+{
+ "source": "CUAD v1 (The Atticus Project, CC BY 4.0); nhãn lấy lúc chạy từ CUAD_v1.json, không nằm trong repo",
+ "questions": [
+  {
+   "id": "verso-parties",
+   "file": "legal/IP Agreement Verso.txt",
+   "contract": "VERSOTECHNOLOGIESINC_12_28_2007-EX-99.3-INTELLECTUAL PROPERTY AGREEMENT",
+   "clause": "Parties",
+   "question": "Who are the parties to the Verso intellectual property agreement?"
+  },
+  {
+   "id": "verso-agreement-date",
+   "file": "legal/IP Agreement Verso.txt",
+   "contract": "VERSOTECHNOLOGIESINC_12_28_2007-EX-99.3-INTELLECTUAL PROPERTY AGREEMENT",
+   "clause": "Agreement Date",
+   "question": "On what date was the Verso intellectual property agreement signed?"
+  },
+  {
+   "id": "verso-governing-law",
+   "file": "legal/IP Agreement Verso.txt",
+   "contract": "VERSOTECHNOLOGIESINC_12_28_2007-EX-99.3-INTELLECTUAL PROPERTY AGREEMENT",
+   "clause": "Governing Law",
+   "question": "Which law governs the Verso intellectual property agreement?"
+  },
+  {
+   "id": "verso-ip-ownership-assignment",
+   "file": "legal/IP Agreement Verso.txt",
+   "contract": "VERSOTECHNOLOGIESINC_12_28_2007-EX-99.3-INTELLECTUAL PROPERTY AGREEMENT",
+   "clause": "Ip Ownership Assignment",
+   "question": "Who owns or is assigned the intellectual property under the Verso intellectual property agreement?"
+  },
+  {
+   "id": "verso-non-compete",
+   "file": "legal/IP Agreement Verso.txt",
+   "contract": "VERSOTECHNOLOGIESINC_12_28_2007-EX-99.3-INTELLECTUAL PROPERTY AGREEMENT",
+   "clause": "Non-Compete",
+   "question": "Does the Verso intellectual property agreement restrict a party from competing?"
+  },
+  {
+   "id": "verso-audit-rights",
+   "file": "legal/IP Agreement Verso.txt",
+   "contract": "VERSOTECHNOLOGIESINC_12_28_2007-EX-99.3-INTELLECTUAL PROPERTY AGREEMENT",
+   "clause": "Audit Rights",
+   "question": "Does the Verso intellectual property agreement give a party the right to audit books and records?"
+  },
+  {
+   "id": "verso-insurance",
+   "file": "legal/IP Agreement Verso.txt",
+   "contract": "VERSOTECHNOLOGIESINC_12_28_2007-EX-99.3-INTELLECTUAL PROPERTY AGREEMENT",
+   "clause": "Insurance",
+   "question": "What insurance must a party maintain under the Verso intellectual property agreement?"
+  },
+  {
+   "id": "rgc-parties",
+   "file": "legal/Franchise Agreement RGC.txt",
+   "contract": "RgcResourcesInc_20151216_8-K_EX-10.3_9372751_EX-10.3_Franchise Agreement",
+   "clause": "Parties",
+   "question": "Who are the parties to the RGC franchise agreement?"
+  },
+  {
+   "id": "rgc-agreement-date",
+   "file": "legal/Franchise Agreement RGC.txt",
+   "contract": "RgcResourcesInc_20151216_8-K_EX-10.3_9372751_EX-10.3_Franchise Agreement",
+   "clause": "Agreement Date",
+   "question": "On what date was the RGC franchise agreement signed?"
+  },
+  {
+   "id": "rgc-effective-date",
+   "file": "legal/Franchise Agreement RGC.txt",
+   "contract": "RgcResourcesInc_20151216_8-K_EX-10.3_9372751_EX-10.3_Franchise Agreement",
+   "clause": "Effective Date",
+   "question": "When does the RGC franchise agreement become effective?"
+  },
+  {
+   "id": "rgc-expiration-date",
+   "file": "legal/Franchise Agreement RGC.txt",
+   "contract": "RgcResourcesInc_20151216_8-K_EX-10.3_9372751_EX-10.3_Franchise Agreement",
+   "clause": "Expiration Date",
+   "question": "When does the RGC franchise agreement expire, or how long is its term?"
+  },
+  {
+   "id": "rgc-revenue-profit-sharing",
+   "file": "legal/Franchise Agreement RGC.txt",
+   "contract": "RgcResourcesInc_20151216_8-K_EX-10.3_9372751_EX-10.3_Franchise Agreement",
+   "clause": "Revenue/Profit Sharing",
+   "question": "Does the RGC franchise agreement require a party to pay a share of revenue or profits?"
+  },
+  {
+   "id": "rgc-audit-rights",
+   "file": "legal/Franchise Agreement RGC.txt",
+   "contract": "RgcResourcesInc_20151216_8-K_EX-10.3_9372751_EX-10.3_Franchise Agreement",
+   "clause": "Audit Rights",
+   "question": "Does the RGC franchise agreement give a party the right to audit books and records?"
+  },
+  {
+   "id": "rgc-insurance",
+   "file": "legal/Franchise Agreement RGC.txt",
+   "contract": "RgcResourcesInc_20151216_8-K_EX-10.3_9372751_EX-10.3_Franchise Agreement",
+   "clause": "Insurance",
+   "question": "What insurance must a party maintain under the RGC franchise agreement?"
+  },
+  {
+   "id": "rgc-cap-on-liability",
+   "file": "legal/Franchise Agreement RGC.txt",
+   "contract": "RgcResourcesInc_20151216_8-K_EX-10.3_9372751_EX-10.3_Franchise Agreement",
+   "clause": "Cap On Liability",
+   "question": "Is liability capped in the RGC franchise agreement, and at what amount?"
+  },
+  {
+   "id": "xli-parties",
+   "file": "legal/Strategic Alliance XLI.txt",
+   "contract": "XLITECHNOLOGIES,INC_12_02_2015-EX-10.02-STRATEGIC ALLIANCE AGREEMENT",
+   "clause": "Parties",
+   "question": "Who are the parties to the XLI strategic alliance agreement?"
+  },
+  {
+   "id": "xli-agreement-date",
+   "file": "legal/Strategic Alliance XLI.txt",
+   "contract": "XLITECHNOLOGIES,INC_12_02_2015-EX-10.02-STRATEGIC ALLIANCE AGREEMENT",
+   "clause": "Agreement Date",
+   "question": "On what date was the XLI strategic alliance agreement signed?"
+  },
+  {
+   "id": "xli-exclusivity",
+   "file": "legal/Strategic Alliance XLI.txt",
+   "contract": "XLITECHNOLOGIES,INC_12_02_2015-EX-10.02-STRATEGIC ALLIANCE AGREEMENT",
+   "clause": "Exclusivity",
+   "question": "Is either party granted exclusive rights under the XLI strategic alliance agreement?"
+  },
+  {
+   "id": "xli-license-grant",
+   "file": "legal/Strategic Alliance XLI.txt",
+   "contract": "XLITECHNOLOGIES,INC_12_02_2015-EX-10.02-STRATEGIC ALLIANCE AGREEMENT",
+   "clause": "License Grant",
+   "question": "What license is granted under the XLI strategic alliance agreement?"
+  },
+  {
+   "id": "xli-insurance",
+   "file": "legal/Strategic Alliance XLI.txt",
+   "contract": "XLITECHNOLOGIES,INC_12_02_2015-EX-10.02-STRATEGIC ALLIANCE AGREEMENT",
+   "clause": "Insurance",
+   "question": "What insurance must a party maintain under the XLI strategic alliance agreement?"
+  },
+  {
+   "id": "xli-cap-on-liability",
+   "file": "legal/Strategic Alliance XLI.txt",
+   "contract": "XLITECHNOLOGIES,INC_12_02_2015-EX-10.02-STRATEGIC ALLIANCE AGREEMENT",
+   "clause": "Cap On Liability",
+   "question": "Is liability capped in the XLI strategic alliance agreement, and at what amount?"
+  },
+  {
+   "id": "xli-liquidated-damages",
+   "file": "legal/Strategic Alliance XLI.txt",
+   "contract": "XLITECHNOLOGIES,INC_12_02_2015-EX-10.02-STRATEGIC ALLIANCE AGREEMENT",
+   "clause": "Liquidated Damages",
+   "question": "What liquidated damages are set in the XLI strategic alliance agreement?"
+  },
+  {
+   "id": "gridiron-parties",
+   "file": "finance/Supply Agreement Gridiron.txt",
+   "contract": "GRIDIRONBIONUTRIENTS,INC_02_05_2020-EX-10.3-SUPPLY AGREEMENT",
+   "clause": "Parties",
+   "question": "Who are the parties to the Gridiron supply agreement?"
+  },
+  {
+   "id": "gridiron-agreement-date",
+   "file": "finance/Supply Agreement Gridiron.txt",
+   "contract": "GRIDIRONBIONUTRIENTS,INC_02_05_2020-EX-10.3-SUPPLY AGREEMENT",
+   "clause": "Agreement Date",
+   "question": "On what date was the Gridiron supply agreement signed?"
+  },
+  {
+   "id": "gridiron-governing-law",
+   "file": "finance/Supply Agreement Gridiron.txt",
+   "contract": "GRIDIRONBIONUTRIENTS,INC_02_05_2020-EX-10.3-SUPPLY AGREEMENT",
+   "clause": "Governing Law",
+   "question": "Which law governs the Gridiron supply agreement?"
+  },
+  {
+   "id": "gridiron-termination-for-convenience",
+   "file": "finance/Supply Agreement Gridiron.txt",
+   "contract": "GRIDIRONBIONUTRIENTS,INC_02_05_2020-EX-10.3-SUPPLY AGREEMENT",
+   "clause": "Termination For Convenience",
+   "question": "Can a party terminate the Gridiron supply agreement for convenience, without cause?"
+  },
+  {
+   "id": "gridiron-anti-assignment",
+   "file": "finance/Supply Agreement Gridiron.txt",
+   "contract": "GRIDIRONBIONUTRIENTS,INC_02_05_2020-EX-10.3-SUPPLY AGREEMENT",
+   "clause": "Anti-Assignment",
+   "question": "Can a party assign the Gridiron supply agreement without the other party's consent?"
+  },
+  {
+   "id": "gridiron-cap-on-liability",
+   "file": "finance/Supply Agreement Gridiron.txt",
+   "contract": "GRIDIRONBIONUTRIENTS,INC_02_05_2020-EX-10.3-SUPPLY AGREEMENT",
+   "clause": "Cap On Liability",
+   "question": "Is liability capped in the Gridiron supply agreement, and at what amount?"
+  },
+  {
+   "id": "gridiron-liquidated-damages",
+   "file": "finance/Supply Agreement Gridiron.txt",
+   "contract": "GRIDIRONBIONUTRIENTS,INC_02_05_2020-EX-10.3-SUPPLY AGREEMENT",
+   "clause": "Liquidated Damages",
+   "question": "What liquidated damages are set in the Gridiron supply agreement?"
+  },
+  {
+   "id": "gridiron-most-favored-nation",
+   "file": "finance/Supply Agreement Gridiron.txt",
+   "contract": "GRIDIRONBIONUTRIENTS,INC_02_05_2020-EX-10.3-SUPPLY AGREEMENT",
+   "clause": "Most Favored Nation",
+   "question": "Does the Gridiron supply agreement contain a most favored nation pricing clause?"
+  },
+  {
+   "id": "transmontaigne-parties",
+   "file": "finance/Services Agreement TransMontaigne.txt",
+   "contract": "TRANSMONTAIGNEPARTNERSLLC_03_13_2020-EX-10.9-SERVICES AGREEMENT",
+   "clause": "Parties",
+   "question": "Who are the parties to the TransMontaigne services agreement?"
+  },
+  {
+   "id": "transmontaigne-agreement-date",
+   "file": "finance/Services Agreement TransMontaigne.txt",
+   "contract": "TRANSMONTAIGNEPARTNERSLLC_03_13_2020-EX-10.9-SERVICES AGREEMENT",
+   "clause": "Agreement Date",
+   "question": "On what date was the TransMontaigne services agreement signed?"
+  },
+  {
+   "id": "transmontaigne-effective-date",
+   "file": "finance/Services Agreement TransMontaigne.txt",
+   "contract": "TRANSMONTAIGNEPARTNERSLLC_03_13_2020-EX-10.9-SERVICES AGREEMENT",
+   "clause": "Effective Date",
+   "question": "When does the TransMontaigne services agreement become effective?"
+  },
+  {
+   "id": "transmontaigne-expiration-date",
+   "file": "finance/Services Agreement TransMontaigne.txt",
+   "contract": "TRANSMONTAIGNEPARTNERSLLC_03_13_2020-EX-10.9-SERVICES AGREEMENT",
+   "clause": "Expiration Date",
+   "question": "When does the TransMontaigne services agreement expire, or how long is its term?"
+  },
+  {
+   "id": "transmontaigne-governing-law",
+   "file": "finance/Services Agreement TransMontaigne.txt",
+   "contract": "TRANSMONTAIGNEPARTNERSLLC_03_13_2020-EX-10.9-SERVICES AGREEMENT",
+   "clause": "Governing Law",
+   "question": "Which law governs the TransMontaigne services agreement?"
+  },
+  {
+   "id": "transmontaigne-termination-for-convenience",
+   "file": "finance/Services Agreement TransMontaigne.txt",
+   "contract": "TRANSMONTAIGNEPARTNERSLLC_03_13_2020-EX-10.9-SERVICES AGREEMENT",
+   "clause": "Termination For Convenience",
+   "question": "Can a party terminate the TransMontaigne services agreement for convenience, without cause?"
+  },
+  {
+   "id": "transmontaigne-anti-assignment",
+   "file": "finance/Services Agreement TransMontaigne.txt",
+   "contract": "TRANSMONTAIGNEPARTNERSLLC_03_13_2020-EX-10.9-SERVICES AGREEMENT",
+   "clause": "Anti-Assignment",
+   "question": "Can a party assign the TransMontaigne services agreement without the other party's consent?"
+  },
+  {
+   "id": "transmontaigne-liquidated-damages",
+   "file": "finance/Services Agreement TransMontaigne.txt",
+   "contract": "TRANSMONTAIGNEPARTNERSLLC_03_13_2020-EX-10.9-SERVICES AGREEMENT",
+   "clause": "Liquidated Damages",
+   "question": "What liquidated damages are set in the TransMontaigne services agreement?"
+  },
+  {
+   "id": "transmontaigne-most-favored-nation",
+   "file": "finance/Services Agreement TransMontaigne.txt",
+   "contract": "TRANSMONTAIGNEPARTNERSLLC_03_13_2020-EX-10.9-SERVICES AGREEMENT",
+   "clause": "Most Favored Nation",
+   "question": "Does the TransMontaigne services agreement contain a most favored nation pricing clause?"
+  },
+  {
+   "id": "transmontaigne-source-code-escrow",
+   "file": "finance/Services Agreement TransMontaigne.txt",
+   "contract": "TRANSMONTAIGNEPARTNERSLLC_03_13_2020-EX-10.9-SERVICES AGREEMENT",
+   "clause": "Source Code Escrow",
+   "question": "Does the TransMontaigne services agreement require source code to be placed in escrow?"
+  },
+  {
+   "id": "primeenergy-parties",
+   "file": "board/Liquidity Agreement PrimeEnergy.txt",
+   "contract": "PRIMEENERGYRESOURCESCORP_04_02_2007-EX-10.28-COMPLETION AND LIQUIDITY MAINTENANCE AGREEMENT",
+   "clause": "Parties",
+   "question": "Who are the parties to the PrimeEnergy liquidity agreement?"
+  },
+  {
+   "id": "primeenergy-agreement-date",
+   "file": "board/Liquidity Agreement PrimeEnergy.txt",
+   "contract": "PRIMEENERGYRESOURCESCORP_04_02_2007-EX-10.28-COMPLETION AND LIQUIDITY MAINTENANCE AGREEMENT",
+   "clause": "Agreement Date",
+   "question": "On what date was the PrimeEnergy liquidity agreement signed?"
+  },
+  {
+   "id": "primeenergy-effective-date",
+   "file": "board/Liquidity Agreement PrimeEnergy.txt",
+   "contract": "PRIMEENERGYRESOURCESCORP_04_02_2007-EX-10.28-COMPLETION AND LIQUIDITY MAINTENANCE AGREEMENT",
+   "clause": "Effective Date",
+   "question": "When does the PrimeEnergy liquidity agreement become effective?"
+  },
+  {
+   "id": "primeenergy-governing-law",
+   "file": "board/Liquidity Agreement PrimeEnergy.txt",
+   "contract": "PRIMEENERGYRESOURCESCORP_04_02_2007-EX-10.28-COMPLETION AND LIQUIDITY MAINTENANCE AGREEMENT",
+   "clause": "Governing Law",
+   "question": "Which law governs the PrimeEnergy liquidity agreement?"
+  },
+  {
+   "id": "primeenergy-most-favored-nation",
+   "file": "board/Liquidity Agreement PrimeEnergy.txt",
+   "contract": "PRIMEENERGYRESOURCESCORP_04_02_2007-EX-10.28-COMPLETION AND LIQUIDITY MAINTENANCE AGREEMENT",
+   "clause": "Most Favored Nation",
+   "question": "Does the PrimeEnergy liquidity agreement contain a most favored nation pricing clause?"
+  },
+  {
+   "id": "primeenergy-source-code-escrow",
+   "file": "board/Liquidity Agreement PrimeEnergy.txt",
+   "contract": "PRIMEENERGYRESOURCESCORP_04_02_2007-EX-10.28-COMPLETION AND LIQUIDITY MAINTENANCE AGREEMENT",
+   "clause": "Source Code Escrow",
+   "question": "Does the PrimeEnergy liquidity agreement require source code to be placed in escrow?"
+  },
+  {
+   "id": "primeenergy-non-compete",
+   "file": "board/Liquidity Agreement PrimeEnergy.txt",
+   "contract": "PRIMEENERGYRESOURCESCORP_04_02_2007-EX-10.28-COMPLETION AND LIQUIDITY MAINTENANCE AGREEMENT",
+   "clause": "Non-Compete",
+   "question": "Does the PrimeEnergy liquidity agreement restrict a party from competing?"
+  }
+ ]
+}

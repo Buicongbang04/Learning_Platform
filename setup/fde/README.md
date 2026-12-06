@@ -11,7 +11,7 @@ và dọn dẹp. Test không gọi `qemu-system-*` trần.
 | CPU có ảo hoá, `/dev/kvm` đọc/ghi được | `ls -l /dev/kvm` và `id` (thuộc nhóm `kvm`) | Thiếu quyền: `sudo usermod -aG kvm $USER` rồi đăng xuất/đăng nhập lại |
 | QEMU | `qemu-system-x86_64 --version`, `qemu-img --version` | Debian/Ubuntu: `sudo apt install qemu-system-x86 qemu-utils` |
 | OpenSSH client | `ssh -V` | `ssh`, `scp`, `ssh-keygen` |
-| Đĩa | ~35 GB trống cho `data/raw/fde-images/` | 4 cloud image (~4,1 GB) + golden image của 7 hồ sơ khách (1,3–2,5 GB mỗi cái) + snapshot dẫn xuất (chỉ phần khác golden) |
+| Đĩa | ~55 GB trống cho `data/raw/fde-images/` | Đủ mọi golden và snapshot là ~47 GB (bảng "Dung lượng" dưới), cộng chỗ cho một snapshot (≤5,1 GiB) lúc dựng lại; ngoài ra ~2,3 GB bundle trong `tracks/fde/product/dist/`, ~1,7 GB model trong `data/raw/fde-models/`, ~3,4 GB image Docker |
 | RAM | mỗi VM 1–5 GB | `fdekit` skip khi RAM trống ít hơn RAM của VM + 512 MB |
 
 Không cần `cloud-localds`/`genisoimage`: seed NoCloud (ISO nhãn `cidata`) được tạo bằng thư viện `pycdlib`.
@@ -244,6 +244,26 @@ không bật thêm được). Hồ sơ cũng có thể khai báo chúng trong `s
   và kể cả VM mở từ luồng phụ): một tiến trình canh nhỏ giữ đầu đọc của pipe "lifeline", thấy EOF thì giết QEMU, xoá
   container/network `fde-ex-<run_id>*` và thư mục lab.
 
+## Dung lượng
+
+Đo trên máy của repo khi đã chuẩn bị đủ Phase 1–2 (2026-12). Snapshot chỉ chứa phần khác golden nhưng vẫn lớn vì mang
+image quillo đã nạp và model.
+
+| Thứ | Dung lượng |
+| --- | --- |
+| 4 cloud image (`ubuntu-22.04`, `ubuntu-20.04`, `rocky-8`, `debian-12`) | 3,8 GB |
+| 7 golden (`bank` 1,6; `factory` 1,4; `hospital` 1,7; `lab-open` 1,9; `lawfirm-hardened` 1,6; `lawfirm-prod` 2,7; `lawfirm-staging` 1,9) | 12,9 GB |
+| `05-gpu-field-factory` | 4,0 GB |
+| `05-gpu-field-lab` | 4,1 GB |
+| `07-customer-integration-quillo` | 3,0 GB |
+| `08-field-troubleshooting-hospital` | 3,8 GB |
+| `09-production-trust-hospital` | 4,6 GB |
+| `10-rapid-prototyping-lawfirm` | 3,1 GB |
+| `capstone-m06` | 5,5 GB |
+| `capstone-m07` | 5,5 GB |
+| `selftest` | 0,02 GB |
+| **Tổng `data/raw/fde-images/`** | **~47 GB** (+ tối đa 5,5 GB tạm khi dựng lại một snapshot) |
+
 ## Snapshot dẫn xuất
 
 Bài/milestone cần bắt đầu từ "máy khách đã cài sẵn X" (vd. quillo 1.0.0 đã chạy trên `lawfirm-prod`) không dựng lại X
@@ -251,7 +271,9 @@ trong ngân sách 300 s: nó boot từ một **snapshot dẫn xuất** dựng m�
 
 - Đăng ký: tệp `setup/fde/derived/<tên>.py` có `PROFILE` (hồ sơ), `INPUTS` (list `Path` tương đối gốc repo hoặc chuỗi
   như version, digest), `SITE` (`True` thì `build` nhận `Site` của `customer_site`, không thì `VM`), `MEMORY_MB`
-  (`None` = RAM của hồ sơ) và hàm `build(target)`. Nạp vào `fdekit.DERIVED`.
+  (`None` = RAM của hồ sơ), tuỳ chọn `SERVICES` (dịch vụ phía host thêm cho `customer_site` lúc dựng, vd.
+  `("keycloak", "fileshare")`, chỉ khi `SITE = True`; dịch vụ vẫn không nằm trong snapshot) và hàm `build(target)`.
+  Nạp vào `fdekit.DERIVED`.
 - Dựng (chỉ bằng CLI, không tính vào 300 s): `nice -n 15 uv run python -m fdekit derive <tên>` (`--force` để dựng lại,
   `derive --list` xem trạng thái). Lệnh dựng golden nếu thiếu, boot hồ sơ, chạy `build`, xoá key SSH của lần dựng, tắt
   sạch, rồi ghi `data/raw/fde-images/derived/<tên>-<khoá>.qcow2` chỉ chứa phần khác golden (backing file là golden đã

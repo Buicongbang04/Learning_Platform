@@ -1,0 +1,7 @@
+{% for r in rows %}
+<tr data-rule="{{ r.rule }}" data-doc-id="{{ r.doc_id }}" data-chunk="{{ r.chunk }}" class="sev-{{ r.severity }}">
+  <td>{{ r.label }}</td><td>{{ r.severity }}</td><td class="citation">{{ r.filename }} <span class="muted">đoạn {{ r.chunk }}</span></td><td class="excerpt">{{ r.excerpt }}</td>
+</tr>
+{% else %}
+<tr><td colspan="4" class="muted">Không có đoạn nào khớp.</td></tr>
+{% endfor %}

@@ -451,5 +451,12 @@ kế ở trên hoặc chốt những điểm thiết kế để ngỏ. Khi mâu 
 - **Quy trình review** (Ruling R3, bản sửa): `code-review` mức `medium` và `security-review` cho task chạm
   mạng/SSH/secret/installer/OIDC gộp vào một ghế reviewer của task như hai lăng kính bổ sung; `code-review`,
   `requesting-code-review` và `security-review` toàn nhánh vẫn chạy riêng ở cuối phase.
-- **Validator:** `test_phase2_present` kiểm module 04–10 và milestone m04–m10 có mặt trên đĩa; đỏ cho tới khi Task 15
-  xong.
+- **m09 eval chấm trên tập con:** eval đầy đủ (47 câu + 12 tài liệu tấn công, ~3 phút hỏi đáp trên CPU) không vừa 300 s.
+  Test mặc định đo lại 18 câu ngẫu nhiên của bản ghi `reports/eval-m09.json` (±0,1 trên tập con; frontmatter phải bằng
+  số tính lại từ bản ghi; `/metrics` chứng minh câu hỏi tới quillo); red-team đo lại cả bộ với canary mới;
+  `FDE_M09_FULL_EVAL=1` chạy eval đầy đủ từ terminal để lấy báo cáo commit.
+- **m09–m10 dùng chung `capstonekit.Production`** trên snapshot `capstone-m07` (không thêm snapshot): Secret mới, tài
+  khoản nghiệm thu ngẫu nhiên do "IT" cấp, agent backup của IT chiếm quota (chỗ hỏng thật của nâng cấp và của M10). m10
+  chấm extension `clause_review` (ConfigMap, image quillo nguyên bản, phụ thuộc đi kèm) chỉ bằng API công khai của
+  `ExtensionContext`; snapshot `capstone-m06`/`m07` dựng với `EXTENSIONS=` để không mang sẵn extension của lời giải.
+- **Validator:** `test_phase2_present` kiểm module 04–10 và milestone m04–m10 có mặt trên đĩa (hết xfail từ Task 15).

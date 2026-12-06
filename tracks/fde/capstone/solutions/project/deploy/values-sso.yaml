@@ -1,0 +1,8 @@
+oidc:
+  issuer: http://10.0.2.102:8080/realms/lawfirm
+  clientId: quillo
+  existingSecret: quillo-oidc
+  secretKey: client-secret
+  groupsClaim: groups
+
+acl: "legal:legal/,finance:finance/"
