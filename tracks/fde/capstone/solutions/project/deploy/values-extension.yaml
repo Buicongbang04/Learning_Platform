@@ -1,6 +1,3 @@
-# Extension của khách nạp từ ConfigMap (không sửa mã quillo). Sinh bằng:
-#   python3 tools/ext_configmap.py values extensions > deploy/values-extension.yaml
-# Thêm/xoá tệp trong extensions/ thì sinh lại; installer từ chối khi tệp này lệch với extensions/.
 extensions:
   configMap: quillo-extensions
   modules: [clause_review]

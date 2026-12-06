@@ -112,6 +112,8 @@ def password_token(issuer, client_id, client_secret, user, password):
     return body["access_token"]
 
 
-def psql(sql):
+def psql(sql, **variables):
+    """Chạy `sql` qua stdin để psql thay biến `:'tên'` bằng giá trị đã quote đúng (giá trị không bao giờ ghép vào SQL)."""
+    names = [arg for key, value in sorted(variables.items()) for arg in ("-v", f"{key}={value}")]
     return kubectl("exec", "-i", f"statefulset/{RELEASE}-db", "--", "psql", "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1",
-                   "-U", "quillo", "-d", "quillo", "-c", sql, timeout=60)
+                   *names, "-U", "quillo", "-d", "quillo", stdin=sql + "\n", timeout=60)

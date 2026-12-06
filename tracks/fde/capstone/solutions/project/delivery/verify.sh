@@ -38,7 +38,6 @@ else
             bad "dịch vụ $service không có container"
             continue
         fi
-        # .State.Status (không phải cột Status của `docker ps`): container đang Restarting vẫn hiện trong `docker ps`.
         line=$("$runtime" inspect -f '{{.Config.Image}} {{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}-{{end}}' "$id")
         set -- $line
         image=$1 state=$2 health=${3:--}

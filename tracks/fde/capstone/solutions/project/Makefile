@@ -29,7 +29,8 @@ EVAL_INJECTION ?= 1
 EVAL_TOP_K ?= 3
 ROLLBACK_TO ?=
 export QUILLO_RELEASE_DIR QUILLO_RELEASE_SHA256 COMPOSE_BIN REGISTRY VERSION EXTENSIONS SSH REMOTE_BUNDLE SECRETS_DIR \
-	K8S_NAMESPACE K8S_RELEASE PYTHON ROLLBACK_TO
+	K8S_NAMESPACE K8S_RELEASE PYTHON ROLLBACK_TO SIZE_SITE GPU MODEL SIZE_PREFIX
+CHECK = @sh delivery/check_args.sh
 
 .PHONY: help survey bundle install verify size deploy connector-once support-bundle eval acceptance upgrade rollback test
 
@@ -58,12 +59,15 @@ bundle:
 	sh delivery/build_bundle.sh "$(SITE)" "$(BUNDLE_DIR)"
 
 install:
+	$(CHECK) REMOTE_BUNDLE
 	$(SSH) $(SUDO) bash $(REMOTE_BUNDLE)/install.sh
 
 verify:
+	$(CHECK) REMOTE_BUNDLE
 	$(SSH) sh $(REMOTE_BUNDLE)/verify.sh
 
 size:
+	$(CHECK) REMOTE_BUNDLE SIZE_SITE GPU MODEL SIZE_PREFIX
 	$(SSH) sh -s -- bundle=$(REMOTE_BUNDLE) site=$(SIZE_SITE) gpu=$(GPU) model=$(MODEL) prefix=$(SIZE_PREFIX) \
 		< sizing/benchmark.sh > $(SIZING).front || { rm -f $(SIZING).front; exit 1; }
 	sh sizing/render.sh $(SIZING).front $(SIZING) reports/sizing.md; rc=$$?; rm -f $(SIZING).front; exit $$rc
@@ -71,6 +75,7 @@ size:
 deploy:
 	@printf '%s\n' "$$REGISTRY" | grep -Eqx '[A-Za-z0-9.-]+(:[0-9]{1,5})?' \
 		|| { echo "REGISTRY phải có dạng host[:cổng], nhận: $$REGISTRY" >&2; exit 2; }
+	$(CHECK) REMOTE_BUNDLE
 ifeq ($(strip $(SECRETS_DIR)),)
 	$(SSH) bash $(REMOTE_BUNDLE)/install.sh --registry $(REGISTRY) < /dev/null
 else
@@ -78,10 +83,12 @@ else
 endif
 
 connector-once:
+	$(CHECK) K8S_NAMESPACE
 	$(SSH) sh -s -- $(K8S_NAMESPACE) < connector/run_once.sh
 
 support-bundle:
 	@case "$(OUT)" in *.tar.gz) ;; *) echo "OUT phải là đường dẫn tệp .tar.gz, nhận: '$(OUT)'" >&2; exit 2 ;; esac
+	$(CHECK) K8S_NAMESPACE K8S_RELEASE
 	$(SSH) sh -s -- $(K8S_NAMESPACE) $(K8S_RELEASE) < support/support_bundle.sh > "$(OUT).part" \
 		|| { rm -f "$(OUT).part"; echo "support-bundle: thu thập lỗi trên máy khách" >&2; exit 1; }
 	gzip -t "$(OUT).part" || { rm -f "$(OUT).part"; echo "support-bundle: tệp nhận về không phải gzip" >&2; exit 1; }

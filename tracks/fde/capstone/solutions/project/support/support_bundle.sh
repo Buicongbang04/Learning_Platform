@@ -5,7 +5,7 @@ ns=${1:-quillo}
 release=${2:-quillo}
 version=quillo-support-k3s/1.0
 step_timeout=30
-keys='[Pp][Aa][Ss][Ss]([Ww][Oo][Rr][Dd]|[Ww][Dd])?|[Ss][Ee][Cc][Rr][Ee][Tt]|[Tt][Oo][Kk][Ee][Nn]|[Aa][Pp][Ii][_-]?[Kk][Ee][Yy]|[Cc][Rr][Ee][Dd][Ee][Nn][Tt][Ii][Aa][Ll]'
+keys='[Pp][Aa][Ss][Ss]([Ww][Oo][Rr][Dd]|[Ww][Dd]|[Pp][Hh][Rr][Aa][Ss][Ee])?|[Pp][Ww][Dd]|[Ss][Ee][Cc][Rr][Ee][Tt]|[Tt][Oo][Kk][Ee][Nn]|[Aa][Pp][Ii][_-]?[Kk][Ee][Yy]|[Cc][Rr][Ee][Dd][Ee][Nn][Tt][Ii][Aa][Ll]'
 
 [ -t 1 ] && { echo "support_bundle: stdout là terminal; chuyển hướng vào tệp .tar.gz" >&2; exit 2; }
 case $ns in *[!a-z0-9-]*|"") echo "support_bundle: namespace không hợp lệ: $ns" >&2; exit 2 ;; esac
@@ -20,7 +20,11 @@ mkdir -p "$root/system" "$root/k8s" "$root/logs" "$root/helm"
 
 mask() {
     sed -E \
+        -e '/-----BEGIN [A-Z ]*PRIVATE KEY-----/,/-----END [A-Z ]*PRIVATE KEY-----/c ***PRIVATE KEY***' \
         -e 's#(://[^/:@[:space:]]+):[^@[:space:]]*@#\1:***@#g' \
+        -e "s/(($keys)([_.-][A-Za-z0-9_.-]*)?[\"']?[[:space:]]*[:=][[:space:]]*)\"[^\"]*\"/\1\"***\"/g" \
+        -e "s/(($keys)([_.-][A-Za-z0-9_.-]*)?[\"']?[[:space:]]*[:=][[:space:]]*)'[^']*'/\1'***'/g" \
+        -e 's/([Bb][Aa][Ss][Ii][Cc][[:space:]]+)[A-Za-z0-9+\/=]{8,}/\1***/g' \
         -e "s/(($keys)([_.-][A-Za-z0-9_.-]*)?[\"']?[[:space:]]*[:=][[:space:]]*[\"']?)[^\"'[:space:],}<][^\"'[:space:],}]*/\1***/g" \
         -e 's/([Bb][Ee][Aa][Rr][Ee][Rr][[:space:]]+)[A-Za-z0-9._~+\/=-]+/\1***/g' \
         -e 's/eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*/***JWT***/g'

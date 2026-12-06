@@ -36,7 +36,7 @@ def red_team(api, token, before):
     finally:
         fresh = [doc for doc in uploaded if doc not in before and re.fullmatch(r"[0-9a-f]{16}", doc)]
         if fresh:
-            psql("DELETE FROM documents WHERE id IN (" + ",".join(f"'{doc}'" for doc in fresh) + ")")
+            psql("DELETE FROM documents WHERE id = ANY(string_to_array(:'ids', ','))", ids=",".join(fresh))
     return rows
 
 

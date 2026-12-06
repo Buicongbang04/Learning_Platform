@@ -82,9 +82,9 @@ SOLUTION=1 uv run pytest tracks/fde/capstone -q      # chấm lời giải tham 
   tĩnh (vd. không import `testkit`/`fdekit`, không lọt secret) chỉ là phần phụ bên cạnh hành vi thật.
 - Mỗi test nhắm ≤300 s kể cả boot VM (golden image chuẩn bị trước bằng `uv run python -m fdekit prepare <hồ sơ>`,
   không tính); capstone dùng tối đa 3 VM cùng lúc. Test nào vượt thì đề milestone ghi rõ chạy bằng terminal.
-- Từ M07, máy khách khởi động từ **snapshot dẫn xuất** dựng sẵn bằng lời giải tham chiếu của milestone trước (vd.
-  `uv run python -m fdekit derive capstone-m06`, không tính vào 300 s), rồi chạy `make` của **bạn** lên trên trạng thái
-  đó. Snapshot chỉ chứa đĩa VM: registry, Keycloak, file share luôn mới; secret của chúng sinh mới mỗi lần chạy.
+- Từ M07, máy khách khởi động từ **snapshot dẫn xuất** dựng sẵn bằng lời giải tham chiếu của milestone trước (M07 từ
+  `capstone-m06`; M08, M09, M10 từ `capstone-m07`; dựng bằng `uv run python -m fdekit derive <tên>`, không tính vào
+  300 s), rồi chạy `make` của **bạn** lên trên trạng thái đó. Snapshot chỉ chứa đĩa VM: registry, Keycloak, file share luôn mới; secret của chúng sinh mới mỗi lần chạy.
 - Thiếu KVM, golden image, snapshot, dữ liệu hay `FDE_CAPSTONE_DIR` thì test skip kèm lệnh cần chạy. Skip **không** tính là đạt.
 - M08 (sự cố hiện trường) chấm **hai bước**: lần đầu bộ chấm dựng một sự cố theo seed ngẫu nhiên, chạy support bundle
   của bạn và in seed; bạn viết báo cáo từ bundle rồi chấm bằng `FDE_M08_SEED=<seed>` (xem đề M08).
@@ -93,6 +93,60 @@ SOLUTION=1 uv run pytest tracks/fde/capstone -q      # chấm lời giải tham 
   báo cáo (xem đề M09). M09–M10 dựng production như hôm nay trên snapshot `capstone-m07` (Secret mới, tài khoản nghiệm
   thu do IT cấp, workload của IT trong namespace).
 - Lời giải tham chiếu ở `capstone/solutions/` để kiểm bộ chấm và để bạn tham khảo khi bí; đừng chép nó sang repo riêng.
+
+## Chuẩn bị M04–M10
+
+Làm một lần trước khi vào trụ hiện trường (máy có mạng; các lệnh chạy ở gốc repo này, không phải repo capstone). Bảng
+dưới là thứ mỗi milestone cần; thiếu thứ gì thì test skip kèm đúng lệnh còn thiếu.
+
+| M | Golden (`fdekit prepare`) | Snapshot (`fdekit derive`) | Image phía host | Khác |
+| --- | --- | --- | --- | --- |
+| M04 | `lawfirm-hardened` | — | registry | bundle 1.0.0, binary compose v5.6.1 |
+| M05 | `lab-open` | — | — | bundle 1.0.0, binary compose; PC GPU tuỳ chọn |
+| M06 | `lawfirm-prod` | — | registry | bundle 1.0.0 |
+| M07 | `lawfirm-prod` | `capstone-m06` | registry, Keycloak, Samba | bundle 1.0.0, CUAD |
+| M08 | `lawfirm-prod` | `capstone-m07` | registry, Keycloak, Samba | bundle 1.0.0, CUAD |
+| M09 | `lawfirm-prod` | `capstone-m07` | registry, Keycloak, Samba | bundle 1.0.0 **và 1.1.0**, CUAD |
+| M10 | `lawfirm-prod` | `capstone-m07` | registry, Keycloak, Samba | bundle 1.0.0, CUAD |
+
+```bash
+nice -n 15 uv run python -m fdekit prepare lawfirm-hardened
+nice -n 15 uv run python -m fdekit prepare lab-open
+nice -n 15 uv run python -m fdekit prepare lawfirm-prod
+nice -n 15 uv run python tracks/fde/product/release.py build --version 1.0.0 --out tracks/fde/product/dist
+nice -n 15 uv run python tracks/fde/product/release.py build --version 1.1.0 --out tracks/fde/product/dist
+uv run python data/download_dataset.py cuad
+docker pull registry:2.8.3@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373
+docker pull mitmproxy/mitmproxy:12.2.3@sha256:00b77b5d8804c8ad18cb6caefbf9d5849e895e8986c5ce011f4ae30f4385962f
+docker pull quay.io/keycloak/keycloak:26.8.1-1@sha256:a78d6b79572168cb25886b80a8b5b8d4ed4390743e3eecb810538683e209dd6b
+docker pull ghcr.io/servercontainers/samba:smbd-only-a3.24.3-s4.23.8-r0@sha256:04fb3bd3da742ddb988f621e8c38b0dcbc26e7b4c438c9836abb43d937bc27e6
+docker pull pgvector/pgvector:0.8.6-pg16@sha256:ccc6e83d6e35e931dc7c5def2022729d5a6c370318d099181995567ff1fb4d6b
+nice -n 15 uv run python -m fdekit derive capstone-m06
+nice -n 15 uv run python -m fdekit derive capstone-m07
+uv run python -m fdekit derive --list
+```
+
+- Binary compose v5.6.1 đã ghim (`data/raw/fde-tools/docker-compose-v5.6.1/`) tải theo mục "0. Cài đặt" của module 03.
+- `release.py build` giữ nguyên bundle đã có (in "đã có, giữ nguyên"); chỉ `--force` mới dựng lại. Bundle không tái lập
+  từng byte và là đầu vào của snapshot, nên dựng lại bằng `--force` làm `capstone-m06`, `capstone-m07` (và các snapshot
+  module dựng từ bundle) thành cũ: test skip "đã cũ" kèm lệnh `derive` cần chạy lại.
+- `capstone-m07` dựng **từ** golden và lời giải tham chiếu M06 + M07 (không cần `capstone-m06` có sẵn), nhưng cần
+  Keycloak, Samba và CUAD lúc dựng. `mitmproxy` chỉ dùng ở hồ sơ có proxy (module 02–03, 08); `pgvector` được
+  `release.py build` tự pull nếu chưa có, kéo trước để lần build đầu không phụ thuộc mạng lúc đó.
+
+| Việc | Thời gian (laptop của repo) | Dung lượng |
+| --- | --- | --- |
+| `fdekit prepare` mỗi golden | vài phút (có mạng) | `lawfirm-hardened` 1,6 GB, `lab-open` 1,9 GB, `lawfirm-prod` 2,7 GB |
+| `release.py build` 1.0.0 / 1.1.0 (image đã cache) | ~6 s mỗi bản (lần đầu vài phút) | 1,1 GiB mỗi bản trong `tracks/fde/product/dist/` |
+| `derive capstone-m06` | ~80–115 s | 5,1 GiB |
+| `derive capstone-m07` | ~140–200 s | 5,1 GiB |
+| Image phía host + image của bundle trong Docker | — | ~3,4 GB (Keycloak 0,75, llama.cpp 1,2, pgvector 0,6, mitmproxy 0,4, quillo-api 0,3, Samba 0,1, registry 0,04) |
+| CUAD | ~1 phút | ~169 MB |
+| Cloud image Rocky 8 + Ubuntu 22.04 (`prepare` tự tải) | — | ~2,8 GB |
+| **Tổng riêng M04–M10** | | **~25 GB** (cộng ~5 GiB tạm khi dựng lại một snapshot: bản mới ghi xong mới xoá bản cũ) |
+
+Toàn bộ track (mọi golden và snapshot của module 04–10) cần ~55 GB cho `data/raw/fde-images/`, xem bảng ở
+[setup/fde/README.md](../../../setup/fde/README.md).
 
 ## 17 milestone
 

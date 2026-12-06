@@ -37,7 +37,7 @@ docker pull quay.io/keycloak/keycloak:26.8.1-1@sha256:a78d6b79572168cb25886b80a8
 | Thành phần | Bản | Ghi chú |
 | --- | --- | --- |
 | Snapshot `09-production-trust-hospital` | dựng ~4–5 phút (gồm nạp 12 hợp đồng bằng embed CPU trong VM), ~4,3 GB trong `data/raw/fde-images/derived/` | Cần binary compose v5.6.1 trong `data/raw/fde-tools/` (mục 0 của module 03) và `CUAD_v1.json`; bundle, script, CUAD hay binary đổi thì test skip kèm lệnh `derive` |
-| `quillo-1.1.0.tar` | 1,09 GiB | Dựng từ cùng cây mã với 1.0.0; đừng dựng lại 1.0.0 nếu không cần (snapshot nào dựng từ nó sẽ cũ) |
+| `quillo-1.1.0.tar` | 1,09 GiB | Dựng từ cùng cây mã với 1.0.0; `release.py build` giữ nguyên bundle đã có (chỉ `--force` mới dựng lại, và khi đó mọi snapshot dựng từ bundle đó thành cũ) |
 | Keycloak | 26.8.1, ghim digest | Bài acceptance (`customer_site(..., extra_services=("keycloak",))`) |
 | CUAD v1 | ~169 MB giải nén | CC BY 4.0, The Atticus Project; fixture chỉ chứa vị trí ký tự và câu trả lời của quillo |
 

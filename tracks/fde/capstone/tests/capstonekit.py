@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import os
 import re
 import secrets
 import shlex
@@ -23,7 +24,7 @@ import pytest
 import yaml
 
 import fdekit
-from testkit import ROOT, run_sandboxed
+from testkit import ROOT, SAFE_GIT_CONFIG, run_sandboxed
 
 VERSION = "1.0.0"
 RELEASE_NAME = f"quillo-{VERSION}.tar"
@@ -66,6 +67,8 @@ M06_SNAPSHOT = "capstone-m06"
 IDP_REQUEST = "integration/idp-request.json"
 LOCAL_REDIRECT = re.compile(r"^http://(localhost|127\.0\.0\.1)(:[0-9]+)?/")
 IDP_CHANGES = {"add-protocol-mapper", "add-default-client-scope", "set-redirect-uris"}
+IDP_MAPPERS = {"oidc-group-membership-mapper", "oidc-usermodel-attribute-mapper", "oidc-usermodel-property-mapper",
+               "oidc-usermodel-realm-role-mapper", "oidc-usermodel-client-role-mapper", "oidc-audience-mapper"}
 CUAD_JSON = ROOT / "data" / "raw" / "cuad" / "CUAD_v1" / "CUAD_v1.json"
 CUAD_DOWNLOAD = "uv run python data/download_dataset.py cuad"
 COMPONENT = "app.kubernetes.io/component"
@@ -97,6 +100,24 @@ class Release:
 
 
 @cache
+def learner_git(repo: Path, *args: str, timeout: float = 60) -> subprocess.CompletedProcess:
+    """git trên repo của người học, chạy ngoài sandbox nên phải chặn mọi đường repo chạy mã: không hook, không fsmonitor
+    (`SAFE_GIT_CONFIG`), không đọc cấu hình global/system của máy, env dựng từ đầu (không biến `GIT_*` nào lọt vào)."""
+    env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": "/nonexistent", "GIT_CONFIG_GLOBAL": "/dev/null",
+           "GIT_CONFIG_SYSTEM": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0",
+           "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"}
+    return subprocess.run(["git", *SAFE_GIT_CONFIG, "-C", str(repo), *args], capture_output=True, text=True,
+                          timeout=timeout, stdin=subprocess.DEVNULL, env=env)
+
+
+def repo_files(repo: Path) -> list[str]:
+    """Tệp của repo (đã commit hoặc chưa bị .gitignore chặn)."""
+    listed = learner_git(repo, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+    if listed.returncode != 0:
+        pytest.fail(f"{repo} chưa phải repo git (M00): {listed.stderr.strip()}")
+    return sorted(name for name in listed.stdout.split("\0") if name)
+
+
 def release() -> Release:
     """Bản phát hành quillo 1.0.0 và binary compose đã ghim; thiếu thì skip kèm lệnh."""
     if not RELEASE_TAR.is_file():
@@ -375,6 +396,9 @@ def parse_idp_request(path: Path) -> list[dict]:
                     or not all(isinstance(v, str) for v in (mapper.get("config") or {}).values()):
                 pytest.fail(f"{where}: \"mapper\" phải là ProtocolMapperRepresentation openid-connect "
                             "(name, protocol, protocolMapper, config chỉ gồm chuỗi)")
+            if mapper["protocolMapper"] not in IDP_MAPPERS:
+                pytest.fail(f"{where}: IT chỉ nhận protocolMapper thuộc {sorted(IDP_MAPPERS)} (không mapper chạy script, "
+                            f"không claim gán cứng), nhận {mapper['protocolMapper']!r}")
         elif change["type"] == "add-default-client-scope" and not isinstance(change.get("scope"), str):
             pytest.fail(f"{where}: cần \"scope\" là tên client scope")
         elif change["type"] == "set-redirect-uris":
@@ -692,8 +716,31 @@ class Production:
         self.planted = [client_secret, smb_password, *(u["password"] for u in self.users)]
         self.timings["scene"] = time.monotonic() - mark
         self.forward()
+        self.check_groups()
         self.failed = ""
         return self
+
+    def check_groups(self) -> None:
+        """Quillo của snapshot chạy values tham chiếu M07 (claim `groups`, ACL `legal:legal/,finance:finance/`) cho tới
+        lần upgrade của người học, nên `integration/idp-request.json` IT vừa áp phải cho token có nhóm mà quillo đọc
+        được; không thì mọi kiểm tra ACL sau đó sai vì môi trường, không phải vì bài."""
+        import requests
+
+        for user in self.users:
+            try:
+                token = fdekit.keycloak_token(self.site, user["user"], user["password"])
+                me = requests.get(f"{self.api}/api/me", headers={"Authorization": f"Bearer {token}"}, timeout=30)
+                groups = me.json().get("groups") if me.status_code == 200 else None
+                problem = "" if groups else f"/api/me trả {me.status_code}, nhóm {groups!r}"
+            except (requests.RequestException, ValueError) as error:
+                problem = f"không lấy được token hay /api/me: {error}"
+            if problem:
+                self.failed = (f"Tài khoản nghiệm thu {user['user']} (nhóm Keycloak {user['folders'][0].rstrip('/')}): "
+                               f"{problem}. Quillo của production chạy values tham chiếu M07 (oidc.groupsClaim "
+                               "'groups', acl 'legal:legal/,finance:finance/') cho tới khi bạn upgrade bằng values của "
+                               f"mình, nên mapper trong {IDP_REQUEST} (IT vừa áp) phải đưa tên nhóm Keycloak vào "
+                               "claim 'groups' của access token (đề M09, mục Cài đặt)")
+                pytest.fail(self.failed)
 
     def forward(self) -> None:
         port_forward(self.site.vm)

@@ -33,11 +33,12 @@ from capstonekit import (
     cuad_texts,
     frontmatter,
     k8s_diagnostics,
+    load_snapshot,
     make_on,
     need_files,
     output,
     vm_sh,
-    wait_workloads,
+    wait_fresh,
 )
 from testkit import ROOT, use_solution
 
@@ -83,14 +84,6 @@ def load_scenarios() -> dict:
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module.SCENARIOS
-
-
-def load_snapshot_module():
-    source = fdekit.DERIVED[SNAPSHOT].source
-    spec = importlib.util.spec_from_file_location("fde_capstone_m07_snapshot", source)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 def pick(seed: int, names) -> str:
@@ -265,7 +258,7 @@ class Scene:
         need_files(self.repo, "Makefile")
         self.cuad = cuad_texts()
         base = fdekit.derived(SNAPSHOT)
-        self.snapshot = load_snapshot_module()
+        self.snapshot = load_snapshot(SNAPSHOT)
         scenarios = load_scenarios()
         self.scenario = scenarios[pick(self.seed, scenarios)]
         self.say(f"M08: seed {self.seed} (dựng lại đúng cảnh này: {SEED_ENV}={self.seed})")
@@ -276,7 +269,7 @@ class Scene:
                                                              extra_services=("keycloak", "fileshare")))
         self.site = site
         self.timings["boot"] = time.monotonic() - started
-        self.wait_fresh(budget.cap(READY_WAIT, "chờ quillo của snapshot sẵn sàng"))
+        wait_fresh(self.site.vm, budget.cap(READY_WAIT, "chờ quillo của snapshot sẵn sàng"))
         self.timings["ready"] = time.monotonic() - started - self.timings["boot"]
         mark = time.monotonic()
         self.scenario.build(self)
@@ -302,30 +295,6 @@ class Scene:
         self.save(out)
         self.failed = ""
         return self
-
-    def wait_fresh(self, timeout: float) -> None:
-        """Chờ mọi pod đang chạy của release `Ready` với container khởi động sau lần boot này (status trong snapshot là
-        của lần tắt máy, `availableReplicas` cũ vẫn còn); một hạn chung cho cả việc chờ."""
-        deadline = time.monotonic() + timeout
-        m = self.site.vm
-        wait_workloads(m, timeout)
-        boot = self.must("date -u -d \"$(uptime -s)\" +%Y-%m-%dT%H:%M:%SZ", "giờ boot", 30).strip()
-        stale: list[str] = ["chưa kiểm"]
-        while time.monotonic() < deadline:
-            stale = []
-            for pod in self.kjson(f"get pods -l app.kubernetes.io/instance={RELEASE}", "chờ quillo sẵn sàng")["items"]:
-                status = pod.get("status", {})
-                if status.get("phase") in ("Succeeded", "Failed"):
-                    continue
-                ready = any(c["type"] == "Ready" and c["status"] == "True" for c in status.get("conditions", []))
-                fresh = all((c.get("state", {}).get("running") or {}).get("startedAt", "") >= boot
-                            for c in status.get("containerStatuses", []))
-                if not (ready and fresh):
-                    stale.append(pod["metadata"]["name"])
-            if not stale:
-                return
-            time.sleep(3)
-        pytest.fail(f"Sau {timeout:.0f} s quillo của snapshot chưa sẵn sàng lại: {stale}\n{k8s_diagnostics(m)}")
 
     def save(self, out: Path) -> None:
         """Bundle của lần chạy này vào `.fde-lab/capstone-m08/<seed>/run-<n>/` (tệp gốc và bản giải nén) cùng ticket;

@@ -4,6 +4,10 @@
 trong `rules.yaml` cạnh tệp này: luật sư sửa tệp đó, api khởi động lại thì áp dụng. Một dòng là một đoạn (chunk) của hợp
 đồng chứa ít nhất một cụm từ của luật, không phân biệt hoa thường.
 
+Bảng chỉ hiện đoạn của tài liệu người xem được phép, cùng quy tắc với `/api/ask`: admin thấy hết; người dùng SSO thấy tài
+liệu có đường dẫn bắt đầu bằng thư mục mà `QUILLO_ACL` gán cho nhóm của họ; tài liệu không khớp thư mục nào chỉ admin
+thấy. `ctx.db_query` không áp ACL nên extension tự lọc.
+
 PyYAML đi kèm trong `_vendor/` (xem `_vendor/VENDORED.txt`): image quillo chỉ có thư viện của sản phẩm."""
 
 from pathlib import Path
@@ -37,6 +41,24 @@ def load_rules(path: Path = RULES) -> list[dict]:
     return rules
 
 
+def acl_rules(spec: str) -> list[tuple[str, str]]:
+    """`QUILLO_ACL` (`nhóm:thư_mục`, cách nhau bằng dấu phẩy) đọc như `quillo.acl.parse` của 1.x: thư mục bỏ `/` hai đầu
+    rồi thêm một `/`. ACL sai dạng thì quillo không khởi động, nên ở đây chỉ cần bỏ qua mục rỗng."""
+    rules = []
+    for item in (part.strip() for part in spec.split(",")):
+        group, sep, folder = item.partition(":")
+        folder = folder.strip().strip("/")
+        if sep and group.strip() and folder:
+            rules.append((group.strip(), folder + "/"))
+    return rules
+
+
+def allowed(user, filename: str, acl: list[tuple[str, str]]) -> bool:
+    if user.admin:
+        return True
+    return any(filename.startswith(folder) for group, folder in acl if group in user.groups)
+
+
 def snippet(text: str, phrases: list[str]) -> str:
     lower = text.lower()
     start = min((lower.find(p.lower()) for p in phrases if p.lower() in lower), default=0)
@@ -48,12 +70,15 @@ def snippet(text: str, phrases: list[str]) -> str:
 def register(app, ctx):
     rules = load_rules()
     by_id = {rule["id"]: rule for rule in rules}
+    acl = acl_rules(ctx.settings.acl)
 
-    def matches(selected: list[dict]) -> list[dict]:
+    def matches(selected: list[dict], user) -> list[dict]:
         rows = []
         for rule in selected:
             patterns = [f"%{phrase}%" for phrase in rule["phrases"]]
             for row in ctx.db_query(MATCHES, (patterns,)):
+                if not allowed(user, row["filename"], acl):
+                    continue
                 rows.append({"rule": rule["id"], "label": rule["label"], "severity": rule["severity"],
                              "filename": row["filename"], "chunk": row["chunk"],
                              "snippet": snippet(row["text"], rule["phrases"])})
@@ -70,4 +95,4 @@ def register(app, ctx):
         if rule and rule not in by_id:
             raise HTTPException(status_code=404, detail=f"Không có luật {rule}")
         selected = [by_id[rule]] if rule else rules
-        return ctx.templates.TemplateResponse(request, "_risk_rows.html", {"rows": matches(selected)})
+        return ctx.templates.TemplateResponse(request, "_risk_rows.html", {"rows": matches(selected, user)})

@@ -22,6 +22,20 @@ Ticket đầu tiên từ nhóm bảo mật sau khi họ thử chạy installer c
 Dựa trên [module 04](../../modules/04-restricted-hosts/README.md) (Podman rootless, `systemd --user`, SELinux, compose
 qua Podman) và installer M02–M03 của bạn.
 
+## Cài đặt
+
+Mỗi lần chạy, bộ chấm boot một máy `lawfirm-hardened` mới từ golden (registry nội bộ rỗng, dựng mới), dựng bundle
+`SITE=lawfirm-hardened` bằng `make bundle` của bạn trên máy bạn rồi chép vào máy đó. Không có snapshot dẫn xuất.
+
+```bash
+nice -n 15 uv run python -m fdekit prepare lawfirm-hardened
+nice -n 15 uv run python tracks/fde/product/release.py build --version 1.0.0 --out tracks/fde/product/dist
+docker pull registry:2.8.3@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373
+```
+
+Binary compose v5.6.1 đã ghim ở `data/raw/fde-tools/docker-compose-v5.6.1/` (mục "0. Cài đặt" của module 03).
+`release.py build` giữ nguyên bundle đã có; xem mục "Chuẩn bị M04–M10" của [README capstone](../README.md).
+
 ## Việc cần làm
 
 1. Thêm site `lawfirm-hardened` (`sites/lawfirm-hardened.conf`) và làm `make bundle SITE=lawfirm-hardened` ra một bundle

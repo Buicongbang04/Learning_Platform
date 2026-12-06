@@ -536,6 +536,30 @@ def test_vm_cleanup_on_error():
     assert run_id and fdekit.leftovers(run_id) == []
 
 
+CHILD_GUARD = """
+import sys
+import pytest
+try:
+    exec(compile(sys.argv[1], "<child>", "exec"), {"__name__": "__main__"})
+except pytest.skip.Exception as error:
+    print("SKIP:" + " ".join(str(error.msg).split()), flush=True)
+"""
+
+
+def _spawn_child(code: str) -> tuple[subprocess.Popen, str]:
+    """Chạy `code` trong tiến trình con và đọc dòng đầu stdout. Con gặp `pytest.skip` (thiếu image, KVM, RAM) thì in
+    "SKIP:<lý do>" và thoát; ở đây đổi thành skip của test cha thay vì FAIL vì không đọc được run id."""
+    child = subprocess.Popen(
+        [sys.executable, "-c", CHILD_GUARD, code], cwd=fdekit.ROOT, stdout=subprocess.PIPE, text=True,
+        env={**os.environ, "PYTHONPATH": str(fdekit.ROOT)},
+    )
+    line = child.stdout.readline().strip()
+    if line.startswith("SKIP:"):
+        child.wait(timeout=30)
+        pytest.skip(line.removeprefix("SKIP:"))
+    return child, line
+
+
 CHILD = """
 import sys, time
 import fdekit
@@ -548,12 +572,9 @@ with fdekit.vm(None, base=fdekit.fetch_image("ubuntu-22.04"), memory_mb=1024) as
 def test_qemu_dies_with_parent(tmp_path):
     _ubuntu()
     run_id = ""
-    child = subprocess.Popen(
-        [sys.executable, "-c", CHILD], cwd=fdekit.ROOT, stdout=subprocess.PIPE, text=True,
-        env={**os.environ, "PYTHONPATH": str(fdekit.ROOT)},
-    )
+    child, line = _spawn_child(CHILD)
     try:
-        run_id = child.stdout.readline().strip()
+        run_id = line
         assert len(run_id) == 8, "tiến trình con không mở được VM"
         assert fdekit._qemu_pids(run_id)
         os.kill(child.pid, signal.SIGKILL)
@@ -589,12 +610,9 @@ with fdekit.vm(None, base=fdekit.fetch_image("ubuntu-22.04"), memory_mb=1024) as
 def test_qemu_dies_with_parent_despite_forked_worker():
     _ubuntu()
     run_id, worker = "", 0
-    child = subprocess.Popen(
-        [sys.executable, "-c", FORK_CHILD], cwd=fdekit.ROOT, stdout=subprocess.PIPE, text=True,
-        env={**os.environ, "PYTHONPATH": str(fdekit.ROOT)},
-    )
+    child, line = _spawn_child(FORK_CHILD)
     try:
-        run_id, worker = child.stdout.readline().split()
+        run_id, worker = line.split()
         worker = int(worker)
         assert fdekit._qemu_pids(run_id)
         os.kill(child.pid, signal.SIGKILL)
@@ -735,12 +753,9 @@ with fdekit.customer_site("hospital") as s:
 def test_site_containers_die_with_parent():
     fdekit.require_golden("hospital")
     run_id = ""
-    child = subprocess.Popen(
-        [sys.executable, "-c", SITE_CHILD], cwd=fdekit.ROOT, stdout=subprocess.PIPE, text=True,
-        env={**os.environ, "PYTHONPATH": str(fdekit.ROOT)},
-    )
+    child, line = _spawn_child(SITE_CHILD)
     try:
-        run_id = child.stdout.readline().strip()
+        run_id = line
         assert len(run_id) == 8, "tiến trình con không mở được customer_site"
         assert fdekit._qemu_pids(run_id)
         assert fdekit._containers(f"fde-ex-{run_id}")
@@ -1310,12 +1325,9 @@ with fdekit.customer_site("lawfirm-staging", extra_services=("keycloak", "filesh
 def test_site_services_cleaned_after_sigkill():
     fdekit.require_golden("lawfirm-staging")
     run_id = ""
-    child = subprocess.Popen(
-        [sys.executable, "-c", SERVICES_CHILD], cwd=fdekit.ROOT, stdout=subprocess.PIPE, text=True,
-        env={**os.environ, "PYTHONPATH": str(fdekit.ROOT)},
-    )
+    child, line = _spawn_child(SERVICES_CHILD)
     try:
-        run_id = child.stdout.readline().strip()
+        run_id = line
         assert len(run_id) == 8, "tiến trình con không mở được customer_site"
         names = set(fdekit._containers(f"fde-ex-{run_id}"))
         assert {f"fde-ex-{run_id}-{svc}" for svc in ("registry", "keycloak", "fileshare")} <= names

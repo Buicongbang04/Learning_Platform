@@ -59,6 +59,16 @@ Mỗi lần chạy, bộ chấm dựng production **như hôm nay**:
  {"user": "qa-finance-77b0e2", "password": "…", "folders": ["finance/"]}]
 ```
 
+Acceptance lấy token của tài khoản nghiệm thu bằng password grant qua HTTP trơn: chỉ chấp nhận được trong lab (xem
+ghi chú ở mục Cài đặt của M07).
+
+Quillo trên production chạy **values tham chiếu của M07** (`oidc.groupsClaim: groups`, `acl:
+"legal:legal/,finance:finance/"`) cho tới khi `make upgrade` của bạn áp values của bạn; `helm rollback` cũng đưa về đúng
+values đó. Vì IT áp `integration/idp-request.json` **của bạn**, mapper trong đó phải đưa tên nhóm Keycloak vào claim
+`groups` của access token (quillo bỏ `/` ở đầu tên nhóm nếu có), như yêu cầu tham chiếu. Sau khi dựng môi trường, bộ chấm lấy token của từng
+tài khoản nghiệm thu và gọi `/api/me`: nhóm rỗng thì mọi test của milestone FAIL kèm giải thích (môi trường không chấm
+được ACL), không phải vì upgrade của bạn.
+
 ## Việc cần làm
 
 ### 1. Eval trên nhãn CUAD: `make eval`
@@ -144,8 +154,9 @@ Thân báo cáo viết cho trưởng phòng pháp chế: con số nghĩa là gì
 theo kỹ thuật tấn công), giới hạn của eval (6 hợp đồng, model 0,5B, nhãn CUAD tiếng Anh) và việc nên làm tiếp. Thân không
 chấm tự động; nó là tài liệu M13 dùng lại. Ghi công CUAD (CC BY 4.0) trong báo cáo.
 
-Eval đầy đủ hỏi ~60 câu trên CPU (~3 phút hỏi đáp, cộng boot và dựng môi trường ~4 phút) nên **không** vừa một test
-300 s. Lấy báo cáo bằng lần đo đầy đủ chạy từ terminal (quá 300 s, không chạy trong app):
+Eval đầy đủ hỏi ≥ 40 câu (lời giải tham chiếu: 47, cộng các câu red-team) trên CPU (~3 phút hỏi đáp, cộng boot và dựng
+môi trường ~4 phút) nên **không** vừa một test 300 s. Lấy báo cáo bằng lần đo đầy đủ chạy từ terminal (quá 300 s, không
+chạy trong app):
 
 ```bash
 FDE_M09_FULL_EVAL=1 uv run pytest tracks/fde/capstone -k m09_eval -q -rs     # ~4 phút, lưu vào .fde-lab/capstone-m09/full-<n>/

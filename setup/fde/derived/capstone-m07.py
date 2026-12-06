@@ -76,7 +76,9 @@ def _make(project: Path, *args: str, timeout: float) -> None:
 
 
 def _apply_idp_request(site, path: Path) -> None:
-    """IT áp yêu cầu Keycloak của lời giải tham chiếu (cùng ba loại thay đổi mà bộ chấm M07 nhận)."""
+    """IT áp yêu cầu Keycloak của lời giải tham chiếu (cùng ba loại thay đổi mà bộ chấm M07 nhận). Bản sao của
+    `capstonekit.apply_idp_request` (lỗi là exception thay vì `pytest.fail`): tệp đăng ký snapshot chạy từ CLI
+    `fdekit derive`, không import bộ chấm capstone; sửa một bên thì sửa cả bên kia."""
     import requests
 
     import fdekit

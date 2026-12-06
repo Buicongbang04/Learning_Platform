@@ -6,6 +6,9 @@ Khoá của ConfigMap không chứa `/`, nên mỗi tệp `extensions/<gói>/<đ
     python3 tools/ext_configmap.py values extensions > deploy/values-extension.yaml
     python3 tools/ext_configmap.py check extensions deploy/values-extension.yaml
     python3 tools/ext_configmap.py manifest extensions deploy/values-extension.yaml
+
+`deploy/values-extension.yaml` là tệp sinh ra: thêm/xoá tệp trong `extensions/` thì sinh lại; `make bundle` từ chối khi
+nó lệch với `extensions/`.
 """
 
 import base64
@@ -14,9 +17,6 @@ import os
 import re
 import sys
 
-HEADER = ("# Extension của khách nạp từ ConfigMap (không sửa mã quillo). Sinh bằng:\n"
-          "#   python3 tools/ext_configmap.py values extensions > deploy/values-extension.yaml\n"
-          "# Thêm/xoá tệp trong extensions/ thì sinh lại; installer từ chối khi tệp này lệch với extensions/.\n")
 ITEM = re.compile(r"^\s*- \{key: (\S+), path: (\S+)\}\s*$")
 
 
@@ -44,7 +44,7 @@ def modules(root: str) -> list[str]:
 
 
 def values(root: str) -> str:
-    lines = [HEADER.rstrip("\n"), "extensions:", "  configMap: quillo-extensions",
+    lines = ["extensions:", "  configMap: quillo-extensions",
              f"  modules: [{', '.join(modules(root))}]", "  items:"]
     lines += [f"    - {{key: {key(rel)}, path: {rel}}}" for rel in sorted(files(root))]
     return "\n".join(lines) + "\n"

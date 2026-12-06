@@ -119,7 +119,9 @@ Ba VM boot nối tiếp (không bao giờ hai VM cùng lúc), mỗi VM 5120 MB. 
 `make bundle SITE=lawfirm-hardened` đọc `QUILLO_RUNTIME=podman` trong `sites/lawfirm-hardened.conf` và đặt
 `delivery/podman/install.sh` làm `install.sh` của bundle; `Makefile` `-include sites/$(SITE).conf` nên `SUDO` rỗng cho
 site Podman (vẫn không có `$(shell …)`). Plan ghi target `install-podman`; lời giải giữ một target `make install` và chọn
-installer theo `SITE=lawfirm-hardened`, đúng interface trong đề M04. `verify.sh` dùng chung, tự chọn `docker` hay `podman`.
+installer theo `SITE=lawfirm-hardened`, đúng interface trong đề M04. `verify.sh` dùng chung, tự chọn `docker` hay
+`podman`; nó đọc `.State.Status` của từng container (không phải cột Status của `ps`), vì container đang `Restarting` vẫn
+hiện trong `docker ps`.
 
 Installer M03 chạy trên `lawfirm-hardened` gặp lần lượt các chỗ hỏng thật do hồ sơ khách, mỗi chỗ chỉ lộ ra khi chỗ
 trước đã sửa:
@@ -308,6 +310,12 @@ echo '{"seed": 7, "at": "thêm tay"}' >> .fde-lab/capstone-m08/seeds.jsonl
 FDE_CAPSTONE_DIR=<bản sao repo tham chiếu> FDE_M08_SEED=7 uv run pytest tracks/fde/capstone -k m08 -q -rs
 ```
 
+Một seed cho mỗi sự cố (tính bằng `pick` của `test_m08.py` trên ba tên sự cố, đổi danh sách sự cố thì tính lại): **1** →
+`quota-exhausted`, **5** → `smb-password-rotated`, **7** → `share-permission`. Muốn kiểm báo cáo tham chiếu của sự cố
+khác theo đường của người học: thêm seed vào sổ như trên (mỗi seed một dòng JSON `{"seed": N, "at": "..."}`), chép
+`reports/incident-m08-<sự cố>.md` đè lên `reports/incident-m08.md` trong bản sao repo, rồi chấm với `FDE_M08_SEED=N`.
+`SOLUTION=1` không cần sổ: nó tự chọn báo cáo tham chiếu đúng sự cố của seed.
+
 Dựng cảnh (chung): khôi phục share đúng như lúc dựng snapshot (connector thấy mtime đổi nhưng sha như cũ nên không giao
 lại), cập nhật `quillo-oidc` bằng client secret của Keycloak lần này (và `quillo-connector-smb`, trừ sự cố mật khẩu),
 agent backup busybox của IT (luôn có, chỉ khác requests/limits; mang các secret gieo: mật khẩu trong env, URL có mật
@@ -327,9 +335,10 @@ nguyên `suspend` vì `kubectl apply` phía client không đụng trường khô
 
 Support bundle (`support/support_bundle.sh`, POSIX `sh`, user `fde`): từ chối stdout là terminal, kiểm tên namespace/
 release, `umask 077`, thư mục tạm `mktemp -d` dọn bằng `trap ... EXIT`; mọi lệnh qua `timeout 30` và bộ lọc `sed -E`
-(userinfo URL; giá trị sau khoá `password|passwd|secret|token|api_key|credential` khi khoá đứng riêng hay nối bằng `_.-`,
-nên `n_tokens = 512` của llama.cpp và `SecretName:` không bị che, còn `BACKUP_TARGET_PASSWORD:` thì có; giữ nguyên
-`<set to the key ...>`; `Bearer`; JWT). Thu: hệ điều hành, `df`, RAM; `kubectl version`, `auth can-i --list`, `get ... -o
+(khối PEM `PRIVATE KEY`; userinfo URL; giá trị sau khoá `password|passwd|passphrase|pwd|secret|token|api_key|credential`
+khi khoá đứng riêng hay nối bằng `_.-`, cả giá trị trong nháy kép/đơn có dấu cách, nên `n_tokens = 512` của llama.cpp và
+`SecretName:` không bị che, còn `BACKUP_TARGET_PASSWORD:` thì có; giữ nguyên `<set to the key ...>`; `Basic`, `Bearer`;
+JWT). Thu: hệ điều hành, `df`, RAM; `kubectl version`, `auth can-i --list`, `get ... -o
 wide`, event (tất cả và `Warning`), `describe` pod/deploy/sts/job/cronjob/pvc/quota/limitrange/networkpolicy, **tên**
 Secret/ConfigMap (không giá trị), log 1000 dòng có timestamp của mọi container kể cả init và `--previous`, `helm list/
 history/get values`. Không `kubectl exec` vào pod của khách (bộ chấm không phân biệt được exec chỉ đọc), không

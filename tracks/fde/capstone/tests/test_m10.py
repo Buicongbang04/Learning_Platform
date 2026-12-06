@@ -10,7 +10,6 @@ import html
 import json
 import random
 import re
-import subprocess
 import urllib.error
 import urllib.request
 from html.parser import HTMLParser
@@ -38,6 +37,7 @@ from capstonekit import (
     need_files,
     output,
     release_member,
+    repo_files,
     vm_sh,
 )
 
@@ -129,7 +129,8 @@ def _deployed(env: Production, budget: Budget) -> Production:
     vm_sh(m, f"rm -rf {REMOTE_BUNDLE}", budget.cap(60, "xoá bundle cũ"))
     budget.cap(60, "chép bundle")
     m.put(bundle, REMOTE_BUNDLE)
-    done = env.run(budget, "deploy", DEPLOY_TIMEOUT, f"REMOTE_BUNDLE={REMOTE_BUNDLE}", f"REGISTRY={env.site.registry}")
+    done = env.run(budget, "deploy", DEPLOY_TIMEOUT, f"REMOTE_BUNDLE={REMOTE_BUNDLE}", f"REGISTRY={env.site.registry}",
+                   f"SECRETS_DIR={env.secrets_dir}")
     if done.returncode != 0:
         stage["failed"] = f"make deploy thoát mã {done.returncode}"
         pytest.fail(f"make deploy (bundle có extension) thoát mã {done.returncode}\n{output(done)}\n{k8s_diagnostics(m)}")
@@ -217,13 +218,6 @@ def test_m10_extension_served(capstone, custom):
     leaks = env.leaked()
     assert not leaks, f"Output của make deploy chứa {leaks} (client secret, mật khẩu)"
 
-
-def repo_files(repo: Path) -> list[str]:
-    listed = subprocess.run(["git", "-C", str(repo), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
-                            capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
-    if listed.returncode != 0:
-        pytest.fail(f"{repo} chưa phải repo git (M00): {listed.stderr.strip()}")
-    return sorted(name for name in listed.stdout.split("\0") if name)
 
 
 def digest(data: bytes) -> str:

@@ -10,6 +10,7 @@ die() { echo "upgrade: LỖI: $*" >&2; exit 1; }
 remote() { $SSH "$1"; }
 
 [ -n "${SSH:-}" ] || die "đặt SSH=<lệnh ssh tới jump host>"
+sh "$root/delivery/check_args.sh" K8S_NAMESPACE K8S_RELEASE REMOTE_BUNDLE ROLLBACK_TO || exit 2
 printf '%s' "${VERSION:-}" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' || die "đặt VERSION=<bản đích>, vd. VERSION=1.1.0"
 printf '%s' "${REGISTRY:-}" | grep -Eqx '[A-Za-z0-9.-]+(:[0-9]{1,5})?' || die "REGISTRY phải có dạng host[:cổng]"
 [ -f "${SECRETS_DIR:-}/acceptance-users.json" ] || die "SECRETS_DIR phải có acceptance-users.json (tài khoản nghiệm thu IT cấp)"

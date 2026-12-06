@@ -48,6 +48,10 @@ docker pull quay.io/keycloak/keycloak:26.8.1-1@sha256:a78d6b79572168cb25886b80a8
 docker pull ghcr.io/servercontainers/samba:smbd-only-a3.24.3-s4.23.8-r0@sha256:04fb3bd3da742ddb988f621e8c38b0dcbc26e7b4c438c9836abb43d937bc27e6
 ```
 
+Chỉ lab mới vậy: Keycloak nói HTTP trơn và bộ chấm lấy token bằng password grant (ROPC) của client `quillo`. Ở khách
+thật, IdP chạy HTTPS sau CA của tập đoàn, người dùng đăng nhập bằng authorization code + PKCE, và password grant
+thường bị IT tắt; đừng đưa hai thứ này vào cấu hình production.
+
 Snapshot chỉ chứa đĩa VM: Keycloak, file share và registry nội bộ được dựng mới mỗi lần chạy (registry **rỗng**, client
 secret và mật khẩu share **sinh mới mỗi lần**). Lời giải tham chiếu, bundle hay golden đổi thì test skip kèm đúng lệnh
 `derive` để dựng lại. Kiểm: `uv run python -m fdekit derive --list` báo `capstone-m06 ... có ...`.
@@ -62,7 +66,10 @@ secret và mật khẩu share **sinh mới mỗi lần**). Lời giải tham chi
 
    IT chỉ nhận tối đa 5 thay đổi, mỗi thay đổi có `why` không rỗng, chỉ trên client `quillo`, và chỉ ba loại:
    `add-protocol-mapper` (kèm `"mapper"`: ProtocolMapperRepresentation `openid-connect` của Keycloak admin REST API,
-   `config` chỉ gồm chuỗi), `add-default-client-scope` (kèm `"scope"`: tên client scope có sẵn trong realm),
+   `config` chỉ gồm chuỗi; `protocolMapper` chỉ là một trong `oidc-group-membership-mapper`,
+   `oidc-usermodel-attribute-mapper`, `oidc-usermodel-property-mapper`, `oidc-usermodel-realm-role-mapper`,
+   `oidc-usermodel-client-role-mapper`, `oidc-audience-mapper`: IT không nhận mapper chạy script hay gán claim cố định),
+   `add-default-client-scope` (kèm `"scope"`: tên client scope có sẵn trong realm),
    `set-redirect-uris` (kèm `"uris"`: URL đầy đủ `scheme://host/đường-dẫn`, không có `*`, `https` trừ `localhost`/
    `127.0.0.1`; thay toàn bộ danh sách). Bộ chấm không biết tên máy production của quillo nên không kiểm host; IT thật
    sẽ hỏi.

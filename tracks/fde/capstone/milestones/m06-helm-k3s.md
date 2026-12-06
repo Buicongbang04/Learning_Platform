@@ -25,6 +25,18 @@ Ticket đầu tiên của IT sau khi họ thử làm theo mục "Helm chart" c�
 Dựa trên [module 06](../../modules/06-k8s-at-customer/README.md) (Helm theo namespace, PSA restricted, quota và
 LimitRange, NetworkPolicy, đẩy image từ máy không Docker, `kubectl auth can-i`) và bundle/installer M02–M03 của bạn.
 
+## Cài đặt
+
+Mỗi lần chạy, bộ chấm boot một máy `lawfirm-prod` mới từ golden (k3s của IT, namespace `quillo` với đủ chính sách,
+registry nội bộ rỗng) và chạy `make deploy` của bạn. Không có snapshot dẫn xuất; M07 trở đi dùng snapshot
+`capstone-m06` dựng từ lời giải tham chiếu của milestone này.
+
+```bash
+nice -n 15 uv run python -m fdekit prepare lawfirm-prod
+nice -n 15 uv run python tracks/fde/product/release.py build --version 1.0.0 --out tracks/fde/product/dist
+docker pull registry:2.8.3@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373
+```
+
 ## Việc cần làm
 
 1. Thêm site `lawfirm-prod` (`sites/lawfirm-prod.conf`); `make bundle SITE=lawfirm-prod` ra bundle cùng định dạng M02

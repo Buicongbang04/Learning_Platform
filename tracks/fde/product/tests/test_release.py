@@ -173,6 +173,40 @@ def test_build_removes_partial_bundle_on_failure(tmp_path, monkeypatch):
     assert list(out.iterdir()) == []
 
 
+def _fake_build_inputs(tmp_path, monkeypatch) -> list[str]:
+    import fdekit
+
+    blob = tmp_path / "blob.bin"
+    blob.write_bytes(b"x" * 1024)
+    built = []
+
+    def fake_api(version, work):
+        built.append(version)
+        return f"quillo-api:{version}"
+
+    monkeypatch.setattr(release, "build_api_image", fake_api)
+    monkeypatch.setattr(release, "save_images", lambda tag, work: {"images/quillo-api.tar": blob})
+    monkeypatch.setattr(release, "derived_images", lambda version, sources, work: {})
+    monkeypatch.setattr(fdekit, "fetch_model", lambda name: blob.with_name(f"{name}.gguf"))
+    for name in ("llm-small", "embed-small"):
+        blob.with_name(f"{name}.gguf").write_bytes(b"gguf")
+    return built
+
+
+def test_build_keeps_existing_bundle(tmp_path, monkeypatch, capsys):
+    built = _fake_build_inputs(tmp_path, monkeypatch)
+    out = tmp_path / "out"
+    out.mkdir()
+    existing = out / "quillo-1.0.0.tar"
+    existing.write_bytes(b"bundle cu")
+    assert release.main(["build", "--version", "1.0.0", "--out", str(out)]) == 0
+    assert existing.read_bytes() == b"bundle cu" and built == []
+    assert "giữ nguyên" in capsys.readouterr().out
+    assert release.main(["build", "--version", "1.0.0", "--out", str(out), "--force"]) == 0
+    assert built == ["1.0.0"] and existing.read_bytes() != b"bundle cu"
+    assert release.verify(existing) == []
+
+
 def test_verify_handles_dot_members(tmp_path):
     data = b"services: {}\n"
     manifest = json.dumps({"version": "1.0.0", "files": {"compose.yaml": hashlib.sha256(data).hexdigest()},

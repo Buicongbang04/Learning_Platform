@@ -1,6 +1,7 @@
 """Triển khai extension "bảng rà soát điều khoản rủi ro" lên quillo ở máy staging của công ty luật. Chạy thẳng tệp này
 từ gốc repo (`PYTHONPATH=. uv run python <tệp>`) để dựng đúng máy của test và tự thử: in lệnh SSH, cổng quillo, chờ Enter."""
 
+import importlib
 import json
 import secrets
 import shlex
@@ -9,6 +10,7 @@ import sys
 import time
 from html.parser import HTMLParser
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import requests
@@ -158,7 +160,64 @@ def check_board(st: Staging, rules: list[dict], chunks: list[tuple[str, int, str
         assert set(only) == {w for w in want if w[0] == rule["id"]}, f"{label}: ?rule={rule['id']} trả sai dòng"
 
 
+ACL_SPEC = "legal:hop-dong/legal/, finance:/hop-dong/finance"
+ACL_CHUNKS = [("hop-dong/legal/nda.txt", 0, "The Licensee shall not assign this Agreement."),
+              ("hop-dong/finance/loan.txt", 1, "Neither party may assign its rights."),
+              ("hop-dong/board.txt", 2, "No party shall assign without consent."),
+              ("hop-dong/legal-old/memo.txt", 3, "The supplier may assign to an affiliate.")]
+ACL_VIEWERS = {"admin": (frozenset(), True, {0, 1, 2, 3}), "luat-su": (frozenset({"legal"}), False, {0}),
+               "ke-toan": (frozenset({"finance"}), False, {1}),
+               "ca-hai": (frozenset({"legal", "finance"}), False, {0, 1}), "khach": (frozenset({"it"}), False, set())}
+
+
+def board_rows_as(user: SimpleNamespace) -> set[int]:
+    """Gọi thẳng `register` của `riskreview/board.py` với ctx giả (QUILLO_ACL ở trên, `db_query` trả mọi đoạn khớp) rồi
+    lấy các dòng `/ext/risk/rows` trả cho `user`."""
+    routes = {}
+
+    class App:
+        def get(self, path):
+            def keep(fn):
+                routes[path] = fn
+                return fn
+            return keep
+
+    def db_query(sql, params):
+        patterns = [p.strip("%").lower() for p in params[0]]
+        return [{"filename": f, "chunk": c, "text": t} for f, c, t in ACL_CHUNKS if any(p in t.lower() for p in patterns)]
+
+    probe = {"id": "acl-probe", "label": "ACL", "severity": "thap", "phrases": ["assign"]}
+    sys.path.insert(0, str(ex.target))
+    saved = {k: v for k, v in sys.modules.items() if k == "riskreview" or k.startswith("riskreview.")}
+    for key in saved:
+        del sys.modules[key]
+    try:
+        board = importlib.import_module("riskreview.board")
+        original = board.load_rules
+        board.load_rules = lambda *args, **kwargs: [probe]
+        ctx = SimpleNamespace(settings=SimpleNamespace(acl=ACL_SPEC, version="1.0.0"), db_query=db_query,
+                              require_user=lambda: user,
+                              templates=SimpleNamespace(TemplateResponse=lambda request, name, data: data))
+        board.register(App(), ctx)
+        board.load_rules = original
+        data = routes["/ext/risk/rows"](request=None, rule="", user=user)
+    finally:
+        sys.path.remove(str(ex.target))
+        for key in [k for k in sys.modules if k == "riskreview" or k.startswith("riskreview.")]:
+            del sys.modules[key]
+        sys.modules.update(saved)
+    return {row["chunk"] for row in data["rows"]}
+
+
+def check_acl() -> None:
+    for name, (groups, admin, want) in ACL_VIEWERS.items():
+        got = board_rows_as(SimpleNamespace(name=name, groups=groups, admin=admin))
+        assert got == want, (f"ACL của bảng: với QUILLO_ACL={ACL_SPEC!r}, người {name} (nhóm {sorted(groups)}, "
+                             f"admin={admin}) phải thấy đoạn {sorted(want)}, bảng trả {sorted(got)}")
+
+
 def test_risk_board_on_staging(tmp_path):
+    check_acl()
     base = fdekit.derived(SNAPSHOT)
     rules = yaml.safe_load((ex.target / "riskreview" / "rules.yaml").read_text(encoding="utf-8"))["rules"]
     with fdekit.customer_site(PROFILE, base=base, memory_mb=MEMORY_MB, forwards=(18080,)) as site:

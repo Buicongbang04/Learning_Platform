@@ -14,6 +14,19 @@ Script phải chạy được nguyên vẹn trên máy khách khi được phép
 Dựa trên [module 05](../../modules/05-gpu-field/README.md) (công thức định cỡ, benchmark llama.cpp, chạy CPU khi không có
 GPU) và bundle của M02.
 
+## Cài đặt
+
+Bộ chấm boot một máy `lab-open` sạch từ golden (RAM ngẫu nhiên trong 4608–5120 MB), chép bundle `SITE=lab` của
+bạn vào và chạy script đo của bạn. Không có snapshot dẫn xuất.
+
+```bash
+nice -n 15 uv run python -m fdekit prepare lab-open
+nice -n 15 uv run python tracks/fde/product/release.py build --version 1.0.0 --out tracks/fde/product/dist
+```
+
+Binary compose v5.6.1 đã ghim như M02–M04. Phần GPU là tuỳ chọn, chỉ chạy khi đặt `FDE_PC_SSH` (mục "PC GPU" của
+`setup/fde/README.md`).
+
 ## Việc cần làm
 
 1. **Quy tắc chọn model** (áp dụng y nguyên, bộ chấm kiểm): `mem_mb` là `MemTotal` của máy (MB, làm tròn xuống).

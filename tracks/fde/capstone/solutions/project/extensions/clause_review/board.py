@@ -41,12 +41,15 @@ def load_rules(path: Path = HERE / "rules.yaml") -> list[dict]:
 
 
 def acl_rules(spec: str) -> list[tuple[str, str]]:
-    out = []
+    """`QUILLO_ACL` đọc như `quillo.acl.parse` của 1.x (`ExtensionContext` 1.x chưa có hàm trả thư mục được xem): thư mục
+    bỏ `/` hai đầu rồi thêm một `/`. ACL sai dạng thì quillo không khởi động, nên ở đây chỉ bỏ qua mục rỗng."""
+    rules = []
     for item in (part.strip() for part in spec.split(",")):
-        group, _, folder = item.partition(":")
-        if group.strip() and folder.strip(" /"):
-            out.append((group.strip(), folder.strip(" /") + "/"))
-    return out
+        group, sep, folder = item.partition(":")
+        folder = folder.strip().strip("/")
+        if sep and group.strip() and folder:
+            rules.append((group.strip(), folder + "/"))
+    return rules
 
 
 def excerpt(text: str, phrases: list[str]) -> str:

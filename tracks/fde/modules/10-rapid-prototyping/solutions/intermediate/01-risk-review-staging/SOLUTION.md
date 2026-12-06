@@ -71,7 +71,18 @@ luật luật sư thêm còn nguyên.
 [pip: Vendoring policy](https://pip.pypa.io/en/stable/development/vendoring-policy/): cách một dự án lớn vendor phụ
 thuộc (ghi bản, sửa import, theo dõi cập nhật).
 
+## ACL của bảng
+
+`board.py` (starter và lời giải giống nhau ở phần này) lọc theo ACL dù staging chưa bật SSO: `ctx.db_query` không áp ACL,
+nên một extension không tự lọc sẽ cho mọi luật sư thấy mọi hợp đồng ngay khi khách bật SSO, mà không ai sửa lại bảng lúc
+đó. `acl_rules` đọc `QUILLO_ACL` theo đúng quy tắc của `quillo.acl.parse` (thư mục bỏ `/` hai đầu rồi thêm một `/`, nên
+`legal-old/` không lọt vào `legal/`), `allowed` cho admin thấy hết, người dùng SSO chỉ thấy tài liệu dưới thư mục của
+nhóm mình, tài liệu không khớp thư mục nào chỉ admin thấy. Máy staging chỉ có token admin, nên test kiểm quy tắc này
+trên laptop với ctx giả.
+
 ## Mở rộng
 
-Bảng này không lọc theo ACL (staging chưa bật SSO). Trước khi lên máy thật có SSO, bảng phải chỉ hiện đoạn của tài liệu
-người xem được phép; cách làm đúng là dùng API ACL của sản phẩm thay vì tự đọc `QUILLO_ACL` (bài intermediate 02).
+Bộ đọc `QUILLO_ACL` thứ hai trong extension là cái giá của 1.x: `ExtensionContext` chưa có hàm trả thư mục người dùng
+được xem. Đó là patch đề xuất cho sản phẩm ở bài intermediate 02 (`ctx.allowed_prefixes(user)`); khi bản có nó, bỏ
+`acl_rules` và dùng hàm của sản phẩm. Lọc trong Python sau `db_query` đủ cho vài chục hợp đồng; kho lớn thì đưa điều kiện
+tiền tố vào câu SQL như capstone M10.

@@ -42,6 +42,7 @@ from capstonekit import (
     ingress_problems,
     output,
     parse_idp_request,
+    repo_files,
     port_forward,
     release,
     vm_sh,
@@ -279,14 +280,6 @@ def test_m07_connector_idempotent(capstone, integrated):
     env.docs.pop(REMOVED)
     env.docs[CHANGED] = new_changed
 
-
-def repo_files(repo: Path) -> list[str]:
-    """Tệp của repo (đã commit hoặc chưa bị .gitignore chặn)."""
-    listed = subprocess.run(["git", "-C", str(repo), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
-                            capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
-    if listed.returncode != 0:
-        pytest.fail(f"{repo} chưa phải repo git (M00): {listed.stderr.strip()}")
-    return sorted(name for name in listed.stdout.split("\0") if name)
 
 
 def forms(value: str) -> list[str]:

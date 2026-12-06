@@ -3,7 +3,7 @@
   "changes": [
     {
       "type": "add-protocol-mapper",
-      "why": "Quillo phân quyền hợp đồng theo nhóm của người dùng (legal xem thư mục legal/, finance xem finance/), đọc từ claim 'groups' của access token. Token client quillo hiện chỉ có danh tính, không có nhóm, nên luật sư đăng nhập được nhưng không thấy tài liệu nào. Mapper chỉ thêm tên nhóm Keycloak của chính người đăng nhập vào token của client quillo; không đổi user, nhóm, realm hay client khác.",
+      "why": "Quillo phân quyền hợp đồng theo nhóm của người dùng (legal xem thư mục legal/, finance xem finance/), đọc từ claim 'groups' của access token. Token client quillo hiện chỉ có danh tính, không có nhóm, nên luật sư đăng nhập được nhưng không thấy tài liệu nào. Mapper chỉ thêm tên nhóm Keycloak của chính người đăng nhập vào access token (API) và ID token (đăng nhập UI) của client quillo, không vào userinfo hay introspection; không đổi user, nhóm, realm hay client khác.",
       "mapper": {
         "name": "groups",
         "protocol": "openid-connect",
@@ -13,8 +13,8 @@
           "full.path": "false",
           "access.token.claim": "true",
           "id.token.claim": "true",
-          "userinfo.token.claim": "true",
-          "introspection.token.claim": "true"
+          "userinfo.token.claim": "false",
+          "introspection.token.claim": "false"
         }
       }
     },

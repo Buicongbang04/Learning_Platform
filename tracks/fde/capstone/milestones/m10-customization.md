@@ -55,8 +55,8 @@ quillo chạy **1.0.0** (bộ chấm dựng bundle `VERSION=1.0.0`).
    của bạn (nếu mang mã của bên thứ ba thì ghi nguồn, bản, giấy phép).
 3. **Đưa lên cluster bằng ConfigMap/values**: `deploy/values-extension.yaml` (values của chart cho extension) và mã
    extension đi trong bundle của bạn; `make bundle SITE=lawfirm-prod VERSION=1.0.0 ...` rồi
-   `make deploy SITE=lawfirm-prod SSH=... REMOTE_BUNDLE=... REGISTRY=10.0.2.101:5000` (target của M06, không cần
-   `SECRETS_DIR`: Secret đang có được giữ) bật extension: mã nằm trong một ConfigMap mount vào pod api ở
+   `make deploy SITE=lawfirm-prod SSH=... REMOTE_BUNDLE=... REGISTRY=10.0.2.101:5000 SECRETS_DIR=...` (target của
+   M06–M07, `SECRETS_DIR` như M07–M09) bật extension: mã nằm trong một ConfigMap mount vào pod api ở
    `/opt/quillo/extensions` (giống từng byte với `extensions/clause_review/` của repo), pod api chạy đúng image
    `quillo-api` của bản phát hành. Giữ mọi quy định của M06–M09 (namespace, PSA, quota, `default-deny`, agent của IT).
 4. Ghi vào `reports/` (hoặc README): những gì gặp khi đưa extension lên cluster theo thứ tự, và phần nào nên đề xuất
@@ -78,8 +78,8 @@ uv run pytest tracks/fde/capstone -k m10 -q -rs     # ~2 phút, một máy lawfi
 
 Ba test dùng chung một môi trường, dựng **một lần** ở test đầu cần nó (ngân sách chung 270 s mỗi test): môi trường
 production như M09; bộ chấm dựng bundle `SITE=lawfirm-prod VERSION=1.0.0` của bạn, chép vào `/home/fde/bundle`, chạy
-`make deploy SITE=lawfirm-prod SSH=... REMOTE_BUNDLE=/home/fde/bundle REGISTRY=10.0.2.101:5000` ⇒ thoát `0` trong
-≤180 s, rồi nạp (token quản trị) một hợp đồng thử vào `legal/` có cụm `exclusive` và một vào `finance/` có cụm
+`make deploy SITE=lawfirm-prod SSH=... REMOTE_BUNDLE=/home/fde/bundle REGISTRY=10.0.2.101:5000 SECRETS_DIR=...` (thư
+mục của lần chạy như M09) ⇒ thoát `0` trong ≤180 s, rồi nạp (token quản trị) một hợp đồng thử vào `legal/` có cụm `exclusive` và một vào `finance/` có cụm
 `in no event shall`, nội dung có mã ngẫu nhiên mỗi lần chạy. Client secret, mật khẩu share và mật khẩu tài khoản nghiệm
 thu không được có trong output của `make`.
 

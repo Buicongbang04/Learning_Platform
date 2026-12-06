@@ -78,7 +78,10 @@ Test làm theo thứ tự:
 
 Quy tắc của bảng (extension đã làm đúng, đừng làm hỏng): mỗi dòng là một cặp (luật, đoạn hợp đồng) mà văn bản đoạn chứa
 ít nhất một cụm từ của luật, không phân biệt hoa thường; dòng là `<tr data-rule="<id>" data-file="<tên tài liệu>"
-data-chunk="<số đoạn>">`, không trùng.
+data-chunk="<số đoạn>">`, không trùng. Bảng chỉ hiện đoạn của tài liệu người xem được phép, cùng quy tắc với
+`/api/ask`: admin thấy hết; người dùng SSO thấy tài liệu có đường dẫn bắt đầu bằng thư mục mà `QUILLO_ACL` gán cho
+nhóm của họ (`nhóm:thư_mục`, cách nhau bằng dấu phẩy); tài liệu không khớp thư mục nào chỉ admin thấy. Staging chưa bật
+SSO nên trên máy chỉ có token admin; quy tắc ACL được kiểm trên laptop (mục "Tiêu chí đạt").
 
 Chạy thẳng tệp test (`PYTHONPATH=. uv run python tracks/fde/modules/10-rapid-prototyping/exercises/intermediate/01-risk-review-staging/tests/test_risk_review_staging.py`)
 để dựng đúng máy đó, có lệnh SSH và cổng quillo, rồi thử tay. Cả bài ~40 s trên máy của repo.
@@ -87,6 +90,11 @@ Chạy thẳng tệp test (`PYTHONPATH=. uv run python tracks/fde/modules/10-rap
 
 `test_risk_board_on_staging`:
 
+- Trước khi boot máy: test nạp `riskreview/board.py` của bạn trên laptop, gọi `register` với một ctx giả
+  (`QUILLO_ACL="legal:hop-dong/legal/, finance:/hop-dong/finance"`, `db_query` trả mọi đoạn khớp ở bốn tài liệu trong
+  `hop-dong/legal/`, `hop-dong/finance/`, `hop-dong/` và `hop-dong/legal-old/`) và kiểm `/ext/risk/rows` cho admin,
+  người nhóm `legal`, `finance`, cả hai, và nhóm không có trong ACL: mỗi người thấy đúng tài liệu theo quy tắc ACL ở
+  trên (`legal-old/` không thuộc `legal/`).
 - `deploy.sh` thoát `0` cả hai lần; sau mỗi lần quillo 1.0.0 trả `/healthz` 200; lần thứ hai container api được tạo
   lại.
 - `/ext/risk/rows` (token admin) trả đúng tập dòng mong đợi tính lại từ bảng `chunks` trong máy, không thiếu, không
