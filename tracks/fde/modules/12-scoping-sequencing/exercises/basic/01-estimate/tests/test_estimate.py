@@ -1,3 +1,4 @@
+import ast
 import json
 import random
 import subprocess
@@ -188,3 +189,39 @@ def test_cli_reports_cycle(tmp_path):
     assert run.returncode == 1, "dữ liệu sai thì CLI thoát 1"
     assert "a" in run.stderr and "b" in run.stderr and "Traceback" not in run.stderr, \
         "CLI in lỗi một dòng nêu chu trình ra stderr, không in traceback"
+
+
+@pytest.mark.parametrize("n", [0, -3, True, 2.5])
+def test_invalid_n_rejected(n):
+    tasks = [{"id": "a", "o": 1, "m": 2, "p": 3}]
+    with pytest.raises(ValueError):
+        est().simulate(tasks, seed=1, n=n)
+
+
+@pytest.mark.parametrize("seed", range(10))
+def test_validate_returns_topological_order(seed):
+    tasks = random_tasks(200 + seed, 8, edge=0.4)
+    order = est().validate(tasks)
+    assert sorted(order) == list(range(len(tasks))), "validate trả mỗi chỉ số việc đúng một lần"
+    position = {tasks[i]["id"]: k for k, i in enumerate(order)}
+    for task in tasks:
+        for dep in task["deps"]:
+            assert position[dep] < position[task["id"]], f"{dep} phải đứng trước {task['id']} trong thứ tự topo"
+
+
+def test_does_not_use_grader_helper():
+    source = ex.path("estimate.py").read_text(encoding="utf-8")
+    if "NotImplementedError" in source:
+        pytest.skip("estimate.py còn TODO; kiểm này chạy khi bạn đã viết xong các hàm")
+    tree = ast.parse(source)
+    used = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            used += [a.name for a in node.names if a.name.split(".")[0] == "fdesoft"]
+        elif isinstance(node, ast.ImportFrom) and (node.module or "").split(".")[0] == "fdesoft":
+            used.append(node.module)
+        elif isinstance(node, ast.Name) and node.id == "fdesoft":
+            used.append(node.id)
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str) and "fdesoft" in node.value:
+            used.append(repr(node.value))
+    assert not used, f"estimate.py không được dùng bộ chấm `fdesoft` (thấy {used[0]}); tự viết quy tắc"

@@ -36,9 +36,9 @@ có việc chờ mở mạng, chờ duyệt. Khách thường đồng ý khi th�
 
 ## Tiêu chí nghiệm thu tốt trông thế nào? Cho một ví dụ hỏng và cách sửa.
 
-Hỏng: "hệ thống trả lời chính xác và nhanh". Sửa: "tỉ lệ trích dẫn đúng ≥ 0,90 trên bộ 40 câu có nhãn do Khối Pháp chế
-viết, chạy 3 lần, lấy lần thấp nhất" và "P95 thời gian trả lời ≤ 20 giây, đo từ histogram trên /metrics trong 5 ngày dùng
-thật". Mỗi tiêu chí có chỉ số, ngưỡng số, chiều so, nguồn đo có thật, cách đo và người chạy. Thêm phần "khi không đạt":
+Hỏng: "hệ thống tìm đúng tài liệu và trả lời nhanh". Sửa: "tỉ lệ tìm ra đúng đoạn (`clause_recall`) ≥ 0,85 trên bộ 60
+câu có nhãn do Phòng Điều dưỡng viết, chạy 2 lần, lấy lần thấp nhất" và "P90 thời gian trả lời ≤ 15 giây, đo từ histogram
+trên /metrics trong 7 đêm trực". Mỗi tiêu chí có chỉ số, ngưỡng số, chiều so, nguồn đo có thật, cách đo và người chạy. Thêm phần "khi không đạt":
 bao nhiêu ngày sửa, đo lại thế nào.
 
 ## Khách giữa pilot đòi thêm một tính năng lớn. Bạn trả lời ngay trong buổi họp thế nào?

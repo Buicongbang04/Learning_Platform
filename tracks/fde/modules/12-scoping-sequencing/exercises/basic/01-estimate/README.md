@@ -73,8 +73,15 @@ trước, nên cùng báo lỗi như vậy.
    `hi = min(lo + 1, n - 1)`, kết quả `s[lo] + (h - lo) * (s[hi] - s[lo])`.
 6. Mặc định `seed = 2026`, `n = 20000`. Hàm trả số thực đầy đủ; CLI làm tròn 2 chữ số khi in.
 
-Bộ chấm so với kết quả của quy tắc này, sai số tuyệt đối ≤ 1e-6. Viết bằng vòng lặp Python hay vector hoá `numpy` đều ra
-cùng số (khác nhau tối đa vài ulp), miễn lấy `u` đúng một lần với đúng hình dạng `(T, n)`.
+Bộ chấm so với kết quả của quy tắc này, sai số tuyệt đối ≤ 1e-6. Điều kiện để ra đúng số là **thứ tự lấy số ngẫu
+nhiên**: dãy số mà `rng` sinh ra phải được chia theo việc, việc đầu tiên trong danh sách lấy `n` số đầu, việc thứ hai `n`
+số kế tiếp, v.v. Một lời gọi `rng.random((T, n))` làm đúng điều đó; gọi `rng.random(n)` cho từng việc theo thứ tự đầu vào
+cũng ra y hệt. Lấy theo thứ tự topo, theo id, hay gọi `rng.triangular` thì ra số khác. Viết bằng vòng lặp Python hay vector
+hoá `numpy` đều được (khác nhau tối đa vài ulp).
+
+**Tự viết quy tắc.** Bộ chấm của bài intermediate 02 và milestone m12 tính lại số bằng một bản cài đặt nằm trong
+`fdesoft.py` ở gốc repo. `estimate.py` của bạn **không được** import hay nhắc tới `fdesoft`; test kiểm bằng cách đọc cây
+cú pháp (AST) của tệp.
 
 ### Đường găng theo `m`
 
@@ -105,7 +112,11 @@ stderr, thoát 1, không traceback. Phần này đã viết sẵn, chạy đư�
 - `test_unknown_dependency_named`, `test_cycle_named` (3 đồ thị, gồm việc tự phụ thuộc): đúng lớp lỗi, `cycle` là một chu
   trình có thật theo định nghĩa trên, thông báo nêu đủ tên.
 - `test_invalid_input_rejected`: 8 dạng đầu vào sai đều là `ValueError`.
+- `test_invalid_n_rejected` (`n` = 0, âm, `True`, số thực đều là `ValueError`); `test_validate_returns_topological_order`
+  (10 đồ thị: mỗi chỉ số đúng một lần, phụ thuộc đứng trước).
 - `test_cli_prints_json`, `test_cli_reports_cycle`: CLI in JSON đúng; đầu vào có chu trình thì thoát 1, một dòng lỗi.
+- `test_does_not_use_grader_helper`: `estimate.py` không import, không gọi, không nhắc tên `fdesoft` (skip khi tệp còn
+  `NotImplementedError`).
 
 ## Gợi ý
 

@@ -8,7 +8,7 @@ và tự khôi phục được không; hệ thống có qua kiểm thử bảo m
 và tiêu chí thoát là bằng chứng của chúng. Hai việc có thời gian chờ nằm ngoài tay đội (lịch kiểm thử của Ban An toàn
 thông tin, mua GPU 8–10 tuần) phải được khởi động ngay tuần đầu.
 
-Bài mẫu dưới đây có khoảng 800 từ (không tính bảng và tiêu đề), đạt 20/20 theo rubric; phần cuối giải thích cách chấm.
+Bài mẫu dưới đây có khoảng 880 từ (không tính bảng và tiêu đề), đạt 20/20 theo rubric; phần cuối giải thích cách chấm.
 
 ---
 
@@ -19,7 +19,7 @@ Bài mẫu dưới đây có khoảng 800 từ (không tính bảng và tiêu đ
 | Giai đoạn | Người dùng | Văn bản | Hạ tầng | Thời lượng (P50 / P80) |
 | --- | --- | --- | --- | --- |
 | 0. Pilot (đã xong 29/01/2027) | 20 chuyên viên pháp chế | 1.200 có lớp chữ + 60 bản scan | 1 VM, 16 vCPU, không GPU | 4 tuần |
-| 1. Mở rộng trong Khối Pháp chế | 60 người, toàn Khối Pháp chế | 1.600, gồm 340 bản scan còn lại | Cùng VM | 5 / 6 tuần |
+| 1. Mở rộng trong Khối Pháp chế | 60 người, toàn Khối Pháp chế | 1.600, gồm 340 bản scan còn lại | Cùng VM | 8 / 9 tuần, kết thúc khi kiểm thử bảo mật xong |
 | 2. Production có kiểm soát | 300 người, thêm 3 khối nghiệp vụ | 1.600 + văn bản của 3 khối | VM thứ hai hoặc GPU, theo kết quả đo ở giai đoạn 1 | 6 / 8 tuần |
 | 3. Bàn giao vận hành | 300 người | Như trên | Như trên, Khối Công nghệ vận hành | 2 tuần hypercare |
 
@@ -32,7 +32,9 @@ vào trước. Nhờ vậy một lỗi phân quyền hay một đỉnh tải b�
 
 ## 2. Tiêu chí thoát từng giai đoạn
 
-Giai đoạn 1 thoát khi đủ năm điều:
+Giai đoạn 1 thoát (cổng 1, cũng là điều kiện mở cho người ngoài Khối Pháp chế) khi đủ năm điều. Việc kỹ thuật của
+giai đoạn xong sau khoảng 5–6 tuần; phần còn lại là chờ Ban An toàn thông tin kiểm thử, trong lúc đó 60 người của Khối
+Pháp chế vẫn dùng và số đo tiếp tục được ghi:
 
 | Chỉ số | Ngưỡng | Nguồn đo |
 | --- | --- | --- |
@@ -99,15 +101,16 @@ Khi một tiêu chí trượt:
 
 | Mốc | P50 | P80 |
 | --- | --- | --- |
-| Hết giai đoạn 1 | 05/03/2027 | 12/03/2027 |
-| Kiểm thử bảo mật xong | 26/03/2027 | 02/04/2027 |
+| Xong việc kỹ thuật giai đoạn 1 | 05/03/2027 | 12/03/2027 |
+| Kiểm thử bảo mật xong, qua cổng 1 | 26/03/2027 | 02/04/2027 |
 | Hết giai đoạn 2 | 07/05/2027 | 28/05/2027 |
 | Hết hypercare | 21/05/2027 | 11/06/2027 |
 
 Ước lượng theo quy tắc ba điểm và Monte Carlo của bài basic 01, trên kế hoạch việc của từng giai đoạn. Kiểm thử bảo
 mật là việc của Ban, nhóm không ước lượng được, nên lịch dùng con số Ban đưa (2–3 tuần) làm khoảng. Giả định chính:
-máy hiện tại qua thử tải 30 người (nếu không, giai đoạn 2 chờ GPU và P80 lùi khoảng 6 tuần, vẫn trước 30/06 nếu hồ sơ mua
-đã chuẩn bị từ tuần 1); Ban An toàn thông tin bắt đầu kiểm thử đúng 15/03; mỗi giai đoạn tối đa một lần kéo dài vì tiêu
+máy hiện tại qua thử tải 30 người (nếu không, hồ sơ GPU chuẩn bị sẵn được duyệt ngay sau thử tải tuần 1, GPU về khoảng
+29/03–12/04, giai đoạn 2 lùi tối đa khoảng 2 tuần và P80 hết hypercare thành khoảng 25/06, vẫn trước 30/06 nhưng không còn
+dư); Ban An toàn thông tin bắt đầu kiểm thử đúng 15/03; mỗi giai đoạn tối đa một lần kéo dài vì tiêu
 chí trượt. Bà Hà được báo mốc P80, không báo P50, khi hứa với Ban Giám đốc.
 
 ## 7. Rủi ro

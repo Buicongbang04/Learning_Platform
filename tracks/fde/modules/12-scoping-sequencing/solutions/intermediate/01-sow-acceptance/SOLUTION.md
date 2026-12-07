@@ -23,14 +23,15 @@ Bài mẫu: `sow.md`; bản đối chứng mơ hồ cho judge: `controls/sow-vag
 
 ## Tập chấp nhận (`key.yaml`)
 
-Mỗi cam kết có đúng một tín hiệu chấp nhận, vì mỗi câu khách nói chỉ đo được bằng một tín hiệu quillo có thật. "Sống"
-đo bằng `/healthz` chứ không bằng `quillo_model_up`: anh Long nói về hệ thống, và `/healthz` kiểm cả database lẫn model.
+Mỗi cam kết có một tín hiệu chấp nhận, trừ câu "sống ít nhất 99% số lần kiểm tra" của anh Long nhận cả `/healthz` lẫn
+`quillo_model_up`. `/healthz` là lựa chọn tốt hơn: anh Long nói về hệ thống, và `/healthz` kiểm cả database lẫn model,
+nhưng đo "model sẵn sàng" mỗi lần scrape cũng là cách đọc bảo vệ được của câu đó.
 Ngưỡng chặt hơn lời khách vẫn đạt; lỏng hơn (vd. `citation_precision >= 0.85`) thì trượt.
 
 ## Judge
 
-Rubric 7 mục, ngưỡng 4. Bài mẫu đạt ngay lần chấm đầu (cần 6) ở cả 3 phiên `SOLUTION=1` ngày 07/12/2026, và được
-7/7 ở một phiên thứ tư có in điểm; bản đối chứng 0/7 ở cả hai lần chấm của mỗi phiên.
+Rubric 7 mục, ngưỡng 4. Bài mẫu được 7/7 ngay lần chấm đầu (cần 6) ở cả 3 phiên `SOLUTION=1` ngày 07/12/2026 (bản
+sau review); bản đối chứng 0/7 ở cả hai lần chấm của mỗi phiên.
 
 Khi dựng bài mẫu:
 

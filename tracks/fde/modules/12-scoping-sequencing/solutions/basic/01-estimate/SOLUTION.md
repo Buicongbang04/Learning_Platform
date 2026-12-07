@@ -8,7 +8,7 @@
   theo cạnh "phụ thuộc", `cycle[i]` phụ thuộc `cycle[i+1]` đúng như định nghĩa.
 - `durations`: hàm ngược CDF của phân phối tam giác, vector hoá bằng `np.where`. Trường hợp `o = p` tách riêng vì công
   thức chia cho `p - o`.
-- `simulate`: lấy `u` một lần với hình dạng `(T, n)`, đi theo thứ tự topo, `finish` của mỗi việc là `max` của `finish`
+- `simulate`: lấy `u` một lần với hình dạng `(T, n)` (hàng `i` là `n` số kế tiếp của dãy, dành cho việc thứ `i`), đi theo thứ tự topo, `finish` của mỗi việc là `max` của `finish`
   các phụ thuộc cộng thời gian mẫu; tổng là `max` trên mọi việc.
 - `percentiles`: `np.percentile` với phương pháp mặc định `linear`, đúng công thức trong README.
 - `critical_path`: cùng lượt đi nhưng thời gian là `m`; luật hoà theo README để kết quả xác định.
@@ -33,8 +33,9 @@ hàm ngược CDF có công thức đóng, ai cũng viết lại được bằng
 
 ## Lỗi hay gặp
 
-- Gọi `rng.triangular` hay lấy số ngẫu nhiên riêng cho từng việc (`rng.random(n)` trong vòng lặp): ra phân phối đúng
-  nhưng số khác quy tắc, mọi ca tham số hoá đều trượt.
+- Gọi `rng.triangular`, hay gọi `rng.random(n)` cho từng việc theo thứ tự topo: ra phân phối đúng nhưng số khác quy
+  tắc, mọi ca tham số hoá đều trượt. Gọi `rng.random(n)` cho từng việc theo **thứ tự đầu vào** thì ra y hệt một lời gọi
+  `rng.random((T, n))`.
 - Đi theo thứ tự topo khi lấy hàng `u`: đúng về thống kê nhưng sai số.
 - Tính đường găng một lần theo `m` rồi chỉ mô phỏng các việc trên đường đó. Trong nhiều mẫu, nhánh khác mới là nhánh dài
   nhất; bỏ chúng là đánh giá thấp P80.

@@ -1,5 +1,4 @@
 import datetime as dt
-import importlib.util
 import math
 from pathlib import Path
 
@@ -16,7 +15,6 @@ PLAN = yaml.safe_load((HERE / "fixtures" / "plan.yaml").read_text(encoding="utf-
 SOLUTION = MODULE / "solutions" / "intermediate" / "02-change-request"
 KEY = SOLUTION / "key.yaml"
 CONTROL = SOLUTION / "controls" / "change-request-vague.md"
-RULE = MODULE / "solutions" / "basic" / "01-estimate" / "estimate.py"
 RUBRIC = HERE.parent / "rubric.yaml"
 TOL = 0.05
 KEYS = ("p50", "p80", "p90")
@@ -25,11 +23,12 @@ MAX_DECISION_DAYS = 7
 FULL_OCR, OCR_CHECK, TRIAL = "ocr-nap", "ocr-eval", "dung-thu"
 
 
-def rule():
-    spec = importlib.util.spec_from_file_location("module12_estimate_rule", RULE)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+def estimate(tasks, where: str) -> dict:
+    try:
+        return fdesoft.three_point_estimate(tasks, seed=PLAN["seed"], n=PLAN["n"])
+    except fdesoft.EstimateError as error:
+        problem = str(error)
+    pytest.fail(f"{where}: danh sách việc không ước lượng được theo quy tắc của bài basic 01: {problem}", pytrace=False)
 
 
 def doc() -> dict:
@@ -54,8 +53,9 @@ def close(given: dict, want: dict, where: str) -> None:
     assert isinstance(given, dict), f"{where} phải là mapping {{p50, p80, p90}}"
     for key in KEYS:
         assert number(given.get(key)), f"{where}.{key} phải là số"
-        assert abs(given[key] - want[key]) <= TOL, \
-            f"{where}.{key} = {given[key]}, chạy lại quy tắc Monte Carlo của bài basic 01 ra {want[key]:.2f}"
+        gap = abs(given[key] - want[key])
+        assert gap <= TOL, (f"{where}.{key} lệch {gap:.2f} ngày so với số bộ chấm tính lại bằng quy tắc của bài basic 01 "
+                            f"(cho phép ≤{TOL}); chạy lại estimate.py trên đúng danh sách `tasks` này, đúng thứ tự")
 
 
 def options() -> list[dict]:
@@ -99,8 +99,7 @@ def test_request_and_deadline():
 
 
 def test_baseline_recomputed():
-    want = rule().percentiles(PLAN["tasks"], seed=PLAN["seed"], n=PLAN["n"])
-    close(doc().get("baseline"), want, "baseline")
+    close(doc().get("baseline"), estimate(PLAN["tasks"], "plan.yaml"), "baseline")
 
 
 def test_option_tasks_consistent():
@@ -111,14 +110,20 @@ def test_option_tasks_consistent():
         removed = item.get("removed") or []
         assert isinstance(removed, list), f"{name}: `removed` phải là danh sách {{id, reason}}"
         dropped = set()
+        plan_ids = {t["id"] for t in PLAN["tasks"]}
         for entry in removed:
-            assert isinstance(entry, dict) and isinstance(entry.get("reason"), str) and len(entry["reason"]) >= 20, \
-                f"{name}: mỗi mục `removed` cần `id` và `reason` ≥20 ký tự"
-            dropped.add(entry.get("id"))
+            assert isinstance(entry, dict) and isinstance(entry.get("reason"), str) and \
+                len(entry["reason"].strip()) >= 20, f"{name}: mỗi mục `removed` cần `id` và `reason` ≥20 ký tự"
+            assert entry.get("id") in plan_ids, f"{name}: `removed` có {entry.get('id')!r} không phải việc của plan.yaml"
+            assert entry["id"] not in ids, f"{name}: {entry['id']} vừa nằm trong `removed` vừa nằm trong `tasks`"
+            dropped.add(entry["id"])
         missing = [t["id"] for t in PLAN["tasks"] if t["id"] not in ids and t["id"] not in dropped]
         assert not missing, f"{name}: thiếu việc của kế hoạch {missing} mà không ghi trong `removed`"
         for task in tasks:
             assert isinstance(task, dict), f"{name}: mỗi việc là mapping {{id, o, m, p, deps}}"
+            assert isinstance(task.get("id"), str) and task["id"], f"{name}: một việc thiếu `id`"
+            for key in ("o", "m", "p"):
+                assert number(task.get(key)), f"{name}: {task['id']}.{key} phải là số"
             ref = known.get(task.get("id"))
             if ref is None:
                 continue
@@ -135,9 +140,8 @@ def test_option_tasks_consistent():
 
 
 def test_option_estimates_recomputed():
-    module = rule()
     for item in options():
-        want = module.percentiles(item["tasks"], seed=PLAN["seed"], n=PLAN["n"])
+        want = estimate(item["tasks"], item["name"])
         close({k: item.get(k) for k in KEYS}, want, item["name"])
         assert item.get("meets_deadline") is (want["p80"] <= PLAN["deadline_days"]), \
             f"{item['name']}: `meets_deadline` là P80 ≤ {PLAN['deadline_days']} ngày"

@@ -40,9 +40,11 @@ basic 01:
 uv run python tracks/fde/modules/12-scoping-sequencing/exercises/basic/01-estimate/starter/estimate.py phuong-an.yaml
 ```
 
-Bộ chấm không nhập `estimate.py` của bạn. Nó tính lại bằng lời giải tham chiếu của bài basic 01 (cùng quy tắc), trên
-**chính danh sách `tasks` trong bài của bạn**. Đổi thứ tự việc trong danh sách là đổi con số; ghi số nào thì phải đúng với
-thứ tự đó.
+Bộ chấm không nhập `estimate.py` của bạn. Nó tính lại bằng `fdesoft.three_point_estimate` (cài đặt chung của bộ chấm,
+cùng quy tắc, milestone m12 cũng dùng), trên **chính danh sách `tasks` trong bài của bạn**. Đổi thứ tự việc trong danh
+sách là đổi con số; ghi số nào thì phải đúng với thứ tự đó. Danh sách không ước lượng được (chu trình, phụ thuộc lạ, `o`,
+`m`, `p` không phải số hay sai thứ tự) thì test fail và nêu phương án cùng lý do. Khi số lệch, test chỉ báo phương án và
+độ lệch, không in con số đúng.
 
 **Frontmatter:**
 
@@ -52,8 +54,8 @@ thứ tự đó.
 | `deadline_days` | số | Bằng `deadline_days` của `plan.yaml` |
 | `baseline` | `{p50, p80, p90}` | Của `tasks` trong `plan.yaml`, đúng thứ tự trong tệp; lệch ≤0,05 so với số bộ chấm tính lại |
 | `options` | danh sách ≥2, `name` không trùng | Mỗi phương án như dưới |
-| `options[].tasks` | danh sách việc `{id, o, m, p, deps}` | **Toàn bộ** việc còn lại của phương án đó (không chỉ phần thêm) |
-| `options[].removed` | danh sách `{id, reason}`, tuỳ chọn | Việc của kế hoạch bị bỏ trong phương án; `reason` ≥20 ký tự |
+| `options[].tasks` | danh sách việc `{id, o, m, p, deps}` | **Toàn bộ** việc còn lại của phương án đó (không chỉ phần thêm); mỗi việc có `id` và `o`, `m`, `p` là số |
+| `options[].removed` | danh sách `{id, reason}`, tuỳ chọn | `id` là một việc của `tasks` trong `plan.yaml` và không còn trong `options[].tasks`; `reason` ≥20 ký tự (không tính khoảng trắng hai đầu) |
 | `options[].p50`, `p80`, `p90` | số | Của `options[].tasks`, lệch ≤0,05 |
 | `options[].meets_deadline` | bool | `true` khi và chỉ khi P80 (bộ chấm tính) ≤ `deadline_days` |
 | `recommended` | chuỗi | Tên một phương án |
@@ -111,6 +113,12 @@ Cách judge chấm, giống hệt ở test và ở lệnh tự chấm bên dư�
 - Câu ở thì tương lai ("sẽ…") không chứng minh việc đã làm, nên đề xuất và kế hoạch viết ở thể khẳng định ("Đề xuất: …",
   "Hạn quyết định: 15/01/2027") thay vì "sẽ…". Id việc (`ocr-nap`…) để ở frontmatter; phần thân gọi việc bằng nội dung
   ("nạp 400 văn bản scan"), vì model judge nhỏ dễ lẫn mã với nội dung.
+- **Điểm phụ thuộc cách viết (đã đo):** model judge nhỏ tìm bằng chứng tốt hơn hẳn khi phần thân đi **theo thứ tự các
+  mục rubric**, mỗi ý một đoạn ngắn **mở đầu bằng một nhãn** ("Người duyệt: …", "Khi nào bàn lại: …"). Khi dựng bài mẫu
+  module 12, cùng nội dung xếp khác thứ tự rubric chỉ được 3–5/7, xếp đúng thứ tự và có nhãn được 7/7; ở module 11, chỉ
+  đổi câu mở đầu của một bài mẫu đã làm điểm dao động 2–6/7. Câu làm bằng chứng cũng **không được dùng lại lời của tiêu
+  chí**: hơn nửa số từ trùng với tiêu chí, hoặc 6 từ liền nhau giống tiêu chí, thì mục bị ép trượt dù đúng nội dung. Nói
+  cùng ý bằng chi tiết của bạn (tên người, con số, tên việc).
 - **Chấm lại khi trượt:** lần chấm đầu đạt thì đạt; trượt thì chấm thêm tối đa 2 lần và đạt khi 2 trên 3 lần đạt. Model
   nhỏ cho điểm dao động theo câu chữ; luật này bớt trượt oan nhưng không biến bài yếu thành đạt. Các lần chấm của một
   test có chung ngân sách 250 s; không đủ thời gian cho lần kế tiếp thì test fail và nói rõ.
@@ -136,4 +144,4 @@ Phương án không chỉ là "làm" hay "không làm". Thử thu nhỏ yêu c�
 ### Gợi ý 3
 
 Một change request không có hạn quyết định và mặc định khi quá hạn thì sẽ nằm trong hộp thư của sponsor tới tận buổi
-nghiệm thu. Viết mỗi ý một đoạn ngắn có nhãn, theo thứ tự các mục rubric.
+nghiệm thu. Viết phần thân theo mục "Điểm phụ thuộc cách viết" ở trên.

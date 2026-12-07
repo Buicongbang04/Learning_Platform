@@ -23,8 +23,6 @@ Tài liệu này chia 14 hạng mục của backlog thành bốn nhóm phải c�
 
 ## Phải có
 
-Con số chính: sáu việc bắt buộc cần 13 ngày công, trong khi sprint chứa được 16 ngày công.
-
 Vì sao SSO bắt buộc: Ban An toàn thông tin có quy định cấm nạp tài liệu thật vào hệ thống chưa có SSO, nên đăng nhập bằng tài khoản AD đứng đầu danh sách.
 
 Thứ tự phụ thuộc: việc nạp 1.200 văn bản có lớp chữ phải xong trước bộ 40 câu hỏi nghiệm thu, vì bộ câu hỏi chạy trên chính các văn bản đó.
@@ -35,7 +33,7 @@ Phân quyền văn bản mật cũng phải xong trước buổi hướng dẫn 
 
 Phần dự phòng 3 ngày công được giữ cho hai việc: chờ Khối Công nghệ mở kết nối từ máy chủ pilot tới AD và sửa lỗi trích dẫn sau lần chạy eval đầu tiên.
 
-Không dùng hết dự phòng thì nhóm làm backup hằng đêm kèm một lần diễn tập restore (1 ngày công), rồi tới dashboard cho Khối Công nghệ (2 ngày công).
+Nên có, theo thứ tự: backup hằng đêm kèm một lần diễn tập restore (1 ngày công), rồi dashboard cho Khối Công nghệ (2 ngày công); chỉ bắt đầu khi dự phòng còn dư sau tuần đầu.
 
 Xuất câu trả lời ra Word và giao diện nền tối là hai việc có thể có, chỉ làm khi cả nhóm nên có đã xong.
 

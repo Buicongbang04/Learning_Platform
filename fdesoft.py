@@ -819,6 +819,116 @@ def discovered(turns: list[Turn], requirements: list[dict], persona: Persona) ->
     return found
 
 
+ESTIMATE_SEED = 2026
+ESTIMATE_SAMPLES = 20000
+ESTIMATE_PERCENTILES = (50, 80, 90)
+
+
+class EstimateError(ValueError):
+    """Danh sách việc không ước lượng được: thiếu trường, sai kiểu, `o ≤ m ≤ p` sai, `n` sai."""
+
+
+class EstimateCycleError(EstimateError):
+    def __init__(self, cycle: list[str]):
+        self.cycle = list(cycle)
+        super().__init__("chu trình phụ thuộc: " + " -> ".join([*self.cycle, self.cycle[0]]))
+
+
+class EstimateUnknownDependency(EstimateError):
+    def __init__(self, task: str, dep: str):
+        self.task, self.dep = task, dep
+        super().__init__(f"{task}: phụ thuộc {dep!r} không có trong danh sách việc")
+
+
+def _estimate_number(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value == value and abs(value) != float("inf")
+
+
+def _estimate_order(tasks) -> list[int]:
+    if not isinstance(tasks, list) or not tasks:
+        raise EstimateError("cần một danh sách việc không rỗng")
+    ids: list[str] = []
+    for n, task in enumerate(tasks, 1):
+        if not isinstance(task, dict):
+            raise EstimateError(f"việc thứ {n} phải là mapping")
+        ident = task.get("id")
+        if not isinstance(ident, str) or not ident:
+            raise EstimateError(f"việc thứ {n} thiếu `id`")
+        if ident in ids:
+            raise EstimateError(f"id trùng: {ident}")
+        ids.append(ident)
+        o, m, p = (task.get(key) for key in ("o", "m", "p"))
+        if not all(_estimate_number(x) for x in (o, m, p)):
+            raise EstimateError(f"{ident}: `o`, `m`, `p` phải là số")
+        if not 0 <= o <= m <= p:
+            raise EstimateError(f"{ident}: cần 0 ≤ o ≤ m ≤ p, đang là o={o}, m={m}, p={p}")
+        deps = task.get("deps") or []
+        if not isinstance(deps, list) or not all(isinstance(d, str) for d in deps):
+            raise EstimateError(f"{ident}: `deps` phải là danh sách id")
+    index = {ident: i for i, ident in enumerate(ids)}
+    for task in tasks:
+        for dep in task.get("deps") or []:
+            if dep not in index:
+                raise EstimateUnknownDependency(task["id"], dep)
+    state, order = [0] * len(tasks), []
+    for root in range(len(tasks)):
+        if state[root]:
+            continue
+        stack, path = [(root, iter(tasks[root].get("deps") or []))], [root]
+        state[root] = 1
+        while stack:
+            node, deps = stack[-1]
+            dep = next(deps, None)
+            if dep is None:
+                stack.pop()
+                path.pop()
+                state[node] = 2
+                order.append(node)
+                continue
+            child = index[dep]
+            if state[child] == 1:
+                raise EstimateCycleError([ids[i] for i in path[path.index(child):]])
+            if state[child] == 0:
+                state[child] = 1
+                stack.append((child, iter(tasks[child].get("deps") or [])))
+                path.append(child)
+    return order
+
+
+def three_point_estimate(tasks, seed: int = ESTIMATE_SEED, n: int = ESTIMATE_SAMPLES) -> dict[str, float]:
+    """P50/P80/P90 tổng thời gian của danh sách việc `{id, o, m, p, deps}` theo quy tắc Monte Carlo công bố trong README
+    bài basic 01 của module 12 (bộ chấm module 12 intermediate 02 và capstone m12 dùng chung hàm này).
+
+    `u = numpy.random.default_rng(seed).random((T, n))`, hàng `i` thuộc việc thứ `i` theo thứ tự đầu vào; thời gian mỗi
+    việc theo hàm ngược CDF tam giác `(o, m, p)`; mỗi mẫu `finish = max(finish của deps, 0) + thời gian`, tổng là
+    `max(finish)`; percentile nội suy tuyến tính. Đầu vào sai thì `EstimateError` (chu trình: `EstimateCycleError` có
+    `cycle`; phụ thuộc lạ: `EstimateUnknownDependency`)."""
+    import numpy as np
+
+    order = _estimate_order(tasks)
+    if not isinstance(n, int) or isinstance(n, bool) or n < 1:
+        raise EstimateError("`n` phải là số nguyên ≥ 1")
+    u = np.random.default_rng(seed).random((len(tasks), n))
+    finish: dict[str, np.ndarray] = {}
+    total = np.zeros(n)
+    for i in order:
+        task = tasks[i]
+        a, c, b = float(task["o"]), float(task["m"]), float(task["p"])
+        if b == a:
+            duration = np.full(n, a)
+        else:
+            left = a + np.sqrt(u[i] * (b - a) * (c - a))
+            right = b - np.sqrt((1.0 - u[i]) * (b - a) * (b - c))
+            duration = np.where(u[i] < (c - a) / (b - a), left, right)
+        start = np.zeros(n)
+        for dep in task.get("deps") or []:
+            start = np.maximum(start, finish[dep])
+        finish[task["id"]] = start + duration
+        total = np.maximum(total, finish[task["id"]])
+    values = np.percentile(total, ESTIMATE_PERCENTILES)
+    return {f"p{q}": float(v) for q, v in zip(ESTIMATE_PERCENTILES, values)}
+
+
 def _cli_sim(args) -> int:
     persona = load_persona(args.persona)
     out = Path(args.out)

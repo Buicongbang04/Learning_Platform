@@ -10,6 +10,7 @@ context:
   - Hợp đồng pilot ghi 20 chuyên viên dùng thử trong 4 tuần; chưa ai được hướng dẫn thì không có số liệu sử dụng.
   - Khoảng 400 trên 1.600 văn bản quy chế là bản scan không có lớp chữ; quillo hiện chỉ đọc PDF có lớp chữ.
   - Bà Trần Thu Hà, Giám đốc Khối Pháp chế, là sponsor và người duyệt phạm vi.
+  - Sprint pilot 1 là sprint xây dựng duy nhất của pilot; thời gian còn lại tới nghiệm thu là chuyên viên dùng thử, nhóm chỉ sửa lỗi. Việc nào cần cho nghiệm thu mà không xong trong sprint này thì không còn chỗ để làm.
 items:
   - id: B01
     title: Cài quillo bản offline lên máy chủ pilot của ngân hàng

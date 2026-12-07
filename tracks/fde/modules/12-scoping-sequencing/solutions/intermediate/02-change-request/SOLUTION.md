@@ -25,8 +25,8 @@ không duyệt được change request này, dù họ có ý kiến.
 
 ## Judge
 
-Rubric 7 mục, ngưỡng 4. Bài mẫu đạt ngay lần chấm đầu (cần 6) ở cả 3 phiên `SOLUTION=1` ngày 07/12/2026, và được
-7/7 ở một phiên thứ tư có in điểm; bản đối chứng 0/7 ở cả hai lần chấm của mỗi phiên.
+Rubric 7 mục, ngưỡng 4. Bài mẫu được 7/7 ngay lần chấm đầu (cần 6) ở cả 3 phiên `SOLUTION=1` ngày 07/12/2026 (bản
+sau review); bản đối chứng 0/7 ở cả hai lần chấm của mỗi phiên.
 
 Khi dựng bài mẫu:
 

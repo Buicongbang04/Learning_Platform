@@ -1,7 +1,4 @@
 items:
-  - id: capacity
-    criterion: Nêu tổng số ngày công của các hạng mục phải có và năng lực của sprint, cả hai bằng con số.
-    weight: 1
   - id: policy_link
     criterion: Nêu một quy định hoặc một điều khoản hợp đồng của ngân hàng khiến một hạng mục trở thành bắt buộc.
     weight: 1
@@ -10,6 +7,9 @@ items:
     weight: 1
   - id: buffer
     criterion: Nêu số ngày công còn trống trong sprint và việc cụ thể mà phần dự phòng đó dành cho.
+    weight: 1
+  - id: should_condition
+    criterion: Nêu điều kiện để bắt đầu một hạng mục nên có và thứ tự làm các hạng mục nên có.
     weight: 1
   - id: cost_reason
     criterion: Giải thích việc loại một hạng mục bằng số ngày công của chính hạng mục đó.

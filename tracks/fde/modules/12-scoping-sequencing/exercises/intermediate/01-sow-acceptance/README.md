@@ -34,7 +34,7 @@ ngân hàng cấp, mốc, người liên quan, và câu khách đã nói về "t
 | --- | --- | --- |
 | `in_scope` | danh sách chuỗi | ≥3 mục, mỗi mục ≥10 ký tự |
 | `out_of_scope` | danh sách chuỗi | ≥2 mục, mỗi mục ≥10 ký tự |
-| `customer_provides` | danh sách `{item, owner, due}` | ≥2 mục; `item`, `owner` là chuỗi; `due` là ngày `YYYY-MM-DD` trong khoảng 15/12/2026–29/01/2027 |
+| `customer_provides` | danh sách `{item, owner, due}` | ≥2 mục; `item`, `owner` là chuỗi ≥3 ký tự; `due` là ngày `YYYY-MM-DD` trong khoảng 15/12/2026–29/01/2027 |
 | `acceptance` | danh sách | ≥5 tiêu chí, mỗi tiêu chí là mapping dưới đây |
 | `acceptance[].id` | chuỗi | Duy nhất |
 | `acceptance[].metric` | chuỗi ≥10 ký tự | Tên chỉ số theo cách khách hiểu, vd. "P95 thời gian trả lời /api/ask" |
@@ -53,10 +53,32 @@ chỉ số eval của module 09 (bài basic 01):
 | `probe` | Gọi `/healthz` theo chu kỳ | `/healthz` (tỉ lệ lần trả 200, `>=`) | Tỉ lệ |
 | `drill` | Diễn tập có kịch bản, bấm giờ | `ops/restore.sh`, `ops/backup.sh` (phút, `<=`) | Phút |
 
-**Cam kết đã nói phải có tiêu chí.** Trong brief, khách đã nói ra một số con số. Mỗi cam kết đó phải có ít nhất một tiêu
-chí nghiệm thu với đúng tín hiệu đo nó, đúng `comparator`, và ngưỡng **không lỏng hơn** điều khách nói. Ánh xạ cam kết →
-tín hiệu nằm ở `solutions/intermediate/01-sow-acceptance/key.yaml`; chấm dựa trên tự giác, đừng mở trước khi làm xong.
-Test chỉ báo số cam kết thiếu.
+**Mỗi tín hiệu đo gì** (dùng để chọn tín hiệu cho một câu khách nói):
+
+| `signal` | Đo |
+| --- | --- |
+| `citation_precision` | Trong các trích dẫn hệ thống đưa ra (câu không bị từ chối), phần trỏ đúng đoạn văn bản có nhãn |
+| `clause_recall` | Trong các câu hỏi có căn cứ, phần hệ thống tìm ra đúng đoạn có nhãn |
+| `correct_refusal_rate` | Trong các câu hỏi **không** có căn cứ, phần hệ thống từ chối trả lời |
+| `false_refusal_rate` | Trong các câu hỏi **có** căn cứ, phần hệ thống từ chối nhầm |
+| `quillo_ask_seconds` | Thời gian trả lời một câu hỏi (histogram, lấy percentile như P95) |
+| `quillo_model_up` | Model LLM hay embedding có đang trả lời không |
+| `quillo_requests_total` | Số request theo route và mã trạng thái (tính tỉ lệ lỗi) |
+| `quillo_documents`, `quillo_chunks` | Số tài liệu, số đoạn đã nạp |
+| `/healthz` | Cả hệ thống (database, LLM, embedding) có trả lời không, nhìn từ bên ngoài |
+| `ops/backup.sh`, `ops/restore.sh` | Thời gian sao lưu, khôi phục từ bản sao lưu |
+
+**Cam kết đã nói phải có tiêu chí.** Một cam kết là một câu trong mục "Điều khách đã nói" của brief có **ngưỡng bằng
+số** về chất lượng, tốc độ, độ sẵn sàng hay khôi phục (câu mô tả bộ câu hỏi không phải cam kết). Mỗi cam kết phải có ít
+nhất một tiêu chí nghiệm thu thoả cả ba điều:
+
+- `signal` là tín hiệu đo đúng điều câu đó nói, theo bảng trên. Câu nói về "hệ thống sống" thì `/healthz` hay
+  `quillo_model_up` đều được nhận; các câu khác có đúng một tín hiệu khớp nghĩa.
+- `comparator` theo chiều của tín hiệu (bảng cách đo ở trên).
+- `threshold` **không lỏng hơn** con số khách nói, đổi về cùng đơn vị (9 trên 10 là 0,9; phút giữ nguyên phút).
+
+Ánh xạ cam kết → tín hiệu nằm ở `solutions/intermediate/01-sow-acceptance/key.yaml`; chấm dựa trên tự giác, đừng mở trước
+khi làm xong. Test chỉ báo số cam kết thiếu.
 
 **Phần thân** là phần kỹ thuật của SOW: môi trường, dữ liệu nằm đâu và ai đọc được, việc của ngân hàng, ngoài phạm vi,
 cách đo từng chỉ số, chuyện gì xảy ra khi một chỉ số trượt, ai ký và trong bao lâu. Phần thân ≥400 ký tự và không quá giới
@@ -97,6 +119,12 @@ Cách judge chấm, giống hệt ở test và ở lệnh tự chấm bên dư�
 - Câu ở thì tương lai ("sẽ…") không chứng minh việc đã làm, nên đề xuất và kế hoạch viết ở thể khẳng định ("Đề xuất: …",
   "Hạn bàn giao: 28/12/2026") thay vì "sẽ…". Id tiêu chí (`trich-dan`…) để ở frontmatter; phần thân gọi chỉ số bằng nội
   dung ("tỉ lệ trích dẫn đúng"), vì model judge nhỏ dễ lẫn mã với nội dung.
+- **Điểm phụ thuộc cách viết (đã đo):** model judge nhỏ tìm bằng chứng tốt hơn hẳn khi phần thân đi **theo thứ tự các
+  mục rubric**, mỗi ý một đoạn ngắn **mở đầu bằng một nhãn** ("Người duyệt: …", "Khi nào bàn lại: …"). Khi dựng bài mẫu
+  module 12, cùng nội dung xếp khác thứ tự rubric chỉ được 3–5/7, xếp đúng thứ tự và có nhãn được 7/7; ở module 11, chỉ
+  đổi câu mở đầu của một bài mẫu đã làm điểm dao động 2–6/7. Câu làm bằng chứng cũng **không được dùng lại lời của tiêu
+  chí**: hơn nửa số từ trùng với tiêu chí, hoặc 6 từ liền nhau giống tiêu chí, thì mục bị ép trượt dù đúng nội dung. Nói
+  cùng ý bằng chi tiết của bạn (tên người, con số, tên việc).
 - **Chấm lại khi trượt:** lần chấm đầu đạt thì đạt; trượt thì chấm thêm tối đa 2 lần và đạt khi 2 trên 3 lần đạt. Model
   nhỏ cho điểm dao động theo câu chữ; luật này bớt trượt oan nhưng không biến bài yếu thành đạt. Các lần chấm của một
   test có chung ngân sách 250 s; không đủ thời gian cho lần kế tiếp thì test fail và nói rõ.
@@ -122,4 +150,4 @@ không có trong lời khách thì hỏi lại khách trước khi ghi vào SOW.
 ### Gợi ý 3
 
 Một tiêu chí nghiệm thu chưa xong khi chưa nói được nó đo trên dữ liệu nào, bao nhiêu lần, ai chạy, và lấy lần nào làm
-kết quả. Viết mỗi ý một đoạn ngắn, theo thứ tự các mục rubric.
+kết quả. Viết phần thân theo mục "Điểm phụ thuộc cách viết" ở trên.

@@ -7,9 +7,9 @@ nửa số lần trễ. Không có quy trình change request thì mỗi email "t
 
 Module này dạy phần việc đó như FDE làm ở hiện trường: chia giai đoạn pilot → production có tiêu chí thoát, sắp việc theo
 rủi ro và phụ thuộc, ước lượng có khoảng bằng Monte Carlo, viết MoSCoW và phần kỹ thuật của SOW, nói "không" với số liệu,
-và xử lý change request. Bài tập dùng một khách hư cấu xuyên suốt (Khối Pháp chế của một ngân hàng chạy pilot quillo). Hai
-bài code viết công cụ ước lượng và sắp việc; các bài tài liệu chấm phần cấu trúc bằng test, phần lập luận bằng LLM-judge
-local như module 11.
+và xử lý change request. Ví dụ trong phần lý thuyết là một bệnh viện hư cấu chạy pilot quillo; bài tập dùng một khách
+hư cấu khác (Khối Pháp chế của một ngân hàng), để ví dụ không thành đáp án. Hai bài code viết công cụ ước lượng và sắp
+việc; các bài tài liệu chấm phần cấu trúc bằng test, phần lập luận bằng LLM-judge local như module 11.
 
 Sau module này bạn sẽ:
 
@@ -41,11 +41,11 @@ dùng được có năm phần:
 
 | Phần | Câu hỏi | Ví dụ hỏng | Ví dụ dùng được |
 | --- | --- | --- | --- |
-| Trong phạm vi | Làm ra cái gì, cho ai, trên dữ liệu nào? | "Trợ lý AI cho Khối Pháp chế" | "Hỏi đáp có trích dẫn trên 1.200 văn bản quy chế PDF có lớp chữ, cho 20 chuyên viên" |
-| Ngoài phạm vi | Cái gì người ta dễ tưởng là có? | Bỏ trống | "OCR văn bản scan; tích hợp Teams; vận hành sau 29/01" |
+| Trong phạm vi | Làm ra cái gì, cho ai, trên dữ liệu nào? | "Trợ lý AI cho Khối Pháp chế" | "Hỏi đáp có trích dẫn trên 2.400 phác đồ điều trị dạng HTML xuất từ cổng nội bộ, cho 30 điều dưỡng trưởng" |
+| Ngoài phạm vi | Cái gì người ta dễ tưởng là có? | Bỏ trống | "Đọc bệnh án; tích hợp với HIS; ứng dụng di động; vận hành sau 15/04" |
 | Giả định | Điều gì đúng thì ước lượng mới đúng? | "Hạ tầng sẵn sàng" | "VM 16 vCPU, 64 GB RAM, không GPU, bàn giao trước 28/12" |
-| Việc của khách | Ai bên khách làm gì, trước ngày nào? | "Khách hỗ trợ khi cần" | "Anh Long tạo client OIDC có claim nhóm trước 30/12" |
-| Nghiệm thu | Đo cái gì, ngưỡng nào, bằng cách nào? | "Trả lời chính xác, nhanh" | "`citation_precision` ≥ 0,90 trên bộ 40 câu, lần thấp nhất trong 3 lần chạy" |
+| Việc của khách | Ai bên khách làm gì, trước ngày nào? | "Khách hỗ trợ khi cần" | "Phòng CNTT mở cổng từ VLAN lâm sàng tới máy chủ pilot trước 10/03" |
+| Nghiệm thu | Đo cái gì, ngưỡng nào, bằng cách nào? | "Trả lời chính xác, nhanh" | "`clause_recall` ≥ 0,85 trên bộ 60 câu do Phòng Điều dưỡng viết, lần thấp nhất trong 2 lần chạy" |
 
 Ba thói quen của FDE khi scoping:
 
@@ -84,7 +84,7 @@ Mỗi cổng có bốn thứ:
 4. **Đường lui:** trượt thì kéo dài bao lâu, lùi về đâu, đổi phạm vi thế nào. Không có đường lui thì cổng chỉ là thủ tục.
 
 Hai lỗi hay gặp. Tiêu chí kiểu "người dùng hài lòng" không đo được, nên tới cổng nó thành cuộc tranh luận. Và việc có
-thời gian chờ dài ngoài tay FDE (mua GPU 8–10 tuần, lịch kiểm thử của ngân hàng) được khởi động khi "chắc chắn cần", tức
+thời gian chờ dài ngoài tay FDE (mua GPU 8–10 tuần, lịch kiểm thử bảo mật của khách) được khởi động khi "chắc chắn cần", tức
 là quá muộn. Hồ sơ mua GPU nên được chuẩn bị song song với bài thử tải, dù có thể không dùng tới.
 
 ## 3. Sequencing theo rủi ro và phụ thuộc
@@ -100,21 +100,21 @@ Việc khách thấy rõ giá trị (giao diện, xuất Word) an toàn để sa
 
 ```mermaid
 flowchart LR
-  A["Cài đặt<br/>m = 2"] --> B["SSO với AD<br/>m = 3, rủi ro 5"]
-  B --> C["ACL văn bản mật<br/>m = 2"]
-  C --> D["Hướng dẫn 20 người<br/>m = 1"]
-  A --> E["Nạp văn bản<br/>m = 2"]
-  E --> F["Bộ eval 40 câu<br/>m = 3"]
-  D --> G["Dùng thử, nghiệm thu<br/>m = 5"]
+  A["Cài đặt<br/>m = 2"] --> B["Kết nối LDAP bệnh viện<br/>m = 4, rủi ro 5"]
+  B --> C["Phân quyền theo khoa<br/>m = 2"]
+  C --> D["Tập huấn<br/>m = 1"]
+  A --> E["Nạp phác đồ<br/>m = 3"]
+  E --> F["Bộ câu hỏi đánh giá<br/>m = 2"]
+  D --> G["Dùng thử ở 3 khoa<br/>m = 5"]
   F --> G
-  A --> H["Backup + diễn tập<br/>m = 1"]
+  A --> H["Backup<br/>m = 1"]
   classDef crit stroke-width:3px
   class A,B,C,D,G crit
 ```
 
-**Đường găng** là chuỗi phụ thuộc dài nhất; mọi ngày trễ trên nó là một ngày trễ của cả dự án. Trên sơ đồ, theo `m`
-(khả năng cao nhất), đường găng là cài đặt → SSO → ACL → hướng dẫn → dùng thử, dài 13 ngày. Nhánh nạp văn bản và eval dài
-12 ngày, chỉ kém một ngày. Hai nhánh sát nhau như vậy nghĩa là chỉ cần nhánh thứ hai trễ một chút, nó thành đường găng mới.
+**Đường găng** là chuỗi phụ thuộc dài nhất; mọi ngày trễ trên nó là một ngày trễ của cả dự án. Sơ đồ là pilot hỏi đáp
+phác đồ ở một bệnh viện hư cấu. Theo `m` (khả năng cao nhất), đường găng là cài đặt → LDAP → phân quyền → tập huấn → dùng
+thử, dài 14 ngày. Nhánh nạp phác đồ và bộ câu hỏi dài 12 ngày, chỉ kém hai ngày. Hai nhánh sát nhau như vậy nghĩa là chỉ cần nhánh thứ hai trễ một chút, nó thành đường găng mới.
 Đó là lý do mục 4 không tin vào một con số tính theo `m`.
 
 Bài basic 02 viết luật sắp việc thành mã (Kahn với hàng đợi ưu tiên theo rủi ro rồi giá trị) và báo chu trình đúng tên
@@ -146,15 +146,16 @@ flowchart LR
   T --> P["P50, P80, P90<br/>percentile tuyến tính"]
 ```
 
-Trên kế hoạch ở mục 3 (đủ ba điểm của từng việc nằm trong ca `pilot-ngan-hang` của bài basic 01), đường găng theo `m`
-là 13 ngày, nhưng mô phỏng cho P50 khoảng 16 và P80 khoảng 18; xác suất xong
-trong 13 ngày chỉ khoảng 5%. Khoảng chênh đó là "merge bias": hai nhánh song song gặp nhau thì ngày gặp là ngày của nhánh
+Với kế hoạch bệnh viện ở mục 3, ba điểm `(o, m, p)` là: cài đặt (1, 2, 3), LDAP (2, 4, 9), phân quyền (1, 2, 4), tập
+huấn (1, 1, 2), nạp phác đồ (2, 3, 6), bộ câu hỏi (1, 2, 5), dùng thử (4, 5, 8), backup (1, 1, 2). Đường găng theo `m` là 14
+ngày, nhưng mô phỏng (seed 2026, 20.000 mẫu) cho P50 khoảng 16,3 và P80 khoảng 17,9; xác suất xong trong 14 ngày chỉ
+khoảng 8%. Khoảng chênh đó là "merge bias": hai nhánh song song gặp nhau thì ngày gặp là ngày của nhánh
 chậm hơn, và với đuôi phải dài, nhánh chậm hơn thường chậm hơn `m` của nó.
 
 Cách dùng con số với khách:
 
 - **Hứa theo P80**, lập kế hoạch nội bộ theo P50. Khoảng giữa P50 và P80 là buffer của dự án, không phải của từng việc.
-- **Seed cố định** để con số tái lập được: hôm nay báo P80 là 11,54 thì người khác chạy lại cũng ra 11,54. Đó là điều kiện
+- **Seed cố định** để con số tái lập được: hôm nay báo P80 là 17,94 thì người khác chạy lại cũng ra 17,94. Đó là điều kiện
   để change request (mục 7) có sức nặng. Quy tắc đầy đủ, từng bước, nằm trong README của bài basic 01; bài intermediate 02
   và milestone m12 chấm lại con số của bạn bằng đúng quy tắc đó.
 - **Biết con số không tính gì.** Mô phỏng này coi mọi việc không phụ thuộc nhau là chạy song song, tức số người làm không
@@ -185,7 +186,7 @@ thử đầu). Must đóng theo phụ thuộc: một việc must mà chờ một
 **Nói "không"** là nói "không, vì…, thay vào đó…". Ba phần đều cần:
 
 - Lý do bằng con số hoặc ràng buộc khách đã đồng ý (P80, năng lực, quy định), không bằng cảm giác.
-- Điều làm thay rẻ hơn, phục vụ cùng nhu cầu (đường dẫn trong kênh Teams thay cho tích hợp Teams).
+- Điều làm thay rẻ hơn, phục vụ cùng nhu cầu (một trang tra cứu nhanh mở sẵn trên máy trạm của khoa thay cho ứng dụng di động).
 - Điều kiện để bàn lại (sau nghiệm thu, khi có số đo lượt dùng). Won't không phải never.
 
 Nói "không" sớm và bằng văn bản rẻ hơn nhiều so với nói "có" rồi trễ. Lời "có" không có số đi kèm là lời hứa của cả công
@@ -200,13 +201,13 @@ nằm đâu và ai đọc được, việc của khách, và quan trọng nhất
 Một tiêu chí nghiệm thu dùng được có năm thành phần: chỉ số theo cách khách hiểu, tín hiệu đo có thật, ngưỡng số và
 chiều so, cách đo (dữ liệu nào, bao lâu, bao nhiêu lần, lấy lần nào), và người chạy.
 
-| Lời khách | Tiêu chí | Tín hiệu quillo | Cách đo |
+| Lời khách (bệnh viện hư cấu) | Tiêu chí | Tín hiệu quillo | Cách đo |
 | --- | --- | --- | --- |
-| "Trích dẫn phải đúng 9 trên 10 lần" | Tỉ lệ trích dẫn đúng ≥ 0,90 | `citation_precision` | eval trên bộ câu có nhãn, 3 lần, lấy lần thấp nhất |
-| "Không biết thì nói không biết" | Từ chối đúng ≥ 0,80 trên câu không có căn cứ | `correct_refusal_rate` | eval, câu không nhãn |
-| "Chờ quá 20 giây là quay lại tra tay" | P95 thời gian trả lời ≤ 20 giây | `quillo_ask_seconds` (histogram trên `/metrics`) | scrape mỗi 60 s trong 5 ngày dùng thật |
-| "Hệ thống phải sống" | Tỉ lệ `/healthz` trả 200 ≥ 0,99 giờ hành chính | `/healthz` | probe mỗi phút |
-| "Khôi phục được trong một giờ" | Thời gian khôi phục ≤ 60 phút | `ops/restore.sh` | diễn tập trên máy thứ hai, bấm giờ tới khi `/healthz` 200 và số tài liệu khớp |
+| "Hỏi liều thuốc nào thì phải ra đúng đoạn phác đồ đó, ít nhất 85% số lần" | Tỉ lệ tìm ra đúng đoạn ≥ 0,85 | `clause_recall` | eval trên bộ câu có nhãn, 2 lần, lấy lần thấp nhất |
+| "Có trong phác đồ mà nó bảo không biết thì điều dưỡng bỏ dùng" | Từ chối sai ≤ 0,10 trên câu có căn cứ | `false_refusal_rate` | eval, câu có nhãn |
+| "Ca đêm cần trả lời trong 15 giây, 9 trên 10 lần" | P90 thời gian trả lời ≤ 15 giây | `quillo_ask_seconds` (histogram trên `/metrics`) | scrape mỗi 60 s trong 7 đêm trực |
+| "Model không được tắt giữa ca" | Tỉ lệ lần scrape model sẵn sàng ≥ 0,995 | `quillo_model_up` | scrape mỗi 60 s, 24 giờ trong 7 ngày |
+| "Đủ cả 2.400 phác đồ" | Số tài liệu đã nạp ≥ 2.400 | `quillo_documents` | đọc `/metrics` sau lần nạp cuối |
 
 Chỉ số eval là của module 09 (bài basic 01); `/metrics` và `/healthz` là của sản phẩm (`tracks/fde/product/README.md`).
 Ba chỗ hay hỏng:
@@ -227,7 +228,7 @@ sequenceDiagram
   participant K as Sponsor
   participant F as FDE
   participant E as estimate.py
-  K->>F: "Thêm OCR cho 400 văn bản scan trong pilot"
+  K->>F: "Thêm hỏi bằng giọng nói cho ca đêm trong pilot"
   F->>F: Ghi nhận, chưa hứa; xác định quy mô vấn đề
   F->>E: Kế hoạch hiện tại và từng phương án
   E-->>F: P50/P80/P90 (seed cố định)
@@ -238,7 +239,7 @@ sequenceDiagram
 
 Một change request tốt gồm:
 
-1. **Yêu cầu và quy mô vấn đề:** ai yêu cầu, ngày nào, vấn đề lớn cỡ nào (11 trên 50 câu hỏi rơi vào văn bản scan).
+1. **Yêu cầu và quy mô vấn đề:** ai yêu cầu, ngày nào, vấn đề lớn cỡ nào (bao nhiêu lượt hỏi, bao nhiêu người bị ảnh hưởng).
 2. **Tác động** tính bằng **cùng cách** đã dùng cho kế hoạch: P80 hiện tại so với P80 của từng phương án. Con số tái lập
    được (seed cố định) thì không ai cãi được về số, chỉ còn bàn về lựa chọn.
 3. **Ít nhất hai phương án**, mỗi phương án đổi một góc: làm đủ và dời ngày; dời yêu cầu sang giai đoạn sau; thu nhỏ yêu cầu
@@ -247,8 +248,8 @@ Một change request tốt gồm:
 5. **Đề xuất**, **người quyết** theo hợp đồng, **hạn quyết định**, và **mặc định khi quá hạn**. Không có mặc định thì change
    request nằm trong hộp thư tới tận ngày nghiệm thu, trong khi đội vừa làm vừa đoán.
 
-Khi khách chọn, cập nhật cả ba thứ: phạm vi (MoSCoW), kế hoạch (ước lượng), và tiêu chí nghiệm thu (thêm câu eval trên văn
-bản scan chẳng hạn). Thay đổi chỉ nằm trong email là thay đổi sẽ bị quên.
+Khi khách chọn, cập nhật cả ba thứ: phạm vi (MoSCoW), kế hoạch (ước lượng), và tiêu chí nghiệm thu (thêm câu eval cho
+phần mới chẳng hạn). Thay đổi chỉ nằm trong email là thay đổi sẽ bị quên.
 
 ## 8. Tài liệu tham khảo
 

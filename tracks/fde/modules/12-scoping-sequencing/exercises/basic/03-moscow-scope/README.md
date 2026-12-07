@@ -45,8 +45,8 @@ Thêm hai luật xác định:
   pilot. Chúng phải nằm trong `must`. Tập này nằm ở `solutions/basic/03-moscow-scope/key.yaml`; chấm dựa trên tự giác,
   đừng mở trước khi làm xong. Test chỉ báo số hạng mục thiếu, không báo tên.
 
-**Phần thân** là thư gửi sponsor trước sprint: nhóm phải có vừa năng lực thế nào, vì sao từng hạng mục bắt buộc, cái gì
-phải làm trước, phần dự phòng dùng vào đâu, vì sao loại từng hạng mục won't và khi nào bàn lại, ai duyệt và hạn nào.
+**Phần thân** là thư gửi sponsor trước sprint: vì sao từng hạng mục bắt buộc, cái gì phải làm trước, phần dự phòng dùng
+vào đâu, hạng mục nên có làm khi nào và theo thứ tự nào, vì sao loại từng hạng mục won't và khi nào bàn lại, ai duyệt và hạn nào.
 Phần thân ≥400 ký tự và không quá giới hạn của judge (khoảng 5.700 ký tự với rubric này).
 
 ## Tiêu chí đạt
@@ -66,10 +66,10 @@ Rubric, nguyên văn:
 
 | Mục | Tiêu chí |
 | --- | --- |
-| `capacity` | Nêu tổng số ngày công của các hạng mục phải có và năng lực của sprint, cả hai bằng con số. |
 | `policy_link` | Nêu một quy định hoặc một điều khoản hợp đồng của ngân hàng khiến một hạng mục trở thành bắt buộc. |
 | `dependency` | Nêu một hạng mục phải xong trước vì một hạng mục phải có khác cần kết quả của nó. |
 | `buffer` | Nêu số ngày công còn trống trong sprint và việc cụ thể mà phần dự phòng đó dành cho. |
+| `should_condition` | Nêu điều kiện để bắt đầu một hạng mục nên có và thứ tự làm các hạng mục nên có. |
 | `cost_reason` | Giải thích việc loại một hạng mục bằng số ngày công của chính hạng mục đó. |
 | `revisit` | Nêu một ngày hoặc một sự kiện cụ thể khi một hạng mục bị loại được đem ra bàn lại. |
 | `sign_off` | Nêu tên người phía ngân hàng duyệt phạm vi và ngày hạn duyệt. |
@@ -85,6 +85,12 @@ Cách judge chấm, giống hệt ở test và ở lệnh tự chấm bên dư�
 - Câu ở thì tương lai ("sẽ…") không chứng minh việc đã làm, nên đề xuất và kế hoạch viết ở thể khẳng định ("Đề xuất: …",
   "Hạn duyệt: 30/12/2026") thay vì "sẽ…". Mã hạng mục (`B01`…) để ở frontmatter; phần thân gọi hạng mục bằng nội dung
   ("OCR cho văn bản scan"), vì model judge nhỏ dễ lẫn mã với nội dung.
+- **Điểm phụ thuộc cách viết (đã đo):** model judge nhỏ tìm bằng chứng tốt hơn hẳn khi phần thân đi **theo thứ tự các
+  mục rubric**, mỗi ý một đoạn ngắn **mở đầu bằng một nhãn** ("Người duyệt: …", "Khi nào bàn lại: …"). Khi dựng bài mẫu
+  module 12, cùng nội dung xếp khác thứ tự rubric chỉ được 3–5/7, xếp đúng thứ tự và có nhãn được 7/7; ở module 11, chỉ
+  đổi câu mở đầu của một bài mẫu đã làm điểm dao động 2–6/7. Câu làm bằng chứng cũng **không được dùng lại lời của tiêu
+  chí**: hơn nửa số từ trùng với tiêu chí, hoặc 6 từ liền nhau giống tiêu chí, thì mục bị ép trượt dù đúng nội dung. Nói
+  cùng ý bằng chi tiết của bạn (tên người, con số, tên việc).
 - **Chấm lại khi trượt:** lần chấm đầu đạt thì đạt; trượt thì chấm thêm tối đa 2 lần và đạt khi 2 trên 3 lần đạt. Model
   nhỏ cho điểm dao động theo câu chữ; luật này bớt trượt oan nhưng không biến bài yếu thành đạt. Các lần chấm của một
   test có chung ngân sách 250 s; không đủ thời gian cho lần kế tiếp thì test fail và nói rõ.
@@ -109,5 +115,5 @@ chờ mở mạng, chờ duyệt, sửa sau lần chạy thử đầu.
 
 ### Gợi ý 3
 
-Viết phần thân mỗi ý một đoạn ngắn, mở đầu bằng một nhãn ngắn ("Người duyệt: …", "Khi nào bàn lại: …"), theo thứ tự
-các mục rubric: judge cần trích được nguyên một câu làm bằng chứng.
+Viết phần thân theo mục "Điểm phụ thuộc cách viết" ở trên: thứ tự như rubric, mỗi ý một đoạn ngắn có nhãn, không
+chép lời tiêu chí. Judge cần trích được nguyên một câu làm bằng chứng.

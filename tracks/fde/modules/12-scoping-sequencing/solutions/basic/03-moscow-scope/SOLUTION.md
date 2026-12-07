@@ -25,20 +25,22 @@ dashboard có thể là could hay won't, Teams có thể là could. OCR không t
 
 ## Judge
 
-Rubric 7 mục, ngưỡng 4. Bài mẫu đạt ngay lần chấm đầu (cần 6) ở cả 3 phiên `SOLUTION=1` ngày 07/12/2026, và được
-7/7 ở một phiên thứ tư có in điểm; bản đối chứng 0/7 ở cả hai lần chấm của mỗi phiên.
+Rubric 7 mục, ngưỡng 4. Bài mẫu được 7/7 ngay lần chấm đầu (cần 6) ở cả 3 phiên `SOLUTION=1` ngày 07/12/2026 (bản
+sau review); bản đối chứng 0/7 ở cả hai lần chấm của mỗi phiên.
 
 Khi dựng bài mẫu, model 3b rất nhạy với cách viết. Ba thay đổi đưa bài mẫu từ 3–5/7 lên 7/7:
 
-- Xếp các mục rubric theo **thứ tự chúng xuất hiện trong bài** (năng lực, quy định, phụ thuộc, dự phòng, loại, bàn lại,
+- Xếp các mục rubric theo **thứ tự chúng xuất hiện trong bài** (quy định, phụ thuộc, dự phòng, nên có, loại, bàn lại,
   duyệt). Thứ tự khác làm model bỏ trống xen kẽ các mục.
-- Mở đầu mỗi ý bằng một nhãn ngắn ("Con số chính:", "Khi nào bàn lại OCR:", "Người duyệt:").
-- Câu làm bằng chứng không lặp quá nửa số từ của tiêu chí, và không chép 6 từ liền nhau của nó. Câu "Sáu hạng mục phải
-  có cộng lại 13 ngày công, trong khi sprint có 16 ngày công" bị ép trượt vì trùng từ với tiêu chí `capacity`.
+- Mở đầu mỗi ý bằng một nhãn ngắn ("Vì sao SSO bắt buộc:", "Khi nào bàn lại OCR:", "Người duyệt:").
+- Câu làm bằng chứng không lặp quá nửa số từ của tiêu chí, và không chép 6 từ liền nhau của nó.
 
-Điểm yếu đã biết: ở bài mẫu, judge lấy câu mở đầu ("chia 14 hạng mục … thành bốn nhóm") làm bằng chứng cho `capacity`
-thay vì câu "Con số chính" có đủ hai con số. Kiểm xác định `test_must_fits_capacity` mới là thứ quyết định nhóm phải có
-vừa năng lực; judge chỉ chấm việc bài có nói ra điều đó hay không.
+Sau review, mục `capacity` ("tổng ngày công của nhóm phải có và năng lực sprint") bị bỏ khỏi rubric: judge cho nó đạt bằng
+câu mở đầu không có con số, còn câu tự nhiên có đủ hai con số thì bị ép trượt vì trùng từ với tiêu chí; kiểm xác định
+`test_must_fits_capacity` đã chấm đúng điều đó. Thay bằng `should_condition` (hạng mục nên có làm khi nào, theo thứ tự
+nào), điều test không chấm được. Với rubric mới, đoạn "Con số chính: 13 trên 16 ngày công" làm bài mẫu rơi xuống 5–6/7
+(đoạn mở đầu không khớp mục nào của rubric), nên bài mẫu bỏ đoạn đó; con số nằm ở frontmatter (`must_days`,
+`capacity_days`).
 
 ## Lỗi hay gặp
 
