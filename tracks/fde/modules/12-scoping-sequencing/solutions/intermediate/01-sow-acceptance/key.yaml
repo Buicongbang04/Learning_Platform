@@ -1,0 +1,6 @@
+commitments:
+  - {source: "Bà Hà: trích dẫn đúng ít nhất 9 trên 10 lần", signals: [citation_precision], comparator: ">=", bound: 0.9}
+  - {source: "Chị Vân: từ chối đúng ít nhất 8 trên 10 câu không có căn cứ", signals: [correct_refusal_rate], comparator: ">=", bound: 0.8}
+  - {source: "Chị Vân: 95% câu hỏi có trả lời trong 20 giây", signals: [quillo_ask_seconds], comparator: "<=", bound: 20}
+  - {source: "Anh Long: sống ít nhất 99% số lần kiểm tra", signals: [/healthz], comparator: ">=", bound: 0.99}
+  - {source: "Ông Quân: khôi phục từ backup trong 60 phút", signals: [ops/restore.sh], comparator: "<=", bound: 60}

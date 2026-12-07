@@ -1,0 +1,69 @@
+customer: Khối Pháp chế, Ngân hàng TMCP Phương Nam (hư cấu)
+sprint: Sprint pilot 1, 10 ngày làm việc, bắt đầu 04/01/2027
+capacity_days: 16
+capacity_note: Hai kỹ sư (FDE và một kỹ sư dữ liệu), 10 ngày, trừ 20% cho họp với khách, chờ duyệt và hỗ trợ.
+context:
+  - Pilot đưa quillo vào hỏi đáp quy chế nội bộ có trích dẫn cho 20 chuyên viên pháp chế trong 4 tuần, máy chủ đặt trong trung tâm dữ liệu của ngân hàng, không ra internet.
+  - Quy định của Ban An toàn thông tin (ông Lê Minh Quân) ghi rõ mọi hệ thống nội bộ phải đăng nhập bằng tài khoản AD của ngân hàng; không có SSO thì không được nạp tài liệu thật.
+  - Ban An toàn thông tin cũng yêu cầu văn bản mật chỉ người của Ban Pháp chế đọc được trước khi nạp chúng.
+  - Hợp đồng pilot ghi nghiệm thu bằng bộ câu hỏi có nhãn do chuyên viên pháp chế viết, ngưỡng trích dẫn đúng do hai bên chốt trong SOW.
+  - Hợp đồng pilot ghi 20 chuyên viên dùng thử trong 4 tuần; chưa ai được hướng dẫn thì không có số liệu sử dụng.
+  - Khoảng 400 trên 1.600 văn bản quy chế là bản scan không có lớp chữ; quillo hiện chỉ đọc PDF có lớp chữ.
+  - Bà Trần Thu Hà, Giám đốc Khối Pháp chế, là sponsor và người duyệt phạm vi.
+items:
+  - id: B01
+    title: Cài quillo bản offline lên máy chủ pilot của ngân hàng
+    estimate: 2
+    deps: []
+  - id: B02
+    title: Đăng nhập SSO bằng tài khoản AD qua OIDC của ngân hàng
+    estimate: 3
+    deps: [B01]
+  - id: B03
+    title: Nạp 1.200 văn bản quy chế PDF có lớp chữ
+    estimate: 2
+    deps: [B02]
+  - id: B04
+    title: ACL theo thư mục, văn bản mật chỉ Ban Pháp chế đọc
+    estimate: 2
+    deps: [B02]
+  - id: B05
+    title: Bộ 40 câu hỏi có nhãn và chạy eval trích dẫn
+    estimate: 3
+    deps: [B03]
+  - id: B06
+    title: Dashboard Grafana từ /metrics cho Khối Công nghệ
+    estimate: 2
+    deps: [B01]
+  - id: B07
+    title: Backup hằng đêm và một lần diễn tập restore
+    estimate: 1
+    deps: [B01]
+  - id: B08
+    title: OCR cho 400 văn bản scan
+    estimate: 8
+    deps: [B03]
+  - id: B09
+    title: Giao diện tiếng Anh cho chi nhánh nước ngoài
+    estimate: 3
+    deps: [B01]
+  - id: B10
+    title: Hỏi đáp ngay trong Microsoft Teams
+    estimate: 5
+    deps: [B02]
+  - id: B11
+    title: Xuất câu trả lời kèm trích dẫn ra Word
+    estimate: 2
+    deps: [B01]
+  - id: B12
+    title: Hướng dẫn 20 chuyên viên dùng thử
+    estimate: 1
+    deps: [B04]
+  - id: B13
+    title: Email tóm tắt văn bản mới mỗi tuần
+    estimate: 3
+    deps: [B03]
+  - id: B14
+    title: Giao diện nền tối
+    estimate: 1
+    deps: [B01]

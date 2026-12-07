@@ -1,0 +1,23 @@
+items:
+  - id: trigger
+    criterion: Nêu người yêu cầu thay đổi, ngày yêu cầu và một con số cho thấy vấn đề lớn cỡ nào.
+    weight: 1
+  - id: impact
+    criterion: Nêu P80 của kế hoạch hiện tại và P80 khi làm OCR đầy đủ, bằng số ngày làm việc.
+    weight: 1
+  - id: deadline
+    criterion: Nói rõ một phương án lỡ mốc nghiệm thu bao nhiêu ngày làm việc.
+    weight: 1
+  - id: tradeoff
+    criterion: Nêu cái khách mất đi nếu chọn một phương án giữ được mốc nghiệm thu.
+    weight: 1
+  - id: estimate_limit
+    criterion: Nêu một điều mà con số P80 không tính tới và hệ quả của điều đó lên kế hoạch.
+    weight: 1
+  - id: recommendation
+    criterion: Nêu phương án đề xuất kèm lý do bằng một con số hoặc một rủi ro cụ thể.
+    weight: 1
+  - id: decision
+    criterion: Nêu người cần quyết định, hạn chót quyết định và điều xảy ra nếu quá hạn mà chưa có quyết định.
+    weight: 1
+pass_score: 4

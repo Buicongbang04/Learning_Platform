@@ -1,0 +1,19 @@
+customer: Khối Pháp chế, Ngân hàng TMCP Phương Nam (hư cấu)
+as_of: 2027-01-13
+deadline: 2027-01-29
+deadline_days: 12
+seed: 2026
+n: 20000
+tasks:
+  - {id: acl-mat, o: 1, m: 1, p: 2, deps: []}
+  - {id: nap-con-lai, o: 1, m: 2, p: 3, deps: []}
+  - {id: eval, o: 1, m: 2, p: 4, deps: [nap-con-lai]}
+  - {id: sua-trich-dan, o: 1, m: 2, p: 4, deps: [eval]}
+  - {id: dao-tao, o: 1, m: 1, p: 2, deps: [acl-mat]}
+  - {id: dung-thu, o: 3, m: 4, p: 5, deps: [dao-tao, sua-trich-dan]}
+  - {id: dien-tap-restore, o: 0.5, m: 1, p: 2, deps: []}
+ocr_tasks:
+  - {id: ocr-spike, o: 1, m: 2, p: 4, deps: []}
+  - {id: ocr-pipeline, o: 2, m: 4, p: 8, deps: [ocr-spike]}
+  - {id: ocr-nap, o: 1, m: 2, p: 3, deps: [ocr-pipeline]}
+  - {id: ocr-eval, o: 1, m: 1, p: 2, deps: [ocr-nap, eval]}
