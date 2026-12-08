@@ -929,6 +929,66 @@ def three_point_estimate(tasks, seed: int = ESTIMATE_SEED, n: int = ESTIMATE_SAM
     return {f"p{q}": float(v) for q, v in zip(ESTIMATE_PERCENTILES, values)}
 
 
+ROI_AMOUNTS = ("hours_saved_per_year", "hourly_cost", "errors_avoided_per_year", "cost_per_error", "hardware_cost",
+               "operations_per_year", "support_per_year", "discount_rate")
+ROI_YEARS = ("hardware_life_years", "years")
+ROI_KEYS = ROI_AMOUNTS + ROI_YEARS
+ROI_MAX_YEARS = 10
+ROI_OUTPUTS = ("annual_benefit", "annual_cost", "annual_net", "payback_months", "npv")
+
+
+class ROIError(ValueError):
+    """Đầu vào ROI sai: không phải mapping, thiếu hay thừa khoá, sai kiểu, âm, ngoài khoảng. Thông báo nêu tên khoá."""
+
+
+def _roi_inputs(inputs) -> dict:
+    if not isinstance(inputs, dict):
+        raise ROIError("inputs phải là mapping")
+    missing = [key for key in ROI_KEYS if key not in inputs]
+    if missing:
+        raise ROIError(f"thiếu khoá: {', '.join(missing)}")
+    unknown = sorted(str(key) for key in inputs if key not in ROI_KEYS)
+    if unknown:
+        raise ROIError(f"khoá lạ: {', '.join(unknown)}")
+    for key in ROI_AMOUNTS:
+        value = inputs[key]
+        if not _estimate_number(value) or value < 0:
+            raise ROIError(f"{key} phải là số hữu hạn ≥ 0, đang là {value!r}")
+    if inputs["discount_rate"] >= 1:
+        raise ROIError(f"discount_rate phải < 1 (0,12 là 12%), đang là {inputs['discount_rate']!r}")
+    for key in ROI_YEARS:
+        value = inputs[key]
+        if not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= ROI_MAX_YEARS:
+            raise ROIError(f"{key} phải là số nguyên từ 1 tới {ROI_MAX_YEARS}, đang là {value!r}")
+    if inputs["years"] > inputs["hardware_life_years"]:
+        raise ROIError("years phải ≤ hardware_life_years: mô hình không tính thay phần cứng giữa chừng")
+    return {key: inputs[key] for key in ROI_KEYS}
+
+
+def roi(inputs) -> dict:
+    """Lợi ích, chi phí, hoàn vốn và NPV theo công thức công bố trong README bài basic 01 của module 13
+    (`13-business-roi/exercises/basic/01-roi`). Bộ chấm module 13 intermediate 02 và capstone m13 dùng chung hàm này.
+
+    annual_benefit = hours_saved_per_year × hourly_cost + errors_avoided_per_year × cost_per_error
+    annual_cost = hardware_cost / hardware_life_years + operations_per_year + support_per_year
+    annual_net = annual_benefit − annual_cost
+    cash = annual_benefit − operations_per_year − support_per_year (dòng tiền ròng mỗi năm, không có khấu hao)
+    payback_months = 12 × hardware_cost / cash khi cash > 0, không thì None
+    npv = −hardware_cost + Σ_{t=1..years} cash / (1 + discount_rate)^t (đầu tư ở năm 0, dòng tiền cuối mỗi năm)
+
+    Đầu vào sai thì `ROIError` (lớp con của `ValueError`) nêu tên khoá. Không làm tròn."""
+    data = _roi_inputs(inputs)
+    benefit = data["hours_saved_per_year"] * data["hourly_cost"] + data["errors_avoided_per_year"] * data["cost_per_error"]
+    running = data["operations_per_year"] + data["support_per_year"]
+    cost = data["hardware_cost"] / data["hardware_life_years"] + running
+    cash = benefit - running
+    payback = 12 * data["hardware_cost"] / cash if cash > 0 else None
+    rate = data["discount_rate"]
+    npv = -data["hardware_cost"] + sum(cash / (1 + rate) ** t for t in range(1, data["years"] + 1))
+    return {"annual_benefit": float(benefit), "annual_cost": float(cost), "annual_net": float(benefit - cost),
+            "payback_months": None if payback is None else float(payback), "npv": float(npv)}
+
+
 def _cli_sim(args) -> int:
     persona = load_persona(args.persona)
     out = Path(args.out)

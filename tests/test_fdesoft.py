@@ -480,3 +480,44 @@ def test_three_point_estimate_errors():
             fdesoft.three_point_estimate(bad)
     with pytest.raises(fdesoft.EstimateError):
         fdesoft.three_point_estimate([{"id": "a", "o": 1, "m": 2, "p": 3}], n=0)
+
+
+ROI_CASES = Path(__file__).resolve().parents[1] / "tracks" / "fde" / "modules" / "13-business-roi" / "exercises" / \
+    "basic" / "01-roi" / "tests" / "fixtures" / "cases.yaml"
+
+
+def test_roi_matches_module13_cases():
+    import yaml
+
+    cases = yaml.safe_load(ROI_CASES.read_text(encoding="utf-8"))["cases"]
+    assert len(cases) >= 10
+    for case in cases:
+        got = fdesoft.roi(dict(case["inputs"]))
+        assert set(got) == set(fdesoft.ROI_OUTPUTS)
+        for key, want in case["expected"].items():
+            if want is None:
+                assert got[key] is None, f"{case['name']}: {key}"
+            else:
+                assert got[key] == pytest.approx(want, rel=1e-9, abs=1e-6), f"{case['name']}: {key}"
+
+
+def test_roi_errors_name_key():
+    import yaml
+
+    base = yaml.safe_load(ROI_CASES.read_text(encoding="utf-8"))["cases"][0]["inputs"]
+    bad = {
+        "hourly_cost": {k: v for k, v in base.items() if k != "hourly_cost"},
+        "hourly_rate": dict(base, hourly_rate=1),
+        "support_per_year": dict(base, support_per_year=-1),
+        "hardware_cost": dict(base, hardware_cost=True),
+        "discount_rate": dict(base, discount_rate=1),
+        "years": dict(base, years=3.0),
+        "hardware_life_years": dict(base, years=4, hardware_life_years=3),
+    }
+    for key, inputs in bad.items():
+        with pytest.raises(fdesoft.ROIError) as info:
+            fdesoft.roi(inputs)
+        assert key in str(info.value) and isinstance(info.value, ValueError)
+    with pytest.raises(fdesoft.ROIError):
+        fdesoft.roi([1, 2])
+    assert fdesoft.roi(dict(base, hours_saved_per_year=0, errors_avoided_per_year=0))["payback_months"] is None

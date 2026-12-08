@@ -1,0 +1,19 @@
+as_of: 2026-11-30
+source: "Hư cấu, đặt theo cỡ giá công khai cuối năm 2026; không phải báo giá của nhà cung cấp nào"
+currency: USD
+admin_hourly_cost: 30
+onprem:
+  server: 8500
+  gpu: 2200
+  gpu_count: 2
+  maintenance_rate: 0.12
+  power_watts: 900
+  pue: 1.6
+  electricity_per_kwh: 0.11
+  rack_per_month: 150
+  admin_hours_per_month: 12
+cloud:
+  instance_per_hour: 2.4
+  storage_per_gb_month: 0.1
+  egress_per_gb: 0.09
+  admin_hours_per_month: 4

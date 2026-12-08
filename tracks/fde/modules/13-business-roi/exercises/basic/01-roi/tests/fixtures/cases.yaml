@@ -1,0 +1,53 @@
+cases:
+- name: co-ban
+  inputs: {hours_saved_per_year: 2000, hourly_cost: 300000, errors_avoided_per_year: 8, cost_per_error: 20000000, hardware_cost: 500000000,
+    hardware_life_years: 5, operations_per_year: 60000000, support_per_year: 120000000, discount_rate: 0.1, years: 3}
+  expected: {annual_benefit: 760000000.0, annual_cost: 280000000.0, annual_net: 480000000.0, payback_months: 10.344828, npv: 942374154.770849}
+- name: khong-loi-ich
+  inputs: {hours_saved_per_year: 0, hourly_cost: 300000, errors_avoided_per_year: 0, cost_per_error: 20000000, hardware_cost: 500000000,
+    hardware_life_years: 5, operations_per_year: 60000000, support_per_year: 120000000, discount_rate: 0.1, years: 3}
+  expected: {annual_benefit: 0.0, annual_cost: 280000000.0, annual_net: -280000000.0, payback_months: null, npv: -947633358.37716}
+- name: dong-tien-bang-0
+  inputs: {hours_saved_per_year: 600, hourly_cost: 300000, errors_avoided_per_year: 0, cost_per_error: 20000000, hardware_cost: 500000000,
+    hardware_life_years: 5, operations_per_year: 60000000, support_per_year: 120000000, discount_rate: 0.1, years: 3}
+  expected: {annual_benefit: 180000000.0, annual_cost: 280000000.0, annual_net: -100000000.0, payback_months: null, npv: -500000000.0}
+- name: khong-phan-cung
+  inputs: {hours_saved_per_year: 2000, hourly_cost: 300000, errors_avoided_per_year: 8, cost_per_error: 20000000, hardware_cost: 0,
+    hardware_life_years: 5, operations_per_year: 60000000, support_per_year: 120000000, discount_rate: 0.1, years: 3}
+  expected: {annual_benefit: 760000000.0, annual_cost: 180000000.0, annual_net: 580000000.0, payback_months: 0.0, npv: 1442374154.770849}
+- name: chiet-khau-0
+  inputs: {hours_saved_per_year: 2000, hourly_cost: 300000, errors_avoided_per_year: 8, cost_per_error: 20000000, hardware_cost: 500000000,
+    hardware_life_years: 5, operations_per_year: 60000000, support_per_year: 120000000, discount_rate: 0, years: 3}
+  expected: {annual_benefit: 760000000.0, annual_cost: 280000000.0, annual_net: 480000000.0, payback_months: 10.344828, npv: 1240000000.0}
+- name: mot-nam
+  inputs: {hours_saved_per_year: 2000, hourly_cost: 300000, errors_avoided_per_year: 8, cost_per_error: 20000000, hardware_cost: 500000000,
+    hardware_life_years: 1, operations_per_year: 60000000, support_per_year: 120000000, discount_rate: 0.1, years: 1}
+  expected: {annual_benefit: 760000000.0, annual_cost: 680000000.0, annual_net: 80000000.0, payback_months: 10.344828, npv: 27272727.272727}
+- name: tron-doi-may
+  inputs: {hours_saved_per_year: 2000, hourly_cost: 300000, errors_avoided_per_year: 8, cost_per_error: 20000000, hardware_cost: 500000000,
+    hardware_life_years: 5, operations_per_year: 60000000, support_per_year: 120000000, discount_rate: 0.1, years: 5}
+  expected: {annual_benefit: 760000000.0, annual_cost: 280000000.0, annual_net: 480000000.0, payback_months: 10.344828, npv: 1698656326.256899}
+- name: npv-am
+  inputs: {hours_saved_per_year: 900, hourly_cost: 300000, errors_avoided_per_year: 2, cost_per_error: 20000000, hardware_cost: 500000000,
+    hardware_life_years: 5, operations_per_year: 60000000, support_per_year: 120000000, discount_rate: 0.1, years: 3}
+  expected: {annual_benefit: 310000000.0, annual_cost: 280000000.0, annual_net: 30000000.0, payback_months: 46.153846, npv: -176709241.172051}
+- name: chi-loi-tranh
+  inputs: {hours_saved_per_year: 0, hourly_cost: 300000, errors_avoided_per_year: 30, cost_per_error: 12000000, hardware_cost: 500000000,
+    hardware_life_years: 5, operations_per_year: 60000000, support_per_year: 120000000, discount_rate: 0.1, years: 3}
+  expected: {annual_benefit: 360000000.0, annual_cost: 280000000.0, annual_net: 80000000.0, payback_months: 33.333333, npv: -52366641.62284}
+- name: chiet-khau-cao
+  inputs: {hours_saved_per_year: 2000, hourly_cost: 300000, errors_avoided_per_year: 8, cost_per_error: 20000000, hardware_cost: 500000000,
+    hardware_life_years: 5, operations_per_year: 60000000, support_per_year: 120000000, discount_rate: 0.5, years: 3}
+  expected: {annual_benefit: 760000000.0, annual_cost: 280000000.0, annual_net: 480000000.0, payback_months: 10.344828, npv: 316296296.296296}
+- name: muoi-nam
+  inputs: {hours_saved_per_year: 2000, hourly_cost: 300000, errors_avoided_per_year: 8, cost_per_error: 20000000, hardware_cost: 500000000,
+    hardware_life_years: 10, operations_per_year: 60000000, support_per_year: 120000000, discount_rate: 0.1, years: 10}
+  expected: {annual_benefit: 760000000.0, annual_cost: 230000000.0, annual_net: 530000000.0, payback_months: 10.344828, npv: 3063848921.308714}
+- name: so-thuc-usd
+  inputs: {hours_saved_per_year: 1234.5, hourly_cost: 41.75, errors_avoided_per_year: 3.5, cost_per_error: 1999.99, hardware_cost: 25000.5,
+    hardware_life_years: 4, operations_per_year: 1800.25, support_per_year: 3000, discount_rate: 0.085, years: 4}
+  expected: {annual_benefit: 58540.34, annual_cost: 11050.375, annual_net: 47489.965, payback_months: 5.582536, npv: 151030.359079}
+- name: hoan-von-sau-ky
+  inputs: {hours_saved_per_year: 1300, hourly_cost: 300000, errors_avoided_per_year: 3, cost_per_error: 20000000, hardware_cost: 500000000,
+    hardware_life_years: 5, operations_per_year: 60000000, support_per_year: 120000000, discount_rate: 0.1, years: 2}
+  expected: {annual_benefit: 450000000.0, annual_cost: 280000000.0, annual_net: 170000000.0, payback_months: 22.222222, npv: -31404958.677686}
