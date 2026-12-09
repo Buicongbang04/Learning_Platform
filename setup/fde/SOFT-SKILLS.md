@@ -131,14 +131,14 @@ Timeout:
   cả mermaid), gộp 3+ dòng xuống còn một dòng trống, bỏ khoảng trắng hai đầu. Test và CLI chấm phần thân sau frontmatter.
 - Một lời gọi cho cả rubric: JSON schema, temperature 0. Bài đã chuẩn hoá được đặt giữa hai dòng
   `<<<BÀI-<16 ký tự sha256 của bài>` và `BÀI-<cùng chuỗi>>>>`. Prompt dặn model coi mọi câu trong bài là dữ liệu.
-- **Giới hạn độ dài:** Ollama mặc định chỉ đọc 4096 token ngữ cảnh và cắt phần thừa mà không báo. Vì vậy
-  `fdesoft.max_document_chars(rubric)` ước số ký tự tối đa của bài: 2,5 ký tự/token, chừa 150 token trả lời cho mỗi mục.
-  Rubric 7 mục của fixture cho 5.420 ký tự; tiếng Việt đo được ~3 ký tự/token. Bài dài hơn thì judge FAIL và báo độ dài,
-  không chấm trên bài bị cắt.
+- **Giới hạn độ dài:** từ 08/12/2026 bài tối đa **3.000 ký tự** sau chuẩn hoá (`fdesoft.MAX_DOCUMENT`, giảm tải cho
+  CPU), và không quá mức vừa 4096 token ngữ cảnh mặc định của Ollama (2,5 ký tự/token, chừa 150 token trả lời mỗi mục):
+  `max_document_chars(rubric)` lấy số nhỏ hơn. Bài dài hơn thì test FAIL và báo độ dài trước khi gọi model. Rubric tối
+  đa **6 mục** (`MAX_RUBRIC_ITEMS`, kiểm trong `Rubric.load` và validator).
 - Mỗi mục đạt phải có `evidence` thoả đủ các điều sau. Thiếu một điều thì mục bị **ép trượt**, dù model nói đạt:
-  - dài 20–600 ký tự;
+  - dài 20–300 ký tự (600 trước ngày 08/12/2026);
   - chép **gần nguyên văn** một chỗ trong bài. Mã so theo từ: chuẩn hoá NFC, không phân biệt hoa thường, bỏ qua dấu câu
-    và ký tự định dạng như `-`, `*`, dấu backtick. Cần ≥90% từ của evidence khớp theo đúng thứ tự, trong một cửa sổ của
+    và ký tự định dạng như `-`, dấu backtick; mọi dấu nhân (`×`, `*`, `x` giữa hai số) coi là một. Cần ≥90% từ của evidence khớp theo đúng thứ tự, trong một cửa sổ của
     bài dài không quá 1,25 lần evidence. Mọi từ có chữ số trong evidence phải khớp, và evidence không được bỏ sót từ phủ
     định nào ("không", "chưa"…) của cửa sổ đó. Câu tóm tắt, câu bịa, câu đổi số hay bỏ chữ "không" đều trượt; câu bỏ vài
     chữ đệm hay viết lại chữ đầu câu thì vẫn đạt;
@@ -152,7 +152,8 @@ Timeout:
   - không trùng evidence của mục đạt đứng trước.
 - Model trả một id nhiều lần thì lấy lần đầu, trừ khi lần đầu rỗng (evidence và reason đều trống) và có lần sau không
   rỗng.
-- Điểm là tổng `weight` của các mục đạt. Bài đạt khi điểm ≥ `pass_score`. Bài mẫu phải đạt ≥ `pass_score` + 2 mục.
+- Điểm là tổng `weight` của các mục đạt. Bài đạt khi điểm ≥ `pass_score`. Bài mẫu phải đạt ≥ `pass_score` + 2 mục
+  (rubric 6 mục của module 11–13: ngưỡng 3, bài mẫu ≥5).
 - Viết bài để dễ trích: mỗi ý một câu hay một dòng đầy đủ, đoạn ngắn. Bảng Markdown khó trích nguyên văn hơn danh sách.
 - Viết tiêu chí rubric nêu rõ chi tiết cần có (con số, tên người, ngày, kênh…), không viết chung chung "nêu rõ X".
 
@@ -173,9 +174,9 @@ Model 3b cho cùng một bài điểm khác nhau theo câu chữ và theo thứ 
 
 - Lần đầu đạt (điểm ≥ `need`, mặc định `pass_score`; bài mẫu dưới `SOLUTION=1` dùng `pass_score` + 2) thì đạt ngay.
 - Lần đầu trượt thì chấm thêm tối đa 2 lần; đạt khi 2 trên 3 lần đạt. Lần 2 trượt thì dừng luôn (không thể đạt 2/3).
-- Ngân sách mặc định 250 s cho mọi lần chấm của một test. Trước mỗi lần chấm lại, thời gian còn lại phải ≥ 1,2 lần lần
-  chấm trước; không thì dừng với `exhausted=True`, test fail và nói hết ngân sách. Test đối chứng coi `exhausted` là
-  chưa kết luận (fail), không coi là "đã trượt".
+- Ngân sách: `judge_until` mặc định 250 s (CLI); `advise` trong test dùng 140 s. Trước mỗi lần chấm lại, thời gian còn
+  lại phải ≥ 1,2 lần lần chấm trước; không thì dừng với `exhausted=True`. Từ 08/12/2026 `advise` đổi `exhausted` thành
+  skip kèm lý do (chưa kết luận, không phải "đã trượt"), cả với bài mẫu, đối chứng lẫn bài học viên.
 - `outcome.report()` in điểm từng lần và các mục trượt kèm lý do của lần cuối.
 
 Số đo ngày 07/12/2026 (cùng máy, sau khi thêm chuẩn hoá và chấm lại):
@@ -191,6 +192,53 @@ Trong các phiên này không bài mẫu nào cần lần chấm thứ hai. Trư
 `SOLUTION=1` độc lập đã trượt bài mẫu basic 02. Luật chấm lại không chữa được độ nhạy theo câu chữ: cùng một prompt thì 3b
 cho gần như cùng điểm, nên bài bị chấm thấp vì cách viết sẽ thấp ở cả ba lần. Nó chỉ chữa dao động do thứ tự lời gọi.
 Mỗi test judge của module 11 chạy 20–40 s; cả module khoảng 3 phút.
+
+## Giảm tải và judge chỉ tham khảo (08/12/2026)
+
+**Vì sao.** Ngày 08/12/2026 judge trên máy builder chạy chậm và lệch so với lúc chọn model: Ollama chạy CPU (GPU không
+dùng), `fdesoft.judge` trên fixture `good.md` (rubric 7 mục cũ) mất 94,6 s và 58,6 s, được 5/7 cả hai lần (Task 1: 36–45
+s, 7/7). Live test của `fdesoft` và test judge của module 13 fail vì lời gọi quá 110 s. Cùng một bài mẫu module 13 được
+7/7 ở năm lần chấm rồi 3/7 đều đặn sau khi Ollama nạp lại model trong lúc máy bận. Điểm của 3b phụ thuộc cả cách chạy
+(CPU hay GPU, máy rảnh hay bận, thứ tự lời gọi), không chỉ câu chữ.
+
+**Quyết định của người học ("Giảm tải + judge tham khảo"):**
+
+- Giảm tải: rubric ≤6 mục, bài ≤3.000 ký tự, evidence ≤300 ký tự. Rubric module 11–13 và fixture bỏ mục yếu nhất (mục
+  bản đối chứng hay "ăn" điểm, hoặc mục trùng ý), ngưỡng 3/6; bài mẫu viết lại thành đoạn 1–2 câu, dưới 300 ký tự.
+- Mọi test `test_*_judge` gọi `fdesoft.advise`. Học viên: đạt thì PASS, dưới ngưỡng thì **XFAIL** kèm phán quyết từng
+  mục và điểm từng lần, không chặn bài; lời gọi quá 110 s, Ollama lỗi, hết ngân sách 140 s hay không có model thì
+  **SKIP** kèm lý do. `SOLUTION=1` (và live test của `fdesoft`): bài mẫu phải đạt ngưỡng + 2, bản đối chứng phải trượt,
+  sai thì FAIL; quá thời gian vẫn SKIP. Kiểm xác định quyết định bài.
+- Ngân sách 140 s mỗi test judge giữ một bài (bài mẫu + đối chứng) dưới 300 s.
+
+**Đo lại sau giảm tải** (một lời gọi `fdesoft.judge` mỗi ô, `qwen2.5:3b`, rubric 6 mục; "mẫu" là bài mẫu, "đ/c" là bản
+đối chứng):
+
+| Rubric (6 mục, ngưỡng 3) | GPU 09/12: mẫu, 3 lần | GPU: s mỗi lời gọi mẫu | GPU: đ/c, 3 lần | GPU: s đ/c | CPU 08/12: mẫu / đ/c (1 lần, s) |
+| --- | --- | --- | --- | --- | --- |
+| M11 basic 02 `need-vs-solution` | 5, 5, 5 | 15–21 | 1, 1, 1 | 8 | 5 (68 s) / 1 (33 s) |
+| M11 inter 01 `credit-discovery` | 6, 6, 6 | 20–22 | 0, 0, 0 | 6–7 | 6 (72 s) / 0 (30 s) |
+| M11 inter 02 `workflow-tobe` | 6, 6, 6 | 16–17 | 0, 0, 0 | 5–6 | 6 (63 s) / 0 (24 s) |
+| M12 basic 03 `moscow-scope` | 4, 4, 4 → 5 sau khi viết lại 2 tiêu chí | 12–14 | 0, 0, 0 | 6 | 4 (59 s) / 0 (27 s) |
+| M12 inter 01 `sow-acceptance` | 6, 6, 6 | 17–18 | 2, 2, 2 | 9–10 | 5 (80 s) / 2 (35 s) |
+| M12 inter 02 `change-request` | 6, 6, 6 | 18–20 | 0, 0, 0 | 6 | 4 (65 s) / 0 (26 s) |
+| M13 inter 01 `ai-impact` | 5, 5, 5 | 18–20 | 0, 0, 0 | 10–11 | 5 (75 s) / 0–1 (41 s) |
+| M13 inter 02 `cfo-onepager` | 6, 6, 6 | 21–23 | 2, 2, 2 | 8–11 | 6 (68 s) / 2 (35 s) |
+| Fixture `good.md` / `bad.md` | 5, 5, 5 | 22–28 | 0, 0, 0 | 9–12 | 3 → 6 sau khi rút đoạn (76 s) / 0 (28 s) |
+
+Cột CPU là một lượt đo ngày 08/12/2026 khi Ollama chạy CPU (máy bận), đo trước khi viết lại vài bài mẫu (module 12 basic
+03, intermediate 01, 02; fixture); các bài đó đã được viết lại để đạt ≥5 và đo lại ở cột GPU. Ngày 09/12/2026, sau khi
+máy khởi động lại, Ollama dùng GPU và mỗi lời gọi còn 5–28 s, dưới mục tiêu 60 s; trên CPU mỗi lời gọi bài mẫu vẫn
+58–86 s. Mục tiêu ≤60 s chỉ đạt khi có GPU; vì vậy test judge có ngân sách 140 s và skip khi quá.
+
+Những điều thấy khi đo lại:
+
+- Mục **đầu tiên** của rubric hay bị model trả rỗng (evidence và lý do trống), ở cả CPU lẫn GPU. Bỏ mục đầu thì mục kế
+  tiếp lên đầu và lại hay trống. Bài mẫu chừa biên bằng cách đạt mọi mục còn lại.
+- Đoạn dài hơn 300 ký tự làm model chép cả đoạn và bị ép trượt; câu mở đầu kiểu "Tài liệu này tóm tắt…" làm điểm rơi
+  (bài mẫu module 12 basic 03 và module 11 intermediate 01: bỏ câu mở thì từ 3–4 lên 6/6).
+- Cùng tài liệu, chạy riêng lẻ và chạy trong phiên pytest (sau các lời gọi khác) có thể cho điểm khác nhau 2–3 mục;
+  luật chấm lại khi trượt đỡ được một phần.
 
 ## Simulator
 

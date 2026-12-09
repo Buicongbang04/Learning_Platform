@@ -502,6 +502,14 @@ duyệt khi bắt đầu Task 1; hai điểm lệch ở Task 1 dưới đây đ�
 - **Transcript** nối băm sha256, lượt 1 nối từ `Persona.fingerprint` (transcript gắn với đúng persona). Không ký HMAC:
   khoá nằm trên máy người học nên không chống được người cố ý; chấm dựa trên tự giác như m08.
 
+- **Judge chỉ tham khảo với học viên; `SOLUTION=1` vẫn chặt; timeout ⇒ skip** (người học quyết định 08/12/2026, "Giảm
+  tải + judge tham khảo"). Lý do đo được: Ollama chạy CPU trên máy builder, `judge` trên `good.md` mất 94,6 s và 58,6 s,
+  được 5/7 (Task 1: 36–45 s, 7/7); live test `fdesoft` và module 13 fail vì quá 110 s. `fdesoft.advise` dùng cho mọi test
+  `test_*_judge`: học viên đạt thì pass, dưới ngưỡng thì xfail kèm báo cáo, quá thời gian/hết ngân sách 140 s/không có
+  model thì skip; `SOLUTION=1` đòi bài mẫu đạt ngưỡng + 2 và đối chứng trượt. Giảm tải: rubric ≤6 mục (ngưỡng 3), bài
+  ≤3.000 ký tự, evidence ≤300 ký tự; bộ so evidence coi mọi dấu nhân là một. Số đo lại: `setup/fde/SOFT-SKILLS.md`, mục
+  "Giảm tải và judge chỉ tham khảo".
+
 ### Quy ước bài tài liệu
 
 - Rubric ở `exercises/<level>/<slug>/rubric.yaml` hoặc `capstone/tests/rubrics/mNN[-phần].yaml`; README/đề chứa nguyên

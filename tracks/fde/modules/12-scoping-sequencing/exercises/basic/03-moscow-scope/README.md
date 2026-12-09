@@ -67,9 +67,9 @@ Rubric, nguyên văn:
 
 | Mục | Tiêu chí |
 | --- | --- |
-| `policy_link` | Nêu một quy định hoặc một điều khoản hợp đồng của ngân hàng khiến một hạng mục trở thành bắt buộc. |
+| `policy_link` | Nêu tên một quy định hoặc điều khoản hợp đồng của ngân hàng và hạng mục mà nó buộc phải làm trong sprint. |
 | `dependency` | Nêu một hạng mục phải xong trước vì một hạng mục phải có khác cần kết quả của nó. |
-| `buffer` | Nêu số ngày công còn trống trong sprint và việc cụ thể mà phần dự phòng đó dành cho. |
+| `buffer` | Nêu số ngày công dự phòng để trống và những việc cụ thể sẽ dùng tới phần dự phòng đó. |
 | `cost_reason` | Giải thích việc loại một hạng mục bằng số ngày công của chính hạng mục đó. |
 | `revisit` | Nêu một ngày hoặc một sự kiện cụ thể khi một hạng mục bị loại được đem ra bàn lại. |
 | `sign_off` | Nêu tên người phía ngân hàng duyệt phạm vi và ngày hạn duyệt. |
