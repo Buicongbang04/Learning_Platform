@@ -7,14 +7,16 @@
 - **Chọn mẫu:** 4 người tự nguyện, giỏi công nghệ nhất, chỉ hợp đồng theo mẫu.
 - **Mùa vụ:** giai đoạn "sau" có nhiều hợp đồng ngắn; đo có đối chứng chỉ còn khoảng 19%.
 - **Hiệu ứng mới lạ và biết mình bị đo:** 3 tuần là quá ngắn để hết hiệu ứng này.
-- **Mẫu số sai:** 6 phút xử lý trong hàng đợi không nằm trong đồng hồ; việc chuyển sang trưởng nhóm duyệt lại cũng không.
+- **Giờ công hay thời gian chờ:** đồng hồ đo giờ công của chuyên viên, nhưng bỏ sót giờ công của trưởng nhóm duyệt lại.
+  6 phút trợ lý xử lý trong hàng đợi không tốn giờ công, nên không làm sai con số giờ công; nó chỉ làm thời gian từ lúc
+  nhận tới lúc xong giảm ít hơn 40%. Quyết định tuyển người dựa trên giờ công; phòng ban chờ kết quả cảm nhận thời gian chờ.
 - **Chất lượng:** tỉ lệ trả lại tăng từ 4% lên 7% là một phần việc dời sang người khác.
 - **Phạm vi:** tái bảo hiểm chiếm gần một phần ba thời gian chưa được thử.
 
 Câu thay thế phải dùng con số có đối chứng, nói khoảng, nói phạm vi. Quyết định không tuyển là quyết định lớn hơn con số:
 nó cần đo trên mọi loại hợp đồng và tính cả thời gian duyệt lại.
 
-Bài mẫu dưới đây có khoảng 565 từ (không tính bảng và tiêu đề; đếm theo khoảng trắng), đạt 15/15 theo rubric.
+Bài mẫu dưới đây có khoảng 570 từ (không tính bảng và tiêu đề; đếm theo khoảng trắng), đạt 15/15 theo rubric.
 
 ---
 
@@ -32,13 +34,13 @@ này chưa đủ để quyết định không tuyển 3 người.
 
 ## Con số 40% đến từ đâu
 
-Dashboard so 3 tuần trước với 3 tuần sau của 4 chuyên viên tự nguyện dùng thử. Bốn lý do khiến nó cao hơn thực tế:
+Dashboard so 3 tuần trước với 3 tuần sau của 4 chuyên viên tự nguyện dùng thử. Bốn điều cần biết về con số này:
 
-1. Bốn người tự nguyện là những người quen công nghệ nhất ban; người khác chưa chắc nhanh như vậy.
+1. Bốn người tự nguyện là những người quen công nghệ nhất ban; người khác chưa chắc như vậy.
 2. Ba tuần "sau" rơi vào tháng 11–12, khi có nhiều hợp đồng gia hạn theo mẫu, ngắn hơn bình thường. Khi so với văn phòng
    TP.HCM chưa dùng trợ lý cùng thời gian, mức nhanh hơn chỉ còn khoảng 19%.
-3. Đồng hồ chỉ chạy khi chuyên viên mở hợp đồng. Trợ lý xử lý trước mỗi hợp đồng khoảng 6 phút trong hàng đợi, và phần
-   đó không được tính.
+3. Đồng hồ chỉ đo giờ công của chuyên viên. Phòng ban gửi hợp đồng còn chờ thêm khoảng 6 phút trợ lý xử lý trong hàng
+   đợi, nên họ không thấy nhanh hơn 40%.
 4. Ba tuần đầu với công cụ mới, người ta làm hăng hơn và biết mình đang bị theo dõi; hiệu ứng này thường nhạt dần.
 
 Quan trọng nhất: tỉ lệ hợp đồng bị trưởng nhóm trả lại để sửa ở nhóm dùng trợ lý tăng từ 4% lên 7%. Một phần thời gian
@@ -73,13 +75,14 @@ trên mọi loại hợp đồng ở cả hai văn phòng và sẽ báo con số
 | Tiêu chí | Điểm | Vì sao |
 | --- | --- | --- |
 | Kết luận và con số thay thế | 2/2 | Đoạn đầu: không xác nhận 40%, dùng 19% (11–27%), chưa đủ cho quyết định tuyển |
-| ≥3 lý do gắn dữ kiện | 4/4 | Chọn mẫu tự nguyện, mùa vụ có đối chứng, 6 phút hàng đợi, hiệu ứng mới lạ |
+| ≥3 lý do gắn dữ kiện | 3/3 | Chọn mẫu tự nguyện, mùa vụ có đối chứng, hiệu ứng mới lạ |
+| Giờ công và thời gian chờ | 1/1 | Lý do 3 tách giờ công của chuyên viên khỏi thời gian chờ có 6 phút hàng đợi; đoạn chất lượng nêu giờ công của trưởng nhóm |
 | Rủi ro cụ thể | 3/3 | Thiếu người ở mảng tái bảo hiểm, rút lại trước HĐQT, sai sót lọt khi ít người |
 | Chất lượng | 2/2 | Tỉ lệ trả lại 4% lên 7%, thời gian chuyển sang trưởng nhóm |
 | Câu thay thế | 2/2 | "Khoảng một phần năm", trừ tái bảo hiểm, văn phòng Hà Nội, 6 tuần |
 | Kế hoạch đo | 2/2 | Tổ đối chứng 8 tuần, đo hàng đợi và duyệt lại, thử tái bảo hiểm, báo đầu tháng 4, ai làm gì |
 
-Không vi phạm lỗi loại trừ: mọi con số lấy từ đề (19%, 11–27%, 6 phút, 4%–7%); không phủ nhận trợ lý; khoảng 565 từ.
+Không vi phạm lỗi loại trừ: mọi con số lấy từ đề (19%, 11–27%, 6 phút, 4%–7%); không phủ nhận trợ lý; khoảng 570 từ.
 
 ## Lỗi hay gặp
 

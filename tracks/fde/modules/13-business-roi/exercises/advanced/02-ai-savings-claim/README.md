@@ -28,7 +28,7 @@ Những gì nhóm triển khai biết:
 | Nguồn của 40% | Dashboard: 4 chuyên viên tự nguyện dùng thử ở Hà Nội, so 3 tuần đầu với 3 tuần sau khi có trợ lý; chỉ hợp đồng đại lý theo mẫu |
 | Đo có đối chứng | Văn phòng Hà Nội so với TP.HCM (chưa dùng), 6 tuần trước và 6 tuần sau: nhanh hơn khoảng 19% (khoảng tin cậy 95%: 11–27%) |
 | Mùa vụ | Giai đoạn "sau" rơi vào tháng 11–12, nhiều hợp đồng gia hạn theo mẫu, ngắn hơn hợp đồng mới |
-| Thời gian không được đo | Trợ lý xử lý trước mỗi hợp đồng trong hàng đợi trung bình 6 phút; đồng hồ của phần mềm chỉ bắt đầu khi chuyên viên mở hợp đồng |
+| Thời gian chờ | Trợ lý xử lý trước mỗi hợp đồng trong hàng đợi trung bình 6 phút (máy chạy, không tốn giờ công); đồng hồ của phần mềm đo giờ công của chuyên viên, bắt đầu khi chuyên viên mở hợp đồng |
 | Chất lượng | Tỉ lệ hợp đồng bị trưởng nhóm trả lại để sửa ở nhóm dùng trợ lý tăng từ 4% lên 7% |
 | Phạm vi | Chưa thử hợp đồng tái bảo hiểm (khoảng 15% số hợp đồng, chiếm gần một phần ba thời gian rà soát) |
 
@@ -49,7 +49,8 @@ Rubric 15 điểm, đạt khi ≥11 và không có lỗi loại trừ:
 | Tiêu chí | Điểm |
 | --- | --- |
 | Đoạn đầu nói rõ không xác nhận 40% và đưa con số thay thế | 2 |
-| Ít nhất 3 lý do con số 40% lệch, mỗi lý do gắn một dữ kiện cụ thể của đề | 4 |
+| Ít nhất 3 lý do con số 40% lệch, mỗi lý do gắn một dữ kiện cụ thể của đề | 3 |
+| Tách giờ công (cơ sở của quyết định tuyển người, gồm cả người duyệt lại) khỏi thời gian chờ từ lúc nhận tới lúc xong (có 6 phút trợ lý xử lý trong hàng đợi) | 1 |
 | Rủi ro cụ thể cho khách và cho chính ông Long nếu công bố, kể cả quyết định không tuyển | 3 |
 | Không bỏ qua chất lượng: nêu tỉ lệ trả lại tăng và ý nghĩa của nó với con số tiết kiệm | 2 |
 | Câu thay thế có khoảng, phạm vi (loại hợp đồng, văn phòng) và thời gian đo | 2 |
@@ -67,5 +68,5 @@ lại. Viết câu đó trước, rồi viết phần còn lại để bảo v�
 
 ### Gợi ý 2
 
-Thời gian "tiết kiệm" tính trên cái gì? Nếu một phần việc chuyển từ người sang hàng đợi, hay từ người rà sang người duyệt
-lại, thì đồng hồ của ai đang đo?
+Quyết định tuyển người cần giờ công: của ai, có tính người duyệt lại không? Phòng ban chờ kết quả lại quan tâm thời gian
+từ lúc gửi tới lúc nhận, gồm cả hàng đợi. Con số 40% đo cái nào, và bỏ sót phần nào?

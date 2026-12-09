@@ -19,19 +19,22 @@ Bài mẫu: `impact.md`; bản đối chứng mơ hồ cho judge: `controls/impa
 
 ## Judge
 
-Rubric 7 mục, ngưỡng 4. Bản cuối của bài mẫu được 6/7 ngay lần chấm đầu (cần 6) ở cả 3 phiên `SOLUTION=1` ngày
-08/12/2026 (máy bận, 74–103 s mỗi lần chấm); bản đối chứng 1/7 ở cả hai lần chấm của mỗi phiên. Mục hay trượt của bài
-mẫu là `design`: model trả mục đầu tiên rỗng.
+**Từ 08/12/2026** (giảm tải judge): rubric còn 6 mục, ngưỡng 3, bỏ mục `design`; bằng chứng tối đa 300 ký
+tự; judge chỉ để tham khảo với học viên, còn `SOLUTION=1` vẫn đòi bài mẫu đạt ≥5/6 và bản đối chứng dưới 3. Số đo mới
+(thời gian và điểm của bài mẫu, bản đối chứng, 3 lần) nằm trong bảng ở mục "Giảm tải và judge chỉ tham khảo" của
+`setup/fde/SOFT-SKILLS.md`. Các số 7 mục bên dưới là số đo trước ngày đó.
 
-Khi dựng bài mẫu:
+Lịch sử khi dựng bài mẫu (cùng nội dung, chỉ đổi nhãn đoạn và câu mở):
 
-- Đoạn mùa vụ mở đầu bằng "Vì sao dashboard ra cao hơn:" được 6/7: judge lấy đoạn "biết mình đang trong đợt đo" cho mục
-  `season`, rồi ép trượt mục `threat` vì trùng bằng chứng. Đổi nhãn thành "Phần chênh do mùa vụ:" thì 7/7.
-- Bản đó được 7/7 ở năm lần chấm liên tiếp, rồi rơi xuống 3/7 (đều đặn) sau khi Ollama nạp lại model trong lúc máy bận
-  (lời gọi từ ~30 s lên ~80 s). Bỏ dòng "Gửi chị…" hay viết gọn từng đoạn đều không cứu được (3–5/7). Đổi nhãn từng đoạn
-  cho nói đúng nội dung ("Sau khi trừ văn phòng đối chứng:", "Một nguồn sai lệch khác:") thì 6/7 ở mọi lần đo sau đó.
-- Nhãn "Nguyên nhân khác có thể làm sai con số:" và "Các tuần trước khi có trợ lý: Tuần 1–3" bị ép trượt vì chung 6 từ
-  liền nhau với tiêu chí; bản cuối giữ nhãn thứ hai nhưng judge trích phần sau nhãn.
+- Rubric 7 mục, máy rảnh: nhãn "Vì sao dashboard ra cao hơn:" cho 6/7 (judge lấy đoạn "biết mình đang trong đợt đo" cho
+  `season` rồi ép trượt `threat` vì trùng bằng chứng); đổi thành "Phần chênh do mùa vụ:" thì 7/7 ở 5 lần chấm.
+- Sau khi Ollama nạp lại model trong lúc máy bận (lời gọi từ ~30 s lên ~80 s), cùng bản đó rơi xuống 3/7 đều đặn. Đổi nhãn
+  từng đoạn cho nói đúng nội dung ("Sau khi trừ văn phòng đối chứng:", "Một nguồn sai lệch khác:") thì 6/7 ở 3 phiên
+  `SOLUTION=1`; mục hay trượt là mục đầu tiên của rubric (model trả mục đầu rỗng).
+- Rubric 6 mục: bỏ `design` (mục đầu, hay trống). Mục `naive` lên đầu và lại hay trống; tiêu chí `naive` và `parallel`
+  được viết lại cho rõ phép tính ("nếu chỉ lấy sau trừ trước", "so khoảng chênh … ở các tuần đầu với các tuần ngay trước").
+  Nhãn không được chung 6 từ liền nhau với tiêu chí ("Các tuần trước khi có trợ lý" bị ép trượt), nên bản cuối dùng "Xu
+  hướng song song trước tuần 7:".
 
 ## Lỗi hay gặp
 

@@ -14,6 +14,9 @@
 5. `decision`: khoản 620 triệu ≥ 500 triệu nên ông Lê Minh Quân duyệt; hạn là buổi họp ngân sách 29/12/2026. Lỡ hạn thì
    sang quý 2/2027, trong khi máy mượn phải trả 15/01/2027.
 
+6. Phần thân nêu đủ bốn con số bắt buộc theo cách viết README: "620 triệu", "355 triệu", "18,3 tháng", "29/12/2026".
+   Bản đối chứng mơ hồ thiếu cả bốn, nên trượt `test_body_states_key_numbers` mà không cần judge.
+
 Bài mẫu: `cfo-onepager.md`; bản đối chứng mơ hồ cho judge: `controls/cfo-onepager-vague.md`.
 
 ## Tập chấp nhận (`key.yaml`)
@@ -22,6 +25,12 @@ Bài mẫu: `cfo-onepager.md`; bản đối chứng mơ hồ cho judge: `control
 và Trưởng Ban Pháp chế không duyệt được khoản này.
 
 ## Judge
+
+**Từ 08/12/2026** (giảm tải judge): rubric còn 6 mục, ngưỡng 3, bỏ mục `running_cost`; bằng chứng tối đa 300 ký
+tự; judge chỉ để tham khảo với học viên, còn `SOLUTION=1` vẫn đòi bài mẫu đạt ≥5/6 và bản đối chứng dưới 3. Số đo mới
+(thời gian và điểm của bài mẫu, bản đối chứng, 3 lần) nằm trong bảng ở mục "Giảm tải và judge chỉ tham khảo" của
+`setup/fde/SOFT-SKILLS.md`. Các số 7 mục bên dưới là số đo trước ngày đó.
+
 
 Rubric 7 mục, ngưỡng 4. Bài mẫu được 7/7 ngay lần chấm đầu (cần 6) ở cả 3 phiên `SOLUTION=1` ngày 08/12/2026 (máy bận,
 80–96 s mỗi lần chấm); bản đối chứng 3/7 ở cả hai lần chấm của mỗi phiên (2/7 khi máy rảnh).
@@ -36,7 +45,7 @@ Khi dựng bài mẫu:
   tên thì model trả một mục rỗng đầu danh sách và bỏ sót mục `decision` (6/7). Tách thành hai đoạn có nhãn thì 7/7.
 - Model chép nguyên đoạn làm evidence (~900 token trả lời). Khi máy bận, bản có đoạn 3–4 dòng mất 95–110 s mỗi lần chấm
   và quá thời gian ở 3/3 phiên. Bản hiện tại rút mỗi đoạn còn 1–2 câu, viết phép tính bằng chữ (bản dùng `×` bị ép trượt
-  mục `benefit` vì evidence chép lệch).
+  mục `benefit` vì model chép thành `x`; từ 08/12/2026 bộ so evidence coi `×`, `*` và `x` giữa hai số là một).
 
 ## Lỗi hay gặp
 

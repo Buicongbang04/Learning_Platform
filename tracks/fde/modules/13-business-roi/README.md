@@ -81,9 +81,11 @@ flowchart LR
 
 Những chỗ hay sai:
 
-- **Đồng hồ đo cái gì.** Đồng hồ của phần mềm chỉ chạy khi người dùng mở hoá đơn. Sau triển khai, AI xử lý trước trong
-  hàng đợi vài phút, và việc duyệt lại có thể chuyển sang trưởng nhóm. Đo cả hai đầu bằng cùng một đồng hồ, kể cả phần
-  việc chuyển sang người khác.
+- **Giờ công hay thời gian chờ.** Hai con số khác nhau, dùng cho hai việc khác nhau. *Giờ công* là thời gian người làm
+  (người rà, cộng người duyệt lại): nó vào mô hình ROI và quyết định nhân sự. *Thời gian chờ* (turnaround) là từ lúc nhận
+  việc tới lúc xong, gồm cả lúc việc nằm trong hàng đợi hay AI xử lý trước: nó là thứ phòng ban chờ kết quả cảm nhận,
+  nhưng phút máy chạy không tốn giờ công. Đồng hồ của phần mềm thường chỉ chạy khi người dùng mở việc, tức chỉ đo một
+  phần giờ công; việc chuyển sang người duyệt lại cũng phải đo, bằng cùng cách, cả trước lẫn sau.
 - **Quy tắc loại dữ liệu viết trước.** Log thật có dòng 2 phút (mở rồi đóng) và dòng 600 phút (quên tắt đồng hồ qua đêm).
   Quy tắc như "dưới 10 phút là ghi lỗi; ngoại lai theo hàng rào Tukey `q3 + 3 × IQR` tính riêng từng loại việc" phải nằm
   trong kế hoạch đo. Chọn quy tắc sau khi thấy kết quả là chọn kết quả.
@@ -95,6 +97,10 @@ Những chỗ hay sai:
 - **Cỡ mẫu.** Để biết trung bình với sai số ±E phút ở mức 95%, cần khoảng $$n = \left(\frac{1{,}96 \cdot s}{E}\right)^2$$
   việc, với $$s$$ là độ lệch chuẩn. Ví dụ $$s = 4$$ phút và $$E = 0{,}5$$ phút cần 246 hoá đơn. Nếu mức tiết kiệm bạn kỳ
   vọng nhỏ hơn sai số đo được, đừng hứa nó.
+- **So trước với sau cần nhiều hơn.** Mức giảm là hiệu của hai trung bình, nên phương sai cộng từ hai phía (gần gấp đôi),
+  và muốn có 80% cơ hội phát hiện một mức giảm $$\Delta$$ có thật ở mức ý nghĩa 5% thì mỗi giai đoạn cần khoảng
+  $$n \approx 2(1{,}96 + 0{,}84)^2 s^2/\Delta^2 \approx 16\,s^2/\Delta^2$$ việc. Với $$s = 4$$ phút, muốn phát hiện mức giảm 1
+  phút cần khoảng 251 hoá đơn mỗi giai đoạn.
 - **Mùa vụ.** Tháng cao điểm, tháng nhiều việc theo mẫu, tuần nghỉ lễ đều đổi số. Đo ít nhất một chu kỳ nghiệp vụ, hoặc
   giữ một nhóm đối chứng (mục 5).
 
@@ -136,6 +142,9 @@ Ba điểm hay sai:
   0; trừ thêm khấu hao là trừ hai lần.
 - **Hoàn vốn và NPV trả lời hai câu khác nhau.** Nếu thời gian tiết kiệm chỉ còn 3.600 giờ, hoàn vốn là 34,6 tháng, vẫn
   dưới 36 tháng, nhưng NPV 3 năm âm khoảng 207 triệu vì tiền năm 3 bị chiết khấu. Báo cả hai.
+- **Trước thuế.** NPV ở đây là trước thuế thu nhập doanh nghiệp. Sau thuế, lợi ích ròng bị đánh thuế nhưng khấu hao được
+  trừ vào thu nhập chịu thuế (tấm chắn thuế từ khấu hao, bằng khấu hao × thuế suất mỗi năm), nên con số sau thuế khác.
+  Hỏi phòng tài chính của khách họ đánh giá trước hay sau thuế.
 - **Giá trị còn lại.** Mô hình bài tập không tính giá trị còn lại của máy ở cuối kỳ (thận trọng), và không cho số năm mô
   hình vượt số năm khấu hao (không tính thay máy giữa chừng). Mô hình khác có thể chọn khác; điều quan trọng là ghi ra.
 

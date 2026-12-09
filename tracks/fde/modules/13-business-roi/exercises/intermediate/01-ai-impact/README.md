@@ -60,19 +60,19 @@ với rubric này).
 - `test_groups_and_counts`: `treated`, `control`, `start_week`, `n`.
 - `test_means_recomputed`, `test_did_recomputed`, `test_pre_gap_recomputed`: số khớp số bộ chấm tính lại từ log.
 - `test_naive_flag`: `naive_overstates` đúng định nghĩa.
-- `test_impact_judge`: phần thân đạt ít nhất 4 trên 7 mục của rubric (`rubric.yaml`), chấm bằng LLM-judge local
-  (`fdesoft.judge`, model mặc định `qwen2.5:3b`). Không có Ollama hay model thì test skip kèm lệnh `ollama pull`; phần
-  xác định vẫn chấm.
+- `test_impact_judge`: phần thân chấm bằng LLM-judge
+  local (`fdesoft.advise`, model mặc định `qwen2.5:3b`) theo rubric 6 mục (`rubric.yaml`), ngưỡng 3, **chỉ để tham
+  khảo**: đạt thì PASS, dưới ngưỡng thì XFAIL kèm báo cáo, máy chậm hay
+  không có Ollama thì SKIP kèm lý do. Các test xác định ở trên quyết định bài đạt hay chưa.
 
 Rubric, nguyên văn:
 
 | Mục | Tiêu chí |
 | --- | --- |
-| `design` | Nêu văn phòng dùng trợ lý, văn phòng đối chứng và tuần bắt đầu dùng trợ lý. |
-| `naive` | Nêu mức giảm thời gian của văn phòng dùng trợ lý khi chỉ so trước với sau, bằng phút và phần trăm. |
+| `naive` | Nêu số phút và phần trăm thời gian rà soát giảm ở văn phòng dùng trợ lý nếu chỉ lấy sau trừ trước. |
 | `did` | Nêu mức giảm còn lại sau khi trừ thay đổi của văn phòng đối chứng, bằng phút trên một hợp đồng. |
 | `season` | Giải thích vì sao con số so trước với sau lớn hơn, bằng một thay đổi xảy ra ở cả hai văn phòng. |
-| `parallel` | Dùng số liệu các tuần trước khi có trợ lý để nói hai văn phòng có đi song song hay không. |
+| `parallel` | So khoảng chênh giữa hai văn phòng ở các tuần đầu với các tuần ngay trước khi có trợ lý. |
 | `threat` | Nêu một nguyên nhân khác ngoài trợ lý có thể làm sai con số và cách kiểm tra nguyên nhân đó. |
 | `claim` | Đưa ra một câu khách có thể dùng để báo cáo kết quả, kèm giới hạn của con số đó. |
 
@@ -80,25 +80,28 @@ Cách judge chấm, giống hệt ở test và ở lệnh tự chấm bên dư�
 
 - Judge đọc phần thân sau frontmatter, đã chuẩn hoá: NFC, bỏ mọi khối mã rào (` ``` `…` ``` `, kể cả mermaid), gộp dòng
   trống thừa, bỏ khoảng trắng hai đầu. Phần đã chuẩn hoá phải ≥400 ký tự và không quá giới hạn ngữ cảnh của judge
-  (khoảng 5.600 ký tự với rubric này; quá thì test fail và báo độ dài).
-- Một mục chỉ đạt khi judge trích được một đoạn **gần nguyên văn** trong bài làm bằng chứng (20–600 ký tự, nằm trong tối
+  (3.000 ký tự sau chuẩn hoá; quá thì test fail và báo độ dài).
+- Một mục chỉ đạt khi judge trích được một đoạn **gần nguyên văn** trong bài làm bằng chứng (20–300 ký tự, nằm trong tối
   đa 2 đoạn liền nhau, mọi con số khớp, không chép lại lời tiêu chí, không trùng bằng chứng của mục khác, không nằm trong
   đoạn nói với người chấm). Chi tiết ở mục "Judge chấm thế nào" của `setup/fde/SOFT-SKILLS.md`.
 - Câu ở thì tương lai ("sẽ…") không chứng minh việc đã làm, nên đề xuất và kế hoạch viết ở thể khẳng định ("Cách kiểm:
-  đo tiếp 6 tuần…") thay vì "sẽ…". Mã trong log (`ha-noi`, `HD-2027-…`) để ở frontmatter; phần thân gọi bằng tên
+  đo tiếp 6 tuần…") thay vì "sẽ…". Mã trong log (`ha-noi`, `HD-2026-2…`) để ở frontmatter; phần thân gọi bằng tên
   ("văn phòng Hà Nội"), vì model judge nhỏ dễ lẫn mã với nội dung.
 - **Điểm phụ thuộc cách viết (đã đo):** model judge nhỏ tìm bằng chứng tốt hơn hẳn khi phần thân đi **theo thứ tự các
-  mục rubric**, mỗi ý một đoạn ngắn **mở đầu bằng một nhãn** nói đúng nội dung đoạn ("Sau khi trừ văn phòng đối chứng:
-  …", "Một nguồn sai lệch khác: …"). Khi dựng bài mẫu bài này: đoạn mùa vụ mở đầu bằng "Vì sao dashboard ra cao hơn:"
-  được 6/7 (judge lấy nhầm đoạn khác cho mục `season` rồi ép trượt mục `threat` vì trùng bằng chứng); cùng một bản 7/7
-  ở năm lần chấm liên tiếp rơi xuống 3/7 sau khi Ollama nạp lại model trong lúc máy bận; chỉ đổi nhãn các đoạn thì bản
-  cuối được 6/7 ở mọi lần đo sau đó. Điểm của bạn có thể dao động một hai mục giữa hai lần chạy cách nhau vài giờ, nên
-  đừng viết sát ngưỡng. Câu làm bằng chứng cũng **không được dùng lại lời của tiêu chí**: hơn nửa số từ trùng với tiêu
-  chí, hoặc 6 từ liền nhau giống tiêu chí, thì mục bị ép trượt dù đúng nội dung (nhãn "Nguyên nhân khác có thể làm sai
-  con số:" chung 6 từ với tiêu chí `threat`). Nói cùng ý bằng chi tiết của bạn (tên văn phòng, con số, tuần).
-- **Chấm lại khi trượt:** lần chấm đầu đạt thì đạt; trượt thì chấm thêm tối đa 2 lần và đạt khi 2 trên 3 lần đạt. Model
-  nhỏ cho điểm dao động theo câu chữ; luật này bớt trượt oan nhưng không biến bài yếu thành đạt. Các lần chấm của một
-  test có chung ngân sách 250 s; không đủ thời gian cho lần kế tiếp thì test fail và nói rõ.
+  mục rubric**, mỗi ý một đoạn ngắn (dưới 300 ký tự) **mở đầu bằng một nhãn** nói đúng nội dung đoạn ("Sau khi trừ văn
+  phòng đối chứng: …", "Một nguồn sai lệch khác: …"). Khi dựng bài mẫu bài này, chỉ đổi nhãn một đoạn đã đưa điểm từ 6
+  lên 7 trên 7 mục, và cùng một bản đã rơi từ 7/7 xuống 3/7 sau khi Ollama nạp lại model trong lúc máy bận; lịch sử đầy
+  đủ ở `SOLUTION.md`. Mục đầu tiên của rubric hay bị model trả rỗng. Câu làm bằng chứng cũng **không được dùng lại lời
+  của tiêu chí**: hơn nửa số từ trùng với tiêu chí, hoặc 6 từ liền nhau giống tiêu chí, thì mục bị ép trượt dù đúng nội
+  dung (nhãn "Các tuần trước khi có trợ lý:" chung 6 từ với tiêu chí `parallel`). Nói cùng ý bằng chi tiết của bạn (tên
+  văn phòng, con số, tuần).
+- **Judge chỉ để tham khảo, không chặn bài.** Lần chấm đầu đạt thì test PASS; trượt thì chấm thêm tối đa 2 lần, đạt
+  khi 2 trên 3 lần đạt. Vẫn dưới ngưỡng thì test **XFAIL** kèm báo cáo: phán quyết từng mục, lý do của mục trượt, điểm
+  từng lần (xem bằng `pytest -rx`). Một lời gọi quá 110 s, Ollama lỗi giữa chừng hay hết ngân sách 140 s của test thì
+  test **SKIP** kèm lý do. Model nhỏ chạy trên CPU cho điểm dao động theo câu chữ và theo tải của máy (đo ngày
+  08/12/2026: cùng một bài mẫu 7/7 ở năm lần chấm, rồi 3/7 sau khi Ollama nạp lại model trong lúc máy bận), nên chỉ các
+  test xác định quyết định bài. Với `SOLUTION=1`, bài mẫu phải đạt ngưỡng + 2 và bản đối chứng phải trượt, chặt như
+  trước.
 
 Tự chấm (in từng lần chấm, kết luận theo cùng luật):
 

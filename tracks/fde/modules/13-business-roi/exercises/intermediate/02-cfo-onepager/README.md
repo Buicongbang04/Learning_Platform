@@ -55,7 +55,17 @@ Tập người có quyền duyệt nằm ở `solutions/intermediate/02-cfo-onep
 
 **Phần thân** là tờ trình một trang gửi CFO: đề nghị ở đoạn đầu, lợi ích và cách tính, hoàn vốn và NPV, trường hợp xấu,
 chi phí chạy, giả định quan trọng nhất và cách theo dõi, người duyệt và hạn. Phần thân ≥400 ký tự và không quá giới hạn
-của judge (khoảng 5.800 ký tự với rubric này); một trang thật thường dưới 2.500 ký tự.
+của judge (3.000 ký tự sau chuẩn hoá); một trang thật thường dưới 2.500 ký tự.
+
+**Con số bắt buộc trong phần thân** (kiểm xác định, so trên phần thân đã chuẩn hoá và gộp khoảng trắng, theo đúng cách
+viết sau, lấy từ frontmatter của chính bài):
+
+- tiền đầu tư `inputs.hardware_cost` và NPV `outputs.npv`: số triệu đồng làm tròn tới đơn vị, giá trị tuyệt đối, dấu
+  chấm ngăn hàng nghìn, theo sau là chữ "triệu" (620.000.000 viết "620 triệu"; NPV âm 1.259.725.310 viết "1.260 triệu",
+  phần thân tự nói là âm);
+- hoàn vốn `outputs.payback_months`: một chữ số thập phân, dấu phẩy, theo sau là " tháng" (18,33 viết "18,3 tháng");
+  `null` thì phải có cụm "không hoàn vốn";
+- hạn duyệt `decision.due` dạng `DD/MM/YYYY`.
 
 ## Tiêu chí đạt
 
@@ -65,9 +75,12 @@ của judge (khoảng 5.800 ký tự với rubric này); một trang thật thư
 - `test_outputs_recomputed`: `outputs` khớp công thức chạy lại trên `inputs`.
 - `test_downside_recomputed`: trường hợp xấu dùng đúng cận dưới và khớp công thức.
 - `test_decision`: người duyệt, hạn, khoản tiền.
-- `test_cfo_onepager_judge`: phần thân đạt ít nhất 4 trên 7 mục của rubric (`rubric.yaml`), chấm bằng LLM-judge local
-  (`fdesoft.judge`, model mặc định `qwen2.5:3b`). Không có Ollama hay model thì test skip kèm lệnh `ollama pull`; phần
-  xác định vẫn chấm.
+- `test_body_states_key_numbers`: phần thân nêu đủ bốn con số bắt buộc ở trên; test nêu con số còn thiếu (theo tên
+  trường), không in giá trị.
+- `test_cfo_onepager_judge`: phần thân chấm bằng LLM-judge
+  local (`fdesoft.advise`, model mặc định `qwen2.5:3b`) theo rubric 6 mục (`rubric.yaml`), ngưỡng 3, **chỉ để tham
+  khảo**: đạt thì PASS, dưới ngưỡng thì XFAIL kèm báo cáo, máy chậm hay
+  không có Ollama thì SKIP kèm lý do. Các test xác định ở trên quyết định bài đạt hay chưa.
 
 Rubric, nguyên văn:
 
@@ -77,7 +90,6 @@ Rubric, nguyên văn:
 | `benefit` | Nêu lợi ích mỗi năm bằng tiền, kèm phép tính ra số giờ tiết kiệm từ số hợp đồng và số phút mỗi hợp đồng. |
 | `return` | Nêu số tháng hoàn vốn, giá trị NPV bằng tiền và tỉ lệ phần trăm chiết khấu đã dùng. |
 | `downside` | Nêu NPV hoặc số tháng hoàn vốn khi số phút tiết kiệm ở mức thấp nhất đo được, kèm số phút đó. |
-| `running_cost` | Kể tên từng khoản chi chạy hằng năm cùng số tiền của khoản đó. |
 | `assumption` | Nêu một giả định có con số mà nếu sai thì NPV giảm mạnh, và ai theo dõi giả định đó vào lúc nào. |
 | `decision` | Nêu tên người duyệt, ngày duyệt cụ thể và hậu quả cụ thể nếu lỡ ngày đó. |
 
@@ -85,27 +97,29 @@ Cách judge chấm, giống hệt ở test và ở lệnh tự chấm bên dư�
 
 - Judge đọc phần thân sau frontmatter, đã chuẩn hoá: NFC, bỏ mọi khối mã rào (` ``` `…` ``` `, kể cả mermaid), gộp dòng
   trống thừa, bỏ khoảng trắng hai đầu. Phần đã chuẩn hoá phải ≥400 ký tự và không quá giới hạn ngữ cảnh của judge
-  (khoảng 5.800 ký tự với rubric này; quá thì test fail và báo độ dài).
-- Một mục chỉ đạt khi judge trích được một đoạn **gần nguyên văn** trong bài làm bằng chứng (20–600 ký tự, nằm trong tối
+  (3.000 ký tự sau chuẩn hoá; quá thì test fail và báo độ dài).
+- Một mục chỉ đạt khi judge trích được một đoạn **gần nguyên văn** trong bài làm bằng chứng (20–300 ký tự, nằm trong tối
   đa 2 đoạn liền nhau, mọi con số khớp, không chép lại lời tiêu chí, không trùng bằng chứng của mục khác, không nằm trong
   đoạn nói với người chấm). Chi tiết ở mục "Judge chấm thế nào" của `setup/fde/SOFT-SKILLS.md`.
 - Câu ở thì tương lai ("sẽ…") không chứng minh việc đã làm, nên đề nghị và kế hoạch viết ở thể khẳng định ("Đề nghị:
-  duyệt …", "Hạn: 29/12/2026") thay vì "sẽ…". Tên khoá (`hours_saved_per_year`…) để ở frontmatter; phần thân nói bằng
+  duyệt …", "Hạn: <ngày>") thay vì "sẽ…". Tên khoá (`hours_saved_per_year`…) để ở frontmatter; phần thân nói bằng
   lời ("giờ công tiết kiệm mỗi năm"), vì model judge nhỏ dễ lẫn mã với nội dung.
 - **Điểm phụ thuộc cách viết (đã đo):** model judge nhỏ tìm bằng chứng tốt hơn hẳn khi phần thân đi **theo thứ tự các
   mục rubric**, mỗi ý một đoạn ngắn **mở đầu bằng một nhãn** ("Đề nghị: …", "Trường hợp xấu: …"). Khi dựng bài mẫu bài
-  này, đoạn cuối gộp người duyệt với hậu quả thành một đoạn dài làm model lặp mãi mục cuối tới hết thời gian (test fail
-  "không trả lời sau 110 s"), thêm một dòng ký tên thì model bỏ sót mục `decision` (6/7); tách thành hai đoạn có nhãn
-  ("Người duyệt và hạn: …", "Nếu lỡ buổi họp đó: …") thì được 7/7. Model chép nguyên đoạn làm bằng chứng, nên đoạn dài
-  làm lời gọi dài: trên máy bận, bài mẫu có đoạn 3–4 dòng mất 90–110 s mỗi lần chấm và có lần quá thời gian; rút mỗi đoạn
-  còn 1–2 câu thì nhanh hơn và vẫn 7/7. Gặp lỗi quá thời gian, rút ngắn và chia lại đoạn trước khi sửa nội dung; viết
-  phép tính bằng chữ ("4.800 hợp đồng mỗi năm, mỗi hợp đồng nhanh hơn 19 phút") thay vì ký hiệu `×`, vì model hay chép
-  sai ký hiệu. Ở module 12, cùng nội dung xếp khác thứ tự rubric chỉ được 3–5/7, xếp đúng thứ tự và có nhãn được 7/7. Câu làm bằng chứng cũng **không được dùng lại lời của tiêu
-  chí**: hơn nửa số từ trùng với tiêu chí, hoặc 6 từ liền nhau giống tiêu chí, thì mục bị ép trượt dù đúng nội dung. Nói
-  cùng ý bằng chi tiết của bạn (tên người, con số, ngày).
-- **Chấm lại khi trượt:** lần chấm đầu đạt thì đạt; trượt thì chấm thêm tối đa 2 lần và đạt khi 2 trên 3 lần đạt. Model
-  nhỏ cho điểm dao động theo câu chữ; luật này bớt trượt oan nhưng không biến bài yếu thành đạt. Các lần chấm của một
-  test có chung ngân sách 250 s; không đủ thời gian cho lần kế tiếp thì test fail và nói rõ.
+  này, đoạn cuối gộp người duyệt với hậu quả thành một đoạn dài làm model lặp mãi mục cuối tới hết thời gian; tách thành
+  hai đoạn có nhãn ("Người duyệt và hạn: …", "Nếu lỡ buổi họp đó: …") thì hết. Model chép nguyên đoạn làm bằng chứng,
+  nên đoạn dài làm lời gọi dài (bài mẫu có đoạn 3–4 dòng mất 90–110 s mỗi lần chấm trên máy bận) và bằng chứng quá 300
+  ký tự bị ép trượt: mỗi đoạn nên 1–2 câu. Ở module 12, cùng nội dung xếp khác thứ tự rubric chỉ được 3–5/7, xếp đúng
+  thứ tự và có nhãn được 7/7. Câu làm bằng chứng cũng **không được dùng lại lời của tiêu chí**: hơn nửa số từ trùng với
+  tiêu chí, hoặc 6 từ liền nhau giống tiêu chí, thì mục bị ép trượt dù đúng nội dung. Nói cùng ý bằng chi tiết của bạn
+  (tên người, con số, ngày).
+- **Judge chỉ để tham khảo, không chặn bài.** Lần chấm đầu đạt thì test PASS; trượt thì chấm thêm tối đa 2 lần, đạt
+  khi 2 trên 3 lần đạt. Vẫn dưới ngưỡng thì test **XFAIL** kèm báo cáo: phán quyết từng mục, lý do của mục trượt, điểm
+  từng lần (xem bằng `pytest -rx`). Một lời gọi quá 110 s, Ollama lỗi giữa chừng hay hết ngân sách 140 s của test thì
+  test **SKIP** kèm lý do. Model nhỏ chạy trên CPU cho điểm dao động theo câu chữ và theo tải của máy (đo ngày
+  08/12/2026: cùng một bài mẫu 7/7 ở năm lần chấm, rồi 3/7 sau khi Ollama nạp lại model trong lúc máy bận), nên chỉ các
+  test xác định quyết định bài. Với `SOLUTION=1`, bài mẫu phải đạt ngưỡng + 2 và bản đối chứng phải trượt, chặt như
+  trước.
 
 Tự chấm (in từng lần chấm, kết luận theo cùng luật):
 

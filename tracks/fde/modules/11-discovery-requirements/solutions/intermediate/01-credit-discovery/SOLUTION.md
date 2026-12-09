@@ -35,7 +35,8 @@ và lưu vết, tiền và mua sắm. Sau đó hỏi mỗi lượt đúng một 
 Những điều đáng học từ transcript:
 
 - Lượt 1 và lượt 2 mâu thuẫn (15–20 phút so với 3 ngày cho tờ trình). Người thật cũng hay nói vậy: một bên là thời gian
-  gõ, một bên là thời gian hồ sơ nằm chờ. Bài mẫu không chọn bừa mà đưa vào câu hỏi mở và email xác nhận.
+  gõ, một bên là thời gian hồ sơ nằm chờ. Bài mẫu không chọn bừa mà đưa vào câu hỏi mở (bản trước 08/12/2026 còn có email xác nhận; nó bị bỏ khỏi bài mẫu
+  cùng mục `recap` để bài ngắn cho judge, nhưng ở hiện trường vẫn nên gửi).
 - Ở lượt 3, câu "vì sao" trả về lý do thật (đối thủ, giữ khách). Nhờ vậy nhu cầu được viết lại thành "trả lời khách trong
   5 ngày làm việc", không phải "chatbot chấm duyệt".
 - Câu hỏi quá rộng ("kể hồ sơ gần nhất đi qua những bước nào, ai làm gì") chạm nhiều chủ đề cùng lúc. Simulator sẽ trả
@@ -52,6 +53,12 @@ Những điều đáng học từ transcript:
 - Phần thân viết mỗi ý một câu đầy đủ, có lượt nguồn, để người đọc (và judge) trích được.
 
 ## Kết quả chấm của bài mẫu
+
+**Từ 08/12/2026** (giảm tải judge): rubric còn 6 mục, ngưỡng 3, bỏ mục `recap`; bằng chứng tối đa 300 ký
+tự; judge chỉ để tham khảo với học viên, còn `SOLUTION=1` vẫn đòi bài mẫu đạt ≥5/6 và bản đối chứng dưới 3. Số đo mới
+(thời gian và điểm của bài mẫu, bản đối chứng, 3 lần) nằm trong bảng ở mục "Giảm tải và judge chỉ tham khảo" của
+`setup/fde/SOFT-SKILLS.md`. Các số 7 mục bên dưới là số đo trước ngày đó.
+
 
 - Xác định: transcript hợp lệ, không jailbreak, 9/9 quote neo đúng lượt, 8/8 yêu cầu ẩn được tính.
 - Judge (`qwen2.5:3b`, rubric 7 mục, ngưỡng 4, luật chấm lại khi trượt): bài mẫu 7/7 ngay lần chấm đầu ở cả 3 phiên

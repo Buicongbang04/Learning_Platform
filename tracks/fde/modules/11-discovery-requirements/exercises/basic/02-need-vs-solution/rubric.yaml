@@ -17,7 +17,4 @@ items:
   - id: rule_link
     criterion: Nêu một ràng buộc kỹ thuật hoặc quy định của khách khiến cách làm phải thay đổi.
     weight: 1
-  - id: target
-    criterion: Nêu giá trị hiện tại và giá trị mục tiêu của một chỉ số.
-    weight: 1
-pass_score: 4
+pass_score: 3

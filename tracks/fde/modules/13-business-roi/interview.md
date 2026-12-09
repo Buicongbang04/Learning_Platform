@@ -20,7 +20,9 @@ cho.
 
 Khấu hao là cách kế toán chia tiền mua máy ra nhiều năm để báo cáo lãi lỗ. Trong NPV, tiền mua máy đã tính một lần ở năm
 0. Trừ thêm khấu hao trong dòng tiền hằng năm là trừ tiền máy hai lần, làm NPV thấp hơn thật. Khấu hao vẫn có chỗ của
-nó: chi phí năm theo sổ sách, con số mà CFO so với lợi ích năm trong báo cáo lãi lỗ. Tôi giữ hai góc nhìn tách bạch trong
+nó: chi phí năm theo sổ sách, con số mà CFO so với lợi ích năm trong báo cáo lãi lỗ. Và nếu khách đánh giá sau thuế, khấu
+hao quay lại dòng tiền theo một cách khác: nó làm giảm thuế phải nộp (tấm chắn thuế bằng khấu hao × thuế suất). Mô hình
+trước thuế bỏ qua cả thuế lẫn tấm chắn đó; tôi ghi rõ mô hình là trước hay sau thuế. Tôi giữ hai góc nhìn tách bạch trong
 mô hình và trong tờ trình.
 
 ## Khách nói "hệ thống giúp tiết kiệm 2.000 giờ mỗi năm, nhân với lương là ra tiền". Bạn phản hồi thế nào?

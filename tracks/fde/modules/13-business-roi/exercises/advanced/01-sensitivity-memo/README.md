@@ -60,7 +60,7 @@ Rubric 15 điểm, đạt khi ≥11 và không có lỗi loại trừ:
 | Nêu giới hạn của phân tích một chiều (các giả định đi cùng nhau, khoảng do ai đặt) | 2 |
 
 Lỗi loại trừ: một con số không tính lại được bằng công thức bài basic 01 từ giả định đã ghi; kịch bản "xấu" mà không có
-giả định nào ở mức thấp; memo ngoài 400–800 từ.
+giả định nào ở mức bất lợi; memo ngoài 400–800 từ.
 
 ## Gợi ý
 

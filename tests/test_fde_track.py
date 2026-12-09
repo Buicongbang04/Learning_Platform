@@ -184,6 +184,10 @@ def flat(text: str) -> str:
 def check_rubric(rubric_path: Path, doc_text: str, doc_name: str) -> list[str]:
     import fdesoft
 
+    raw = yaml.safe_load(rubric_path.read_text(encoding="utf-8")) if rubric_path.is_file() else None
+    items = raw.get("items") if isinstance(raw, dict) else None
+    if isinstance(items, list) and len(items) > fdesoft.MAX_RUBRIC_ITEMS:
+        return [f"{rubric_path}: rubric có {len(items)} mục, tối đa {fdesoft.MAX_RUBRIC_ITEMS} (judge chạy trên CPU)"]
     try:
         rubric = fdesoft.Rubric.load(rubric_path)
     except pytest.fail.Exception as error:
@@ -479,6 +483,13 @@ def test_document_exercise_bad_rubric(tmp_path):
     ex, sol = doc_exercise(tmp_path, "x")
     write(ex / "rubric.yaml", "items: []\npass_score: 1\n")
     assert any("rubric không hợp lệ" in e for e in check_document_exercise(ex, sol, "x"))
+
+
+def test_document_exercise_rubric_item_limit(tmp_path):
+    ex, sol = doc_exercise(tmp_path, "x")
+    items = "".join(f"  - id: m{i}\n    criterion: Tiêu chí {i}.\n    weight: 1\n" for i in range(7))
+    write(ex / "rubric.yaml", "items:\n" + items + "pass_score: 4\n")
+    assert any("tối đa 6" in e for e in check_document_exercise(ex, sol, "x"))
 
 
 def test_capstone_rubric_names_and_publication(tmp_path):

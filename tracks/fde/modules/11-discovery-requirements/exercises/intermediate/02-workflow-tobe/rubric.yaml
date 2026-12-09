@@ -17,7 +17,4 @@ items:
   - id: metric
     criterion: Nêu một chỉ số dùng để so to-be với as-is, kèm giá trị hiện tại của chỉ số đó.
     weight: 1
-  - id: system_split
-    criterion: Nói rõ trong cùng một bước, việc nào hệ thống tự làm và việc nào người vẫn phải làm.
-    weight: 1
-pass_score: 4
+pass_score: 3

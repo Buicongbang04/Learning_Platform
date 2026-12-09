@@ -55,8 +55,6 @@ open_questions:
 
 # Yêu cầu sau buổi discovery với Phòng Tín dụng
 
-Tài liệu này tóm tắt buổi phỏng vấn 12 lượt với chị Thu Hà ngày 08/12/2026 để đội thống nhất phạm vi.
-
 ## Giải pháp khách nêu và nhu cầu thật
 
 Ban Giám đốc giao tìm "một con chatbot AI đọc hồ sơ và chấm duyệt khoản vay tự động", nhưng nhu cầu thật phía sau là trả lời khách vay trong 5 ngày làm việc thay vì 9 ngày để không mất khách vào tay đối thủ.
@@ -77,10 +75,6 @@ Ràng buộc về dữ liệu: dữ liệu không được rời trung tâm dữ
 
 Ràng buộc về hệ thống: LOS không có API và sửa LOS mất khoảng 3 tháng. Hệ quả: bản đầu chỉ đọc file CSV xuất mỗi đêm và không ghi ngược vào LOS.
 
-Ràng buộc về kiểm toán: mọi gợi ý phải lưu vết tới trang tài liệu gốc và giữ 10 năm. Hệ quả: mỗi số liệu trong tờ trình nháp phải kèm nguồn và lịch sử sửa.
-
-Ràng buộc về mua sắm: khoản chi trên 1 tỷ phải qua Hội đồng mua sắm 6 đến 8 tuần. Hệ quả: pilot đầu giữ dưới 1 tỷ đồng hoặc nộp hồ sơ mua sắm ngay trong tuần này.
-
 ## Thứ tự ưu tiên
 
 Ưu tiên 1 là đọc được ảnh chụp và không bắt nhập lại, vì nếu không đọc được ảnh chụp hay vẫn bắt nhập lại thì chuyên viên sẽ bỏ công cụ như năm ngoái.
@@ -95,8 +89,4 @@ Câu hỏi cho Khối Pháp chế và Quản lý rủi ro: AI có được ghi �
 
 Câu hỏi cho Khối Công nghệ: máy chủ trong trung tâm dữ liệu có GPU không, và ai cấp?
 
-## Email xác nhận gửi chị Thu Hà
-
-Chào chị Thu Hà, em tóm tắt điều em hiểu sau buổi hôm nay: mục tiêu là trả lời khách trong 5 ngày làm việc; hệ thống soạn nháp tờ trình, chuyên viên và cấp có thẩm quyền vẫn quyết định; hệ thống chạy trong trung tâm dữ liệu của ngân hàng, đọc CSV từ LOS và lưu vết 10 năm.
-
-Chị sửa giúp em chỗ nào em hiểu sai, nhất là thời gian viết tờ trình (lượt 1 nói 15-20 phút, lượt 2 nói 3 ngày). Em mong chị phản hồi trước ngày 11/12/2026 để chốt lịch ngồi cạnh chuyên viên ở chi nhánh.
+Câu hỏi cho chị Thu Hà: viết một tờ trình mất 15-20 phút (lượt 1) hay 3 ngày (lượt 2), tính từ lúc nào tới lúc nào?

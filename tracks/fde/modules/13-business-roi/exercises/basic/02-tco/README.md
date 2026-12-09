@@ -26,8 +26,8 @@ phương án bằng nhau. Con số đó thường quyết định câu trả l�
 
 Viết các hàm còn `TODO` trong `starter/tco.py` (Python 3.12, thư viện chuẩn).
 
-**Bảng giá** (`tests/fixtures/prices.yaml`) là **hư cấu**: đặt theo cỡ giá công khai cuối năm 2026 cho máy chủ hai GPU và
-máy ảo GPU thuê theo giờ, nhưng không phải báo giá của nhà cung cấp nào. Ngày ghim giá: 30/11/2026. Ở khách thật, bạn lấy
+**Bảng giá** (`tests/fixtures/prices.yaml`) là **hư cấu**, chỉ dùng cho bài tập: một máy chủ hai GPU và một máy ảo GPU
+thuê theo giờ, không phải báo giá của nhà cung cấp nào. Ngày ghim: 30/11/2026. Ở khách thật, bạn lấy
 báo giá có ngày và nguồn, và ghi lại như tệp này.
 
 | Khoá | Ý nghĩa |
@@ -81,7 +81,7 @@ On-prem không tính dữ liệu đi ra (nằm trong mạng của khách).
 | `breakeven_hours` | Số giờ chạy mỗi tháng để cloud bằng on-prem: `(onprem_total − years × fixed) / (years × 12 × instance_per_hour)`. **Không** cắt về 0–730: âm nghĩa là cloud đắt hơn ngay cả khi tắt máy, trên 730 nghĩa là cloud rẻ hơn cả khi chạy 24/7. `None` khi `instance_per_hour` = 0 |
 
 `onprem(...)` và `cloud(...)` trả `{capex, opex_per_year, total}`. Mọi số là `float` đầy đủ, không làm tròn; bộ chấm so
-với sai số tương đối 1e-9.
+với sai số tương đối 1e-9 (tuyệt đối 1e-6 cho số gần 0).
 
 ## Tiêu chí đạt
 

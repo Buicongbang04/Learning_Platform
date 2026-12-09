@@ -5,9 +5,6 @@ items:
   - id: impact
     criterion: Nêu P80 của kế hoạch hiện tại và P80 khi làm OCR đầy đủ, bằng số ngày làm việc.
     weight: 1
-  - id: deadline
-    criterion: Nói rõ một phương án lỡ mốc nghiệm thu bao nhiêu ngày làm việc.
-    weight: 1
   - id: tradeoff
     criterion: Nêu cái khách mất đi nếu chọn một phương án giữ được mốc nghiệm thu.
     weight: 1
@@ -20,4 +17,4 @@ items:
   - id: decision
     criterion: Nêu người cần quyết định, hạn chót quyết định và điều xảy ra nếu quá hạn mà chưa có quyết định.
     weight: 1
-pass_score: 4
+pass_score: 3

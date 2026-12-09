@@ -19,8 +19,6 @@ wont:
 
 # Phạm vi Sprint pilot 1: hỏi đáp quy chế cho Khối Pháp chế
 
-Tài liệu này chia 14 hạng mục của backlog thành bốn nhóm phải có, nên có, có thể có và không làm, để thống nhất với chị Trần Thu Hà trước khi sprint bắt đầu ngày 04/01/2027.
-
 ## Phải có
 
 Vì sao SSO bắt buộc: Ban An toàn thông tin có quy định cấm nạp tài liệu thật vào hệ thống chưa có SSO, nên đăng nhập bằng tài khoản AD đứng đầu danh sách.

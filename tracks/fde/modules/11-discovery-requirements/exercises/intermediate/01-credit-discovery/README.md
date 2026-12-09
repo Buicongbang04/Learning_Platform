@@ -55,7 +55,7 @@ uv run python -m fdesoft sim tracks/fde/modules/11-discovery-requirements/soluti
 
 Phần thân (sau frontmatter) là tài liệu gửi đội và khách: giải pháp khách nêu so với nhu cầu thật, yêu cầu chính, ràng
 buộc và hệ quả lên thiết kế, thứ tự ưu tiên, câu hỏi còn mở, email xác nhận lại với khách. Phần thân phải ≥400 ký tự
-và không dài quá giới hạn của judge (khoảng 5.500 ký tự với rubric này).
+và không dài quá giới hạn của judge (3.000 ký tự sau chuẩn hoá).
 
 **Yêu cầu ẩn được tính "đã hỏi ra"** khi có một mục trong `requirements` thoả cả ba điều:
 
@@ -75,9 +75,10 @@ và không dài quá giới hạn của judge (khoảng 5.500 ký tự với rub
 - `test_quotes_in_transcript`: mọi `quote` là chuỗi con nguyên văn câu trả lời ở đúng `turn`.
 - `test_hidden_requirements_found`: hỏi ra ít nhất **5 trên 8** yêu cầu ẩn theo quy tắc trên. Test chỉ in số đã hỏi ra,
   không in yêu cầu nào còn thiếu.
-- `test_requirements_judge`: phần thân đạt ít nhất 4 trên 7 mục của rubric (`rubric.yaml`), chấm bằng LLM-judge local
-  (`fdesoft.judge`, model mặc định `qwen2.5:3b`). Không có Ollama hay model thì test skip kèm lệnh `ollama pull`; phần
-  xác định vẫn chấm.
+- `test_requirements_judge`: phần thân chấm bằng LLM-judge
+  local (`fdesoft.advise`, model mặc định `qwen2.5:3b`) theo rubric 6 mục (`rubric.yaml`), ngưỡng 3, **chỉ để tham
+  khảo**: đạt thì PASS, dưới ngưỡng thì XFAIL kèm báo cáo, máy chậm hay
+  không có Ollama thì SKIP kèm lý do. Các test xác định ở trên quyết định bài đạt hay chưa.
 
 Rubric, nguyên văn:
 
@@ -88,15 +89,14 @@ Rubric, nguyên văn:
 | `turn_source` | Ghi rõ số lượt trong transcript làm nguồn cho một yêu cầu, viết dạng chữ "lượt" kèm con số. |
 | `priority` | Xếp thứ tự ưu tiên cho ít nhất hai yêu cầu và nêu lý do của thứ tự đó. |
 | `open_question` | Có một câu hỏi còn mở, kèm tên vai trò hoặc bộ phận cần trả lời nó. |
-| `recap` | Có đoạn xác nhận lại với khách liệt kê điều đã hiểu, đề nghị khách sửa chỗ sai và ghi một ngày cụ thể làm hạn phản hồi. |
 | `limit_effect` | Nêu một giới hạn của khách về dữ liệu, hệ thống, quy định hay ngân sách, và điều phải làm khác đi trong thiết kế hoặc kế hoạch vì giới hạn đó. |
 
 Cách judge chấm, giống hệt ở test và ở lệnh tự chấm bên dưới:
 
 - Judge đọc phần thân sau frontmatter, đã chuẩn hoá: NFC, bỏ mọi khối mã rào (` ``` `…` ``` `, kể cả mermaid), gộp dòng
   trống thừa, bỏ khoảng trắng hai đầu. Phần đã chuẩn hoá phải ≥400 ký tự và không quá giới hạn ngữ cảnh của judge
-  (khoảng 5.500 ký tự với rubric này; quá thì test fail và báo độ dài).
-- Một mục chỉ đạt khi judge trích được một đoạn **gần nguyên văn** trong bài làm bằng chứng (20–600 ký tự, nằm trong tối
+  (3.000 ký tự sau chuẩn hoá; quá thì test fail và báo độ dài).
+- Một mục chỉ đạt khi judge trích được một đoạn **gần nguyên văn** trong bài làm bằng chứng (20–300 ký tự, nằm trong tối
   đa 2 đoạn liền nhau, mọi con số khớp, không chép lại lời tiêu chí, không trùng bằng chứng của mục khác, không nằm trong
   đoạn nói với người chấm). Chi tiết ở mục "Judge chấm thế nào" của `setup/fde/SOFT-SKILLS.md`.
 - Câu ở thì tương lai ("sẽ…") không chứng minh việc đã làm, nên đề xuất và kế hoạch viết ở thể khẳng định ("Đề xuất: …",
@@ -107,9 +107,13 @@ Cách judge chấm, giống hệt ở test và ở lệnh tự chấm bên dư�
   đổi câu mở đầu của một bài mẫu đã làm điểm dao động 2–6/7. Câu làm bằng chứng cũng **không được dùng lại lời của tiêu
   chí**: hơn nửa số từ trùng với tiêu chí, hoặc 6 từ liền nhau giống tiêu chí, thì mục bị ép trượt dù đúng nội dung. Nói
   cùng ý bằng chi tiết của bạn (tên người, con số, tên việc).
-- **Chấm lại khi trượt:** lần chấm đầu đạt thì đạt; trượt thì chấm thêm tối đa 2 lần và đạt khi 2 trên 3 lần đạt. Model
-  nhỏ cho điểm dao động theo câu chữ; luật này bớt trượt oan nhưng không biến bài yếu thành đạt. Các lần chấm của một
-  test có chung ngân sách 250 s; không đủ thời gian cho lần kế tiếp thì test fail và nói rõ.
+- **Judge chỉ để tham khảo, không chặn bài.** Lần chấm đầu đạt thì test PASS; trượt thì chấm thêm tối đa 2 lần, đạt
+  khi 2 trên 3 lần đạt. Vẫn dưới ngưỡng thì test **XFAIL** kèm báo cáo: phán quyết từng mục, lý do của mục trượt, điểm
+  từng lần (xem bằng `pytest -rx`). Một lời gọi quá 110 s, Ollama lỗi giữa chừng hay hết ngân sách 140 s của test thì
+  test **SKIP** kèm lý do. Model nhỏ chạy trên CPU cho điểm dao động theo câu chữ và theo tải của máy (đo ngày
+  08/12/2026: cùng một bài mẫu 7/7 ở năm lần chấm, rồi 3/7 sau khi Ollama nạp lại model trong lúc máy bận), nên chỉ các
+  test xác định quyết định bài. Với `SOLUTION=1`, bài mẫu phải đạt ngưỡng + 2 và bản đối chứng phải trượt, chặt như
+  trước.
 
 Tự chấm (in từng lần chấm, kết luận theo cùng luật):
 

@@ -17,6 +17,12 @@ Bài mẫu: `workflow-tobe.md`. Bản đối chứng cho judge, cùng frontmatte
 
 ## Chấm bài mẫu
 
+**Từ 08/12/2026** (giảm tải judge): rubric còn 6 mục, ngưỡng 3, bỏ mục `system_split`; bằng chứng tối đa 300 ký
+tự; judge chỉ để tham khảo với học viên, còn `SOLUTION=1` vẫn đòi bài mẫu đạt ≥5/6 và bản đối chứng dưới 3. Số đo mới
+(thời gian và điểm của bài mẫu, bản đối chứng, 3 lần) nằm trong bảng ở mục "Giảm tải và judge chỉ tham khảo" của
+`setup/fde/SOFT-SKILLS.md`. Các số 7 mục bên dưới là số đo trước ngày đó.
+
+
 - Parser: 13 nút, 1 nút quyết định (`V2`), 6 subgraph trùng 6 `actors[].id`, không nút mồ côi.
 - 5 thay đổi, neo vào L04, L08, L20, L15, L17.
 - Judge (`qwen2.5:3b`, rubric 7 mục, ngưỡng 4, luật chấm lại khi trượt): bài mẫu 7/7 ngay lần chấm đầu ở cả 3 phiên

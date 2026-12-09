@@ -30,6 +30,12 @@ Từ giải pháp mà nhu cầu viết lại không được nhắc (`solution_w
 
 ## Judge
 
+**Từ 08/12/2026** (giảm tải judge): rubric còn 6 mục, ngưỡng 3, bỏ mục `target`; bằng chứng tối đa 300 ký
+tự; judge chỉ để tham khảo với học viên, còn `SOLUTION=1` vẫn đòi bài mẫu đạt ≥5/6 và bản đối chứng dưới 3. Số đo mới
+(thời gian và điểm của bài mẫu, bản đối chứng, 3 lần) nằm trong bảng ở mục "Giảm tải và judge chỉ tham khảo" của
+`setup/fde/SOFT-SKILLS.md`. Các số 7 mục bên dưới là số đo trước ngày đó.
+
+
 Rubric 7 mục, ngưỡng 4, luật chấm lại khi trượt. Bài mẫu được 7/7 ngay lần chấm đầu ở cả 3 phiên `SOLUTION=1` ngày
 07/12/2026 (thử riêng lẻ có lần 6/7), đủ biên +2. Khi mất một mục, thường là vì
 model trích cùng một câu cho hai mục, nên mục sau bị ép trượt vì trùng bằng chứng. Bản đối chứng (chỉ chép lại giải

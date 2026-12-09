@@ -14,10 +14,7 @@ items:
   - id: open_question
     criterion: Có một câu hỏi còn mở, kèm tên vai trò hoặc bộ phận cần trả lời nó.
     weight: 1
-  - id: recap
-    criterion: Có đoạn xác nhận lại với khách liệt kê điều đã hiểu, đề nghị khách sửa chỗ sai và ghi một ngày cụ thể làm hạn phản hồi.
-    weight: 1
   - id: limit_effect
     criterion: Nêu một giới hạn của khách về dữ liệu, hệ thống, quy định hay ngân sách, và điều phải làm khác đi trong thiết kế hoặc kế hoạch vì giới hạn đó.
     weight: 1
-pass_score: 4
+pass_score: 3

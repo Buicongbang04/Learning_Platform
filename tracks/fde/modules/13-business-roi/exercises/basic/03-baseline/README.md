@@ -47,7 +47,8 @@ chuỗi), giữ **thứ tự dòng trong CSV** ở mọi bước:
 5. **Theo loại:** `by_type` là `{contract_type: {"n": số dòng còn lại, "mean": trung bình}}` cho mỗi loại còn dòng.
 
 `summarize` trả đúng các khoá `n_raw` (số dòng đầu vào), `invalid`, `outliers` (danh sách `contract_id`, thứ tự CSV),
-`n_used`, `mean`, `median`, `sd`, `ci_low`, `ci_high`, `required_n`, `by_type`.
+`n_used`, `mean`, `median`, `sd`, `ci_low`, `ci_high`, `required_n`, `by_type`. `contract_id` trong `invalid`, `outliers`
+và khoá của `by_type` là giá trị **đã bỏ khoảng trắng hai đầu** (như ở bước 1).
 
 ### Quy tắc ngoại lai: `tukey_outliers(values, k=3.0) -> list[int]`
 
@@ -108,4 +109,7 @@ mười phút, và mọi con số "tiết kiệm" tính sau đó sai theo.
 
 ### Gợi ý 3
 
-Nhìn `required_n` với `margin` = 5 rồi = 10. Baseline 4 tuần có đủ để nói "giảm 5 phút" không?
+`required_n` trả lời một câu hẹp: cần bao nhiêu hợp đồng để biết **một** trung bình với sai số ±`margin`. Nói "giảm 5
+phút" là so **hai** trung bình (trước và sau): phương sai của hiệu cộng từ hai phía, gần gấp đôi, và còn cần đủ power để
+không bỏ sót một mức giảm có thật. Nhìn `required_n` với `margin` = 5, rồi nghĩ xem mỗi giai đoạn cần nhiều hơn con số đó
+bao nhiêu (mục 2 của lý thuyết có công thức).

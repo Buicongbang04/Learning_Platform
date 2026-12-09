@@ -2,9 +2,6 @@ items:
   - id: environment
     criterion: Nêu cấu hình máy chủ pilot gồm số vCPU, dung lượng RAM và có GPU hay không.
     weight: 1
-  - id: data_location
-    criterion: Nêu nơi lưu tài liệu của ngân hàng trong pilot và nhóm người được đọc chúng.
-    weight: 1
   - id: customer_task
     criterion: Nêu một việc phía ngân hàng phải làm, người làm và ngày hạn.
     weight: 1
@@ -20,4 +17,4 @@ items:
   - id: signoff
     criterion: Nêu người ký biên bản nghiệm thu và số ngày làm việc để ký sau khi có kết quả đo.
     weight: 1
-pass_score: 4
+pass_score: 3

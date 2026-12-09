@@ -1,9 +1,6 @@
 items:
-  - id: design
-    criterion: Nêu văn phòng dùng trợ lý, văn phòng đối chứng và tuần bắt đầu dùng trợ lý.
-    weight: 1
   - id: naive
-    criterion: Nêu mức giảm thời gian của văn phòng dùng trợ lý khi chỉ so trước với sau, bằng phút và phần trăm.
+    criterion: Nêu số phút và phần trăm thời gian rà soát giảm ở văn phòng dùng trợ lý nếu chỉ lấy sau trừ trước.
     weight: 1
   - id: did
     criterion: Nêu mức giảm còn lại sau khi trừ thay đổi của văn phòng đối chứng, bằng phút trên một hợp đồng.
@@ -12,7 +9,7 @@ items:
     criterion: Giải thích vì sao con số so trước với sau lớn hơn, bằng một thay đổi xảy ra ở cả hai văn phòng.
     weight: 1
   - id: parallel
-    criterion: Dùng số liệu các tuần trước khi có trợ lý để nói hai văn phòng có đi song song hay không.
+    criterion: So khoảng chênh giữa hai văn phòng ở các tuần đầu với các tuần ngay trước khi có trợ lý.
     weight: 1
   - id: threat
     criterion: Nêu một nguyên nhân khác ngoài trợ lý có thể làm sai con số và cách kiểm tra nguyên nhân đó.
@@ -20,4 +17,4 @@ items:
   - id: claim
     criterion: Đưa ra một câu khách có thể dùng để báo cáo kết quả, kèm giới hạn của con số đó.
     weight: 1
-pass_score: 4
+pass_score: 3

@@ -17,7 +17,4 @@ items:
   - id: prevention
     criterion: Có ít nhất một hành động phòng ngừa cụ thể, ghi tên người phụ trách và ngày hạn hoàn thành.
     weight: 1
-  - id: customer_comm
-    criterion: Nêu giờ cụ thể đã báo cho khách, kênh đã dùng (email, điện thoại, chat) và nội dung đã báo.
-    weight: 1
-pass_score: 4
+pass_score: 3

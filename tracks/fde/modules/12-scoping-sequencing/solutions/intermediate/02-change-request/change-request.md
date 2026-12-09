@@ -71,9 +71,8 @@ Quy mô: chị Vân đếm được 11 trên 50 câu hỏi của chuyên viên r
 
 ## Tác động lên lịch
 
-Lịch hiện tại: kế hoạch còn lại có P80 là 11,54 ngày làm việc, vừa trong 12 ngày tới buổi nghiệm thu 29/01/2027.
-
-Thêm OCR cho cả 400 văn bản đẩy P80 lên 15,64 ngày làm việc, vì chuỗi chọn engine, dựng bước OCR, nạp và kiểm trích dẫn nằm ngay trước đợt dùng thử.
+Lịch: P80 của kế hoạch còn lại là 11,54 ngày làm việc, vừa trong 12 ngày tới buổi nghiệm thu; thêm OCR cho cả 400 văn
+bản thì P80 lên 15,64 ngày làm việc.
 
 Lỡ mốc: phương án OCR đầy đủ trễ khoảng 3,6 ngày làm việc so với ngày 29/01/2027, nên buổi nghiệm thu phải dời sang đầu tháng 2.
 
@@ -87,7 +86,7 @@ OCR 60 văn bản hỏi nhiều nhất: giữ ngày 29/01/2027, P80 vẫn 11,54 
 
 ## Giới hạn của con số
 
-Giới hạn: mô phỏng coi mọi việc không phụ thuộc nhau là chạy song song, không tính rằng nhóm chỉ có hai kỹ sư.
+Mô phỏng bỏ qua số người: nó coi mọi việc không phụ thuộc nhau là chạy song song, không tính rằng nhóm chỉ có hai kỹ sư.
 
 Vì vậy phương án 60 văn bản lấy người từ việc sửa trích dẫn; nhóm giữ nó trong giới hạn 3 ngày công và dừng OCR nếu sửa trích dẫn trễ quá 1 ngày.
 

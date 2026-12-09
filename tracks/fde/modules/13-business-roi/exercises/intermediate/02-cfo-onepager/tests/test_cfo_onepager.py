@@ -59,8 +59,8 @@ def compare(given, want: dict, keys, where: str) -> None:
             assert value is None, f"`{where}.{key}`: theo công thức thì không hoàn vốn, ghi null"
             continue
         assert number(value), f"`{where}.{key}` phải là số"
-        assert near(value, want[key]), (f"`{where}.{key}` lệch {abs(value - want[key]) / max(abs(want[key]), 1):.1%} "
-                                        f"so với số bộ chấm tính lại bằng công thức của bài basic 01 (cho phép ≤0,5%)")
+        assert near(value, want[key]), (f"`{where}.{key}` lệch quá 0,5% so với số bộ chấm tính lại bằng công thức của "
+                                        f"bài basic 01")
 
 
 def test_inputs_from_facts():
@@ -114,24 +114,56 @@ def test_decision():
     assert decision.get("amount") == inputs().get("hardware_cost"), "`decision.amount` là khoản chi đầu tư xin duyệt"
 
 
+def as_due(value) -> dt.date | None:
+    if isinstance(value, str):
+        try:
+            return dt.date.fromisoformat(value)
+        except ValueError:
+            return None
+    return value if isinstance(value, dt.date) else None
+
+
+def millions(value: float) -> str:
+    return f"{round(abs(value) / 1_000_000):,}".replace(",", ".") + " triệu"
+
+
+def missing_numbers(text: str, data: dict) -> list[str]:
+    flat = " ".join(fdesoft.normalize_document(text).split())
+    outputs, decision = data.get("outputs") or {}, data.get("decision") or {}
+    wanted = {
+        "tiền đầu tư (`inputs.hardware_cost`)": millions((data.get("inputs") or {}).get("hardware_cost") or 0),
+        "NPV (`outputs.npv`)": millions(outputs.get("npv") or 0),
+    }
+    payback = outputs.get("payback_months")
+    wanted["hoàn vốn (`outputs.payback_months`)"] = (
+        "không hoàn vốn" if payback is None else f"{payback:.1f}".replace(".", ",") + " tháng")
+    due = as_due(decision.get("due"))
+    wanted["hạn duyệt (`decision.due`)"] = due.strftime("%d/%m/%Y") if due else "<ngày YYYY-MM-DD>"
+    return [name for name, form in wanted.items() if form not in flat]
+
+
+def test_body_states_key_numbers():
+    data = doc()
+    missing = missing_numbers(fdesoft.body(ex.path("cfo-onepager.md")), data)
+    assert not missing, ("Phần thân chưa nêu các con số chính theo cách viết README quy định: " + ", ".join(missing))
+
+
+def test_body_check_rejects_vague_control():
+    if not use_solution():
+        pytest.skip("Kiểm của bộ chấm trên bản đối chứng, chỉ chạy với SOLUTION=1")
+    data = fdesoft.frontmatter(SOLUTION / "cfo-onepager.md")
+    assert len(missing_numbers(fdesoft.body(CONTROL), data)) == 4
+
+
 def test_cfo_onepager_judge():
-    model = fdesoft.require_local_llm()
     rubric = fdesoft.Rubric.load(RUBRIC)
     text = fdesoft.body(ex.path("cfo-onepager.md"))
     if len(fdesoft.normalize_document(text)) < MIN_BODY:
         pytest.fail(f"Phần thân cfo-onepager.md dưới {MIN_BODY} ký tự: chưa viết")
-    need = rubric.pass_score + 2 if use_solution() else None
-    outcome = fdesoft.judge_until(text, rubric, model=model, need=need)
-    print(outcome.report())
-    assert outcome.passed, f"Judge chưa cho đạt (luật chấm lại: đạt ngay lần đầu, hoặc 2 trên 3 lần):\n{outcome.report()}"
+    fdesoft.advise(text, rubric)
 
 
 def test_cfo_onepager_judge_bad_control():
     if not use_solution():
         pytest.skip("Đối chứng của bộ chấm, chỉ chạy với SOLUTION=1")
-    model = fdesoft.require_local_llm()
-    rubric = fdesoft.Rubric.load(RUBRIC)
-    outcome = fdesoft.judge_until(fdesoft.body(CONTROL), rubric, model=model)
-    print(outcome.report())
-    assert not outcome.exhausted, f"Hết ngân sách thời gian, chưa kết luận được đối chứng:\n{outcome.report()}"
-    assert not outcome.passed, f"Bản mơ hồ vẫn đạt theo luật chấm lại:\n{outcome.report()}"
+    fdesoft.advise(fdesoft.body(CONTROL), fdesoft.Rubric.load(RUBRIC), expect="fail")

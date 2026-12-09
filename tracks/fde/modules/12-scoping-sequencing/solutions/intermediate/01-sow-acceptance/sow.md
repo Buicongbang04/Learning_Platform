@@ -56,8 +56,6 @@ acceptance:
 
 # SOW pilot, phần kỹ thuật: hỏi đáp quy chế cho Khối Pháp chế
 
-Phần này mô tả việc kỹ thuật của pilot từ 04/01/2027 tới 29/01/2027, việc mỗi bên làm, và cách hai bên nghiệm thu.
-
 ## Môi trường
 
 Hạ tầng: một máy ảo RHEL 9 với 16 vCPU, 64 GB RAM, 500 GB đĩa; máy thiếu GPU nên model chạy trên CPU.
@@ -65,10 +63,6 @@ Hạ tầng: một máy ảo RHEL 9 với 16 vCPU, 64 GB RAM, 500 GB đĩa; máy
 Máy chủ không ra internet, nên mọi image và model đi vào bằng bundle offline của quillo.
 
 Mọi con số thời gian trả lời trong tài liệu này đo trên đúng máy đó.
-
-Lưu trữ dữ liệu: tài liệu quy chế và chỉ mục chỉ nằm trên máy ảo trong trung tâm dữ liệu của ngân hàng, chỉ 20 chuyên viên pháp chế đăng nhập qua AD đọc được.
-
-Văn bản mật nằm trong một thư mục riêng, ACL chỉ cho nhóm AD của Ban Pháp chế.
 
 ## Việc của ngân hàng
 
@@ -86,7 +80,11 @@ Tích hợp Teams nằm ngoài pilot vì cần một quy trình duyệt ứng d�
 
 Cách đo trích dẫn: chạy bộ 40 câu hỏi của chị Vân qua quillo ba lần vào ngày 27/01/2027, tính citation_precision của từng lần và lấy lần thấp nhất.
 
-Ba chỉ số còn lại: P95 thời gian trả lời lấy từ histogram quillo_ask_seconds trên /metrics, scrape mỗi 60 giây trong 5 ngày dùng thử cuối; độ sẵn sàng đo bằng một lần gọi /healthz mỗi phút từ 8 tới 17 giờ các ngày làm việc của tuần cuối; thời gian khôi phục đo bằng ops/restore.sh từ bản backup đêm trước lên máy ảo thứ hai, bấm giờ tới khi /healthz trả 200 và số tài liệu khớp.
+Thời gian trả lời: P95 lấy từ histogram quillo_ask_seconds trên /metrics, scrape mỗi 60 giây trong 5 ngày dùng thử cuối.
+
+Độ sẵn sàng: gọi /healthz mỗi phút từ 8 tới 17 giờ các ngày làm việc của tuần cuối.
+
+Khôi phục: chạy ops/restore.sh từ bản backup đêm trước lên máy ảo thứ hai, bấm giờ tới khi /healthz trả 200.
 
 ## Khi không đạt
 

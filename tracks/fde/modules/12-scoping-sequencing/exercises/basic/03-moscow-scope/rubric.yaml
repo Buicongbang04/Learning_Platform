@@ -8,9 +8,6 @@ items:
   - id: buffer
     criterion: Nêu số ngày công còn trống trong sprint và việc cụ thể mà phần dự phòng đó dành cho.
     weight: 1
-  - id: should_condition
-    criterion: Nêu điều kiện để bắt đầu một hạng mục nên có và thứ tự làm các hạng mục nên có.
-    weight: 1
   - id: cost_reason
     criterion: Giải thích việc loại một hạng mục bằng số ngày công của chính hạng mục đó.
     weight: 1
@@ -20,4 +17,4 @@ items:
   - id: sign_off
     criterion: Nêu tên người phía ngân hàng duyệt phạm vi và ngày hạn duyệt.
     weight: 1
-pass_score: 4
+pass_score: 3
