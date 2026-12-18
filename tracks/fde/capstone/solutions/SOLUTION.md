@@ -633,6 +633,11 @@ trùng / `input` là danh sách / `low > high` / gốc ngoài khoảng / NPV sai
 `discount_rate` 1,5 / `years` 2,5 / `years` 6 vượt đời máy / `low` 1e400 / không dòng nào là giả định; phần thân dưới 400
 và trên 3.000 ký tự.
 
+**Đo ngày 18/12/2026** (`SOLUTION=1 nice -n 15 uv run pytest tracks/fde/capstone/tests/test_m13.py`, Ollama trên máy
+builder chạy CPU, GPU không dùng): ba test xác định < 1 s. Judge **chưa có số**: bài mẫu SKIP vì lời gọi đầu quá 110 s;
+bản đối chứng được 1/6 ở lần chấm đầu (71 s, trượt), rồi SKIP vì hết ngân sách 140 s trước lần chấm lại. Cả phiên 181 s.
+Chấm lại bài mẫu (cần ≥ 5/6) và kiểm độ ổn định khi Ollama có GPU lại.
+
 ## Thời gian đo M09–M10 (2026-12-06, cùng laptop, sau review)
 
 | Test | Thời gian |
