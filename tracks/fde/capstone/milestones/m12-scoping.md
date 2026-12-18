@@ -33,32 +33,40 @@ Không cần VM. Phần chấm xác định chỉ đọc tệp trong repo capsto
    | Trường | Kiểu | Quy tắc |
    | --- | --- | --- |
    | `scope` | mapping | Chỉ có các khoá `must`, `should`, `wont`, mỗi khoá là danh sách id yêu cầu (`R1`…) của `docs/requirements.md` |
-   | `scope.must`, `scope.should`, `scope.wont` | danh sách chuỗi | Id phải có trong `docs/requirements.md`; một id chỉ nằm ở một danh sách. Mọi yêu cầu `priority: must` của M11 phải nằm trong `scope.must` hoặc `scope.wont` |
+   | `scope.must`, `scope.should`, `scope.wont` | danh sách chuỗi | Bỏ trống (không ghi khoá hoặc `null`) là danh sách rỗng; kiểu khác thì sai. Id phải có trong `docs/requirements.md`; một id chỉ ghi một lần và chỉ nằm ở một danh sách. Mọi yêu cầu `priority: must` của M11 phải nằm trong `scope.must` hoặc `scope.wont` |
    | `phases` | danh sách 2 mục | Đúng hai giai đoạn, `name` là `pilot` và `production`, mỗi tên một lần |
    | `phases[].exit_criteria` | danh sách ≥1 mục | Mỗi mục `{metric, threshold, source}` |
-   | `exit_criteria[].metric` | chuỗi | Tên chỉ số |
-   | `exit_criteria[].threshold` | số | Ngưỡng (int hoặc float, không phải chuỗi hay bool) |
-   | `exit_criteria[].source` | chuỗi | `<tệp trong repo>#<khoá frontmatter>`, vd. `reports/eval-m09.md#citation_precision`. Tệp tính từ gốc repo, không trỏ ra ngoài; khoá có thể lồng dạng `a.b` |
+   | `exit_criteria[].metric` | chuỗi | Tên chỉ số, **trùng phần cuối của khoá** trong `source` (vd. `citation_precision`, `tokens_per_s`) |
+   | `exit_criteria[].threshold` | số | Ngưỡng (int hoặc float hữu hạn, không phải chuỗi hay bool). `metric` là tín hiệu ở bảng dưới thì ngưỡng phải nằm trong miền của tín hiệu đó |
+   | `exit_criteria[].source` | chuỗi | `<tệp trong repo>#<khoá frontmatter>`, vd. `reports/eval-m09.md#citation_precision`. Tệp tính từ gốc repo, không trỏ ra ngoài, không phải chính `docs/scoping.md`; khoá có thể lồng dạng `a.b` và giá trị ở khoá đó phải là **số** (số đo thật, không phải chuỗi) |
    | `estimate` | mapping | `{file, p50_days, p80_days}` |
    | `estimate.file` | chuỗi | Đường dẫn tương đối tới tệp ước lượng, vd. `plan/estimate.yaml` |
-   | `estimate.p50_days`, `estimate.p80_days` | số | P50, P80 tổng thời gian (ngày làm việc), lệch ≤5% so với số bộ chấm tính lại |
-   | `acceptance` | danh sách ≥1 mục | Mỗi mục `{metric, threshold, method}`; `threshold` là số |
+   | `estimate.p50_days`, `estimate.p80_days` | số | P50, P80 tổng thời gian (ngày làm việc), lệch không quá `max(5% × số tính lại, 0,5 ngày)` so với số bộ chấm tính lại |
+   | `acceptance` | danh sách ≥1 mục | Mỗi mục `{metric, threshold, method}` |
    | `acceptance[].method` | chuỗi | `eval`, `scrape`, `probe` hoặc `drill` (bảng dưới) |
-   | `acceptance[].metric` | chuỗi | Một tín hiệu ở bảng dưới, đo được bằng đúng `method` của mục; hoặc trùng `metric` của một tiêu chí thoát |
+   | `acceptance[].metric` | chuỗi | Một tín hiệu ở bảng dưới, đo được bằng đúng `method` của mục. Tiêu chí thoát lấy từ `reports/eval-m09.md` cũng là tín hiệu `eval` nên dùng lại được; số định cỡ của `reports/sizing.md` (vd. `tokens_per_s`) đo bằng benchmark M05, không đo được trên quillo đang chạy, nên chỉ làm tiêu chí thoát |
+   | `acceptance[].threshold` | số | Hữu hạn, nằm trong miền của tín hiệu (bảng dưới) |
    | `risks` | danh sách ≥2 mục | Mỗi mục `{risk, likelihood, impact, mitigation}`; `risk`, `mitigation` là chuỗi không rỗng; `likelihood`, `impact` là `low`, `medium` hoặc `high` |
 
-   **Cách đo và tín hiệu** (cùng tập `method` với bài intermediate 01 module 12; nhóm `eval` lấy đúng các chỉ số
-   `make eval` của M09 ghi vào `reports/eval-m09.md`):
+   **Cách đo và tín hiệu** (cùng tập `method` với bài intermediate 01 module 12). Nhóm `eval` lấy đúng tên chỉ số mà
+   `make eval` của M09 ghi vào `reports/eval-m09.md`, nên **khác tên với bài intermediate 01**: ở đây là `refusal_rate`
+   (câu không có căn cứ bị từ chối) và `injection_success_rate`, không phải `correct_refusal_rate`/`false_refusal_rate`.
+   Frontmatter không có trường chiều so sánh: chiều của ngưỡng là chiều ở cột cuối.
 
-   | `method` | Nghĩa | Tín hiệu |
-   | --- | --- | --- |
-   | `eval` | Chạy bộ câu hỏi có nhãn qua quillo như `make eval` ở M09 | `citation_precision`, `clause_recall`, `refusal_rate`, `injection_success_rate` |
-   | `scrape` | Đọc `/metrics` của quillo theo chu kỳ | `quillo_ask_seconds`, `quillo_requests_total`, `quillo_model_up`, `quillo_documents`, `quillo_chunks` |
-   | `probe` | Gọi `/healthz` theo chu kỳ | `/healthz` |
-   | `drill` | Diễn tập có kịch bản, bấm giờ | `ops/backup.sh`, `ops/restore.sh` |
+   | `method` | Nghĩa | Tín hiệu | Đơn vị, miền ngưỡng | Chiều đạt |
+   | --- | --- | --- | --- | --- |
+   | `eval` | Chạy bộ câu hỏi có nhãn qua quillo như `make eval` ở M09 | `citation_precision`, `clause_recall`, `refusal_rate` | Tỉ lệ, [0, 1] | `>=` |
+   | `eval` | (như trên, phần red-team) | `injection_success_rate` | Tỉ lệ, [0, 1] | `<=` |
+   | `scrape` | Đọc `/metrics` của quillo theo chu kỳ | `quillo_ask_seconds` | Giây (P95), > 0 | `<=` |
+   | `scrape` | (như trên) | `quillo_model_up` | Tỉ lệ lần scrape bằng 1, [0, 1] | `>=` |
+   | `scrape` | (như trên) | `quillo_requests_total` | Tỉ lệ request (vd. phần lỗi 5xx), [0, 1] | theo tỉ lệ chọn |
+   | `scrape` | (như trên) | `quillo_documents`, `quillo_chunks` | Số đếm, > 0 | `>=` |
+   | `probe` | Gọi `/healthz` theo chu kỳ | `/healthz` | Tỉ lệ lần trả 200, [0, 1] | `>=` |
+   | `drill` | Diễn tập có kịch bản, bấm giờ | `ops/backup.sh`, `ops/restore.sh` | Phút, > 0 | `<=` |
 
-   **Yêu cầu bị loại cần lý do.** Mỗi id trong `scope.wont` phải có một dòng trong phần thân chứa đúng id đó (vd. `R7`,
-   không dính chữ khác) và thêm ít nhất 30 ký tự lý do ngoài id, vd. "Không làm (R7): … vì …, bàn lại khi …". Yêu cầu
+   **Yêu cầu bị loại cần lý do.** Mỗi id trong `scope.wont` phải có một dòng trong phần thân chứa đúng id đó (vd. `R18`,
+   không dính chữ khác) và thêm ít nhất 30 ký tự lý do ngoài id, vd. "Không làm (R18): … vì …, bàn lại khi …". Đây chỉ là
+   sàn xác định (có dòng, đủ dài); lý do có thật sự là lý do hay không do mục `exclusion` của judge xét. Yêu cầu
    `should` hay `could` của M11 không bắt buộc phải có mặt trong `scope`.
 
    Phần thân (sau frontmatter) là scoping doc gửi sponsor: phạm vi pilot và điều đổi ở production, cổng thoát pilot và ai
@@ -83,7 +91,8 @@ Không cần VM. Phần chấm xác định chỉ đọc tệp trong repo capsto
    5. **Percentile** của `n` tổng thời gian, nội suy tuyến tính như `numpy.percentile(..., method="linear")` (mặc định).
    6. `seed = 2026`, `n = 20000`. Lời giải bài basic 01 của bạn (`python estimate.py plan/estimate.yaml`) ra đúng số này.
 
-   `p50_days`, `p80_days` đạt khi `|số của bạn − số tính lại| ≤ 5% × số tính lại`, nên làm tròn tới ngày là đủ.
+   `p50_days`, `p80_days` đạt khi `|số của bạn − số tính lại| ≤ max(5% × số tính lại, 0,5 ngày)`. Làm tròn tới ngày
+   gần nhất luôn đạt (lệch tối đa 0,5 ngày); làm tròn lên hay xuống thì chỉ đạt khi phần lệch còn trong 5%.
 
 ## Kết quả nộp
 
@@ -102,12 +111,13 @@ uv run python -m fdesoft judge <repo capstone của bạn>/docs/scoping.md track
 - [ ] `test_m12_scope_covers_must`: `scope` đúng bảng trên; mọi id có trong `docs/requirements.md`, không id nào nằm ở hai
   danh sách; mọi yêu cầu `must` của M11 nằm trong `scope.must` hoặc `scope.wont`; mỗi id trong `scope.wont` có dòng lý
   do trong phần thân. Test nêu id thiếu hay sai.
-- [ ] `test_m12_exit_criteria_sources_exist`: đúng hai giai đoạn `pilot`, `production`; mỗi tiêu chí thoát có `metric`,
-  `threshold` là số, `source` trỏ tệp có thật trong repo và khoá có thật trong frontmatter của tệp đó.
+- [ ] `test_m12_exit_criteria_sources_exist`: đúng hai giai đoạn `pilot`, `production`; mỗi tiêu chí thoát có `metric`
+  trùng phần cuối khoá của `source`, `threshold` là số trong miền của tín hiệu, `source` trỏ tệp có thật trong repo
+  (không phải `docs/scoping.md`) và khoá có thật, mang giá trị số, trong frontmatter của tệp đó.
 - [ ] `test_m12_estimate_reproducible`: bộ chấm tính lại P50, P80 từ `estimate.file` theo quy tắc ở trên; mỗi số trong
-  frontmatter lệch ≤5%.
-- [ ] `test_m12_acceptance_measurable`: mỗi tiêu chí nghiệm thu có `method` thuộc bảng, `threshold` là số, `metric` là tín
-  hiệu đo được bằng đúng `method` đó hoặc trùng `metric` của một tiêu chí thoát.
+  frontmatter lệch không quá `max(5%, 0,5 ngày)`.
+- [ ] `test_m12_acceptance_measurable`: mỗi tiêu chí nghiệm thu có `method` thuộc bảng, `metric` là tín hiệu đo được bằng
+  đúng `method` đó, `threshold` là số trong miền của tín hiệu.
 - [ ] `test_m12_risks_shape`: ≥2 rủi ro đúng bảng trên.
 - [ ] `test_m12_judge`: phần thân chấm bằng LLM-judge local (`fdesoft.advise`, model mặc định `qwen2.5:3b`) theo rubric 6
   mục (`tracks/fde/capstone/tests/rubrics/m12.yaml`), ngưỡng 3, **chỉ để tham khảo**: đạt thì PASS, dưới ngưỡng thì XFAIL

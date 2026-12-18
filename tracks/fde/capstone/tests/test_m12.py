@@ -22,6 +22,7 @@ CONTROL = CAPSTONE / "solutions" / "m12-controls" / "scoping-vague.md"
 SCOPE_KEYS = ("must", "should", "wont")
 PHASES = ("pilot", "production")
 TOLERANCE = 0.05
+MIN_DAYS_TOLERANCE = 0.5
 MIN_REASON = 30
 MIN_BODY = 400
 MIN_RISKS = 2
@@ -33,6 +34,8 @@ METHODS = {
     "drill": {"ops/backup.sh", "ops/restore.sh"},
 }
 SIGNALS = {signal: method for method, signals in METHODS.items() for signal in signals}
+RATIO = {"citation_precision", "clause_recall", "refusal_rate", "injection_success_rate", "quillo_requests_total",
+         "quillo_model_up", "/healthz"}
 
 
 def scoping(capstone) -> dict:
@@ -41,11 +44,29 @@ def scoping(capstone) -> dict:
 
 
 def number(value) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return False
+    try:
+        return math.isfinite(float(value))
+    except OverflowError:
+        return False
+
+
+def show(value) -> str:
+    text = repr(value)
+    return text if len(text) <= 40 else text[:37] + "..."
 
 
 def text(value) -> bool:
     return isinstance(value, str) and bool(value.strip())
+
+
+def in_range(metric: str, threshold, where: str) -> None:
+    assert number(threshold), f"{where}: `threshold` phải là số, đang là {show(threshold)}"
+    if metric in RATIO:
+        assert 0 <= threshold <= 1, f"{where}: {metric} là tỉ lệ, `threshold` phải trong [0, 1], đang là {threshold}"
+    elif metric in SIGNALS:
+        assert threshold > 0, f"{where}: {metric} là thời gian hay số đếm, `threshold` phải > 0, đang là {threshold}"
 
 
 def entries(data: dict, key: str) -> list[dict]:
@@ -73,10 +94,18 @@ def requirement_ids(capstone) -> tuple[set[str], set[str]]:
 def repo_file(capstone: Path, rel, where: str) -> Path:
     assert isinstance(rel, str) and rel.strip() and "\0" not in rel, f"{where}: cần đường dẫn tệp tương đối trong repo"
     assert not Path(rel).is_absolute(), f"{where}: {rel!r} phải là đường dẫn tương đối tính từ gốc repo"
-    root = capstone.resolve()
-    path = (root / rel).resolve()
-    assert path == root or root in path.parents, f"{where}: {rel!r} trỏ ra ngoài repo"
-    assert path.is_file(), f"{where}: repo không có tệp {rel}"
+    problem = None
+    try:
+        root = capstone.resolve()
+        path = (root / rel).resolve()
+        inside = path == root or root in path.parents
+        exists = inside and path.is_file()
+    except (OSError, RuntimeError) as error:
+        problem = str(error)
+    if problem:
+        pytest.fail(f"{where}: không đọc được đường dẫn {rel!r}: {problem}", pytrace=False)
+    assert inside, f"{where}: {rel!r} trỏ ra ngoài repo"
+    assert exists, f"{where}: repo không có tệp {rel}"
     return path
 
 
@@ -110,18 +139,21 @@ def test_m12_scope_covers_must(capstone):
     extra = sorted(set(scope) - set(SCOPE_KEYS), key=str)
     assert not extra, f"`scope` chỉ có các khoá {list(SCOPE_KEYS)}, thừa {extra}"
     placed: dict[str, str] = {}
-    for key in SCOPE_KEYS:
-        ids = scope.get(key) or []
+    lists = {key: [] if scope.get(key) is None else scope[key] for key in SCOPE_KEYS}
+    for key, ids in lists.items():
         assert isinstance(ids, list) and all(isinstance(i, str) for i in ids), f"scope.{key} phải là danh sách id R…"
         for ident in ids:
             assert ident in known, f"scope.{key}: {ident} không có trong {REQUIREMENTS}"
-            assert ident not in placed, f"{ident} nằm ở cả scope.{placed[ident]} và scope.{key}"
+            if ident in placed:
+                where = f"ghi hai lần trong scope.{key}" if placed[ident] == key else \
+                    f"nằm ở cả scope.{placed[ident]} và scope.{key}"
+                pytest.fail(f"{ident} {where}; mỗi id chỉ ghi một lần", pytrace=False)
             placed[ident] = key
     missing = sorted(must - {i for i, k in placed.items() if k in ("must", "wont")})
     assert not missing, (f"Yêu cầu `must` của M11 chưa nằm trong scope.must hay scope.wont: {missing}. "
                          "Đưa vào scope.must, hoặc loại vào scope.wont kèm lý do trong phần thân.")
     lines = fdesoft.body(capstone / SCOPING).splitlines()
-    for ident in scope.get("wont") or []:
+    for ident in lists["wont"]:
         mention = re.compile(rf"(?<![\w]){re.escape(ident)}(?![\w])")
         reasons = [line for line in lines if mention.search(line)
                    and len(" ".join(mention.sub("", line).split())) >= MIN_REASON]
@@ -130,18 +162,24 @@ def test_m12_scope_covers_must(capstone):
 
 
 def test_m12_exit_criteria_sources_exist(capstone):
+    own = (capstone / SCOPING).resolve()
     for phase, n, item in exit_criteria(scoping(capstone)):
         where = f"{phase}.exit_criteria mục {n}"
-        assert text(item.get("metric")), f"{where}: thiếu `metric`"
-        assert number(item.get("threshold")), f"{where}: `threshold` phải là số, đang là {item.get('threshold')!r}"
+        metric = item.get("metric")
+        assert text(metric), f"{where}: thiếu `metric`"
+        in_range(metric, item.get("threshold"), where)
         source = item.get("source")
         assert isinstance(source, str) and source.count("#") == 1, \
             f"{where}: `source` phải dạng <tệp trong repo>#<khoá frontmatter>, vd. reports/eval-m09.md#citation_precision"
         rel, key = source.split("#")
         assert key.strip(), f"{where}: `source` {source!r} thiếu khoá sau '#'"
-        found = fdesoft.frontmatter(repo_file(capstone, rel, where))
-        _, ok = lookup(found, key)
+        assert key.split(".")[-1] == metric, \
+            f"{where}: `metric` {metric!r} phải trùng phần cuối của khoá trong `source` ({key.split('.')[-1]!r})"
+        path = repo_file(capstone, rel, where)
+        assert path != own, f"{where}: `source` không được trỏ vào chính {SCOPING}"
+        value, ok = lookup(fdesoft.frontmatter(path), key)
         assert ok, f"{where}: frontmatter của {rel} không có khoá {key!r}"
+        assert number(value), f"{where}: khoá {key!r} của {rel} phải là số đo, đang là {show(value)}"
 
 
 def test_m12_estimate_reproducible(capstone):
@@ -149,39 +187,34 @@ def test_m12_estimate_reproducible(capstone):
     estimate = data.get("estimate")
     assert isinstance(estimate, dict), "`estimate` phải là mapping {file, p50_days, p80_days}"
     path = repo_file(capstone, estimate.get("file"), "estimate.file")
+    problem = want = None
     try:
         tasks = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (yaml.YAMLError, UnicodeDecodeError) as error:
-        pytest.fail(f"{estimate['file']} không phải YAML hợp lệ: {error}", pytrace=False)
-    if isinstance(tasks, dict) and "tasks" in tasks:
-        tasks = tasks["tasks"]
-    try:
+        if isinstance(tasks, dict) and "tasks" in tasks:
+            tasks = tasks["tasks"]
         want = fdesoft.three_point_estimate(tasks)
-    except fdesoft.EstimateError as error:
-        pytest.fail(f"{estimate['file']}: {error}", pytrace=False)
+    except (yaml.YAMLError, UnicodeDecodeError, ValueError) as error:
+        problem = str(error)
+    if problem:
+        pytest.fail(f"{estimate['file']}: {problem}", pytrace=False)
     for key in ("p50", "p80"):
         given = estimate.get(f"{key}_days")
         assert number(given), f"estimate.{key}_days phải là số"
-        assert abs(given - want[key]) <= TOLERANCE * want[key], (
-            f"estimate.{key}_days = {given} lệch quá {TOLERANCE:.0%} so với {want[key]:.2f} ngày tính lại từ "
-            f"{estimate['file']} (seed 2026, n 20000)")
+        allowed = max(TOLERANCE * want[key], MIN_DAYS_TOLERANCE)
+        assert abs(given - want[key]) <= allowed, (
+            f"estimate.{key}_days = {given} lệch quá {allowed:.2f} ngày so với {want[key]:.2f} ngày tính lại từ "
+            f"{estimate['file']} (seed 2026, n 20000; cho phép lệch max(5%, 0,5 ngày))")
 
 
 def test_m12_acceptance_measurable(capstone):
-    data = scoping(capstone)
-    exits = {item.get("metric") for _, _, item in exit_criteria(data)}
-    for n, item in enumerate(entries(data, "acceptance"), 1):
+    for n, item in enumerate(entries(scoping(capstone), "acceptance"), 1):
         metric, method = item.get("metric"), item.get("method")
         where = f"acceptance mục {n}"
-        assert text(metric), f"{where}: thiếu `metric`"
-        assert method in METHODS, f"{where}: `method` {method!r} phải thuộc {sorted(METHODS)}"
-        assert number(item.get("threshold")), f"{where}: `threshold` phải là số, đang là {item.get('threshold')!r}"
-        if metric in SIGNALS:
-            assert metric in METHODS[method], \
-                f"{where}: {metric} đo bằng method {SIGNALS[metric]}, không đo được bằng {method}"
-        else:
-            assert metric in exits, (f"{where}: `metric` {metric!r} không khớp `metric` của tiêu chí thoát nào và không "
-                                     f"phải tín hiệu quillo có sẵn ({sorted(SIGNALS)})")
+        assert method in METHODS, f"{where}: `method` {show(method)} phải thuộc {sorted(METHODS)}"
+        assert metric in SIGNALS, f"{where}: `metric` {show(metric)} phải là một tín hiệu quillo đo được ({sorted(SIGNALS)})"
+        assert metric in METHODS[method], \
+            f"{where}: {metric} đo bằng method {SIGNALS[metric]}, không đo được bằng {method}"
+        in_range(metric, item.get("threshold"), where)
 
 
 def test_m12_risks_shape(capstone):

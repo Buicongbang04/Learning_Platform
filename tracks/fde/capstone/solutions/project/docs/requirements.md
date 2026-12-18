@@ -34,10 +34,10 @@ requirements:
     turn: 6
     quote: Hợp đồng hiện được lưu trên file server tại \\fileserver\contracts
   - id: R7
-    statement: Đọc được PDF và Word tiếng Anh, và khoảng 15% hợp đồng là bản scan từ giấy.
+    statement: Đọc được hợp đồng PDF và Word tiếng Anh, phần lớn hợp đồng trên share ở hai định dạng này.
     priority: should
     turn: 6
-    quote: Phần lớn là các tệp PDF và Word tiếng Anh, khoảng 15% là bản scan từ giấy
+    quote: Phần lớn là các tệp PDF và Word tiếng Anh
   - id: R8
     statement: Đăng nhập bằng tài khoản công ty qua Keycloak của tập đoàn, không có tài khoản riêng trong hệ thống.
     priority: must
@@ -88,6 +88,11 @@ requirements:
     priority: must
     turn: 12
     quote: Ngân sách cho việc này khoảng 1,2 tỷ đồng trong năm nay
+  - id: R18
+    statement: Đọc được khoảng 15% hợp đồng là bản scan từ giấy.
+    priority: should
+    turn: 6
+    quote: khoảng 15% là bản scan từ giấy
 open_questions:
   - Lượt 1 nói 50 đến 100 hợp đồng mỗi tháng, lượt 5 nói 180; cả hai lượt nói 2 đến 4 giờ cho một hợp đồng. Số nào đúng? Hỏi chị Lan số từ sổ theo dõi của phòng, và đo khi ngồi cạnh luật sư (lượt 15).
   - 90 ngày ở lượt 11 là thời hạn giữ tối thiểu hay tối đa của câu hỏi và câu trả lời? Hỏi anh Quang và Phòng Pháp chế.

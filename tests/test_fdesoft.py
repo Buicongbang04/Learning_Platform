@@ -475,6 +475,15 @@ def test_three_point_estimate_errors():
         fdesoft.three_point_estimate([{"id": "a", "o": 1, "m": 2, "p": 3}], n=0)
 
 
+def test_three_point_estimate_rejects_overflow():
+    with pytest.raises(fdesoft.EstimateError):
+        fdesoft.three_point_estimate([{"id": "a", "o": 1, "m": 2, "p": 10 ** 400}])
+    huge = [{"id": "a", "o": 1e308, "m": 1e308, "p": 1.7e308},
+            {"id": "b", "o": 1e308, "m": 1e308, "p": 1.7e308, "deps": ["a"]}]
+    with pytest.raises(fdesoft.EstimateError, match="giới hạn"):
+        fdesoft.three_point_estimate(huge, n=50)
+
+
 ROI_CASES = Path(__file__).resolve().parents[1] / "tracks" / "fde" / "modules" / "13-business-roi" / "exercises" / \
     "basic" / "01-roi" / "tests" / "fixtures" / "cases.yaml"
 

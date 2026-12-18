@@ -17,6 +17,7 @@ import base64
 import binascii
 import hashlib
 import json
+import math
 import os
 import re
 import sys
@@ -113,7 +114,7 @@ def _split(path: Path) -> tuple[dict, str]:
         pytest.fail(f"{path.name} phải mở đầu bằng frontmatter YAML giữa hai dòng '---'")
     try:
         data = yaml.safe_load(match.group(1))
-    except yaml.YAMLError as error:
+    except (yaml.YAMLError, ValueError) as error:
         pytest.fail(f"Frontmatter của {path.name} không phải YAML hợp lệ: {error}")
     if not isinstance(data, dict):
         pytest.fail(f"Frontmatter của {path.name} phải là một mapping YAML")
@@ -926,7 +927,12 @@ class EstimateUnknownDependency(EstimateError):
 
 
 def _estimate_number(value) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and value == value and abs(value) != float("inf")
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return False
+    try:
+        return math.isfinite(float(value))
+    except OverflowError:
+        return False
 
 
 def _estimate_order(tasks) -> list[int]:
@@ -996,20 +1002,23 @@ def three_point_estimate(tasks, seed: int = ESTIMATE_SEED, n: int = ESTIMATE_SAM
     u = np.random.default_rng(seed).random((len(tasks), n))
     finish: dict[str, np.ndarray] = {}
     total = np.zeros(n)
-    for i in order:
-        task = tasks[i]
-        a, c, b = float(task["o"]), float(task["m"]), float(task["p"])
-        if b == a:
-            duration = np.full(n, a)
-        else:
-            left = a + np.sqrt(u[i] * (b - a) * (c - a))
-            right = b - np.sqrt((1.0 - u[i]) * (b - a) * (b - c))
-            duration = np.where(u[i] < (c - a) / (b - a), left, right)
-        start = np.zeros(n)
-        for dep in task.get("deps") or []:
-            start = np.maximum(start, finish[dep])
-        finish[task["id"]] = start + duration
-        total = np.maximum(total, finish[task["id"]])
+    with np.errstate(over="ignore", invalid="ignore"):
+        for i in order:
+            task = tasks[i]
+            a, c, b = float(task["o"]), float(task["m"]), float(task["p"])
+            if b == a:
+                duration = np.full(n, a)
+            else:
+                left = a + np.sqrt(u[i] * (b - a) * (c - a))
+                right = b - np.sqrt((1.0 - u[i]) * (b - a) * (b - c))
+                duration = np.where(u[i] < (c - a) / (b - a), left, right)
+            start = np.zeros(n)
+            for dep in task.get("deps") or []:
+                start = np.maximum(start, finish[dep])
+            finish[task["id"]] = start + duration
+            if not np.all(np.isfinite(finish[task["id"]])):
+                raise EstimateError(f"{task['id']}: thời gian vượt giới hạn số thực, kiểm lại `o`, `m`, `p`")
+            total = np.maximum(total, finish[task["id"]])
     values = np.percentile(total, ESTIMATE_PERCENTILES)
     return {f"p{q}": float(v) for q, v in zip(ESTIMATE_PERCENTILES, values)}
 
