@@ -21,7 +21,7 @@ Bài mẫu: `stakeholders.md`.
 | S05 anh Huy | low | high hoặc low | Trực sự cố nên bị tác động; nhưng việc do anh Tuấn giao, hồ sơ không nói anh theo dõi dự án |
 | S06 chị Lan | high | low | Phủ quyết nối mạng nội bộ; "ngoài các mốc đánh giá, không theo dõi" |
 | S07 ông Sơn | high hoặc low | low | Không duyệt chi nhưng làm thủ tục thanh toán và phải được hỏi trước khoản phát sinh: chậm được dự án, khó nói chặn được |
-| S08 bà Mai | high | low | Phụ lục không qua pháp chế thì không ký được; chỉ quan tâm khi có văn bản |
+| S08 bà Mai | high (chấp nhận low) | low | Phụ lục không qua pháp chế thì không ký được; chỉ quan tâm khi có văn bản. Đọc "rà, không ký thay" là chỉ góp ý (low) cũng bảo vệ được, như S07 |
 | S09 ông Long | high | low | Ký và duyệt chi từ 500 triệu; chưa dự họp nào |
 | S10 chị Thảo | low | high | Hay hỏi tiến độ, không có vai trò ở giai đoạn này |
 

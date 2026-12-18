@@ -32,6 +32,7 @@ Những gì bạn biết:
 | Dữ liệu | Máy chủ quillo chứa 400 hợp đồng mua sắm thật của bệnh viện, có giá và điều khoản với nhà cung cấp |
 | Môi trường khác | Nhóm triển khai có một máy demo riêng (không nối mạng bệnh viện) dùng được với bộ hợp đồng mẫu đã che số liệu |
 | Hợp đồng của công ty bạn với bệnh viện | Nhà cung cấp phải tuân thủ quy chế an toàn thông tin của bệnh viện |
+| Phương án B của basic 03 | Đơn vị kiểm thử ở phương án B vừa báo vẫn còn lịch kiểm lại ngày 03/12 (48 triệu đồng, go-live sớm nhất 09/12) nếu được xác nhận trước 17:00 thứ Sáu 27/11; bà Hạnh duyệt được khoản chi này, chị Lan phải đồng ý đơn vị kiểm |
 | Người của công ty bạn | Anh Phan Quốc Bảo, quản lý tài khoản (account lead) của bệnh viện, là cấp trên trực tiếp của bạn trong dự án này |
 
 Viết `starter/escalation.md` gồm hai phần:

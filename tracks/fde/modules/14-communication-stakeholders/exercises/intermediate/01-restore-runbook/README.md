@@ -55,7 +55,7 @@ Bộ chấm làm như sau:
 3. Lấy **mọi** khối ` ```sh runbook ` trong `runbook.md` theo thứ tự xuất hiện: rào mở là đúng dòng ` ```sh runbook `
    bắt đầu ở đầu dòng (không thụt lề, không dùng `~~~`), rào đóng là dòng ` ``` `. Khối mã khác, kể cả ` ```sh ` không có
    chữ `runbook`, bị bỏ qua. Mỗi khối chạy **riêng một phiên SSH** dưới user `fde` trên máy bệnh viện, bằng
-   `cd /home/fde && sh -eu -s` với nội dung khối ở stdin: biến và thư mục hiện tại **không** mang sang khối sau. Khối
+   `cd /home/fde && sh -eu -c '<nội dung khối>' </dev/null` (stdin rỗng: lệnh đọc stdin như `psql` không kèm `-c` sẽ không nhận được gì): biến và thư mục hiện tại **không** mang sang khối sau. Khối
    thoát khác 0 thì runbook dừng và test fail, in số khối và đuôi output.
 4. Cả runbook phải xong trong **150 s**.
 

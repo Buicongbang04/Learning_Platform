@@ -6,7 +6,7 @@ people:
   S05: {influence: [low], interest: [high, low]}
   S06: {influence: [high], interest: [low]}
   S07: {influence: [high, low], interest: [low]}
-  S08: {influence: [high], interest: [low]}
+  S08: {influence: [high, low], interest: [low]}
   S09: {influence: [high], interest: [low]}
   S10: {influence: [low], interest: [high]}
 accountable:

@@ -61,7 +61,7 @@ Dự án, người và số liệu đều **hư cấu**. Ngày báo cáo là `as
 
 **Phần thân** là bản tin tuần gửi bà Trần Thị Hạnh (sponsor, Phó Giám đốc): màu và lý do, việc đã xong, rủi ro và vướng
 mắc đang mở, ngân sách, đề nghị, việc tuần tới. Phần thân phải có một dòng `Trạng thái: <Xanh|Vàng|Đỏ>` (kiểm xác định,
-so bỏ dấu, không phân biệt hoa thường, cho phép in đậm như `**Trạng thái:** Đỏ`) khớp `overall`; ≥400 ký tự và không
+so bỏ dấu, không phân biệt hoa thường, cho phép in đậm như `**Trạng thái:** Đỏ`, đầu dòng có thể là `#`, `-` hay `>`) khớp `overall`; ≥400 ký tự và không
 quá 3.000 ký tự sau chuẩn hoá. Việc đã xảy ra lấy từ nhật ký, đừng bịa; người xử lý, hạn và đề nghị là kế hoạch bạn đặt
 (nhóm triển khai có anh Nam; phía bệnh viện có anh Huy và chị Lan như trong nhật ký).
 

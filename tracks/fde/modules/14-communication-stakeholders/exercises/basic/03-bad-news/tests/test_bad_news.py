@@ -48,6 +48,7 @@ def recommended() -> dict:
     data = doc()
     listed = {o.get("id") for o in options()}
     assert data.get("recommended") in listed, "`recommended` phải là `id` của một phương án trong `options`"
+    assert data["recommended"] in OPTIONS, "`recommended` phải là id của một phương án trong tình huống"
     return OPTIONS[data["recommended"]]
 
 

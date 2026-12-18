@@ -128,12 +128,12 @@ class Hospital:
     def run_block(self, n: int, block: str, deadline: float) -> None:
         limit = deadline - time.monotonic()
         if limit < 1:
-            pytest.fail(f"Runbook chạy quá {RUNBOOK_LIMIT} s trước khối {n}")
+            pytest.fail(f"Runbook hết thời gian trước khối {n}")
         try:
-            done = subprocess.run([*self.vm.ssh_command(), "cd /home/fde && sh -eu -s"], input=block,
+            done = subprocess.run([*self.vm.ssh_command(), "cd /home/fde && b=$(cat) && exec sh -eu -c \"$b\" </dev/null"], input=block,
                                   capture_output=True, text=True, timeout=limit)
         except subprocess.TimeoutExpired:
-            pytest.fail(f"Runbook chạy quá {RUNBOOK_LIMIT} s (đang ở khối {n})")
+            pytest.fail(f"Runbook hết thời gian (còn {limit:.0f} s khi bắt đầu khối {n})")
         assert done.returncode == 0, (f"Khối runbook {n} thoát {done.returncode}\n--- stdout ---\n{done.stdout[-1500:]}"
                                       f"\n--- stderr ---\n{done.stderr[-1500:]}")
 

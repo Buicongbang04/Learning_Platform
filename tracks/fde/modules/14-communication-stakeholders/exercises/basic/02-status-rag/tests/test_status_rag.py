@@ -115,7 +115,7 @@ def test_overall():
 
 def test_body_states_overall():
     lines = fdesoft.normalize_document(fdesoft.body(ex.path("status.md"))).splitlines()
-    found = [m.group(1) for line in lines if (m := STATUS.match(fdesoft.fold(line.replace("*", "").replace("_", ""))))]
+    found = [m.group(1) for line in lines if (m := STATUS.match(fdesoft.fold(re.sub(r"^[#>\-\s]+", "", line.replace("*", "").replace("_", "")))))]
     assert found, "Phần thân cần dòng `Trạng thái: <Xanh|Vàng|Đỏ>`"
     assert found[0] == WORDS.get(doc().get("overall")), "Màu ở dòng `Trạng thái:` khác `overall`"
 
