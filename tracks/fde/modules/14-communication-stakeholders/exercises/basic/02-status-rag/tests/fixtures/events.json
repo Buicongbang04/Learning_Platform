@@ -1,0 +1,40 @@
+{
+  "note": "Nhật ký dự án hư cấu, xuất từ công cụ quản lý dự án ngày 23/11/2026",
+  "project": "Trợ lý tra cứu hợp đồng, Bệnh viện Đa khoa An Phước",
+  "as_of": "2026-11-20",
+  "budget_plan": [
+    {"date": "2026-10-31", "cumulative": 180000000},
+    {"date": "2026-11-15", "cumulative": 240000000},
+    {"date": "2026-11-30", "cumulative": 300000000}
+  ],
+  "events": [
+    {"date": "2026-10-05", "kind": "milestone_planned", "ref": "M1", "name": "Khảo sát và hồ sơ yêu cầu", "due": "2026-10-16"},
+    {"date": "2026-10-05", "kind": "milestone_planned", "ref": "M2", "name": "Cài quillo trên máy chủ bệnh viện", "due": "2026-11-06"},
+    {"date": "2026-10-05", "kind": "milestone_planned", "ref": "M3", "name": "Nạp 400 hợp đồng mẫu", "due": "2026-11-11"},
+    {"date": "2026-10-05", "kind": "milestone_planned", "ref": "M4", "name": "Đánh giá an toàn thông tin", "due": "2026-11-27"},
+    {"date": "2026-10-05", "kind": "milestone_planned", "ref": "M5", "name": "Go-live giai đoạn 1", "due": "2026-12-07"},
+    {"date": "2026-10-12", "kind": "cost", "amount": 95000000, "note": "Phí triển khai đợt 1"},
+    {"date": "2026-10-15", "kind": "milestone_done", "ref": "M1"},
+    {"date": "2026-10-20", "kind": "risk_opened", "ref": "R1", "severity": "high", "title": "Máy chủ bệnh viện chỉ có 8 GB đĩa", "owner": "Anh Huy (CNTT bệnh viện)"},
+    {"date": "2026-10-22", "kind": "cost", "amount": 70000000, "note": "Máy chủ và giấy phép"},
+    {"date": "2026-10-28", "kind": "blocker_opened", "ref": "B1", "title": "Chưa có tài khoản VPN cho nhóm triển khai"},
+    {"date": "2026-10-30", "kind": "blocker_resolved", "ref": "B1"},
+    {"date": "2026-11-02", "kind": "risk_closed", "ref": "R1"},
+    {"date": "2026-11-03", "kind": "risk_opened", "ref": "R2", "severity": "high", "title": "Phòng Vật tư chưa cử người kiểm câu trả lời", "owner": null},
+    {"date": "2026-11-04", "kind": "milestone_moved", "ref": "M2", "due": "2026-11-12"},
+    {"date": "2026-11-06", "kind": "risk_owner", "ref": "R2", "owner": "Ông Đức (Trưởng Phòng Vật tư)"},
+    {"date": "2026-11-09", "kind": "risk_opened", "ref": "R3", "severity": "medium", "title": "Một phần hợp đồng là bản scan"},
+    {"date": "2026-11-10", "kind": "cost", "amount": 60000000, "note": "Phí triển khai đợt 2"},
+    {"date": "2026-11-10", "kind": "risk_opened", "ref": "R4", "severity": "high", "title": "Đơn vị kiểm thử an toàn chưa xác nhận lịch", "owner": "Chị Lan (an toàn thông tin)"},
+    {"date": "2026-11-11", "kind": "milestone_done", "ref": "M2"},
+    {"date": "2026-11-12", "kind": "risk_severity", "ref": "R3", "severity": "high"},
+    {"date": "2026-11-13", "kind": "risk_owner", "ref": "R3", "owner": "Nhóm triển khai"},
+    {"date": "2026-11-14", "kind": "risk_severity", "ref": "R4", "severity": "medium"},
+    {"date": "2026-11-16", "kind": "cost", "amount": 30000000, "note": "Đào tạo người dùng"},
+    {"date": "2026-11-17", "kind": "blocker_opened", "ref": "B2", "title": "Thư mục hợp đồng trên file share chưa được cấp quyền đọc"},
+    {"date": "2026-11-19", "kind": "risk_closed", "ref": "R2"},
+    {"date": "2026-11-21", "kind": "risk_opened", "ref": "R5", "severity": "high", "title": "Trưởng Phòng Vật tư nghỉ phép hai tuần"},
+    {"date": "2026-11-22", "kind": "milestone_done", "ref": "M3"},
+    {"date": "2026-11-23", "kind": "cost", "amount": 40000000, "note": "Phí triển khai đợt 3"}
+  ]
+}

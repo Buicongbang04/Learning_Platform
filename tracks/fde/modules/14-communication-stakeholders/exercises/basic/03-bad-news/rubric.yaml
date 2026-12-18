@@ -1,0 +1,20 @@
+items:
+  - id: news_first
+    criterion: Câu đầu tiên báo ngày go-live bị lùi và ngày go-live mới, không mở bằng lời rào đón.
+    weight: 1
+  - id: cause
+    criterion: Nêu đúng hai lỗi được tìm thấy và nhận đó là lỗi của sản phẩm bên mình.
+    weight: 1
+  - id: impact
+    criterion: Có số người dùng của bệnh viện phải chờ và số ngày phải chờ thêm, viết bằng con số.
+    weight: 1
+  - id: options
+    criterion: Mỗi phương án có ngày go-live và chi phí phát sinh, viết bằng con số.
+    weight: 1
+  - id: ask
+    criterion: Đề nghị người nhận chọn một phương án trước một ngày/tháng cụ thể và nói nhóm đề xuất phương án nào.
+    weight: 1
+  - id: next
+    criterion: Nêu việc nhóm đã bắt đầu làm để giảm thiệt hại, có ngày/tháng cụ thể.
+    weight: 1
+pass_score: 3

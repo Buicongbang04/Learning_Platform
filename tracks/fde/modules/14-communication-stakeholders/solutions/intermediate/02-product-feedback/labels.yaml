@@ -1,0 +1,33 @@
+note: Nhãn chủ đề ẩn của 30 ticket (chỉ bộ chấm dùng). Chủ đề lẻ mỗi ticket một nhãn riêng.
+labels:
+  T01: latency
+  T02: scan
+  T03: vn_search
+  T04: acl
+  T05: scan
+  T06: export_pdf
+  T07: latency
+  T08: scan
+  T09: vn_search
+  T10: acl
+  T11: scan
+  T12: latency
+  T13: password_reset
+  T14: scan
+  T15: vn_search
+  T16: latency
+  T17: acl
+  T18: vn_search
+  T19: scan
+  T20: dark_mode
+  T21: latency
+  T22: scan
+  T23: font_size
+  T24: vn_search
+  T25: latency
+  T26: scan
+  T27: acl
+  T28: latency
+  T29: scan
+  T30: vn_search
+top_priority: [scan, latency]
