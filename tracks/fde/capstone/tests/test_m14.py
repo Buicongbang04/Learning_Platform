@@ -22,6 +22,7 @@ from capstonekit import (
     ROOT,
     Budget,
     Production,
+    keycloak_client_admin,
     kubectl,
     need_files,
     number,
@@ -57,8 +58,7 @@ MIN_BODY = 400
 MIN_ITEMS = 3
 ITEM_KEYS = ("title", "evidence", "impact", "proposal")
 FIELD_EVIDENCE = ("reports/incident-m08*.md", "extensions/*")
-PUBLIC_URL = "https://quillo.lawfirm.internal"
-CALLBACK = f"{PUBLIC_URL}/oidc/callback"
+CALLBACK = re.compile(r"^(https?)://([^/?#]+)/oidc/callback$")
 OIDC_COOKIE = "quillo_oidc"
 DOCS_SQL = "SELECT (SELECT count(*) FROM documents) || ' ' || (SELECT count(*) FROM chunks)"
 DELETE_SQL = "DELETE FROM documents WHERE id = (SELECT id FROM documents ORDER BY random() LIMIT 1)"
@@ -178,11 +178,23 @@ def test_m14_runbook_restore_works(capstone, prod):
     assert len(env.documents()) == before[0], "/api/documents không trả đủ tài liệu như lúc backup"
 
 
-def oidc_login(env: Production, user: dict) -> int:
-    """Đăng nhập UI qua SSO như trình duyệt (authorization code + PKCE): quillo đổi code lấy token bằng client secret
-    nó đang giữ. Trả mã HTTP của /oidc/callback (200 là vào được)."""
+def callback(env: Production) -> str:
+    """Redirect URI `<scheme>://<host>/oidc/callback` đầu tiên của client `quillo` trong Keycloak (IT đã áp
+    `integration/idp-request.json` của bạn): bộ chấm đóng vai reverse proxy của URL đó."""
+    _, url, auth = keycloak_client_admin(env.site)
+    uris = requests.get(url, headers=auth, timeout=30).json().get("redirectUris") or []
+    found = [uri for uri in uris if CALLBACK.match(uri)]
+    assert found, (f"Client quillo trong Keycloak không có redirect URI dạng <scheme>://<host>/oidc/callback ({uris}): "
+                   f"luật sư không đăng nhập UI qua SSO được; sửa set-redirect-uris trong {IDP_REQUEST} (M07)")
+    return found[0]
+
+
+def oidc_login(env: Production, user: dict, uri: str) -> int:
+    """Đăng nhập UI qua SSO như trình duyệt (authorization code + PKCE) qua URL công khai `uri`: quillo đổi code lấy
+    token bằng client secret nó đang giữ. Trả mã HTTP của /oidc/callback (200 là vào được)."""
     site = env.site
-    front = {"Host": urllib.parse.urlsplit(PUBLIC_URL).netloc, "X-Forwarded-Proto": "https"}
+    scheme, host = CALLBACK.match(uri).groups()
+    front = {"Host": host, "X-Forwarded-Proto": scheme}
     start = requests.get(f"{env.api}/oidc/login", headers=front, allow_redirects=False, timeout=30)
     assert start.status_code == 303, f"/oidc/login trả {start.status_code}: {start.text[:200]}"
     cookie = start.cookies.get(OIDC_COOKIE)
@@ -201,8 +213,8 @@ def oidc_login(env: Production, user: dict) -> int:
                          headers={"Cookie": kc_cookies},
                          data={"username": user["user"], "password": user["password"], "credentialId": ""})
     location = sent.headers.get("location", "")
-    assert sent.status_code in (302, 303) and location.startswith(CALLBACK + "?"), (
-        f"Keycloak không chuyển về {CALLBACK} sau khi đăng nhập ({sent.status_code}, {location[:120]!r})")
+    assert sent.status_code in (302, 303) and location.startswith(uri + "?"), (
+        f"Keycloak không chuyển về {uri} sau khi đăng nhập ({sent.status_code}, {location[:120]!r})")
     back = requests.get(f"{env.api}/oidc/callback?{urllib.parse.urlsplit(location).query}", allow_redirects=False,
                         headers=front | {"Cookie": f"{OIDC_COOKIE}={cookie}"}, timeout=30)
     return back.status_code
@@ -230,6 +242,7 @@ def test_m14_runbook_rotate_secret(capstone, prod):
     budget = Budget()
     env = prod.ready(budget, NEED)
     user = env.users[0]
+    uri = callback(env)
     budget.cap(60, "port-forward")
     port_forward(env.site.vm)
     secret = secrets.token_urlsafe(32)
@@ -237,13 +250,13 @@ def test_m14_runbook_rotate_secret(capstone, prod):
     written = vm_stdin(env.site.vm, f"umask 077 && cat > {drop}/oidc-client-secret", secret, budget.cap(30, "IT đặt secret"))
     assert written.returncode == 0, f"Không ghi được secret mới vào {drop}: {written.stderr}"
     set_client_secret(env.site, secret)
-    assert oidc_login(env, user) == 401, "Keycloak đã đổi secret mà quillo vẫn đăng nhập SSO được: bộ chấm sai"
+    assert oidc_login(env, user, uri) == 401, "Keycloak đã đổi secret mà quillo vẫn đăng nhập SSO được: bộ chấm sai"
     outputs = run_procedure(env, budget, "rotate-oidc-secret", blocks["rotate-oidc-secret"])
     budget.cap(30, "port-forward")
     port_forward(env.site.vm)
     status = health(env, budget)
     assert status == 200, f"/healthz trả {status} sau runbook:rotate-oidc-secret"
-    status = oidc_login(env, user)
+    status = oidc_login(env, user, uri)
     assert status == 200, (f"Sau runbook:rotate-oidc-secret, đăng nhập SSO của {user['user']} vẫn bị quillo từ chối "
                            f"({status}): pod api chưa dùng client secret mới")
     found = leaks(env, budget, secret, outputs, drop)

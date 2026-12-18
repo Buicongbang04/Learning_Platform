@@ -432,7 +432,6 @@ def test_phase2_present():
     assert not missing, f"Phase 2 còn thiếu: {missing}"
 
 
-@pytest.mark.xfail(strict=True, reason="Phase 3 đang làm: module 11–14 và milestone m11–m14 chưa có. Bỏ xfail khi Phase 3 xong.")
 def test_phase3_present():
     missing = [m for m in PHASE3_MODULES if not (MODULES_DIR / m).is_dir()]
     docs = {m["id"]: TRACK / m["doc"] for m in load_track()["capstone"]["milestones"]}

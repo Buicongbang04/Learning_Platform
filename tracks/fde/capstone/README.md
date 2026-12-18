@@ -83,7 +83,7 @@ SOLUTION=1 uv run pytest tracks/fde/capstone -q      # chấm lời giải tham 
 - Mỗi test nhắm ≤300 s kể cả boot VM (golden image chuẩn bị trước bằng `uv run python -m fdekit prepare <hồ sơ>`,
   không tính); capstone dùng tối đa 3 VM cùng lúc. Test nào vượt thì đề milestone ghi rõ chạy bằng terminal.
 - Từ M07, máy khách khởi động từ **snapshot dẫn xuất** dựng sẵn bằng lời giải tham chiếu của milestone trước (M07 từ
-  `capstone-m06`; M08, M09, M10 từ `capstone-m07`; dựng bằng `uv run python -m fdekit derive <tên>`, không tính vào
+  `capstone-m06`; M08, M09, M10, M14 từ `capstone-m07`; dựng bằng `uv run python -m fdekit derive <tên>`, không tính vào
   300 s), rồi chạy `make` của **bạn** lên trên trạng thái đó. Snapshot chỉ chứa đĩa VM: registry, Keycloak, file share luôn mới; secret của chúng sinh mới mỗi lần chạy.
 - Thiếu KVM, golden image, snapshot, dữ liệu hay `FDE_CAPSTONE_DIR` thì test skip kèm lệnh cần chạy. Skip **không** tính là đạt.
 - M08 (sự cố hiện trường) chấm **hai bước**: lần đầu bộ chấm dựng một sự cố theo seed ngẫu nhiên, chạy support bundle
@@ -108,6 +108,7 @@ dưới là thứ mỗi milestone cần; thiếu thứ gì thì test skip kèm �
 | M08 | `lawfirm-prod` | `capstone-m07` | registry, Keycloak, Samba | bundle 1.0.0, CUAD |
 | M09 | `lawfirm-prod` | `capstone-m07` | registry, Keycloak, Samba | bundle 1.0.0 **và 1.1.0**, CUAD |
 | M10 | `lawfirm-prod` | `capstone-m07` | registry, Keycloak, Samba | bundle 1.0.0, CUAD |
+| M14 | `lawfirm-prod` | `capstone-m07` | registry, Keycloak, Samba | bundle 1.0.0, CUAD (chạy runbook trên production) |
 
 ```bash
 nice -n 15 uv run python -m fdekit prepare lawfirm-hardened
