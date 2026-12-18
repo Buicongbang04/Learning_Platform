@@ -620,7 +620,10 @@ khoảng 143 hợp đồng mỗi tháng), `minutes_saved_per_contract` 10–45 (
 kịch bản xấu ngay sau kết quả.
 
 **Phần thân** theo thứ tự rubric, đoạn có nhãn ("Giả định khối lượng", "Giới hạn của số eval", "Kết quả", "Trường hợp
-xấu", "Không cộng vào số", "Phần cứng", "Đo lại"), 1.872 ký tự sau chuẩn hoá. Bản đối chứng 770 ký tự.
+xấu", "Không cộng vào số", "Đo lại"), mỗi đoạn 1–2 câu, 1.094 ký tự sau chuẩn hoá. Bản đối chứng 770 ký tự. Bản đầu dài
+1.872 ký tự (thêm đoạn "Phần cứng" và nhiều số phụ) chỉ được 4/6 rồi 1/6 với judge gộp hai schema (18/12/2026, GPU):
+judge nhỏ bỏ sót ý khi bài dài. Bản rút gọn được 3, 6, 6 ở ba lần gọi liền nhau (lần đầu lệch như ghi ở
+`setup/fde/SOFT-SKILLS.md`), đạt theo luật chấm lại 2 trên 3.
 
 **Kiểm đầu vào sai** (chép `project/` ra thư mục tạm, sửa từng chỗ, chạy với `FDE_CAPSTONE_DIR`): 71 ca đều FAIL kèm lý
 do, không ca nào ERROR hay lỗi Python khác `AssertionError`/`Failed`: thiếu `reports/roi.md` hay `reports/eval-m09.md`,

@@ -64,16 +64,14 @@ sensitivity:
 
 Gửi chị Ngọc Lan và Phòng Tài chính. Tiền tính bằng đồng, công thức theo bài basic 01 module 13.
 
-Giả định khối lượng: 180 hợp đồng mỗi tháng lấy từ lượt 5 của buổi khảo sát, nhưng lượt 1 chị Lan nói 50 đến 100 và câu hỏi đó vẫn mở. Con số 30 phút nhanh hơn cho mỗi hợp đồng là ước lượng của nhóm triển khai, chưa ai bấm giờ.
+Giả định khối lượng: 180 hợp đồng mỗi tháng lấy từ lượt 5 của buổi khảo sát, nhưng ở lượt 1 chị Lan nói 50 đến 100, câu hỏi đó vẫn mở.
 
-Giới hạn của số eval: lần đo M09 cho trích dẫn đúng 0,1875 và độ phủ điều khoản 0,5172. Với mức này luật sư vẫn phải mở hợp đồng gốc để kiểm từng trích dẫn, nên 30 phút tiết kiệm chưa được chứng minh. Số eval đo câu trả lời, không đo thời gian của luật sư.
+Giới hạn của số eval: lần đo M09 cho trích dẫn đúng 0,1875, nên luật sư vẫn phải mở hợp đồng gốc kiểm từng trích dẫn và 30 phút tiết kiệm mỗi hợp đồng chưa được chứng minh.
 
-Kết quả: lợi ích 432 triệu một năm, chi phí kế toán 290 triệu (khấu hao 250 triệu phần cứng trong 5 năm, vận hành 60 triệu, hỗ trợ 180 triệu). Dòng tiền ròng 192 triệu mỗi năm trả lại tiền phần cứng sau 15,6 tháng; quy về hiện tại ở 12% một năm, NPV ba năm là 211 triệu.
+Kết quả: NPV ba năm là 211 triệu ở lãi suất chiết khấu 12% một năm, hoàn vốn phần cứng sau 15,6 tháng. Lợi ích 432 triệu một năm, chi phí 290 triệu một năm.
 
-Trường hợp xấu: với 100 hợp đồng mỗi tháng, đầu trên của lượt 1, lợi ích chỉ bằng 240 triệu chi phí chạy, không bao giờ hoàn vốn và NPV âm 250 triệu. Nếu mỗi hợp đồng chỉ nhanh hơn 10 phút, NPV âm 481 triệu. Hoà vốn ba năm cần khoảng 143 hợp đồng mỗi tháng.
+Trường hợp xấu: với 100 hợp đồng mỗi tháng, NPV âm 250 triệu và không bao giờ hoàn vốn. Hoà vốn ba năm cần khoảng 143 hợp đồng mỗi tháng.
 
-Không cộng vào số: lỗi bỏ sót tránh được ghi là 0, vì độ phủ 0,52 nghĩa là hệ thống còn bỏ qua gần nửa điều khoản có nhãn. Sáu lỗi một năm, mỗi lỗi 20 triệu, sẽ đưa NPV lên 499 triệu, nhưng chưa có bằng chứng nên báo cáo để ngoài. Rút thời gian chờ ý kiến pháp lý từ 4 xuống 2 ngày cũng chưa quy ra tiền.
+Không cộng vào số: lỗi bỏ sót tránh được ghi là 0, vì độ phủ điều khoản 0,5172 cho thấy hệ thống còn bỏ qua gần nửa điều khoản có nhãn.
 
-Phần cứng: llm-small chạy CPU đạt 47 tokens/s ở lần định cỡ M05. Khoản 250 triệu là thêm RAM để thử model lớn hơn, chỉ chi khi pilot cho thấy cần.
-
-Đo lại: trong hai tuần pilot, nhóm triển khai ngồi cạnh 3 luật sư bấm giờ rà soát có và không có trợ lý; chị Lan gửi số hợp đồng 6 tháng gần nhất từ sổ theo dõi. Nhóm triển khai tính lại báo cáo này ở cổng pilot, khi trích dẫn đúng đã đạt 0,8.
+Đo lại: trong hai tuần pilot, nhóm triển khai ngồi cạnh 3 luật sư bấm giờ rà soát có và không có trợ lý; chị Lan gửi số hợp đồng 6 tháng gần nhất. Nhóm triển khai tính lại báo cáo ở cổng pilot.

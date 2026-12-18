@@ -21,7 +21,7 @@ wont:
 
 ## Phải có
 
-Vì sao SSO bắt buộc: Ban An toàn thông tin có quy định cấm nạp tài liệu thật vào hệ thống chưa có SSO, nên đăng nhập bằng tài khoản AD đứng đầu danh sách.
+Quy định buộc làm SSO: quy chế của Ban An toàn thông tin cấm nạp tài liệu thật vào hệ thống chưa có SSO, nên đăng nhập bằng tài khoản AD là việc đầu tiên của sprint.
 
 Thứ tự phụ thuộc: việc nạp 1.200 văn bản có lớp chữ phải xong trước bộ 40 câu hỏi nghiệm thu, vì bộ câu hỏi chạy trên chính các văn bản đó.
 
@@ -37,7 +37,7 @@ Xuất câu trả lời ra Word và giao diện nền tối là hai việc có t
 
 ## Không làm trong sprint này
 
-OCR bị loại vì tốn: riêng OCR cho 400 văn bản scan cần 8 ngày công, thêm vào nhóm phải có là 21 ngày, vượt 16 ngày của sprint.
+Lý do loại OCR: OCR cho 400 văn bản scan tốn 8 ngày công; cộng vào nhóm phải có thành 21 ngày, vượt 16 ngày của sprint.
 
 Khi nào bàn lại OCR: tại buổi nghiệm thu ngày 29/01/2027, khi số liệu cho biết chuyên viên hỏi văn bản scan nhiều tới đâu.
 

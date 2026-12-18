@@ -38,7 +38,7 @@ Khi dựng bài mẫu, model 3b rất nhạy với cách viết. Ba thay đổi 
 
 - Xếp các mục rubric theo **thứ tự chúng xuất hiện trong bài** (quy định, phụ thuộc, dự phòng, nên có, loại, bàn lại,
   duyệt). Thứ tự khác làm model bỏ trống xen kẽ các mục.
-- Mở đầu mỗi ý bằng một nhãn ngắn ("Vì sao SSO bắt buộc:", "Khi nào bàn lại OCR:", "Người duyệt:").
+- Mở đầu mỗi ý bằng một nhãn ngắn ("Quy định buộc làm SSO:", "Lý do loại OCR:", "Người duyệt:").
 - Câu làm bằng chứng không lặp quá nửa số từ của tiêu chí, và không chép 6 từ liền nhau của nó.
 
 Sau review, mục `capacity` ("tổng ngày công của nhóm phải có và năng lực sprint") bị bỏ khỏi rubric: judge cho nó đạt bằng
