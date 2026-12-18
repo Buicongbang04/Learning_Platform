@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import math
 import os
 import re
 import secrets
@@ -86,6 +87,46 @@ def need_files(repo: Path, *rels: str) -> None:
     missing = [rel for rel in rels if not (repo / rel).is_file()]
     if missing:
         pytest.fail(f"Repo {repo} còn thiếu: {', '.join(missing)} (xem đề milestone)")
+
+
+def number(value) -> bool:
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return False
+    try:
+        return math.isfinite(float(value))
+    except OverflowError:
+        return False
+
+
+def show(value) -> str:
+    text = repr(value)
+    return text if len(text) <= 40 else text[:37] + "..."
+
+
+def repo_file(capstone: Path, rel, where: str) -> Path:
+    assert isinstance(rel, str) and rel.strip() and "\0" not in rel, f"{where}: cần đường dẫn tệp tương đối trong repo"
+    assert not Path(rel).is_absolute(), f"{where}: {rel!r} phải là đường dẫn tương đối tính từ gốc repo"
+    problem = None
+    try:
+        root = capstone.resolve()
+        path = (root / rel).resolve()
+        inside = path == root or root in path.parents
+        exists = inside and path.is_file()
+    except (OSError, RuntimeError) as error:
+        problem = str(error)
+    if problem:
+        pytest.fail(f"{where}: không đọc được đường dẫn {rel!r}: {problem}", pytrace=False)
+    assert inside, f"{where}: {rel!r} trỏ ra ngoài repo"
+    assert exists, f"{where}: repo không có tệp {rel}"
+    return path
+
+
+def lookup(data, dotted: str):
+    for part in dotted.split("."):
+        if not isinstance(data, dict) or part not in data:
+            return None, False
+        data = data[part]
+    return data, True
 
 
 def sha256(path: Path) -> str:

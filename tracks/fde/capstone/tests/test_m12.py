@@ -3,7 +3,6 @@
 Chấm xác định trên frontmatter của `docs/scoping.md` (scope phủ yêu cầu `must`, nguồn tiêu chí thoát có thật, ước lượng
 tính lại được, nghiệm thu đo được), rồi judge (chỉ tham khảo) trên phần thân."""
 
-import math
 import re
 from pathlib import Path
 
@@ -11,7 +10,7 @@ import pytest
 import yaml
 
 import fdesoft
-from capstonekit import ROOT, need_files
+from capstonekit import ROOT, lookup, need_files, number, repo_file, show
 from testkit import use_solution
 
 SCOPING = "docs/scoping.md"
@@ -41,20 +40,6 @@ RATIO = {"citation_precision", "clause_recall", "refusal_rate", "injection_succe
 def scoping(capstone) -> dict:
     need_files(capstone, SCOPING)
     return fdesoft.frontmatter(capstone / SCOPING)
-
-
-def number(value) -> bool:
-    if not isinstance(value, (int, float)) or isinstance(value, bool):
-        return False
-    try:
-        return math.isfinite(float(value))
-    except OverflowError:
-        return False
-
-
-def show(value) -> str:
-    text = repr(value)
-    return text if len(text) <= 40 else text[:37] + "..."
 
 
 def text(value) -> bool:
@@ -89,32 +74,6 @@ def requirement_ids(capstone) -> tuple[set[str], set[str]]:
         if item.get("priority") == "must":
             must.add(item["id"])
     return known, must
-
-
-def repo_file(capstone: Path, rel, where: str) -> Path:
-    assert isinstance(rel, str) and rel.strip() and "\0" not in rel, f"{where}: cần đường dẫn tệp tương đối trong repo"
-    assert not Path(rel).is_absolute(), f"{where}: {rel!r} phải là đường dẫn tương đối tính từ gốc repo"
-    problem = None
-    try:
-        root = capstone.resolve()
-        path = (root / rel).resolve()
-        inside = path == root or root in path.parents
-        exists = inside and path.is_file()
-    except (OSError, RuntimeError) as error:
-        problem = str(error)
-    if problem:
-        pytest.fail(f"{where}: không đọc được đường dẫn {rel!r}: {problem}", pytrace=False)
-    assert inside, f"{where}: {rel!r} trỏ ra ngoài repo"
-    assert exists, f"{where}: repo không có tệp {rel}"
-    return path
-
-
-def lookup(data, dotted: str):
-    for part in dotted.split("."):
-        if not isinstance(data, dict) or part not in data:
-            return None, False
-        data = data[part]
-    return data, True
 
 
 def exit_criteria(data: dict) -> list[dict]:
