@@ -1,0 +1,20 @@
+items:
+  - id: evidence
+    criterion: Nêu một vấn đề kèm bằng chứng gặp ở khách (thông báo lỗi, tệp trong repo hoặc con số đo).
+    weight: 1
+  - id: impact
+    criterion: Nêu tác động của một vấn đề lên khách hoặc lên FDE bằng con số (thời gian, số lần, số người).
+    weight: 1
+  - id: proposal
+    criterion: Đề xuất một thay đổi cụ thể trong sản phẩm (API, chart, cấu hình), không chỉ mô tả vấn đề.
+    weight: 1
+  - id: priority
+    criterion: Xếp thứ tự ưu tiên giữa các vấn đề và nêu lý do của thứ tự đó.
+    weight: 1
+  - id: workaround
+    criterion: Nêu cách khách đang tạm xoay xở trong lúc chờ sản phẩm sửa, kèm cái giá của cách đó.
+    weight: 1
+  - id: close_loop
+    criterion: Nêu khi nào và bằng cách nào báo lại cho khách sau khi team product quyết định hoặc phát hành bản sửa.
+    weight: 1
+pass_score: 3

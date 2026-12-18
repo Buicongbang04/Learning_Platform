@@ -455,8 +455,8 @@ def parse_idp_request(path: Path) -> list[dict]:
     return changes
 
 
-def apply_idp_request(site, changes: list[dict]) -> None:
-    """Đóng vai IT khách: áp từng thay đổi lên client `quillo` qua admin REST API của Keycloak."""
+def keycloak_client_admin(site) -> tuple[str, str, dict]:
+    """(URL admin của realm, URL admin của client `quillo`, header Authorization) bằng tài khoản admin của Keycloak."""
     import requests
 
     login = requests.post(f"{site.keycloak_host}/realms/master/protocol/openid-connect/token",
@@ -466,7 +466,25 @@ def apply_idp_request(site, changes: list[dict]) -> None:
     auth = {"Authorization": f"Bearer {login.json()['access_token']}"}
     base = f"{site.keycloak_host}/admin/realms/{fdekit.KEYCLOAK_REALM}"
     [client] = requests.get(f"{base}/clients", params={"clientId": "quillo"}, headers=auth, timeout=30).json()
-    url = f"{base}/clients/{client['id']}"
+    return base, f"{base}/clients/{client['id']}", auth
+
+
+def set_client_secret(site, secret: str) -> None:
+    """Đóng vai IT khách: đặt client secret mới cho client `quillo` trong Keycloak (secret cũ hết hiệu lực ngay)."""
+    import requests
+
+    _, url, auth = keycloak_client_admin(site)
+    current = requests.get(url, headers=auth, timeout=30).json()
+    done = requests.put(url, headers=auth, json=current | {"secret": secret}, timeout=30)
+    if done.status_code not in (200, 204):
+        pytest.fail(f"IT không đặt được client secret mới trong Keycloak: {done.status_code} {done.text[:300]}")
+
+
+def apply_idp_request(site, changes: list[dict]) -> None:
+    """Đóng vai IT khách: áp từng thay đổi lên client `quillo` qua admin REST API của Keycloak."""
+    import requests
+
+    base, url, auth = keycloak_client_admin(site)
     for i, change in enumerate(changes):
         if change["type"] == "add-protocol-mapper":
             done = requests.post(f"{url}/protocol-mappers/models", headers=auth, json=change["mapper"], timeout=30)

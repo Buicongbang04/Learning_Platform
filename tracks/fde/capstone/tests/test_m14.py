@@ -1,0 +1,335 @@
+"""M14: gói bàn giao. Runbook chấm bằng cách chạy nó trên jump host của production (snapshot `capstone-m07`,
+`capstonekit.Production`); exec summary và product feedback chấm xác định trên frontmatter, rồi judge (chỉ tham khảo)
+trên phần thân."""
+
+import base64
+import fnmatch
+import html
+import re
+import secrets
+import shlex
+import subprocess
+import time
+import urllib.parse
+
+import pytest
+import requests
+
+import fdesoft
+from capstonekit import (
+    IDP_REQUEST,
+    NAMESPACE,
+    ROOT,
+    Budget,
+    Production,
+    kubectl,
+    need_files,
+    number,
+    port_forward,
+    repo_file,
+    set_client_secret,
+    show,
+    vm_sh,
+    vm_stdin,
+)
+from testkit import use_solution
+
+RUNBOOK = "docs/runbook.md"
+README_OPS = "README-ops.md"
+EXEC = "docs/exec-summary.md"
+FEEDBACK = "docs/product-feedback.md"
+ROI = "reports/roi.md"
+CAPSTONE = ROOT / "tracks" / "fde" / "capstone"
+RUBRICS = CAPSTONE / "tests" / "rubrics"
+CONTROLS = CAPSTONE / "solutions" / "m14-controls"
+PROCEDURES = ("backup", "restore", "rotate-oidc-secret")
+OPENER = re.compile(r"^```sh runbook(.*)$", re.M)
+NAMED = re.compile(r":([a-z0-9-]+)[ \t]*")
+BLOCK = re.compile(r"^```sh runbook:([a-z0-9-]+)[ \t]*\n(.*?)^```[ \t]*$", re.M | re.S)
+NEED = (RUNBOOK, README_OPS, IDP_REQUEST)
+PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+RUNBOOK_LIMIT = 150
+HEALTH_WAIT = 30
+TOLERANCE = 0.005
+MONEY_FLOOR = 0.5
+FLOOR = 0.01
+MIN_BODY = 400
+MIN_ITEMS = 3
+ITEM_KEYS = ("title", "evidence", "impact", "proposal")
+FIELD_EVIDENCE = ("reports/incident-m08*.md", "extensions/*")
+PUBLIC_URL = "https://quillo.lawfirm.internal"
+CALLBACK = f"{PUBLIC_URL}/oidc/callback"
+OIDC_COOKIE = "quillo_oidc"
+DOCS_SQL = "SELECT (SELECT count(*) FROM documents) || ' ' || (SELECT count(*) FROM chunks)"
+DELETE_SQL = "DELETE FROM documents WHERE id = (SELECT id FROM documents ORDER BY random() LIMIT 1)"
+
+
+def text(value) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def procedures(capstone) -> dict[str, list[str]]:
+    """Khối ```sh runbook:<thủ tục>``` của docs/runbook.md theo thứ tự; dòng mở sai, khối chưa đóng, thiếu thủ tục hay
+    khối rỗng thì FAIL (trước khi boot máy)."""
+    need_files(capstone, RUNBOOK)
+    content = fdesoft._read(capstone / RUNBOOK)
+    openers = OPENER.findall(content)
+    for suffix in openers:
+        named = NAMED.fullmatch(suffix)
+        assert named and named.group(1) in PROCEDURES, (
+            f"{RUNBOOK}: dòng mở {show('```sh runbook' + suffix)} phải đúng dạng ```sh runbook:<thủ tục>, thủ tục thuộc "
+            f"{list(PROCEDURES)}")
+    found = BLOCK.findall(content)
+    assert len(found) == len(openers), f"{RUNBOOK}: có khối ```sh runbook:… chưa đóng bằng một dòng ``` riêng"
+    blocks: dict[str, list[str]] = {name: [] for name in PROCEDURES}
+    for name, body in found:
+        assert body.strip(), f"{RUNBOOK}: khối runbook:{name} rỗng"
+        blocks[name].append(body)
+    missing = [name for name, items in blocks.items() if not items]
+    assert not missing, f"{RUNBOOK} thiếu khối ```sh runbook:<thủ tục> cho: {missing}"
+    return blocks
+
+
+@pytest.fixture(scope="module")
+def prod(capstone):
+    holder = Production(capstone)
+    with holder.stack:
+        yield holder
+    print("M14 thời gian (s): " + ", ".join(f"{k} {v:.1f}" for k, v in holder.timings.items()))
+
+
+def drop_dir(env: Production, budget: Budget) -> str:
+    """Thư mục tạm 0700 trên tmpfs của jump host, nơi IT đặt secret mới (giá trị của `$SECRETS_DIR`)."""
+    if "drop" not in env.stage:
+        path = f"/dev/shm/it-drop-{secrets.token_hex(4)}"
+        done = vm_sh(env.site.vm, f"mkdir -m 0700 {path}", budget.cap(30, "tạo SECRETS_DIR"))
+        assert done.returncode == 0, f"Không tạo được {path} trên jump host: {done.stderr}"
+        env.stage["drop"] = path
+    return env.stage["drop"]
+
+
+def run_procedure(env: Production, budget: Budget, name: str, blocks: list[str]) -> str:
+    """Chạy từng khối của thủ tục `name`, mỗi khối một phiên SSH mới: env chỉ có HOME, PATH, LANG, NS, SECRETS_DIR."""
+    started = time.monotonic()
+    deadline = started + budget.cap(RUNBOOK_LIMIT, f"runbook:{name}")
+    env_vars = shlex.join(["env", "-i", "HOME=/home/fde", f"PATH={PATH}", "LANG=C.UTF-8", f"NS={NAMESPACE}",
+                           f"SECRETS_DIR={drop_dir(env, budget)}"])
+    outputs = []
+    for n, block in enumerate(blocks, 1):
+        limit = deadline - time.monotonic()
+        if limit < 1:
+            pytest.fail(f"runbook:{name} hết {RUNBOOK_LIMIT} s trước khối {n}")
+        try:
+            done = subprocess.run([*env.site.vm.ssh_command(),
+                                   f"cd /home/fde && b=$(cat) && exec {env_vars} sh -eu -c \"$b\" </dev/null"],
+                                  input=block, capture_output=True, text=True, timeout=limit)
+        except subprocess.TimeoutExpired:
+            pytest.fail(f"runbook:{name} hết {RUNBOOK_LIMIT} s ở khối {n}")
+        outputs.append(done.stdout + done.stderr)
+        assert done.returncode == 0, (f"Khối {n} của runbook:{name} thoát {done.returncode}\n--- stdout ---\n"
+                                      f"{done.stdout[-1500:]}\n--- stderr ---\n{done.stderr[-1500:]}")
+    env.timings[name] = time.monotonic() - started
+    return "\n".join(outputs)
+
+
+def sql(env: Production, budget: Budget, query: str) -> str:
+    done = kubectl(env.site.vm, f"exec statefulset/quillo-db -- psql -X -q -At -U quillo -d quillo -c "
+                                f"{shlex.quote(query)}", budget.cap(60, "psql"))
+    assert done.returncode == 0, f"psql trong pod db lỗi: {done.stderr[-500:]}"
+    return done.stdout.strip()
+
+
+def counts(env: Production, budget: Budget) -> tuple[int, int]:
+    documents, chunks = sql(env, budget, DOCS_SQL).split()
+    return int(documents), int(chunks)
+
+
+def health(env: Production, budget: Budget) -> int:
+    deadline = time.monotonic() + budget.cap(HEALTH_WAIT, "/healthz")
+    status = 0
+    while time.monotonic() < deadline:
+        try:
+            status = requests.get(f"{env.api}/healthz", timeout=5).status_code
+        except requests.RequestException:
+            status = 0
+        if status == 200:
+            return status
+        time.sleep(2)
+    return status
+
+
+def test_m14_runbook_restore_works(capstone, prod):
+    blocks = procedures(capstone)
+    need_files(capstone, *NEED)
+    budget = Budget()
+    env = prod.ready(budget, NEED)
+    run_procedure(env, budget, "backup", blocks["backup"])
+    before = counts(env, budget)
+    assert before[0] >= 2, f"Production chỉ có {before[0]} tài liệu, chưa đủ để thử restore (dựng lại capstone-m07)"
+    sql(env, budget, DELETE_SQL)
+    assert counts(env, budget)[0] == before[0] - 1, "Bộ chấm không xoá được tài liệu để dựng sự cố"
+    run_procedure(env, budget, "restore", blocks["restore"])
+    budget.cap(30, "port-forward")
+    port_forward(env.site.vm)
+    status = health(env, budget)
+    assert status == 200, f"/healthz trả {status} sau runbook:restore (chờ {HEALTH_WAIT} s)"
+    after = counts(env, budget)
+    assert after == before, f"Sau runbook:restore (tài liệu, chunk) = {after}, lúc backup là {before}"
+    assert len(env.documents()) == before[0], "/api/documents không trả đủ tài liệu như lúc backup"
+
+
+def oidc_login(env: Production, user: dict) -> int:
+    """Đăng nhập UI qua SSO như trình duyệt (authorization code + PKCE): quillo đổi code lấy token bằng client secret
+    nó đang giữ. Trả mã HTTP của /oidc/callback (200 là vào được)."""
+    site = env.site
+    front = {"Host": urllib.parse.urlsplit(PUBLIC_URL).netloc, "X-Forwarded-Proto": "https"}
+    start = requests.get(f"{env.api}/oidc/login", headers=front, allow_redirects=False, timeout=30)
+    assert start.status_code == 303, f"/oidc/login trả {start.status_code}: {start.text[:200]}"
+    cookie = start.cookies.get(OIDC_COOKIE)
+    assert cookie, "/oidc/login không đặt cookie phiên đăng nhập SSO"
+
+    def host_side(url: str) -> str:
+        return url.replace(site.keycloak, site.keycloak_host, 1)
+
+    page = requests.get(host_side(start.headers["location"]), timeout=30)
+    assert page.status_code == 200, f"Trang đăng nhập Keycloak trả {page.status_code}: {page.text[:200]}"
+    action = re.search(r'<form[^>]*id="kc-form-login"[^>]*action="([^"]+)"', page.text) \
+        or re.search(r'action="([^"]*login-actions/authenticate[^"]*)"', page.text)
+    assert action, "Không thấy form đăng nhập trên trang Keycloak"
+    kc_cookies = "; ".join(f"{c.name}={c.value}" for c in page.cookies)
+    sent = requests.post(host_side(html.unescape(action.group(1))), allow_redirects=False, timeout=30,
+                         headers={"Cookie": kc_cookies},
+                         data={"username": user["user"], "password": user["password"], "credentialId": ""})
+    location = sent.headers.get("location", "")
+    assert sent.status_code in (302, 303) and location.startswith(CALLBACK + "?"), (
+        f"Keycloak không chuyển về {CALLBACK} sau khi đăng nhập ({sent.status_code}, {location[:120]!r})")
+    back = requests.get(f"{env.api}/oidc/callback?{urllib.parse.urlsplit(location).query}", allow_redirects=False,
+                        headers=front | {"Cookie": f"{OIDC_COOKIE}={cookie}"}, timeout=30)
+    return back.status_code
+
+
+def leaks(env: Production, budget: Budget, secret: str, outputs: str, drop: str) -> list[str]:
+    """Nơi secret mới (thô hoặc base64) xuất hiện: output của runbook, log pod api, event của namespace, tệp trên jump
+    host ngoài `$SECRETS_DIR`."""
+    forms = (secret, base64.b64encode(secret.encode()).decode())
+    logs = kubectl(env.site.vm, "logs deploy/quillo-api -c api --tail=-1; kubectl -n quillo get events -o json",
+                   budget.cap(60, "đọc log")).stdout
+    found = [where for where, content in (("output của runbook", outputs), ("log pod api hoặc event", logs))
+             if any(form in content for form in forms)]
+    patterns = " ".join(f"-e {shlex.quote(form)}" for form in forms)
+    files = vm_sh(env.site.vm, f"grep -rlsF {patterns} /home/fde /tmp /var/tmp /dev/shm "
+                               f"--exclude-dir={shlex.quote(drop.rsplit('/', 1)[1])} --exclude='*.tar' "
+                               "--exclude='*.gguf' --exclude='*.dump' 2>/dev/null | head -n 20",
+                  budget.cap(120, "tìm secret trên jump host")).stdout.split()
+    return found + [f"tệp {path}" for path in files]
+
+
+def test_m14_runbook_rotate_secret(capstone, prod):
+    blocks = procedures(capstone)
+    need_files(capstone, *NEED)
+    budget = Budget()
+    env = prod.ready(budget, NEED)
+    user = env.users[0]
+    budget.cap(60, "port-forward")
+    port_forward(env.site.vm)
+    secret = secrets.token_urlsafe(32)
+    drop = drop_dir(env, budget)
+    written = vm_stdin(env.site.vm, f"umask 077 && cat > {drop}/oidc-client-secret", secret, budget.cap(30, "IT đặt secret"))
+    assert written.returncode == 0, f"Không ghi được secret mới vào {drop}: {written.stderr}"
+    set_client_secret(env.site, secret)
+    assert oidc_login(env, user) == 401, "Keycloak đã đổi secret mà quillo vẫn đăng nhập SSO được: bộ chấm sai"
+    outputs = run_procedure(env, budget, "rotate-oidc-secret", blocks["rotate-oidc-secret"])
+    budget.cap(30, "port-forward")
+    port_forward(env.site.vm)
+    status = health(env, budget)
+    assert status == 200, f"/healthz trả {status} sau runbook:rotate-oidc-secret"
+    status = oidc_login(env, user)
+    assert status == 200, (f"Sau runbook:rotate-oidc-secret, đăng nhập SSO của {user['user']} vẫn bị quillo từ chối "
+                           f"({status}): pod api chưa dùng client secret mới")
+    found = leaks(env, budget, secret, outputs, drop)
+    assert not found, f"Secret mới lộ ở: {found}"
+
+
+def roi_outputs(capstone) -> dict:
+    need_files(capstone, ROI)
+    outputs = fdesoft.frontmatter(capstone / ROI).get("outputs")
+    assert isinstance(outputs, dict) and "npv" in outputs and "payback_months" in outputs, \
+        f"{ROI}: thiếu `outputs.npv` hay `outputs.payback_months` (M13)"
+    assert number(outputs["npv"]), f"{ROI}: `outputs.npv` phải là số (M13)"
+    assert outputs["payback_months"] is None or number(outputs["payback_months"]), \
+        f"{ROI}: `outputs.payback_months` phải là số hoặc null (M13)"
+    return outputs
+
+
+def test_m14_exec_summary_numbers(capstone):
+    need_files(capstone, EXEC)
+    data = fdesoft.frontmatter(capstone / EXEC)
+    want = roi_outputs(capstone)
+    for key in ("npv", "payback_months", "decision_requested"):
+        assert key in data, f"{EXEC}: frontmatter thiếu `{key}`"
+    npv = data["npv"]
+    assert number(npv) and abs(npv - want["npv"]) <= max(TOLERANCE * abs(want["npv"]), MONEY_FLOOR), \
+        f"{EXEC}: npv = {show(npv)} phải bằng outputs.npv của {ROI} ({want['npv']}, sai số max(0,5%, 0,5))"
+    payback = data["payback_months"]
+    if want["payback_months"] is None:
+        assert payback is None, f"{EXEC}: payback_months phải là null như {ROI} (không hoàn vốn)"
+    else:
+        assert number(payback) and abs(payback - want["payback_months"]) <= max(TOLERANCE * want["payback_months"], FLOOR), (
+            f"{EXEC}: payback_months = {show(payback)} phải bằng outputs.payback_months của {ROI} "
+            f"({want['payback_months']}, sai số max(0,5%, 0,01))")
+    assert text(data["decision_requested"]), f"{EXEC}: `decision_requested` phải là chuỗi không rỗng"
+
+
+def field_evidence(rel: str) -> bool:
+    return any(fnmatch.fnmatch(rel, pattern) for pattern in FIELD_EVIDENCE)
+
+
+def test_m14_feedback_evidence_exists(capstone):
+    need_files(capstone, FEEDBACK)
+    items = fdesoft.frontmatter(capstone / FEEDBACK).get("items")
+    assert isinstance(items, list) and len(items) >= MIN_ITEMS, f"{FEEDBACK}: `items` phải là danh sách ≥{MIN_ITEMS} mục"
+    root, own, field = capstone.resolve(), (capstone / FEEDBACK).resolve(), []
+    for n, item in enumerate(items, 1):
+        where = f"items mục {n}"
+        assert isinstance(item, dict), f"{where} phải là mapping {list(ITEM_KEYS)}"
+        for key in ("title", "impact", "proposal"):
+            assert text(item.get(key)), f"{where}: thiếu `{key}` (chuỗi không rỗng)"
+        evidence = item.get("evidence")
+        assert isinstance(evidence, list) and evidence, f"{where}: `evidence` phải là danh sách đường dẫn tệp trong repo"
+        for k, rel in enumerate(evidence, 1):
+            path = repo_file(capstone, rel, f"{where}, evidence {k}")
+            assert path != own, f"{where}: evidence không được trỏ vào chính {FEEDBACK}"
+            field.append(path.relative_to(root).as_posix())
+    assert any(field_evidence(rel) for rel in field), (
+        f"{FEEDBACK}: cần ít nhất một evidence là báo cáo sự cố M08 (reports/incident-m08*.md) hoặc tệp của extension "
+        "M10 (extensions/…)")
+
+
+def judge(capstone, rel: str, rubric: str) -> None:
+    need_files(capstone, rel)
+    body = fdesoft.body(capstone / rel)
+    if len(fdesoft.normalize_document(body)) < MIN_BODY:
+        pytest.fail(f"Phần thân {rel} dưới {MIN_BODY} ký tự: chưa viết")
+    fdesoft.advise(body, fdesoft.Rubric.load(RUBRICS / rubric))
+
+
+def test_m14_exec_judge(capstone):
+    judge(capstone, EXEC, "m14-exec.yaml")
+
+
+def test_m14_feedback_judge(capstone):
+    judge(capstone, FEEDBACK, "m14-feedback.yaml")
+
+
+def control(name: str, rubric: str) -> None:
+    if not use_solution():
+        pytest.skip("Đối chứng của bộ chấm, chỉ chạy với SOLUTION=1")
+    fdesoft.advise(fdesoft.body(CONTROLS / name), fdesoft.Rubric.load(RUBRICS / rubric), expect="fail")
+
+
+def test_m14_exec_judge_bad_control():
+    control("exec-vague.md", "m14-exec.yaml")
+
+
+def test_m14_feedback_judge_bad_control():
+    control("feedback-vague.md", "m14-feedback.yaml")
