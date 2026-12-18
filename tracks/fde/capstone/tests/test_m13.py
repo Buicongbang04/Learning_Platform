@@ -4,6 +4,7 @@ Chấm xác định trên frontmatter của `reports/roi.md` (đầu vào có ng
 tính lại được bằng `fdesoft.roi`), rồi judge (chỉ tham khảo) trên phần thân."""
 
 import math
+import unicodedata
 
 import pytest
 
@@ -91,7 +92,7 @@ def ordered(first, middle: float, last) -> bool:
 
 
 def assumption(source: str) -> bool:
-    return source.strip().lower().startswith(ASSUMPTION)
+    return unicodedata.normalize("NFC", source).strip().lower().startswith(ASSUMPTION)
 
 
 def test_m13_inputs_traceable(capstone):
@@ -103,7 +104,7 @@ def test_m13_inputs_traceable(capstone):
         source, where = sources[key], f"sources.{key}"
         assert isinstance(source, str) and source.strip(), f"{where}: cần chuỗi `<tệp>#<khoá>` hoặc `{ASSUMPTION} …`"
         if assumption(source):
-            reason = source.strip()[len(ASSUMPTION):].strip()
+            reason = unicodedata.normalize("NFC", source).strip()[len(ASSUMPTION):].strip()
             assert len(reason) >= MIN_ASSUMPTION, \
                 f"{where}: giả định cần ≥{MIN_ASSUMPTION} ký tự lý do hay nơi sẽ đo sau `{ASSUMPTION}`"
             continue

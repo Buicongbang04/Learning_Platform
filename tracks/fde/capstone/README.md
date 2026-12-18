@@ -168,7 +168,7 @@ kết quả của milestone trước. Đề chi tiết ở `milestones/`.
 | M10 | 10 | Tuỳ biến cho workflow pháp chế (vd. bảng rà soát điều khoản rủi ro), giữ fork tối thiểu |
 | M11 | 11 | Discovery với stakeholder simulator → tài liệu yêu cầu (chấm theo số yêu cầu ẩn hỏi ra được) |
 | M12 | 12 | Scoping doc + kế hoạch pilot → production + tiêu chí nghiệm thu |
-| M13 | 13 | Báo cáo ROI dựa trên số đo thật từ M09 (thời gian rà soát, độ chính xác) |
+| M13 | 13 | Báo cáo ROI dựa trên số đo thật từ M05, M09 (tốc độ model, độ chính xác trích dẫn) và giả định ghi rõ nguồn |
 | M14 | 14 | Gói bàn giao: runbook, README vận hành, exec summary, product feedback gửi team product |
 | M15 | 18 | Design doc: mở rộng cho 5 công ty con (multi-site, cập nhật air-gapped, GPU dùng chung) |
 | M16 | 20 | Đánh giá độc lập mức senior: khách mới với hồ sơ máy lạ, tự đi trọn vòng survey → cài → sự cố → bàn giao; repo hoàn chỉnh làm portfolio |
