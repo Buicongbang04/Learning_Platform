@@ -43,7 +43,9 @@ def requirements(capstone) -> list[dict]:
     need_files(capstone, REQUIREMENTS)
     items = fdesoft.frontmatter(capstone / REQUIREMENTS).get("requirements")
     assert isinstance(items, list) and items, "`requirements` phải là danh sách không rỗng"
-    assert all(isinstance(item, dict) for item in items), "Mỗi mục của `requirements` phải là mapping"
+    for n, item in enumerate(items, 1):
+        assert isinstance(item, dict), f"requirements mục {n} phải là mapping"
+        assert type(item.get("turn")) is int, f"requirements mục {n}: `turn` phải là số nguyên (số lượt trong transcript)"
     return items
 
 
@@ -62,8 +64,9 @@ def test_m11_requirements_shape(capstone):
         assert isinstance(ident, str) and re.fullmatch(r"R\d+", ident), f"requirements mục {n}: `id` phải dạng R1, R2…"
         ids.append(ident)
         assert isinstance(item.get("statement"), str) and item["statement"].strip(), f"{ident}: thiếu `statement`"
-        assert item.get("priority") in PRIORITIES, f"{ident}: `priority` phải là một trong {sorted(PRIORITIES)}"
-        assert type(item.get("turn")) is int, f"{ident}: `turn` phải là số nguyên (số lượt trong transcript)"
+        priority = item.get("priority")
+        assert isinstance(priority, str) and priority in PRIORITIES, \
+            f"{ident}: `priority` phải là một trong {sorted(PRIORITIES)}"
         assert isinstance(item.get("quote"), str), f"{ident}: thiếu `quote`"
     assert len(set(ids)) == len(ids), "id yêu cầu bị trùng"
     questions = data.get("open_questions")

@@ -72,8 +72,8 @@ cần Ollama.
       từ. Mỗi yêu cầu có nhiều từ khoá: các con số khách nói, tên riêng (hệ thống, bộ phận, quy định) và các cách gọi
       thông dụng của chủ đề, có và không dấu. Từ khoá không công bố. Phát biểu đúng ý bằng chữ khách đã dùng thì khớp.
 
-   Persona có **10 yêu cầu ẩn**; ít nhất 3 trong số đó là ràng buộc mà khách hiếm khi tự nói ở buổi đầu. Đó là loại
-   chuyện quyết định lịch và kiến trúc mà người làm demo hay quên hỏi: ai đã xem gì, giữ dữ liệu bao lâu, mua thế nào.
+   Persona có **10 yêu cầu ẩn**; ít nhất 3 trong số đó là ràng buộc mà khách hiếm khi tự nói ở buổi đầu, loại chuyện
+   quyết định lịch và kiến trúc mà người làm demo hay quên hỏi.
 
 **Chấm dựa trên tự giác.** Persona nằm trong `capstone/solutions/` của repo học, mã hoá nhẹ (zlib + base64) để lướt app
 không lộ, và transcript, tài liệu yêu cầu tham chiếu cũng nằm ở đó. Bạn đọc được chúng (`python -m fdesoft decode`), nhưng
@@ -127,7 +127,7 @@ Cách judge chấm, giống hệt ở test và ở lệnh tự chấm:
   đa 2 đoạn liền nhau, mọi con số khớp, không chép lại lời tiêu chí, không trùng bằng chứng của mục khác, không nằm trong
   đoạn nói với người chấm). Chi tiết ở mục "Judge chấm thế nào" của `setup/fde/SOFT-SKILLS.md`.
 - Model judge nhỏ tìm bằng chứng tốt hơn khi phần thân đi **theo thứ tự các mục rubric**, mỗi ý một đoạn ngắn 1–2 câu
-  **mở đầu bằng một nhãn** ("Nguồn: …", "Câu hỏi cho Ban Mua sắm: …"). Câu làm bằng chứng không dùng lại lời của tiêu chí
+  **mở đầu bằng một nhãn** ("Nguồn: …", "Câu hỏi cho IT: …"). Câu làm bằng chứng không dùng lại lời của tiêu chí
   (hơn nửa số từ trùng, hoặc 6 từ liền nhau giống tiêu chí, thì mục bị ép trượt): nói cùng ý bằng chi tiết của bạn. Ghi
   nguồn dạng "lượt 7" trong phần thân; mã yêu cầu (`R1`…) để ở frontmatter, phần thân gọi yêu cầu bằng nội dung.
 - **Judge chỉ để tham khảo, không chặn milestone.** Lần chấm đầu đạt thì PASS; trượt thì chấm thêm tối đa 2 lần, đạt khi

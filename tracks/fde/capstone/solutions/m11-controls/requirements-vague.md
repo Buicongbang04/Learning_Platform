@@ -18,7 +18,7 @@ Hệ thống cần an toàn và tuân thủ các quy định của khách.
 
 ## Ràng buộc
 
-Có một số vấn đề về dữ liệu, hạ tầng và thủ tục cần lưu ý thêm.
+Còn một số vấn đề khác cần lưu ý thêm.
 
 Chi phí cần hợp lý và phù hợp với khách.
 

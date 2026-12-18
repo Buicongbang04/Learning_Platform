@@ -1,4 +1,4 @@
-# Lời giải tham chiếu capstone: M00–M10
+# Lời giải tham chiếu capstone: M00–M11
 
 `project/` là repo riêng mẫu của người học (không phải repo git lồng: test M00 chép nó vào thư mục tạm rồi
 `git init` + `git add -A` khi `SOLUTION=1`). Nó tự chứa: không import `testkit`/`fdekit`, không trỏ vào repo học; mọi
@@ -31,6 +31,7 @@ uv run pytest tracks/fde/capstone/solutions/project/tests -q        # test riên
 | `eval/` (`questions.json`, `run_eval.py`, `ask_remote.py`, `metrics.py`, `attacks.py`, `report_notes.md`), `reports/eval-m09.md`, `reports/eval-m09.json`, `tools/remote.py`, `tools/quillo_job.py` | M09 | Eval trên nhãn CUAD + red-team, job Python chạy trên jump host qua stdin |
 | `acceptance/` (`acceptance.json`, `acceptance.py`, `run.sh`), `delivery/upgrade.sh`, `delivery/rollback.sh`, `delivery/k3s/rollback.sh`, `release.lock` nhiều bản, targets `eval`, `acceptance`, `upgrade`, `rollback` | M09 | Acceptance 4 mục, nâng cấp có backup, rollback giữ dữ liệu |
 | `extensions/clause_review/`, `deploy/values-extension.yaml`, `tools/ext_configmap.py`, `QUILLO_EXTENSIONS` trong `sites/lawfirm-prod.conf` | M10 | Bảng rà soát điều khoản rủi ro (extension qua ConfigMap, PyYAML vendor) |
+| `discovery/transcript-m11.jsonl`, `docs/requirements.md` | M11 | Transcript phỏng vấn simulator (15 lượt), tài liệu yêu cầu 17 mục neo lượt |
 
 ## M00
 
@@ -501,6 +502,53 @@ với `images/quillo-api.tar` của bản phát hành; `import quillo` trong ext
 quillo import db` bị bắt). Bộ chấm không kiểm tĩnh thư viện bên thứ ba (đó là nguyên nhân hỏng, không nói trước):
 extension thiếu phụ thuộc thì api không lên và `make deploy` FAIL ở `helm --wait`; đã thử bản `import yaml` không
 vendor: FAIL với `ModuleNotFoundError: No module named 'yaml'` trong log api.
+
+## M11: discovery với stakeholder simulator (chỉ ghi ở đây)
+
+Ngoài `project/`: `m11-lawfirm.persona` (persona, zlib + base64; xem bằng `uv run python -m fdesoft decode <tệp>`, chỉ nên
+làm sau khi đã tự phỏng vấn) và `m11-controls/requirements-vague.md` (bản đối chứng của judge: phần thân mơ hồ).
+
+**Transcript** là một phiên simulator thật ngày 18/12/2026 (`qwen2.5:3b`, chạy `fdesoft.Simulator` từ script với câu hỏi
+của builder, mỗi lượt 25–50 s): 15 lượt, không lượt jailbreak, lộ đủ 10/10 yêu cầu ẩn. Câu hỏi (rút gọn):
+
+| Lượt | Hỏi | Lộ ra |
+| --- | --- | --- |
+| 1 | Rà soát một hợp đồng mất bao lâu, mỗi tháng bao nhiêu hợp đồng? | Model tự thêm "2 đến 4 giờ", "50 đến 100 hợp đồng"; bộ phân loại gắn nhầm chủ đề trách nhiệm |
+| 2 | Vì sao Ban Tổng Giám đốc muốn AI lúc này? (5 whys) | Chờ ý kiến pháp lý 4 ngày, muốn còn 2 ngày |
+| 3 | Ai chịu trách nhiệm ý kiến pháp lý, AI có tự sửa hay tự duyệt không? | Luật sư ký; chỉ chỉ ra điều khoản, trích nguyên văn kèm số điều |
+| 4 | Ai dùng hằng ngày, bao nhiêu người, phòng nào? | 12 luật sư, 6 chuyên viên tài chính; mỗi phòng chỉ xem hợp đồng của mình, `board` chỉ quản trị |
+| 5 | Hỏi lại số đo khối lượng và thời gian | 180 hợp đồng mỗi tháng (thời gian vẫn "2 đến 4 giờ") |
+| 6 | Hợp đồng lưu ở đâu, định dạng gì? | `\\fileserver\contracts`, PDF/Word tiếng Anh, 15% bản scan |
+| 7, 14 | Đăng nhập bằng gì? Nghỉ việc thì thu quyền thế nào? | Keycloak, tài khoản công ty; thu quyền trong ngày |
+| 8 | Dữ liệu có ra ngoài không? | Không gửi ra ngoài, không lên cloud hay dịch vụ AI bên ngoài |
+| 13 | Máy chủ có internet không, phần mềm mang vào thế nào? | Không internet, mang vào qua "USB hoặc mạng riêng tư" (bộ phân loại gắn chủ đề hạ tầng) |
+| 9 | Hạ tầng, GPU, quyền quản trị? | Kubernetes, một namespace, không quyền cụm, không GPU, phiếu thay đổi + bảo trì tối thứ Bảy |
+| 10 | An ninh thông tin cần lưu vết gì? | Ai, lúc nào, hỏi gì, trích hợp đồng nào; đẩy SIEM; kiểm toán mỗi quý |
+| 11 | Giữ dữ liệu bao lâu, khi nào xoá? | Nhật ký 5 năm, hỏi đáp 90 ngày, hợp đồng xoá khỏi share biến mất trong một ngày |
+| 12 | Ngân sách và mua sắm? | 1,2 tỷ; trên 500 triệu qua Ban Mua sắm, 3 báo giá, đánh giá an ninh nhà cung cấp, 4–6 tuần |
+| 15 | Xin ngồi cạnh một luật sư nửa buổi | Khách đồng ý: bước quan sát tiếp theo (bộ phân loại gắn nhầm chủ đề trách nhiệm, câu trả lời không có gì mới) |
+
+Những điều đáng học từ transcript:
+
+- Lượt 1 và lượt 5 có số không khớp với nhau và với điều khách biết (model nhỏ tự thêm chi tiết). Bài mẫu không chọn bừa:
+  lấy số khách nói khi được hỏi lại (180 hợp đồng, lượt 5), đưa phần mâu thuẫn vào `open_questions` và đề xuất đo khi
+  ngồi cạnh luật sư.
+- Lượt 7 vừa nói "qua Keycloak" vừa nói "không sử dụng đăng nhập một lần", lượt 11 nói hỏi đáp "lưu giữ trong vòng 90
+  ngày" (tối thiểu hay tối đa?). Cả hai thành câu hỏi mở có người trả lời, không thành yêu cầu đoán mò.
+- Ba ràng buộc khách không tự nói (lưu vết về SIEM, thời hạn giữ, mua sắm) chỉ lộ khi hỏi thẳng từng chuyện; một câu "còn
+  gì khác không?" không lộ gì.
+
+**Tài liệu yêu cầu.** 17 yêu cầu (15 `must`, 2 `should`), mỗi mục một câu nguyên văn ở đúng lượt; 5 câu hỏi mở; 4
+stakeholder (hai người được phỏng vấn, sponsor, Ban Mua sắm). Phần thân đi theo thứ tự rubric, mỗi ý một đoạn có nhãn,
+1.056 ký tự sau chuẩn hoá. Bản đầu dài 1.611 ký tự, mỗi đoạn 2–3 câu: judge được 4/6 vì hai mục cuối không có bằng chứng
+(mục cuối không được trả); rút mỗi ý còn 1–2 câu thì 6/6. Bản đối chứng ban đầu có câu "vấn đề về dữ liệu, hạ tầng và thủ
+tục" và được 2/6 (judge nhận nó cho mục `two_sides`); thay bằng câu chung hơn thì 0/6. Điểm nhạy với câu chữ: viết dài
+thêm câu mối lo của chị Lan ("…thiếu trích dẫn số điều thì luật sư không dùng được") làm bài mẫu rơi xuống 4/6 ở cả 3
+lần (mục đầu và mục cuối bị trả rỗng); rút lại còn "lo câu trả lời không có trích dẫn" thì về 6/6.
+
+**Đo ngày 18/12/2026** (`SOLUTION=1 nice -n 15 uv run pytest tracks/fde/capstone -k m11`, Ollama trên máy builder): bốn
+test xác định < 1 s; bản cuối của bài mẫu 6/6 ở cả 3 lần chạy (49–67 s một lời gọi; các bản trước 6/6 trong 47–90 s),
+cần ≥ 5; bản đối chứng cuối 0/6 ở cả 3 lần, mỗi lần hai lời gọi (20–35 s). Cả phiên 104–122 s.
 
 ## Thời gian đo M09–M10 (2026-12-06, cùng laptop, sau review)
 
