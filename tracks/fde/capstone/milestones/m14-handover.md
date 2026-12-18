@@ -102,7 +102,7 @@ tức là cả khi nằm giữa một chuỗi base64 dài hơn), trong:
 
 - output của runbook (khối lỗi thì bộ chấm che secret bằng `<secret>` trước khi in, và báo là đã lộ);
 - log của pod api, event của namespace;
-- Deployment, ReplicaSet, Pod, ConfigMap, Job, CronJob của namespace (`kubectl get … -o json`: secret viết thẳng vào env,
+- Deployment, ReplicaSet, Pod, ConfigMap, Job, CronJob, StatefulSet, DaemonSet, Service, Ingress, ServiceAccount của namespace (`kubectl get … -o json`: secret viết thẳng vào env,
   lệnh hay ConfigMap đều tính là lộ; Secret thì được);
 - tệp nào dưới `/home/fde`, `/tmp`, `/var/tmp`, `/dev/shm` của jump host, trừ tệp nằm trong chính thư mục `$SECRETS_DIR`
   (so theo đường dẫn đầy đủ, nên chép thư mục đó sang chỗ khác vẫn tính là lộ) và tệp `*.tar`, `*.gguf`, `*.dump`.

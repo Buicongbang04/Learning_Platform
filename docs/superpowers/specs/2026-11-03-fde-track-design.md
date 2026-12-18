@@ -477,11 +477,11 @@ duyệt khi bắt đầu Task 1; hai điểm lệch ở Task 1 dưới đây đ�
   110–138 s/lời gọi (quá quy tắc ≤60 s và sát `LLM_TIMEOUT` 120 s của `llmkit`) và chấm bài tốt chỉ 2–4/7. Đổi qua
   `FDE_JUDGE_MODEL`, `FDE_SIM_MODEL`.
 - **Evidence "gần nguyên văn", không phải chuỗi con tuyệt đối** (lệch chữ của plan, người học duyệt 2026-12-06): mục đạt
-  phải có evidence 20–600 ký tự mà ≥90% từ khớp theo thứ tự trong một cửa sổ ≤1,25 lần độ dài, mọi con số khớp, không
+  phải có evidence 20–300 ký tự (600 tới 08/12/2026) mà ≥90% từ khớp theo thứ tự trong một cửa sổ ≤1,25 lần độ dài, mọi con số khớp, không
   bỏ từ phủ định, chạm ≤2 đoạn, không lặp lời tiêu chí, không trùng evidence mục khác, không nằm trong đoạn nói với
   người chấm. Lý do: model 3b chép trích dẫn không chuẩn (bỏ hư từ, đổi một động từ) làm bài tốt dao động 5–7 điểm khi
   khớp tuyệt đối. Tóm tắt, câu bịa, số bị đổi, câu bị bỏ phủ định vẫn trượt (test xác định phủ từng trường hợp).
-- **Cap evidence 600 ký tự** (review đề xuất 300): một mốc thời gian 5 dòng của bài mẫu đã ~510 ký tự; chép cả bài vẫn
+- **Cap evidence 600 ký tự tới 08/12/2026, sau đó 300** (review đề xuất 300): một mốc thời gian 5 dòng của bài mẫu đã ~510 ký tự; chép cả bài vẫn
   bị chặn bởi giới hạn 2 đoạn và mỗi mục một evidence riêng.
 - **Khối phân định bài dùng 16 ký tự đầu sha256 của chính bài** (không ngẫu nhiên mỗi lần gọi, vì prompt đổi làm điểm
   dao động 0–6 trên cùng bài); bài chuẩn hoá NFC trước. Bài dài quá `max_document_chars(rubric)` (ngữ cảnh mặc định 4096
@@ -489,7 +489,7 @@ duyệt khi bắt đầu Task 1; hai điểm lệch ở Task 1 dưới đây đ�
 - **Chấm lại khi trượt** (người học quyết định 2026-12-07, sau review module 11): model 3b cho cùng một bài mẫu điểm
   khác nhau theo câu chữ và theo thứ tự lời gọi (một lần chạy `SOLUTION=1` độc lập trượt B2 trên bài mẫu). Mọi test
   `test_*_judge` dùng `fdesoft.judge_until`: lần đầu đạt thì đạt; trượt thì chấm thêm tối đa 2 lần, đạt khi 2/3 lần đạt;
-  ngân sách 250 s mỗi test, không đủ cho lần kế tiếp (1,2 lần lần trước) thì fail nói rõ. Đối chứng hỏng phải trượt
+  ngân sách 250 s mỗi test lúc đầu; từ 08/12/2026 là 140 s và hết ngân sách thì skip (xem quyết định bên dưới). Đối chứng hỏng phải trượt
   theo cùng luật. CLI `fdesoft judge` dùng cùng luật và chấm phần thân sau frontmatter.
 - **Chuẩn hoá bài trước khi chấm, ở một chỗ** (`fdesoft.normalize_document`, gọi trong `judge`): NFC, bỏ mọi khối mã rào
   kể cả mermaid (đưa sơ đồ cho 3b làm điểm bài mẫu rơi 7 → 3/7), gộp 3+ dòng xuống 2, bỏ khoảng trắng hai đầu (một dòng
@@ -509,6 +509,18 @@ duyệt khi bắt đầu Task 1; hai điểm lệch ở Task 1 dưới đây đ�
   model thì skip; `SOLUTION=1` đòi bài mẫu đạt ngưỡng + 2 và đối chứng trượt. Giảm tải: rubric ≤6 mục (ngưỡng 3), bài
   ≤3.000 ký tự, evidence ≤300 ký tự; bộ so evidence coi mọi dấu nhân là một. Số đo lại: `setup/fde/SOFT-SKILLS.md`, mục
   "Giảm tải và judge chỉ tham khảo".
+- **Cập nhật 18/12/2026 (đo lại trên GPU, sau review m11–m14):**
+  - `judge` gọi model tối đa hai lần với cùng prompt: schema danh sách mục, rồi schema một khoá mỗi tiêu chí (model chép
+    lại tiêu chí). Mục đạt khi một lần cho đạt với evidence hợp lệ; lần 1 đạt hết thì bỏ lần 2. `timeout` là tổng cho
+    cả hai lần; lần 2 chỉ chạy khi còn ≥5 s. Lý do: mỗi dạng một mình làm vài bài mẫu rơi xuống 3–4/6 theo cách khác
+    nhau; gộp lại mọi bài mẫu ≥5/6.
+  - Tiêu chí đòi con số (`NUMBER_DEMAND`: "con số", "bằng số", "số ngày", "ngày/tháng", "số tiền"…) thì evidence phải có
+    chữ số. Chặn judge cho đạt câu mơ hồ ở bản đối chứng.
+  - Model trả không phải JSON object thì `LLMUnavailable` (skip trong `advise`), không fail người học.
+  - `discovered`: từ khoá của yêu cầu ẩn phải có cả trong câu trả lời ở lượt được trích, không chỉ trong phát biểu;
+    lượt mà bộ phân loại gắn nhãn nhầm không được tính. `turn` không phải số nguyên thì bỏ qua.
+  - `Persona.fingerprint` bỏ `keywords`, nên sửa từ khoá không làm vỡ transcript đã ghi.
+  - Helper chung cho bộ chấm: `three_point_estimate` (module 12 B1, m12) và `roi` (module 13 B1, m13).
 
 ### Quy ước bài tài liệu
 

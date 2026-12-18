@@ -627,3 +627,31 @@ def test_judge_number_criterion_needs_digit():
         result = fdesoft.judge(text, rubric, model="fake")
     verdict = next(v for v in result.items if v.id == "impact")
     assert not verdict.passed and "chữ số" in verdict.reason
+
+
+def test_judge_bad_json_is_unavailable():
+    rubric = fdesoft.Rubric.load(RUBRIC)
+    with llmkit.use(FakeLLM(["không phải json"])), pytest.raises(fdesoft.LLMUnavailable, match="JSON"):
+        fdesoft.judge(GOOD.read_text(encoding="utf-8"), rubric, model="fake")
+
+
+def test_judge_second_call_respects_deadline():
+    class Slow:
+        calls = 0
+
+        def chat(self, messages, **kwargs):
+            Slow.calls += 1
+            time.sleep(0.3)
+            return FAIL
+
+    rubric = fdesoft.Rubric.load(RUBRIC)
+    with llmkit.use(Slow()):
+        fdesoft.judge(GOOD.read_text(encoding="utf-8"), rubric, model="slow", timeout=fdesoft.MIN_SECOND_CALL + 0.1)
+    assert Slow.calls == 1
+
+
+def test_discovered_ignores_non_int_turn():
+    persona = fdesoft.load_persona(PERSONA)
+    turns = _session(persona, [(("h2",), "Phiếu và lịch sử duyệt phải lưu ít nhất 10 năm.")])
+    bad = [{"statement": "Lưu trữ phiếu tối thiểu 10 năm", "turn": t, "quote": "phải lưu ít nhất 10 năm"} for t in ([1], "1", True, 1.0)]
+    assert fdesoft.discovered(turns, bad, persona) == set()

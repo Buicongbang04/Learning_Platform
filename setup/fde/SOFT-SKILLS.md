@@ -72,7 +72,7 @@ Nhận xét và những gì đã thử:
   dao động 5–7, có lần rơi dưới biên +2. Luật hiện tại vì vậy so **gần nguyên văn theo từ** (`fdesoft._locate`, mục
   "Judge chấm thế nào"). Nó vẫn chặn câu tóm tắt và câu bịa, vì những câu đó không có ≥90% từ khớp theo thứ tự, và chặn
   việc đổi số hay bỏ chữ "không". Sau khi đổi luật, bài tốt được 7/7 ở cả 4 lần đo.
-- **Giới hạn độ dài evidence là 600 ký tự**, không phải 300 như review đề xuất. Danh sách 5 mốc thời gian của bài tốt
+- **Giới hạn độ dài evidence là 600 ký tự** (tới 08/12/2026; sau đó 300), không phải 300 như review đề xuất. Danh sách 5 mốc thời gian của bài tốt
   dài ~510 ký tự, và 3b trích nguyên cả danh sách. Việc chép cả bài đã bị chặn bởi luật "tối đa 2 đoạn" và luật
   evidence không trùng nhau giữa các mục.
 - **Prompt:**
@@ -104,8 +104,9 @@ Nhận xét và những gì đã thử:
     với phán quyết thật. Từ ngày này `judge` bỏ mục rỗng khi cùng id có một lần trả không rỗng (trước đây lấy lần đầu,
     nên phán quyết thật bị mất). Bộ fixture trên vẫn cho cùng kết quả.
   - Thử schema dạng object (mỗi id rubric là một khoá bắt buộc, model không bỏ hay lặp được mục) thì bài mẫu module 11
-    lên 7/7 cả 3 lần, nhưng `bad.md` cũng lên 3–4/7 và đạt ngưỡng 4. Không đổi; nếu đổi phải đo lại cả bộ fixture và
-    ngưỡng.
+    lên 7/7 cả 3 lần, nhưng `bad.md` cũng lên 3–4/7 và đạt ngưỡng 4. Ngày đó không đổi. Từ 18/12/2026 schema này là lần
+    gọi thứ hai của `judge` (kèm chép lại tiêu chí, gộp với lần 1, cộng luật chữ số); bộ fixture và mọi đối chứng đã đo
+    lại, xem mục "Judge chấm thế nào".
 - **Viết persona:** với 8 chủ đề, 3b gần như không bao giờ chọn chủ đề **cuối** danh sách (5/5 câu hỏi về người dùng bị
   gán sang chủ đề khác). Chuyển chủ đề đó lên giữa và đặt lại id theo thứ tự `h1`…`h8` thì 18/21 câu thử phân loại đúng.
   Id không theo thứ tự (`h8` đứng thứ tư) làm model chọn theo vị trí. Trước khi mã hoá persona, chạy một bộ câu hỏi thử
@@ -119,8 +120,9 @@ LLM_TIMEOUT=300              # llmkit cắt mỗi request HTTP sau LLM_TIMEOUT g
 ```
 
 Timeout:
-- Timeout mặc định của `judge()` và của mỗi lời gọi simulator là 110 s, dưới mốc `LLM_TIMEOUT` mặc định 120 s của
-  `llmkit`. Hết giờ thì test FAIL với thông báo bắt đầu bằng `judge:` hay `simulator:`, không treo.
+- Timeout mặc định của `judge()` (tổng cho cả hai lời gọi) và của mỗi lời gọi simulator là 110 s, dưới mốc
+  `LLM_TIMEOUT` mặc định 120 s của `llmkit`. Hết giờ thì raise `LLMUnavailable` với thông báo bắt đầu bằng `judge:` hay
+  `simulator:`, không treo; trong test judge (`advise`) đó là SKIP, ở chỗ khác là FAIL.
 - Lời gọi chạy trong một luồng daemon riêng, nên client treo cũng không giữ test quá `timeout` + vài giây.
 - `llmkit` không cho huỷ request đang chạy. Sau khi test FAIL, Ollama vẫn sinh nốt câu trả lời bị bỏ (tối đa tới
   `LLM_TIMEOUT`). Lần gọi kế tiếp có thể phải xếp hàng chờ.

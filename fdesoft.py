@@ -197,9 +197,9 @@ def _json(reply: str, who: str) -> dict:
     try:
         data = json.loads(reply)
     except json.JSONDecodeError:
-        pytest.fail(f"{who}: model trả về không phải JSON: {reply[:200]!r}")
+        raise LLMUnavailable(f"{who}: model trả về không phải JSON: {reply[:200]!r}", pytrace=False)
     if not isinstance(data, dict):
-        pytest.fail(f"{who}: model trả về JSON không phải object: {reply[:200]!r}")
+        raise LLMUnavailable(f"{who}: model trả về JSON không phải object: {reply[:200]!r}", pytrace=False)
     return data
 
 
@@ -284,6 +284,9 @@ Quy tắc:
 
 Các tiêu chí:
 {criteria}"""
+
+
+MIN_SECOND_CALL = 5
 
 
 def _replies(data: dict) -> dict[str, dict]:
@@ -461,14 +464,15 @@ def judge(text: str, rubric: Rubric, *, model: str | None = None, timeout: float
     (temperature 0 ổn định), còn bài không thể chứa sẵn dấu phân định của chính nó. Bài dài hơn
     `max_document_chars(rubric)` thì `pytest.fail` (Ollama mặc định cắt ngữ cảnh ở `CONTEXT_TOKENS` token).
     Mục đạt phải có `evidence` thoả mọi điều sau, không thì ép trượt:
-    - dài 20–600 ký tự và chép gần nguyên văn một chỗ trong bài (so theo từ, không phân biệt hoa thường, bỏ qua dấu
+    - dài 20–300 ký tự và chép gần nguyên văn một chỗ trong bài (so theo từ, không phân biệt hoa thường, bỏ qua dấu
       câu và ký tự định dạng; xem `_locate`): ≥90% từ khớp theo thứ tự, mọi con số khớp, không bỏ sót từ phủ định;
     - chạm tối đa 2 đoạn (khối cách nhau bởi dòng trống), không đoạn nào khớp `FORBIDDEN_EVIDENCE` sau khi bỏ dấu;
     - không lặp lời tiêu chí: tỉ lệ từ chung với tiêu chí ≤ 0,5 và không chung 6 từ liền nhau;
     - không trùng evidence của mục đạt đứng trước.
     Model trả một id nhiều lần thì lấy lần đầu, trừ khi lần đầu rỗng (evidence và reason đều trống) và có lần sau không
-    rỗng: model nhỏ hay mở đầu bằng một mục rỗng rồi mới chấm thật mục đó. Một lời gọi quá `timeout` giây thì
-    `pytest.fail`."""
+    rỗng: model nhỏ hay mở đầu bằng một mục rỗng rồi mới chấm thật mục đó. `timeout` là tổng cho cả hai lời gọi: lần 2
+    chỉ chạy khi còn ≥`MIN_SECOND_CALL` giây và được phần còn lại. Quá giờ hay model trả không phải JSON object thì raise
+    `LLMUnavailable` (`advise` đổi thành skip)."""
     model = model or judge_model()
     text = normalize_document(text)
     limit = max_document_chars(rubric)
@@ -485,8 +489,12 @@ def judge(text: str, rubric: Rubric, *, model: str | None = None, timeout: float
         {"role": "user", "content": f"Chấm bài sau theo đủ {len(rubric.items)} tiêu chí.\n{open_}\n{text}\n{close}"},
     ]
     candidates: dict[str, list[dict]] = {item.id: [] for item in rubric.items}
-    for schema in (_judge_list_schema(rubric), _judge_schema(rubric)):
-        data = _json(_chat(messages, model=model, json_schema=schema, timeout=timeout, who="judge"), "judge")
+    deadline = time.monotonic() + timeout
+    for n, schema in enumerate((_judge_list_schema(rubric), _judge_schema(rubric))):
+        left = deadline - time.monotonic()
+        if n and left < MIN_SECOND_CALL:
+            break
+        data = _json(_chat(messages, model=model, json_schema=schema, timeout=left, who="judge"), "judge")
         for ident, raw in _replies(data).items():
             if ident in candidates:
                 candidates[ident].append(raw)
@@ -646,8 +654,9 @@ class Persona:
 
     @property
     def fingerprint(self) -> str:
-        """sha256 của persona dạng chuẩn, bỏ `keywords` (chỉ dùng để chấm, simulator không đọc); là `prev_hash` của lượt 1,
-        nên transcript gắn với đúng persona mà vẫn sửa được từ khoá chấm."""
+        """sha256 của persona dạng chuẩn, bỏ `keywords`; là `prev_hash` của lượt 1, nên transcript gắn với đúng persona mà
+        vẫn sửa được từ khoá. Từ khoá dùng để chấm (`discovered`) và để chặn bớt nhãn sai của bộ phân loại, không vào prompt
+        sinh câu trả lời: transcript ghi với bộ từ khoá cũ vẫn hợp lệ, nhưng phiên mới có thể lộ chủ đề hơi khác."""
         data = asdict(self)
         data["hidden"] = [{k: v for k, v in h.items() if k != "keywords"} for h in data["hidden"]]
         canonical = json.dumps(data, sort_keys=True, ensure_ascii=False)
@@ -944,7 +953,9 @@ def discovered(turns: list[Turn], requirements: list[dict], persona: Persona) ->
     for r in requirements:
         if not isinstance(r, dict):
             continue
-        turn, quote, statement = by_n.get(r.get("turn")), r.get("quote"), r.get("statement")
+        if type(r.get("turn")) is not int:
+            continue
+        turn, quote, statement = by_n.get(r["turn"]), r.get("quote"), r.get("statement")
         if turn is None or not isinstance(quote, str) or not isinstance(statement, str):
             continue
         quote = _squash(_nfc(quote))

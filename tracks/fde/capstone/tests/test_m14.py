@@ -290,10 +290,11 @@ def oidc_login(env: Production, user: dict, uri: str) -> int:
 
 def leaks(env: Production, budget: Budget, forms: list[str], outputs: str, drop: str) -> list[str]:
     """Nơi secret mới (thô hoặc base64) xuất hiện: output của runbook, log pod api, event, Deployment, ReplicaSet, Pod,
-    ConfigMap, Job, CronJob của namespace (Secret thì được), tệp trên jump host ngoài `$SECRETS_DIR`."""
+    ConfigMap, Job, CronJob, StatefulSet, DaemonSet, Service, Ingress, ServiceAccount của namespace (Secret thì được), tệp trên jump host ngoài `$SECRETS_DIR`."""
     found = ["output của runbook"] if any(form in outputs for form in forms) else []
     for where, args in (("log pod api", "logs deploy/quillo-api -c api --tail=-1"), ("event", "get events -o json"),
-                        ("Deployment/ReplicaSet/Pod/ConfigMap/Job/CronJob", "get deploy,rs,pod,cm,job,cronjob -o json")):
+                        ("workload, ConfigMap, Service, Ingress, ServiceAccount",
+                         "get deploy,rs,pod,cm,job,cronjob,sts,ds,svc,ing,sa -o json")):
         done = kubectl(env.site.vm, args, budget.cap(60, f"đọc {where}"))
         assert done.returncode == 0, f"Bộ chấm không đọc được {where} (kubectl {args}): {done.stderr[-300:]}"
         if any(form in done.stdout for form in forms):
@@ -329,7 +330,8 @@ def test_m14_runbook_rotate_secret(capstone, prod, request):
     written = vm_stdin(env.site.vm, f"umask 077 && cat > {drop}/oidc-client-secret", secret, budget.cap(30, "IT đặt secret"))
     assert written.returncode == 0, f"Không ghi được secret mới vào {drop}: {written.stderr}"
     set_client_secret(env.site, secret)
-    assert oidc_login(env, user, uri) == 401, "Keycloak đã đổi secret mà quillo vẫn đăng nhập SSO được: bộ chấm sai"
+    status = oidc_login(env, user, uri)
+    assert status == 401, "Keycloak đã đổi secret mà quillo vẫn đăng nhập SSO được: bộ chấm sai"
     outputs = run_procedure(env, budget, "rotate-oidc-secret", blocks["rotate-oidc-secret"], forms)
     status = health(env, budget, "runbook:rotate-oidc-secret")
     assert status == 200, f"/healthz trả {status} sau runbook:rotate-oidc-secret"

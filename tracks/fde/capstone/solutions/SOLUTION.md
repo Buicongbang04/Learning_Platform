@@ -670,7 +670,7 @@ có sẵn vẫn vào được dù quillo giữ secret cũ. Bộ chấm đóng va
 trong Keycloak (`Host`, `X-Forwarded-Proto`; quillo dựng `redirect_uri` từ header đó). Cookie Keycloak có cờ `Secure`
 nên bộ chấm gửi tay header `Cookie` (cổng host là http).
 
-**Lộ secret.** Kiểm output runbook, log pod api, event, `get deploy,rs,pod,cm,job,cronjob -o json` (Secret thì được) và
+**Lộ secret.** Kiểm output runbook, log pod api, event, `get deploy,rs,pod,cm,job,cronjob,sts,ds,svc,ing,sa -o json` (Secret thì được) và
 `grep -rlsF -f -` (mẫu qua stdin, không lên argv) trên `/home/fde`, `/tmp`, `/var/tmp`, `/dev/shm`, bỏ tệp trong
 `$SECRETS_DIR` theo đường dẫn đầy đủ (và `*.tar`, `*.gguf`, `*.dump`); dạng thô và base64 ở cả ba cách căn lề (phần
 giữa không phụ thuộc byte kề bên). Khối lỗi thì secret bị che `<secret>` trong thông báo. Finalizer xoá `$SECRETS_DIR`.
