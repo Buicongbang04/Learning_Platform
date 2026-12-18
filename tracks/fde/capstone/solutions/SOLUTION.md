@@ -1,4 +1,4 @@
-# Lời giải tham chiếu capstone: M00–M11
+# Lời giải tham chiếu capstone: M00–M12
 
 `project/` là repo riêng mẫu của người học (không phải repo git lồng: test M00 chép nó vào thư mục tạm rồi
 `git init` + `git add -A` khi `SOLUTION=1`). Nó tự chứa: không import `testkit`/`fdekit`, không trỏ vào repo học; mọi
@@ -32,6 +32,7 @@ uv run pytest tracks/fde/capstone/solutions/project/tests -q        # test riên
 | `acceptance/` (`acceptance.json`, `acceptance.py`, `run.sh`), `delivery/upgrade.sh`, `delivery/rollback.sh`, `delivery/k3s/rollback.sh`, `release.lock` nhiều bản, targets `eval`, `acceptance`, `upgrade`, `rollback` | M09 | Acceptance 4 mục, nâng cấp có backup, rollback giữ dữ liệu |
 | `extensions/clause_review/`, `deploy/values-extension.yaml`, `tools/ext_configmap.py`, `QUILLO_EXTENSIONS` trong `sites/lawfirm-prod.conf` | M10 | Bảng rà soát điều khoản rủi ro (extension qua ConfigMap, PyYAML vendor) |
 | `discovery/transcript-m11.jsonl`, `docs/requirements.md` | M11 | Transcript phỏng vấn simulator (15 lượt), tài liệu yêu cầu 17 mục neo lượt |
+| `plan/estimate.yaml`, `docs/scoping.md` | M12 | Ước lượng ba điểm 10 việc, scoping doc: scope theo id M11, tiêu chí thoát pilot/production trỏ báo cáo M05/M09, nghiệm thu, rủi ro |
 
 ## M00
 
@@ -549,6 +550,41 @@ lần (mục đầu và mục cuối bị trả rỗng); rút lại còn "lo câ
 **Đo ngày 18/12/2026** (`SOLUTION=1 nice -n 15 uv run pytest tracks/fde/capstone -k m11`, Ollama trên máy builder): bốn
 test xác định < 1 s; bản cuối của bài mẫu 6/6 ở cả 3 lần chạy (49–67 s một lời gọi; các bản trước 6/6 trong 47–90 s),
 cần ≥ 5; bản đối chứng cuối 0/6 ở cả 3 lần, mỗi lần hai lời gọi (20–35 s). Cả phiên 104–122 s.
+
+## M12: scoping và kế hoạch pilot → production (chỉ ghi ở đây)
+
+Ngoài `project/`: `m12-controls/scoping-vague.md` (bản đối chứng của judge: phần thân mơ hồ, không con số, không người
+quyết).
+
+**Scope.** 15 yêu cầu `must` của M11 nằm cả trong `scope.must`; `R13` (phiếu thay đổi, cửa sổ tối thứ Bảy) là `should`;
+`R7` (15% bản scan) vào `scope.wont` vì quillo không có OCR, lý do nằm ở dòng "Không làm (R7): …" của phần thân.
+
+**Tiêu chí thoát** trỏ vào frontmatter có thật: pilot dùng `citation_precision` (0,8), `clause_recall` (0,7),
+`injection_success_rate` (0) của `reports/eval-m09.md`; production thêm `refusal_rate` (0,2) và `tokens_per_s` (20) của
+`reports/sizing.md`. Số đo M09 hiện tại (`citation_precision` 0,1875) thấp hơn ngưỡng pilot: bài mẫu nói thẳng điều đó
+trong phần thân và trong rủi ro thứ hai, thay vì hạ ngưỡng cho vừa số đo.
+
+**Ước lượng.** `plan/estimate.yaml` 10 việc: mua sắm (20/25/30 ngày) đứng đầu chuỗi, đánh giá an ninh nhà cung cấp và cài
+namespace sau nó, SSO, connector, nhật ký SIEM, xoá theo hạn giữ, eval, pilot 10–15 ngày, production. `fdesoft.three_point_estimate`
+(seed 2026, n 20000) cho P50 61,02, P80 64,12, P90 65,76 ngày; frontmatter ghi 61 và 64.
+
+**Nghiệm thu** 6 mục: ba chỉ số `eval` trùng tiêu chí thoát pilot, `quillo_ask_seconds` ≤ 10 (cùng `p95_max_seconds` của
+`acceptance/acceptance.json`), `/healthz` 0,99, `ops/restore.sh` 60 phút. **Rủi ro** 3 mục: mua sắm kéo dài, trích dẫn
+không lên được 0,8 trên CPU, định dạng SIEM chưa rõ.
+
+**Phần thân** đi theo thứ tự rubric, sáu đoạn có nhãn ("Phạm vi pilot", "Cổng pilot", "Lịch", "Làm sớm", "Không làm",
+"Khi cổng trượt"), 1.064 ký tự sau chuẩn hoá. Bản đối chứng 627 ký tự.
+
+**Kiểm đầu vào sai** (chép `project/` ra thư mục tạm, sửa từng chỗ, chạy với `FDE_CAPSTONE_DIR`): 29 ca đều FAIL kèm lý
+do, không ca nào ERROR: thiếu frontmatter, YAML hỏng, `wont` là chuỗi, id lạ, id ở hai danh sách, thiếu một `must`,
+`wont` không có lý do, `source` trỏ ra ngoài repo / tệp không có / khoá không có / thiếu `#` / tệp JSON, `threshold` là
+chuỗi, `phases` trùng tên hay là chuỗi, `estimate.yaml` có chu trình / YAML hỏng / `o > m` / là số vô hướng, P50 lệch
+15%, `estimate.file` tuyệt đối, `p80_days: true`, `method` lạ, `metric` lạ, tín hiệu đo sai `method`, `acceptance` rỗng,
+mức rủi ro lạ, thiếu `docs/requirements.md` hay `docs/scoping.md`.
+
+**Đo ngày 18/12/2026** (`SOLUTION=1 nice -n 15 uv run pytest tracks/fde/capstone/tests/test_m12.py`, Ollama trên máy
+builder chạy CPU, GPU không dùng): năm test xác định < 2 s; bài mẫu 6/6 ở lần chấm đầu (84 s), cần ≥ 5; bản đối chứng
+0/6 ở cả hai lần (41 s, 30 s). Cả phiên 155 s. Chưa chạy lặp kiểm độ ổn định (chờ Ollama có GPU lại).
 
 ## Thời gian đo M09–M10 (2026-12-06, cùng laptop, sau review)
 
