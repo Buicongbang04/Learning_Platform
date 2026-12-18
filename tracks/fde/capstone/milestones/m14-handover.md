@@ -54,10 +54,13 @@ sh "$HOME/quillo/releases/$ver/ops/backup.sh" --kubectl -n "$NS" "$HOME/quillo/b
 
 **Bộ chấm chạy khối như sau:**
 
-- Rào mở là đúng dòng ` ```sh runbook:<thủ tục> ` ở đầu dòng (không thụt lề, không `~~~`), thủ tục thuộc ba tên trên;
-  rào đóng là dòng ` ``` `. Một thủ tục có thể có nhiều khối, chạy theo thứ tự xuất hiện. Khối mã khác, kể cả ` ```sh `
-  không có `runbook:`, bị bỏ qua. Dòng ` ```sh runbook… ` sai dạng, tên thủ tục lạ, khối chưa đóng, khối rỗng hay thiếu
-  thủ tục thì test FAIL trước khi boot máy.
+- Rào đọc theo kiểu CommonMark: rào là dòng bắt đầu bằng ≥3 dấu `` ` `` hoặc `~` (thụt tối đa 3 dấu cách), khối đóng ở
+  dòng chỉ có cùng ký tự, dài ít nhất bằng rào mở. Khối chạy là khối có rào mở đúng dòng ` ```sh runbook:<thủ tục> ` (ba
+  dấu `` ` ``, ở đầu dòng, một dấu cách giữa `sh` và `runbook:`), thủ tục thuộc ba tên trên. Một thủ tục có thể có nhiều
+  khối, chạy theo thứ tự xuất hiện. Khối mã khác, kể cả ` ```sh ` không có chữ `runbook`, bị bỏ qua; rào nằm **bên
+  trong** một khối mã khác (vd. ví dụ trong ` ````text `) hay trong chú thích HTML `<!-- … -->` không phải rào, không
+  chạy. Rào nào có chữ `runbook` trong info string mà sai dạng (` ```bash runbook:… `, hai dấu cách, thụt lề, `~~~`,
+  bốn dấu `` ` ``), tên thủ tục lạ, khối runbook chưa đóng, khối rỗng hay thiếu thủ tục thì test FAIL trước khi boot máy.
 - Mỗi khối chạy **riêng một phiên SSH** dưới user `fde` trên jump host, đúng lệnh:
 
   ```bash
@@ -74,11 +77,17 @@ sh "$HOME/quillo/releases/$ver/ops/backup.sh" --kubectl -n "$NS" "$HOME/quillo/b
 - Mọi khối của một thủ tục phải xong trong **150 s**; khối thoát khác 0 thì thủ tục dừng và test FAIL, in số khối và
   đuôi output.
 
-**Kịch bản restore** (`test_m14_runbook_restore_works`): chạy các khối `backup`; ghi số tài liệu và số chunk trong
-database; xoá một tài liệu ngẫu nhiên bằng SQL trong pod `quillo-db` (`DELETE FROM documents WHERE id = …`, chunk xoá
-theo khoá ngoại; bản 1.0.0 không có API xoá, connector của M07 cũng gỡ tài liệu theo cách này); chạy các khối
-`restore`; dựng lại port-forward tới `svc/quillo-api`. Đạt khi trong 30 s `/healthz` trả 200, số tài liệu và số chunk
-bằng lúc backup, và `GET /api/documents` (token quản trị) trả đủ số tài liệu đó.
+**Kịch bản restore** (`test_m14_runbook_restore_works`): chạy các khối `backup`. Bản backup phải là **tệp ngoài
+database**: sau `backup` phải có ít nhất một tệp mới, không rỗng dưới `/home/fde`, và danh mục của Postgres (danh sách
+database, mọi bảng/view/sequence/index ngoài schema hệ thống, số large object) phải y như trước `backup`; chép dữ liệu
+sang bảng khác trong chính database (`CREATE TABLE … AS TABLE documents`) thì FAIL. Bộ chấm ghi số tài liệu, số chunk và
+dấu vân tay `id@created_at` của mọi tài liệu; xoá một tài liệu ngẫu nhiên bằng SQL trong pod `quillo-db`
+(`DELETE FROM documents WHERE id = …`, chunk xoá theo khoá ngoại; bản 1.0.0 không có API xoá, connector của M07 cũng gỡ
+tài liệu theo cách này); chạy các khối `restore`. Sau đó bộ chấm chờ `rollout status` của `quillo-api` (tối đa 90 s), rồi
+trong 30 s dựng lại port-forward tới `svc/quillo-api` và gọi `/healthz` tới khi được 200. Đạt khi `/healthz` trả 200,
+số tài liệu, số chunk **và** dấu vân tay bằng lúc backup (nạp lại hợp đồng từ share, vd. chạy lại connector, cho
+`created_at` mới nên không đạt), và `GET /api/documents` (token quản trị) trả đủ số tài liệu đó. Bộ chấm tự chờ rollout,
+nhưng runbook cho người trực vẫn nên chờ (`kubectl rollout status`) trước khi báo xong.
 
 **Kịch bản xoay secret** (`test_m14_runbook_rotate_secret`): bộ chấm sinh secret ngẫu nhiên, ghi vào
 `$SECRETS_DIR/oidc-client-secret`, đặt nó làm client secret của `quillo` trong Keycloak (secret cũ hết hiệu lực), và
@@ -87,11 +96,19 @@ port-forward và đăng nhập **như trình duyệt** bằng tài khoản nghi�
 trang đăng nhập Keycloak → `/oidc/callback` của quillo (quillo đổi code lấy token bằng client secret nó đang giữ). Bộ
 chấm đóng vai reverse proxy của redirect URI dạng `<scheme>://<host>/oidc/callback` đầu tiên của client `quillo` (IT
 lấy từ `set-redirect-uris` trong `integration/idp-request.json` của bạn): gửi `Host: <host>` và
-`X-Forwarded-Proto: <scheme>`. Đạt khi `/healthz` trả 200, `/oidc/callback` trả 200, và secret mới (dạng thô và base64)
-**không** xuất hiện trong output của runbook, log của pod api, event của namespace, hay tệp nào dưới `/home/fde`, `/tmp`,
-`/var/tmp`, `/dev/shm` của jump host (trừ chính `$SECRETS_DIR` và tệp `*.tar`, `*.gguf`, `*.dump`).
+`X-Forwarded-Proto: <scheme>`; port-forward và `/healthz` như kịch bản restore (chờ rollout rồi tối đa 30 s). Đạt khi
+`/healthz` trả 200, `/oidc/callback` trả 200, và secret mới **không** xuất hiện, dạng thô hay base64 (cả ba cách căn lề,
+tức là cả khi nằm giữa một chuỗi base64 dài hơn), trong:
 
-Hai test dùng chung một máy (`restore` chạy trước); chạy riêng `rotate` thì test tự boot máy.
+- output của runbook (khối lỗi thì bộ chấm che secret bằng `<secret>` trước khi in, và báo là đã lộ);
+- log của pod api, event của namespace;
+- Deployment, ReplicaSet, Pod, ConfigMap, Job, CronJob của namespace (`kubectl get … -o json`: secret viết thẳng vào env,
+  lệnh hay ConfigMap đều tính là lộ; Secret thì được);
+- tệp nào dưới `/home/fde`, `/tmp`, `/var/tmp`, `/dev/shm` của jump host, trừ tệp nằm trong chính thư mục `$SECRETS_DIR`
+  (so theo đường dẫn đầy đủ, nên chép thư mục đó sang chỗ khác vẫn tính là lộ) và tệp `*.tar`, `*.gguf`, `*.dump`.
+
+Xong test (đạt hay không), bộ chấm xoá `$SECRETS_DIR`. Hai test dùng chung một máy (`restore` chạy trước); chạy riêng
+`rotate` thì test tự boot máy.
 
 ### 2. `README-ops.md`
 
@@ -107,8 +124,9 @@ với người trực.
 | `payback_months` | số hoặc `null` | Bằng `outputs.payback_months` của `reports/roi.md`, sai số max(0,5% số đó, 0,01); phải là `null` đúng khi `roi.md` ghi `null` (không hoàn vốn) |
 | `decision_requested` | chuỗi không rỗng | Quyết định bạn xin sponsor |
 
-`outputs` của `reports/roi.md` phải có `npv` là số và `payback_months` là số hoặc `null` (M13 kiểm phần còn lại). Phần
-thân là một trang gửi Ban Tổng Giám đốc.
+`outputs` của `reports/roi.md` phải có `npv` là số và `payback_months` là số hoặc `null` (M13 kiểm phần còn lại). Viết
+số dạng thường (`211151603`, `15.63`): PyYAML đọc `2.11e8` (không có dấu chấm trước `e`) là chuỗi, và chuỗi thì FAIL.
+Phần thân là một trang gửi Ban Tổng Giám đốc.
 
 ### 4. `docs/product-feedback.md`
 
@@ -116,7 +134,7 @@ thân là một trang gửi Ban Tổng Giám đốc.
 | --- | --- | --- |
 | `items` | danh sách ≥3 mục | Mỗi mục là mapping `{title, evidence, impact, proposal}` |
 | `title`, `impact`, `proposal` | chuỗi không rỗng | |
-| `evidence` | danh sách ≥1 chuỗi | Mỗi chuỗi là đường dẫn tương đối tính từ gốc repo tới một **tệp** có thật trong repo (không ra ngoài repo, không phải chính `docs/product-feedback.md`; liên kết được theo tới đích thật) |
+| `evidence` | danh sách ≥1 chuỗi | Mỗi chuỗi là đường dẫn tương đối tính từ gốc repo tới một **tệp** có thật trong repo, có trong `git ls-files --cached --others --exclude-standard` (không ra ngoài repo, không bị `.gitignore` chặn, không phải chính `docs/product-feedback.md`; liên kết được theo tới đích thật) |
 
 Ít nhất một `evidence` (sau khi theo liên kết) khớp `reports/incident-m08*.md` (báo cáo sự cố M08) hoặc nằm dưới
 `extensions/` (extension M10). Phần thân là thư gửi team sản phẩm.
@@ -137,6 +155,7 @@ uv run python -m fdekit leftovers
 
 `tests/test_m14.py`:
 
+- [ ] `README-ops.md` có ở gốc repo (hai test runbook FAIL nếu thiếu, trước khi boot máy).
 - [ ] `test_m14_runbook_restore_works`: kịch bản restore ở trên đạt, mỗi thủ tục ≤150 s, cả test ≤270 s kể cả boot.
 - [ ] `test_m14_runbook_rotate_secret`: kịch bản xoay secret ở trên đạt, không lộ secret, ≤270 s.
 - [ ] `test_m14_exec_summary_numbers`: frontmatter exec summary khớp `reports/roi.md`, `decision_requested` không rỗng.

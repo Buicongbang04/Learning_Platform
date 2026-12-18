@@ -667,8 +667,17 @@ có sẵn vẫn vào được dù quillo giữ secret cũ. Bộ chấm đóng va
 trong Keycloak (`Host`, `X-Forwarded-Proto`; quillo dựng `redirect_uri` từ header đó). Cookie Keycloak có cờ `Secure`
 nên bộ chấm gửi tay header `Cookie` (cổng host là http).
 
-**Lộ secret.** Kiểm output runbook, log pod api, event namespace và `grep -rlF` trên `/home/fde`, `/tmp`, `/var/tmp`,
-`/dev/shm` (trừ `$SECRETS_DIR`, `*.tar`, `*.gguf`, `*.dump`), dạng thô và base64.
+**Lộ secret.** Kiểm output runbook, log pod api, event, `get deploy,rs,pod,cm,job,cronjob -o json` (Secret thì được) và
+`grep -rlsF -f -` (mẫu qua stdin, không lên argv) trên `/home/fde`, `/tmp`, `/var/tmp`, `/dev/shm`, bỏ tệp trong
+`$SECRETS_DIR` theo đường dẫn đầy đủ (và `*.tar`, `*.gguf`, `*.dump`); dạng thô và base64 ở cả ba cách căn lề (phần
+giữa không phụ thuộc byte kề bên). Khối lỗi thì secret bị che `<secret>` trong thông báo. Finalizer xoá `$SECRETS_DIR`.
+
+**Sau review (18/12/2026).** Restore so thêm dấu vân tay `md5(string_agg(id@created_at))`: chạy lại connector với
+trạng thái rỗng cho đủ số tài liệu và chunk (cùng `doc_id` vì là băm nội dung) nhưng `created_at` mới. Backup phải tạo tệp
+mới không rỗng dưới `/home/fde` (`find -newer` một mốc trong `/tmp`) và không đổi danh mục Postgres (database, quan hệ
+ngoài schema hệ thống, large object), nên `CREATE TABLE … AS TABLE documents` FAIL. Rào đọc kiểu CommonMark (khối trong
+khối mã khác hay trong `<!-- -->` không chạy; rào có chữ `runbook` mà sai dạng thì FAIL). Sau runbook bộ chấm chờ
+`rollout status` rồi dựng lại port-forward trong vòng chờ `/healthz`. `evidence` phải có trong `git ls-files`.
 
 **Exec summary** `npv` 211151603, `payback_months` 15.63 chép `reports/roi.md`; `decision_requested` là pilot 8 tuần có
 bấm giờ trước 15/01/2027 hay dừng ở mức tìm hợp đồng. Phần thân 1.602 ký tự, đoạn có nhãn theo thứ tự rubric.
@@ -678,8 +687,10 @@ API xoá (`connector/sync_share.py`), ACL cho extension (`extensions/clause_revi
 Mục rubric đặt id `field_proof`, `measured_impact` thay cho `evidence`, `impact`: với id trùng tên trường frontmatter,
 qwen2.5:3b cho trượt hai mục đó dù trích đúng đoạn (4/6 ở cả hai lần).
 
-**Kiểm đầu vào sai** (chép `project/` ra thư mục tạm, sửa từng chỗ, chạy với `FDE_CAPSTONE_DIR`): 39 ca đều FAIL kèm lý
-do, không ERROR: runbook thiếu / không khối nào / rào `sh runbook` không tên / tên lạ / thiếu `rotate-oidc-secret` /
+**Kiểm đầu vào sai** (chép `project/` ra thư mục tạm, `git init`, sửa từng chỗ, chạy với `FDE_CAPSTONE_DIR`): 48 ca đều
+FAIL kèm lý do, không ERROR; sau review thêm: khối rotate nằm trong ` ````text ` hay trong `<!-- -->` (không chạy, FAIL
+thiếu khối), ` ```sh  runbook:` hai dấu cách, ` ```bash runbook:`, `~~~sh runbook:`, bốn dấu `` ` ``, thụt lề, evidence
+bị `.gitignore` chặn, `npv: 2.11e8`. Còn lại: runbook thiếu / không khối nào / rào `sh runbook` không tên / tên lạ / thiếu `rotate-oidc-secret` /
 khối chưa đóng / khối rỗng / không UTF-8 (trước khi boot); thiếu `README-ops.md`; exec summary thiếu / không frontmatter /
 `npv` chuỗi / lệch 10% / `1e400` / `payback_months` null khi ROI có số / chuỗi / số khi ROI null / thiếu hay rỗng
 `decision_requested`; thiếu `roi.md` / `outputs.npv`; feedback thiếu / 2 mục / `items` là mapping / mục là chuỗi /
@@ -687,12 +698,15 @@ evidence không có / ra ngoài repo / tuyệt đối / là chuỗi / chính nó
 liên kết ra ngoài / liên kết vòng / YAML hỏng; thân dưới 400 và trên 3.000 ký tự. Ca đúng phải đạt: cả hai `null`,
 liên kết trong repo tới `incident-m08.md`, `npv` lệch 0,4%. Trên VM: restore chỉ `echo` (FAIL số tài liệu 5 ≠ 6),
 `cat "$f"` trong rotate (FAIL lộ output), rotate chỉ khởi động lại mà không cập nhật Secret (FAIL SSO 401), `$KUBECONFIG`
-chưa đặt (FAIL `parameter not set`).
+chưa đặt (FAIL `parameter not set`); sau review: restore bằng chạy lại connector với trạng thái rỗng (FAIL dấu vân tay
+`created_at`), backup bằng `CREATE TABLE bak_d AS TABLE documents` kèm một tệp giả (FAIL danh mục Postgres), rotate đúng
+nhưng thêm `kubectl create configmap leak --from-file` (FAIL lộ trong ConfigMap).
 
 **Đo ngày 18/12/2026** (`SOLUTION=1 nice -n 15 uv run pytest tracks/fde/capstone/tests/test_m14.py -p no:randomly`,
 Ollama trên GPU): restore 65,8 s (boot 24,4, sẵn sàng 12,1, cảnh 2,9, backup 0,8, restore 14,3), rotate 22,9 s
 (runbook 12,6). Judge ba lần: bài mẫu exec 6/6, 6/6, 6/6; feedback 6/6, 6/6, 6/6; đối chứng exec 0/6 hai lần, feedback
-0/6 hai lần (trượt), ở cả ba lần. Cả file 257 s.
+0/6 hai lần (trượt), ở cả ba lần. Cả file 257 s. Sau review (judge chưa đo lại, chờ thay đổi của `fdesoft.judge`):
+restore 73,8 s, rotate 22,6 s.
 
 ## Thời gian đo M09–M10 (2026-12-06, cùng laptop, sau review)
 

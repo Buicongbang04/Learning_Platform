@@ -35,7 +35,8 @@ Viết `reports/roi.md`. Frontmatter:
 | `sensitivity` | danh sách ≥2 dòng | Mỗi dòng đúng 5 khoá `{input, low, high, npv_low, npv_high}` (quy tắc ở dưới) |
 
 **Đầu vào thô.** Tiền dùng một đơn vị bất kỳ (đồng, USD…), miễn mọi khoá tiền cùng đơn vị. "Số" là `int` hoặc `float`
-hữu hạn, không phải `bool` hay chuỗi.
+hữu hạn, không phải `bool` hay chuỗi. Viết số dạng thường (`211151603`, `0.12`): PyYAML đọc `2.11e8` (không có dấu chấm
+trước `e`) là chuỗi.
 
 | Khoá | Kiểu | Ý nghĩa |
 | --- | --- | --- |
