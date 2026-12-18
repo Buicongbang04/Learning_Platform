@@ -1,4 +1,4 @@
-# Lời giải tham chiếu capstone: M00–M12
+# Lời giải tham chiếu capstone: M00–M14
 
 `project/` là repo riêng mẫu của người học (không phải repo git lồng: test M00 chép nó vào thư mục tạm rồi
 `git init` + `git add -A` khi `SOLUTION=1`). Nó tự chứa: không import `testkit`/`fdekit`, không trỏ vào repo học; mọi
@@ -34,6 +34,7 @@ uv run pytest tracks/fde/capstone/solutions/project/tests -q        # test riên
 | `discovery/transcript-m11.jsonl`, `docs/requirements.md` | M11 | Transcript phỏng vấn simulator (15 lượt), tài liệu yêu cầu 18 mục neo lượt |
 | `plan/estimate.yaml`, `docs/scoping.md` | M12 | Ước lượng ba điểm 10 việc, scoping doc: scope theo id M11, tiêu chí thoát pilot/production trỏ báo cáo M05/M09, nghiệm thu, rủi ro |
 | `reports/roi.md` | M13 | Báo cáo ROI: 11 đầu vào thô có nguồn, số M05/M09 chép đúng, kết quả và bảng độ nhạy tính lại được |
+| `docs/runbook.md`, `README-ops.md`, `docs/exec-summary.md`, `docs/product-feedback.md` | M14 | Runbook backup/restore/xoay secret OIDC chạy được trên production, README vận hành, exec summary khớp ROI, 4 phản hồi sản phẩm có bằng chứng |
 
 ## M00
 
@@ -641,6 +642,57 @@ khoảng trắng), `hardware_cost` 461.151.603 làm NPV tính lại 0,4985 mà g
 builder chạy CPU, GPU không dùng): ba test xác định < 1 s. Judge **chưa có số**: bài mẫu SKIP vì lời gọi đầu quá 110 s;
 bản đối chứng được 1/6 ở lần chấm đầu (71 s, trượt), rồi SKIP vì hết ngân sách 140 s trước lần chấm lại. Cả phiên 181 s.
 Chấm lại bài mẫu (cần ≥ 5/6) và kiểm độ ổn định khi Ollama có GPU lại.
+
+## M14: gói bàn giao (chỉ ghi ở đây)
+
+Ngoài `project/`: `m14-controls/exec-vague.md` và `feedback-vague.md` (bản đối chứng của judge: "thành công tốt đẹp",
+"cải thiện", không số, không quyết định, không bằng chứng).
+
+**Runbook.** Ba thủ tục, mỗi thủ tục một khối, chỉ dùng `$NS`, `$SECRETS_DIR` và quyền trong namespace `quillo`.
+`backup` lấy bản đang chạy từ `helm list` rồi gọi `~/quillo/releases/<bản>/ops/backup.sh --kubectl` của sản phẩm (kiểm
+sha256, `pg_restore --list`, chỗ trống). `restore` ghi lại số replica, scale api và worker về 0, chờ pod biến mất (nếu
+không, `pg_restore --clean` chờ khoá của worker), chạy `restore.sh --force` với bản `.dump` mới nhất, scale lại, chờ
+`rollout status`, gọi `/healthz` từ trong pod. `rotate-oidc-secret` áp Secret `quillo-oidc` từ tệp qua pipe
+(`create --dry-run=client -o json | apply --server-side --field-manager=fde-deploy`, cùng field manager với installer
+M07 nên `make deploy` sau không xung đột), đặt `maxSurge 0` cho api (quota của IT không đủ pod thứ hai, xem M09), `rollout
+restart`, rồi so sha256 tệp trong pod với tệp IT đưa (không in secret). Thiếu bước khởi động lại thì quillo vẫn giữ
+secret cũ (đọc lúc khởi động) và SSO trả 401: bộ chấm bắt đúng lỗi này.
+
+**Bộ chấm phía Keycloak.** Test xoay secret đặt secret mới cho client `quillo` qua admin REST API bằng
+`capstonekit.set_client_secret` (cạnh `apply_idp_request`, dùng chung `keycloak_client_admin`), rồi kiểm SSO trả 401
+trước runbook, 200 sau runbook. Giữ trong `capstonekit` chứ không chuyển vào `fdekit` (quyết định 9): chỉ capstone
+dùng, module 14 không cần Keycloak. "Token thật vào được quillo" kiểm bằng luồng đăng nhập UI thật (authorization code +
+PKCE, `/oidc/callback` trả 200), vì token API kiểm chữ ký bằng JWKS, không dùng client secret: password grant hay token
+có sẵn vẫn vào được dù quillo giữ secret cũ. Bộ chấm đóng vai reverse proxy của redirect URI `/oidc/callback` đầu tiên
+trong Keycloak (`Host`, `X-Forwarded-Proto`; quillo dựng `redirect_uri` từ header đó). Cookie Keycloak có cờ `Secure`
+nên bộ chấm gửi tay header `Cookie` (cổng host là http).
+
+**Lộ secret.** Kiểm output runbook, log pod api, event namespace và `grep -rlF` trên `/home/fde`, `/tmp`, `/var/tmp`,
+`/dev/shm` (trừ `$SECRETS_DIR`, `*.tar`, `*.gguf`, `*.dump`), dạng thô và base64.
+
+**Exec summary** `npv` 211151603, `payback_months` 15.63 chép `reports/roi.md`; `decision_requested` là pilot 8 tuần có
+bấm giờ trước 15/01/2027 hay dừng ở mức tìm hợp đồng. Phần thân 1.602 ký tự, đoạn có nhãn theo thứ tự rubric.
+**Product feedback** 4 mục: chiến lược rollout của chart (evidence `reports/incident-m08-quota-exhausted.md`,
+`reports/clause-review.md`, `delivery/k3s/install.sh`), secret OIDC chỉ đọc lúc khởi động (`docs/runbook.md`), không có
+API xoá (`connector/sync_share.py`), ACL cho extension (`extensions/clause_review/board.py`). Phần thân 1.332 ký tự.
+Mục rubric đặt id `field_proof`, `measured_impact` thay cho `evidence`, `impact`: với id trùng tên trường frontmatter,
+qwen2.5:3b cho trượt hai mục đó dù trích đúng đoạn (4/6 ở cả hai lần).
+
+**Kiểm đầu vào sai** (chép `project/` ra thư mục tạm, sửa từng chỗ, chạy với `FDE_CAPSTONE_DIR`): 39 ca đều FAIL kèm lý
+do, không ERROR: runbook thiếu / không khối nào / rào `sh runbook` không tên / tên lạ / thiếu `rotate-oidc-secret` /
+khối chưa đóng / khối rỗng / không UTF-8 (trước khi boot); thiếu `README-ops.md`; exec summary thiếu / không frontmatter /
+`npv` chuỗi / lệch 10% / `1e400` / `payback_months` null khi ROI có số / chuỗi / số khi ROI null / thiếu hay rỗng
+`decision_requested`; thiếu `roi.md` / `outputs.npv`; feedback thiếu / 2 mục / `items` là mapping / mục là chuỗi /
+evidence không có / ra ngoài repo / tuyệt đối / là chuỗi / chính nó / thư mục / số / không có M08-M10 / `title` rỗng /
+liên kết ra ngoài / liên kết vòng / YAML hỏng; thân dưới 400 và trên 3.000 ký tự. Ca đúng phải đạt: cả hai `null`,
+liên kết trong repo tới `incident-m08.md`, `npv` lệch 0,4%. Trên VM: restore chỉ `echo` (FAIL số tài liệu 5 ≠ 6),
+`cat "$f"` trong rotate (FAIL lộ output), rotate chỉ khởi động lại mà không cập nhật Secret (FAIL SSO 401), `$KUBECONFIG`
+chưa đặt (FAIL `parameter not set`).
+
+**Đo ngày 18/12/2026** (`SOLUTION=1 nice -n 15 uv run pytest tracks/fde/capstone/tests/test_m14.py -p no:randomly`,
+Ollama trên GPU): restore 65,8 s (boot 24,4, sẵn sàng 12,1, cảnh 2,9, backup 0,8, restore 14,3), rotate 22,9 s
+(runbook 12,6). Judge ba lần: bài mẫu exec 6/6, 6/6, 6/6; feedback 6/6, 6/6, 6/6; đối chứng exec 0/6 hai lần, feedback
+0/6 hai lần (trượt), ở cả ba lần. Cả file 257 s.
 
 ## Thời gian đo M09–M10 (2026-12-06, cùng laptop, sau review)
 

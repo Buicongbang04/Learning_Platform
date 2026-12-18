@@ -1,8 +1,8 @@
 items:
-  - id: evidence
+  - id: field_proof
     criterion: Nêu một vấn đề kèm bằng chứng gặp ở khách (thông báo lỗi, tệp trong repo hoặc con số đo).
     weight: 1
-  - id: impact
+  - id: measured_impact
     criterion: Nêu tác động của một vấn đề lên khách hoặc lên FDE bằng con số (thời gian, số lần, số người).
     weight: 1
   - id: proposal

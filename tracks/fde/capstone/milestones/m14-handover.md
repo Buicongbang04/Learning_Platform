@@ -164,8 +164,8 @@ Rubric product feedback (`tracks/fde/capstone/tests/rubrics/m14-feedback.yaml`),
 
 | Mục | Tiêu chí |
 | --- | --- |
-| `evidence` | Nêu một vấn đề kèm bằng chứng gặp ở khách (thông báo lỗi, tệp trong repo hoặc con số đo). |
-| `impact` | Nêu tác động của một vấn đề lên khách hoặc lên FDE bằng con số (thời gian, số lần, số người). |
+| `field_proof` | Nêu một vấn đề kèm bằng chứng gặp ở khách (thông báo lỗi, tệp trong repo hoặc con số đo). |
+| `measured_impact` | Nêu tác động của một vấn đề lên khách hoặc lên FDE bằng con số (thời gian, số lần, số người). |
 | `proposal` | Đề xuất một thay đổi cụ thể trong sản phẩm (API, chart, cấu hình), không chỉ mô tả vấn đề. |
 | `priority` | Xếp thứ tự ưu tiên giữa các vấn đề và nêu lý do của thứ tự đó. |
 | `workaround` | Nêu cách khách đang tạm xoay xở trong lúc chờ sản phẩm sửa, kèm cái giá của cách đó. |
