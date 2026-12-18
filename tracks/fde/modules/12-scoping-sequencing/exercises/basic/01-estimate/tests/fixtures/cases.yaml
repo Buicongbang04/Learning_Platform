@@ -1,0 +1,128 @@
+cases:
+  - name: mot-viec
+    seed: 2026
+    n: 20000
+    tasks:
+      - {id: cai-dat, o: 2, m: 3, p: 6}
+    expected: {p50: 3.552743801, p80: 4.443842438, p90: 4.922535935}
+    critical_path: [cai-dat]
+    critical_path_days: 3
+  - name: mot-viec-co-dinh
+    seed: 2026
+    n: 20000
+    tasks:
+      - {id: hop, o: 1, m: 1, p: 1}
+    expected: {p50: 1.000000000, p80: 1.000000000, p90: 1.000000000}
+    critical_path: [hop]
+    critical_path_days: 1
+  - name: chuoi-ba-viec
+    seed: 2026
+    n: 20000
+    tasks:
+      - {id: a, o: 1, m: 2, p: 4}
+      - {id: b, o: 2, m: 3, p: 7, deps: [a]}
+      - {id: c, o: 1, m: 1, p: 3, deps: [b]}
+    expected: {p50: 7.886649507, p80: 9.149687624, p90: 9.831758837}
+    critical_path: [a, b, c]
+    critical_path_days: 6
+  - name: ba-viec-song-song
+    seed: 2026
+    n: 20000
+    tasks:
+      - {id: a, o: 1, m: 2, p: 4}
+      - {id: b, o: 2, m: 3, p: 7}
+      - {id: c, o: 1, m: 1, p: 3}
+    expected: {p50: 3.822022821, p80: 4.991113608, p90: 5.577645462}
+    critical_path: [b]
+    critical_path_days: 3
+  - name: kim-cuong
+    seed: 2026
+    n: 20000
+    tasks:
+      - {id: khao-sat, o: 1, m: 2, p: 3}
+      - {id: sso, o: 2, m: 3, p: 8, deps: [khao-sat]}
+      - {id: nap-du-lieu, o: 2, m: 4, p: 6, deps: [khao-sat]}
+      - {id: nghiem-thu, o: 1, m: 2, p: 4, deps: [sso, nap-du-lieu]}
+    expected: {p50: 9.035766966, p80: 10.180332335, p90: 10.836156129}
+    critical_path: [khao-sat, nap-du-lieu, nghiem-thu]
+    critical_path_days: 8
+  - name: mode-bang-o
+    seed: 7
+    n: 20000
+    tasks:
+      - {id: a, o: 2, m: 2, p: 10}
+      - {id: b, o: 1, m: 5, p: 5, deps: [a]}
+    expected: {p50: 8.126229839, p80: 10.249416269, p90: 11.336116073}
+    critical_path: [a, b]
+    critical_path_days: 7
+  - name: so-thuc
+    seed: 11
+    n: 20000
+    tasks:
+      - {id: a, o: 0.5, m: 1.5, p: 4.25}
+      - {id: b, o: 0, m: 0.5, p: 2, deps: [a]}
+      - {id: c, o: 1.5, m: 2, p: 2.5}
+    expected: {p50: 2.829340091, p80: 3.695325353, p90: 4.165688817}
+    critical_path: [a, b]
+    critical_path_days: 2
+  - name: n-nho-noi-suy
+    seed: 3
+    n: 5
+    tasks:
+      - {id: a, o: 1, m: 2, p: 6}
+      - {id: b, o: 2, m: 3, p: 5, deps: [a]}
+    expected: {p50: 5.325147220, p80: 6.728357142, p90: 6.787796754}
+    critical_path: [a, b]
+    critical_path_days: 5
+  - name: n-bang-1
+    seed: 42
+    n: 1
+    tasks:
+      - {id: a, o: 1, m: 3, p: 9}
+    expected: {p50: 5.706049534, p80: 5.706049534, p90: 5.706049534}
+    critical_path: [a]
+    critical_path_days: 3
+  - name: n-bang-2
+    seed: 42
+    n: 2
+    tasks:
+      - {id: a, o: 1, m: 3, p: 9}
+      - {id: b, o: 1, m: 3, p: 9}
+    expected: {p50: 5.791706216, p80: 6.153535678, p90: 6.274145499}
+    critical_path: [a]
+    critical_path_days: 3
+  - name: thu-tu-dau-vao
+    seed: 2026
+    n: 20000
+    tasks:
+      - {id: c, o: 1, m: 1, p: 3, deps: [b]}
+      - {id: b, o: 2, m: 3, p: 7, deps: [a]}
+      - {id: a, o: 1, m: 2, p: 4}
+    expected: {p50: 7.877512371, p80: 9.151177340, p90: 9.819651400}
+    critical_path: [a, b, c]
+    critical_path_days: 6
+  - name: pilot-ngan-hang
+    seed: 2026
+    n: 20000
+    tasks:
+      - {id: cai-dat, o: 1, m: 2, p: 4}
+      - {id: sso, o: 2, m: 3, p: 8, deps: [cai-dat]}
+      - {id: acl, o: 1, m: 2, p: 4, deps: [sso]}
+      - {id: nap-tai-lieu, o: 1, m: 2, p: 5, deps: [cai-dat]}
+      - {id: bo-eval, o: 2, m: 3, p: 6, deps: [nap-tai-lieu]}
+      - {id: dao-tao, o: 1, m: 1, p: 2, deps: [acl]}
+      - {id: uat, o: 3, m: 5, p: 9, deps: [bo-eval, dao-tao]}
+      - {id: backup, o: 1, m: 1, p: 2, deps: [cai-dat]}
+    expected: {p50: 16.078199821, p80: 17.806042552, p90: 18.718429684}
+    critical_path: [cai-dat, sso, acl, dao-tao, uat]
+    critical_path_days: 13
+  - name: hai-duong-bang-nhau
+    seed: 5
+    n: 20000
+    tasks:
+      - {id: x, o: 1, m: 2, p: 3}
+      - {id: y, o: 1, m: 2, p: 3}
+      - {id: z, o: 1, m: 1, p: 2, deps: [x, y]}
+    expected: {p50: 3.563917843, p80: 3.917311122, p90: 4.097864513}
+    critical_path: [x, z]
+    critical_path_days: 3

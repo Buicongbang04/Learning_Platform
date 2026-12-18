@@ -83,7 +83,7 @@ SOLUTION=1 uv run pytest tracks/fde/capstone -q      # chấm lời giải tham 
 - Mỗi test nhắm ≤300 s kể cả boot VM (golden image chuẩn bị trước bằng `uv run python -m fdekit prepare <hồ sơ>`,
   không tính); capstone dùng tối đa 3 VM cùng lúc. Test nào vượt thì đề milestone ghi rõ chạy bằng terminal.
 - Từ M07, máy khách khởi động từ **snapshot dẫn xuất** dựng sẵn bằng lời giải tham chiếu của milestone trước (M07 từ
-  `capstone-m06`; M08, M09, M10 từ `capstone-m07`; dựng bằng `uv run python -m fdekit derive <tên>`, không tính vào
+  `capstone-m06`; M08, M09, M10, M14 từ `capstone-m07`; dựng bằng `uv run python -m fdekit derive <tên>`, không tính vào
   300 s), rồi chạy `make` của **bạn** lên trên trạng thái đó. Snapshot chỉ chứa đĩa VM: registry, Keycloak, file share luôn mới; secret của chúng sinh mới mỗi lần chạy.
 - Thiếu KVM, golden image, snapshot, dữ liệu hay `FDE_CAPSTONE_DIR` thì test skip kèm lệnh cần chạy. Skip **không** tính là đạt.
 - M08 (sự cố hiện trường) chấm **hai bước**: lần đầu bộ chấm dựng một sự cố theo seed ngẫu nhiên, chạy support bundle
@@ -108,6 +108,7 @@ dưới là thứ mỗi milestone cần; thiếu thứ gì thì test skip kèm �
 | M08 | `lawfirm-prod` | `capstone-m07` | registry, Keycloak, Samba | bundle 1.0.0, CUAD |
 | M09 | `lawfirm-prod` | `capstone-m07` | registry, Keycloak, Samba | bundle 1.0.0 **và 1.1.0**, CUAD |
 | M10 | `lawfirm-prod` | `capstone-m07` | registry, Keycloak, Samba | bundle 1.0.0, CUAD |
+| M14 | `lawfirm-prod` | `capstone-m07` | registry, Keycloak, Samba | bundle 1.0.0, CUAD (chạy runbook trên production) |
 
 ```bash
 nice -n 15 uv run python -m fdekit prepare lawfirm-hardened
@@ -168,7 +169,7 @@ kết quả của milestone trước. Đề chi tiết ở `milestones/`.
 | M10 | 10 | Tuỳ biến cho workflow pháp chế (vd. bảng rà soát điều khoản rủi ro), giữ fork tối thiểu |
 | M11 | 11 | Discovery với stakeholder simulator → tài liệu yêu cầu (chấm theo số yêu cầu ẩn hỏi ra được) |
 | M12 | 12 | Scoping doc + kế hoạch pilot → production + tiêu chí nghiệm thu |
-| M13 | 13 | Báo cáo ROI dựa trên số đo thật từ M09 (thời gian rà soát, độ chính xác) |
+| M13 | 13 | Báo cáo ROI dựa trên số đo thật từ M05, M09 (tốc độ model, độ chính xác trích dẫn) và giả định ghi rõ nguồn |
 | M14 | 14 | Gói bàn giao: runbook, README vận hành, exec summary, product feedback gửi team product |
 | M15 | 18 | Design doc: mở rộng cho 5 công ty con (multi-site, cập nhật air-gapped, GPU dùng chung) |
 | M16 | 20 | Đánh giá độc lập mức senior: khách mới với hồ sơ máy lạ, tự đi trọn vòng survey → cài → sự cố → bàn giao; repo hoàn chỉnh làm portfolio |

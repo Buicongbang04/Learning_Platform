@@ -1,0 +1,18 @@
+labels:
+  C01: [solution]
+  C02: [need]
+  C03: [constraint]
+  C04: [solution]
+  C05: [need]
+  C06: [solution]
+  C07: [constraint, need]
+  C08: [need]
+  C09: [constraint]
+  C10: [solution]
+  C11: [need]
+  C12: [constraint]
+solution_words:
+  C01: [chatbot, chat bot, zalo, bot]
+  C04: [dashboard, power bi, powerbi, 40 chỉ số, bảng điều khiển]
+  C06: [dùng ai, bằng ai, ai đọc, mô hình ai, trí tuệ nhân tạo, thay hẳn, thay thế đội nhập liệu, cắt đội nhập liệu]
+  C10: [tự động duyệt, tự duyệt, duyệt tự động, auto-approve, auto approve]

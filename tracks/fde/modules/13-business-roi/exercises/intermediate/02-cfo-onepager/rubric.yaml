@@ -1,0 +1,20 @@
+items:
+  - id: ask
+    criterion: Đoạn đầu nêu số tiền cụ thể xin duyệt và thứ được mua bằng số tiền đó.
+    weight: 1
+  - id: benefit
+    criterion: Nêu lợi ích mỗi năm bằng tiền, kèm phép tính ra số giờ tiết kiệm từ số hợp đồng và số phút mỗi hợp đồng.
+    weight: 1
+  - id: return
+    criterion: Nêu số tháng hoàn vốn, giá trị NPV bằng tiền và tỉ lệ phần trăm chiết khấu đã dùng.
+    weight: 1
+  - id: downside
+    criterion: Nêu NPV hoặc số tháng hoàn vốn khi số phút tiết kiệm ở mức thấp nhất đo được, kèm số phút đó.
+    weight: 1
+  - id: assumption
+    criterion: Nêu một giả định có con số mà nếu sai thì NPV giảm mạnh, và ai theo dõi giả định đó vào lúc nào.
+    weight: 1
+  - id: decision
+    criterion: Nêu tên người duyệt, ngày duyệt cụ thể và hậu quả cụ thể nếu lỡ ngày đó.
+    weight: 1
+pass_score: 3

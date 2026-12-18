@@ -41,6 +41,10 @@ PHASE1_MODULES = MODULE_IDS[:4]
 PHASE1_MILESTONES = ["m00", "m01", "m02", "m03"]
 PHASE2_MODULES = MODULE_IDS[4:11]
 PHASE2_MILESTONES = ["m04", "m05", "m06", "m07", "m08", "m09", "m10"]
+PHASE3_MODULES = MODULE_IDS[11:15]
+PHASE3_MILESTONES = ["m11", "m12", "m13", "m14"]
+CAPSTONE_RUBRICS = TRACK / "capstone" / "tests" / "rubrics"
+RUBRIC_NAME = re.compile(r"^(m\d{2})(?:-[a-z0-9-]+)?\.yaml$")
 NO_BASIC_MINIMUM = {"00-introduction"}
 LARGE_MODULES = {"15-dsa-core", "16-dsa-advanced"}
 MAX_EXERCISES = 9
@@ -169,6 +173,56 @@ def check_exercise(ex_dir: Path) -> list[str]:
                 errors.append(f"{solution}: thiếu lời giải trùng tên starter/{rel.as_posix()}")
     if (ex_dir / "quiz.yaml").is_file() and not (solution / "quiz-answers.yaml").is_file():
         errors.append(f"{solution}: có quiz.yaml nhưng thiếu quiz-answers.yaml")
+    errors += check_document_exercise(ex_dir, solution, body)
+    return errors
+
+
+def flat(text: str) -> str:
+    return " ".join(text.split())
+
+
+def check_rubric(rubric_path: Path, doc_text: str, doc_name: str) -> list[str]:
+    import fdesoft
+
+    raw = yaml.safe_load(rubric_path.read_text(encoding="utf-8")) if rubric_path.is_file() else None
+    items = raw.get("items") if isinstance(raw, dict) else None
+    if isinstance(items, list) and len(items) > fdesoft.MAX_RUBRIC_ITEMS:
+        return [f"{rubric_path}: rubric có {len(items)} mục, tối đa {fdesoft.MAX_RUBRIC_ITEMS} (judge chạy trên CPU)"]
+    try:
+        rubric = fdesoft.Rubric.load(rubric_path)
+    except pytest.fail.Exception as error:
+        return [f"{rubric_path}: rubric không hợp lệ: {error}"]
+    published = flat(doc_text)
+    return [f"{doc_name}: thiếu nguyên văn tiêu chí `{item.id}` của {rubric_path.name} (rubric phải công khai)"
+            for item in rubric.items if flat(item.criterion) not in published]
+
+
+def check_document_exercise(ex_dir: Path, solution: Path, readme_body: str) -> list[str]:
+    rubric = ex_dir / "rubric.yaml"
+    if not rubric.is_file():
+        return []
+    errors = check_rubric(rubric, readme_body, str(ex_dir / "README.md"))
+    if ex_dir.parent.name in ("basic", "intermediate"):
+        samples = [f for f in solution.rglob("*.md") if f.name != "SOLUTION.md"] if solution.is_dir() else []
+        if not samples:
+            errors.append(f"{solution}: bài có rubric.yaml cần bài mẫu .md (ngoài SOLUTION.md) để chạy judge với SOLUTION=1")
+    return errors
+
+
+def check_capstone_rubrics(rubric_dir: Path, docs: dict[str, Path]) -> list[str]:
+    if not rubric_dir.is_dir():
+        return []
+    errors = []
+    for path in sorted(rubric_dir.glob("*.yaml")):
+        match = RUBRIC_NAME.match(path.name)
+        if not match or match.group(1) not in docs:
+            errors.append(f"{path}: tên rubric phải là mNN.yaml hoặc mNN-<phần>.yaml của một milestone có thật")
+            continue
+        doc = docs[match.group(1)]
+        if not doc.is_file():
+            errors.append(f"{path}: milestone {match.group(1)} chưa có đề {doc.name}")
+            continue
+        errors += check_rubric(path, doc.read_text(encoding="utf-8"), str(doc))
     return errors
 
 
@@ -376,6 +430,73 @@ def test_phase2_present():
     docs = {m["id"]: TRACK / m["doc"] for m in load_track()["capstone"]["milestones"]}
     missing += [docs[m].relative_to(ROOT).as_posix() for m in PHASE2_MILESTONES if not docs[m].is_file()]
     assert not missing, f"Phase 2 còn thiếu: {missing}"
+
+
+def test_phase3_present():
+    missing = [m for m in PHASE3_MODULES if not (MODULES_DIR / m).is_dir()]
+    docs = {m["id"]: TRACK / m["doc"] for m in load_track()["capstone"]["milestones"]}
+    missing += [docs[m].relative_to(ROOT).as_posix() for m in PHASE3_MILESTONES if not docs[m].is_file()]
+    assert not missing, f"Phase 3 còn thiếu: {missing}"
+
+
+def test_capstone_rubrics_published():
+    docs = {m["id"]: TRACK / m["doc"] for m in load_track()["capstone"]["milestones"]}
+    assert_clean(check_capstone_rubrics(CAPSTONE_RUBRICS, docs))
+
+
+RUBRIC_OK = (
+    "items:\n  - id: scope\n    criterion: Nêu rõ phạm vi pilot và điều không làm.\n    weight: 1\n"
+    "  - id: risk\n    criterion: Mỗi rủi ro có người chịu trách nhiệm.\n    weight: 1\npass_score: 1\n"
+)
+
+
+def doc_exercise(tmp_path: Path, readme_body: str, sample: bool = True) -> tuple[Path, Path]:
+    ex = tmp_path / "modules" / "11-x" / "exercises" / "basic" / "01-doc"
+    sol = tmp_path / "modules" / "11-x" / "solutions" / "basic" / "01-doc"
+    write(ex / "rubric.yaml", RUBRIC_OK)
+    write(sol / "SOLUTION.md", "# Lời giải\n")
+    if sample:
+        write(sol / "doc.md", "---\nx: 1\n---\n")
+    return ex, sol
+
+
+def test_document_exercise_ok(tmp_path):
+    body = "Tiêu chí:\n- Nêu rõ phạm vi pilot và\n  điều không làm.\n- Mỗi rủi ro có người chịu trách nhiệm.\n"
+    ex, sol = doc_exercise(tmp_path, body)
+    assert check_document_exercise(ex, sol, body) == []
+
+
+def test_document_exercise_unpublished_criterion(tmp_path):
+    body = "- Nêu rõ phạm vi pilot và điều không làm.\n"
+    ex, sol = doc_exercise(tmp_path, body)
+    assert any("`risk`" in e for e in check_document_exercise(ex, sol, body))
+
+
+def test_document_exercise_needs_sample(tmp_path):
+    body = "Nêu rõ phạm vi pilot và điều không làm. Mỗi rủi ro có người chịu trách nhiệm."
+    ex, sol = doc_exercise(tmp_path, body, sample=False)
+    assert any("bài mẫu" in e for e in check_document_exercise(ex, sol, body))
+
+
+def test_document_exercise_bad_rubric(tmp_path):
+    ex, sol = doc_exercise(tmp_path, "x")
+    write(ex / "rubric.yaml", "items: []\npass_score: 1\n")
+    assert any("rubric không hợp lệ" in e for e in check_document_exercise(ex, sol, "x"))
+
+
+def test_document_exercise_rubric_item_limit(tmp_path):
+    ex, sol = doc_exercise(tmp_path, "x")
+    items = "".join(f"  - id: m{i}\n    criterion: Tiêu chí {i}.\n    weight: 1\n" for i in range(7))
+    write(ex / "rubric.yaml", "items:\n" + items + "pass_score: 4\n")
+    assert any("tối đa 6" in e for e in check_document_exercise(ex, sol, "x"))
+
+
+def test_capstone_rubric_names_and_publication(tmp_path):
+    doc = write(tmp_path / "m11-discovery.md", "Nêu rõ phạm vi pilot và điều không làm.")
+    write(tmp_path / "rubrics" / "m11.yaml", RUBRIC_OK)
+    write(tmp_path / "rubrics" / "notes.yaml", RUBRIC_OK)
+    errors = check_capstone_rubrics(tmp_path / "rubrics", {"m11": doc})
+    assert any("`risk`" in e for e in errors) and any("notes.yaml" in e for e in errors)
 
 
 README_OK = (

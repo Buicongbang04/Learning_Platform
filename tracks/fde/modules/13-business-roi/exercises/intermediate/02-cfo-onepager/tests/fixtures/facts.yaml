@@ -1,0 +1,15 @@
+as_of: 2026-12-21
+customer: "Tổng công ty Bảo hiểm Sao Mai (hư cấu)"
+currency: VND
+contracts_per_year: 4800
+minutes_saved_per_contract: {estimate: 19, ci_low: 12, ci_high: 26}
+errors_avoided_per_year: {low: 6, estimate: 10, high: 14}
+hourly_cost: 350000
+cost_per_error: 15000000
+hardware_cost: 620000000
+hardware_life_years: 5
+operations_per_year: 96000000
+support_per_year: 180000000
+discount_rate: 0.12
+years: 3
+approval_meeting: 2026-12-29

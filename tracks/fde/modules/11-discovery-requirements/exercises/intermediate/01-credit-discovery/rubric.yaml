@@ -1,0 +1,20 @@
+items:
+  - id: need_vs_solution
+    criterion: Nêu giải pháp khách đề xuất ban đầu và nhu cầu thật phía sau nó trong cùng một đoạn, nhu cầu thật viết thành kết quả công việc chứ không phải tính năng.
+    weight: 1
+  - id: measurable
+    criterion: Có ít nhất một yêu cầu kèm con số đo được lấy từ buổi phỏng vấn, ví dụ số ngày, số hồ sơ, số người hoặc tỉ lệ phần trăm.
+    weight: 1
+  - id: turn_source
+    criterion: Ghi rõ số lượt trong transcript làm nguồn cho một yêu cầu, viết dạng chữ "lượt" kèm con số.
+    weight: 1
+  - id: priority
+    criterion: Xếp thứ tự ưu tiên cho ít nhất hai yêu cầu và nêu lý do của thứ tự đó.
+    weight: 1
+  - id: open_question
+    criterion: Có một câu hỏi còn mở, kèm tên vai trò hoặc bộ phận cần trả lời nó.
+    weight: 1
+  - id: limit_effect
+    criterion: Nêu một giới hạn của khách về dữ liệu, hệ thống, quy định hay ngân sách, và điều phải làm khác đi trong thiết kế hoặc kế hoạch vì giới hạn đó.
+    weight: 1
+pass_score: 3

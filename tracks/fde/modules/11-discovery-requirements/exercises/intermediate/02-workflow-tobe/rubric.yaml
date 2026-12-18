@@ -1,0 +1,20 @@
+items:
+  - id: pain_number
+    criterion: Nêu một vấn đề của as-is kèm con số khách đã nói, ví dụ số ngày chờ, số phiếu hoặc số cuộc gọi.
+    weight: 1
+  - id: new_owner
+    criterion: Nêu tên vai trò cụ thể chịu trách nhiệm một bước mới hoặc một bước đã đổi.
+    weight: 1
+  - id: wait_cut
+    criterion: Nêu một điểm chờ được rút ngắn, kèm thời gian trước và sau thay đổi.
+    weight: 1
+  - id: kept_step
+    criterion: Nêu một bước được giữ nguyên và lý do giữ là quy định hoặc chữ ký bắt buộc.
+    weight: 1
+  - id: risk
+    criterion: Nêu một rủi ro của to-be và việc làm để giảm rủi ro đó.
+    weight: 1
+  - id: metric
+    criterion: Nêu một chỉ số dùng để so to-be với as-is, kèm giá trị hiện tại của chỉ số đó.
+    weight: 1
+pass_score: 3

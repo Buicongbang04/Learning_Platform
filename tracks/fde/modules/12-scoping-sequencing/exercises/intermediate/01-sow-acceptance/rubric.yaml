@@ -1,0 +1,20 @@
+items:
+  - id: environment
+    criterion: Nêu cấu hình máy chủ pilot gồm số vCPU, dung lượng RAM và có GPU hay không.
+    weight: 1
+  - id: customer_task
+    criterion: Nêu một việc phía ngân hàng phải làm, người làm và ngày hạn.
+    weight: 1
+  - id: exclusion
+    criterion: Nêu một việc nằm ngoài phạm vi pilot kèm lý do loại nó.
+    weight: 1
+  - id: measurement
+    criterion: Mô tả cách đo một chỉ số nghiệm thu, gồm dữ liệu hoặc công cụ đo và số lần đo hoặc thời gian đo.
+    weight: 1
+  - id: failure_path
+    criterion: Nêu điều xảy ra khi một chỉ số không đạt ngưỡng, gồm số ngày để sửa và cách đo lại.
+    weight: 1
+  - id: signoff
+    criterion: Nêu người ký biên bản nghiệm thu và số ngày làm việc để ký sau khi có kết quả đo.
+    weight: 1
+pass_score: 3

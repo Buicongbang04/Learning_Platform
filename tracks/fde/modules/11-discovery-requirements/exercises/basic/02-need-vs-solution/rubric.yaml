@@ -1,0 +1,20 @@
+items:
+  - id: beneficiary
+    criterion: Nêu đích danh một nhóm người của khách (khách hàng, thẩm định viên, trưởng phòng) và việc họ cần làm được.
+    weight: 1
+  - id: figure
+    criterion: Dẫn lại một con số khách đã nói trong buổi khảo sát để cho thấy vấn đề lớn cỡ nào.
+    weight: 1
+  - id: question
+    criterion: Có một câu hỏi bắt đầu bằng chữ Vì sao, viết sẵn để hỏi lại khách.
+    weight: 1
+  - id: alternative
+    criterion: Đề xuất một phương án khác rẻ hơn hoặc nhanh hơn giải pháp khách nêu.
+    weight: 1
+  - id: wasted_effort
+    criterion: Nêu thời gian hoặc chi phí bị lãng phí nếu làm y như giải pháp khách nêu.
+    weight: 1
+  - id: rule_link
+    criterion: Nêu một ràng buộc kỹ thuật hoặc quy định của khách khiến cách làm phải thay đổi.
+    weight: 1
+pass_score: 3

@@ -1,0 +1,20 @@
+items:
+  - id: policy_link
+    criterion: Nêu tên một quy định hoặc điều khoản hợp đồng của ngân hàng và hạng mục mà nó buộc phải làm trong sprint.
+    weight: 1
+  - id: dependency
+    criterion: Nêu một hạng mục phải xong trước vì một hạng mục phải có khác cần kết quả của nó.
+    weight: 1
+  - id: buffer
+    criterion: Nêu số ngày công dự phòng để trống và những việc cụ thể sẽ dùng tới phần dự phòng đó.
+    weight: 1
+  - id: cost_reason
+    criterion: Giải thích việc loại một hạng mục bằng số ngày công của chính hạng mục đó.
+    weight: 1
+  - id: revisit
+    criterion: Nêu một ngày hoặc một sự kiện cụ thể khi một hạng mục bị loại được đem ra bàn lại.
+    weight: 1
+  - id: sign_off
+    criterion: Nêu tên người phía ngân hàng duyệt phạm vi và ngày hạn duyệt.
+    weight: 1
+pass_score: 3

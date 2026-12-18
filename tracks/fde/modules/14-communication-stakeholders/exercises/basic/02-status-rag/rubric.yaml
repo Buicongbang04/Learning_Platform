@@ -1,0 +1,20 @@
+items:
+  - id: headline
+    criterion: Câu đầu tiên có màu tổng, tên một mốc hoặc việc bị trễ và số ngày trễ bằng con số.
+    weight: 1
+  - id: progress
+    criterion: Kể tên việc đã xong trong kỳ, mỗi việc có một ngày/tháng cụ thể.
+    weight: 1
+  - id: risks
+    criterion: Mỗi rủi ro hoặc vướng mắc đang mở có tên riêng của một người xử lý và một ngày/tháng cụ thể.
+    weight: 1
+  - id: budget
+    criterion: Có số tiền đã chi và số tiền theo kế hoạch, cả hai viết bằng con số.
+    weight: 1
+  - id: ask
+    criterion: Đề nghị người nhận làm một việc cụ thể trước một ngày/tháng cụ thể.
+    weight: 1
+  - id: next
+    criterion: Việc của tuần tới có tên riêng của người làm và ngày/tháng cụ thể.
+    weight: 1
+pass_score: 3

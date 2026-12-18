@@ -1,0 +1,20 @@
+items:
+  - id: delivered
+    criterion: Nêu điều đã bàn giao và chạy được ở khách bằng con số đo được (số hợp đồng, chỉ số eval hoặc thời gian khôi phục).
+    weight: 1
+  - id: money
+    criterion: Nêu NPV và thời gian hoàn vốn (hoặc nói rõ chưa hoàn vốn), kèm giả định lớn nhất đứng sau con số đó.
+    weight: 1
+  - id: limits
+    criterion: Nêu một việc hệ thống chưa làm tốt, bằng con số hoặc ví dụ cụ thể, và điều người dùng phải làm vì thế.
+    weight: 1
+  - id: open_risk
+    criterion: Nêu một rủi ro còn mở sau bàn giao, kèm người hoặc bộ phận theo dõi nó.
+    weight: 1
+  - id: decision
+    criterion: Nêu quyết định cần sponsor đưa ra, hạn chót, và điều xảy ra nếu chưa quyết.
+    weight: 1
+  - id: operations
+    criterion: Nêu ai vận hành hệ thống sau bàn giao và tài liệu họ mở khi có sự cố.
+    weight: 1
+pass_score: 3

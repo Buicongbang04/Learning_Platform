@@ -1,0 +1,20 @@
+items:
+  - id: impact
+    criterion: Nêu tác động lên khách bằng con số, gồm số người dùng hoặc số yêu cầu bị ảnh hưởng và thời gian gián đoạn tính bằng phút hoặc giờ.
+    weight: 1
+  - id: timeline
+    criterion: Có dòng thời gian với giờ cụ thể cho lúc phát hiện, lúc tìm ra nguyên nhân và lúc dịch vụ phục hồi.
+    weight: 1
+  - id: root_cause
+    criterion: Nêu nguyên nhân gốc kỹ thuật cụ thể (thành phần nào, thay đổi gì), không dừng ở triệu chứng hay phỏng đoán.
+    weight: 1
+  - id: proof
+    criterion: Dẫn bằng chứng trực tiếp cho nguyên nhân, ví dụ dòng log, lệnh đã chạy hoặc output thật.
+    weight: 1
+  - id: fix_verified
+    criterion: Nêu thao tác khắc phục đã làm và cách đã kiểm chứng rằng dịch vụ hoạt động lại.
+    weight: 1
+  - id: prevention
+    criterion: Có ít nhất một hành động phòng ngừa cụ thể, ghi tên người phụ trách và ngày hạn hoàn thành.
+    weight: 1
+pass_score: 3

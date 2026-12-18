@@ -1,0 +1,20 @@
+items:
+  - id: problem
+    criterion: Mở đầu bằng điều người dùng gặp phải ở vấn đề số 1, chưa nói tới giải pháp.
+    weight: 1
+  - id: evidence
+    criterion: Có số ticket, số khách hàng bị ảnh hưởng và mã của ít nhất hai ticket.
+    weight: 1
+  - id: impact
+    criterion: Nêu một thiệt hại cụ thể mà khách chịu nếu không sửa, có con số.
+    weight: 1
+  - id: proposal
+    criterion: Nêu thay đổi trong sản phẩm và một chỉ số đo được để biết thay đổi đó có hiệu quả.
+    weight: 1
+  - id: ranking
+    criterion: Giải thích vì sao vấn đề số 1 đứng trên vấn đề số 2 bằng dữ kiện từ ticket.
+    weight: 1
+  - id: loop
+    criterion: Nêu cách báo lại cho các khách đã gửi ticket và thời điểm báo.
+    weight: 1
+pass_score: 3

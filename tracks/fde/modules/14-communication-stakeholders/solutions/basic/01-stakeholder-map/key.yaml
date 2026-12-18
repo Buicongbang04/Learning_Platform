@@ -1,0 +1,18 @@
+people:
+  S01: {influence: [high], interest: [high]}
+  S02: {influence: [high], interest: [high]}
+  S03: {influence: [low], interest: [high]}
+  S04: {influence: [high], interest: [high, low]}
+  S05: {influence: [low], interest: [high, low]}
+  S06: {influence: [high], interest: [low]}
+  S07: {influence: [high, low], interest: [low]}
+  S08: {influence: [high, low], interest: [low]}
+  S09: {influence: [high], interest: [low]}
+  S10: {influence: [low], interest: [high]}
+accountable:
+  D1: [S04]
+  D2: [S06]
+  D3: [S02]
+  D4: [S01, S09]
+  D5: [S01, S09]
+  D6: [S01]

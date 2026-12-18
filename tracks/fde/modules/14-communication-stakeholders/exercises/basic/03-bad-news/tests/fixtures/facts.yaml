@@ -1,0 +1,9 @@
+note: Số liệu hư cấu, cùng nội dung với situation.md
+as_of: 2026-11-23
+original_go_live: 2026-12-07
+users: 14
+decision_deadline: 2026-11-25
+options:
+  - {id: A, go_live: 2026-12-14, extra_cost: 15000000}
+  - {id: B, go_live: 2026-12-09, extra_cost: 48000000}
+  - {id: C, go_live: 2027-01-11, extra_cost: 0}

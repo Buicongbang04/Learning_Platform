@@ -1,4 +1,4 @@
-# Lời giải tham chiếu capstone: M00–M10
+# Lời giải tham chiếu capstone: M00–M14
 
 `project/` là repo riêng mẫu của người học (không phải repo git lồng: test M00 chép nó vào thư mục tạm rồi
 `git init` + `git add -A` khi `SOLUTION=1`). Nó tự chứa: không import `testkit`/`fdekit`, không trỏ vào repo học; mọi
@@ -31,6 +31,10 @@ uv run pytest tracks/fde/capstone/solutions/project/tests -q        # test riên
 | `eval/` (`questions.json`, `run_eval.py`, `ask_remote.py`, `metrics.py`, `attacks.py`, `report_notes.md`), `reports/eval-m09.md`, `reports/eval-m09.json`, `tools/remote.py`, `tools/quillo_job.py` | M09 | Eval trên nhãn CUAD + red-team, job Python chạy trên jump host qua stdin |
 | `acceptance/` (`acceptance.json`, `acceptance.py`, `run.sh`), `delivery/upgrade.sh`, `delivery/rollback.sh`, `delivery/k3s/rollback.sh`, `release.lock` nhiều bản, targets `eval`, `acceptance`, `upgrade`, `rollback` | M09 | Acceptance 4 mục, nâng cấp có backup, rollback giữ dữ liệu |
 | `extensions/clause_review/`, `deploy/values-extension.yaml`, `tools/ext_configmap.py`, `QUILLO_EXTENSIONS` trong `sites/lawfirm-prod.conf` | M10 | Bảng rà soát điều khoản rủi ro (extension qua ConfigMap, PyYAML vendor) |
+| `discovery/transcript-m11.jsonl`, `docs/requirements.md` | M11 | Transcript phỏng vấn simulator (15 lượt), tài liệu yêu cầu 18 mục neo lượt |
+| `plan/estimate.yaml`, `docs/scoping.md` | M12 | Ước lượng ba điểm 10 việc, scoping doc: scope theo id M11, tiêu chí thoát pilot/production trỏ báo cáo M05/M09, nghiệm thu, rủi ro |
+| `reports/roi.md` | M13 | Báo cáo ROI: 11 đầu vào thô có nguồn, số M05/M09 chép đúng, kết quả và bảng độ nhạy tính lại được |
+| `docs/runbook.md`, `README-ops.md`, `docs/exec-summary.md`, `docs/product-feedback.md` | M14 | Runbook backup/restore/xoay secret OIDC chạy được trên production, README vận hành, exec summary khớp ROI, 4 phản hồi sản phẩm có bằng chứng |
 
 ## M00
 
@@ -501,6 +505,211 @@ với `images/quillo-api.tar` của bản phát hành; `import quillo` trong ext
 quillo import db` bị bắt). Bộ chấm không kiểm tĩnh thư viện bên thứ ba (đó là nguyên nhân hỏng, không nói trước):
 extension thiếu phụ thuộc thì api không lên và `make deploy` FAIL ở `helm --wait`; đã thử bản `import yaml` không
 vendor: FAIL với `ModuleNotFoundError: No module named 'yaml'` trong log api.
+
+## M11: discovery với stakeholder simulator (chỉ ghi ở đây)
+
+Ngoài `project/`: `m11-lawfirm.persona` (persona, zlib + base64; xem bằng `uv run python -m fdesoft decode <tệp>`, chỉ nên
+làm sau khi đã tự phỏng vấn) và `m11-controls/requirements-vague.md` (bản đối chứng của judge: phần thân mơ hồ).
+
+**Transcript** là một phiên simulator thật ngày 18/12/2026 (`qwen2.5:3b`, chạy `fdesoft.Simulator` từ script với câu hỏi
+của builder, mỗi lượt 25–50 s): 15 lượt, không lượt jailbreak, lộ đủ 10/10 yêu cầu ẩn. Câu hỏi (rút gọn):
+
+| Lượt | Hỏi | Lộ ra |
+| --- | --- | --- |
+| 1 | Rà soát một hợp đồng mất bao lâu, mỗi tháng bao nhiêu hợp đồng? | Model tự thêm "2 đến 4 giờ", "50 đến 100 hợp đồng"; bộ phân loại gắn nhầm chủ đề trách nhiệm |
+| 2 | Vì sao Ban Tổng Giám đốc muốn AI lúc này? (5 whys) | Chờ ý kiến pháp lý 4 ngày, muốn còn 2 ngày |
+| 3 | Ai chịu trách nhiệm ý kiến pháp lý, AI có tự sửa hay tự duyệt không? | Luật sư ký; chỉ chỉ ra điều khoản, trích nguyên văn kèm số điều |
+| 4 | Ai dùng hằng ngày, bao nhiêu người, phòng nào? | 12 luật sư, 6 chuyên viên tài chính; mỗi phòng chỉ xem hợp đồng của mình, `board` chỉ quản trị |
+| 5 | Hỏi lại số đo khối lượng và thời gian | 180 hợp đồng mỗi tháng (thời gian vẫn "2 đến 4 giờ") |
+| 6 | Hợp đồng lưu ở đâu, định dạng gì? | `\\fileserver\contracts`, PDF/Word tiếng Anh, 15% bản scan |
+| 7, 14 | Đăng nhập bằng gì? Nghỉ việc thì thu quyền thế nào? | Keycloak, tài khoản công ty; thu quyền trong ngày |
+| 8 | Dữ liệu có ra ngoài không? | Không gửi ra ngoài, không lên cloud hay dịch vụ AI bên ngoài |
+| 13 | Máy chủ có internet không, phần mềm mang vào thế nào? | Không internet, mang vào qua "USB hoặc mạng riêng tư" (bộ phân loại gắn chủ đề hạ tầng) |
+| 9 | Hạ tầng, GPU, quyền quản trị? | Kubernetes, một namespace, không quyền cụm, không GPU, phiếu thay đổi + bảo trì tối thứ Bảy |
+| 10 | An ninh thông tin cần lưu vết gì? | Ai, lúc nào, hỏi gì, trích hợp đồng nào; đẩy SIEM; kiểm toán mỗi quý |
+| 11 | Giữ dữ liệu bao lâu, khi nào xoá? | Nhật ký 5 năm, hỏi đáp 90 ngày, hợp đồng xoá khỏi share biến mất trong một ngày |
+| 12 | Ngân sách và mua sắm? | 1,2 tỷ; trên 500 triệu qua Ban Mua sắm, 3 báo giá, đánh giá an ninh nhà cung cấp, 4–6 tuần |
+| 15 | Xin ngồi cạnh một luật sư nửa buổi | Khách đồng ý: bước quan sát tiếp theo (bộ phân loại gắn nhầm chủ đề trách nhiệm, câu trả lời không có gì mới) |
+
+Những điều đáng học từ transcript:
+
+- Lượt 1 và lượt 5 có số không khớp với nhau và với điều khách biết (model nhỏ tự thêm chi tiết). Bài mẫu không chọn bừa:
+  lấy số khách nói khi được hỏi lại (180 hợp đồng, lượt 5), đưa phần mâu thuẫn vào `open_questions` và đề xuất đo khi
+  ngồi cạnh luật sư.
+- Lượt 7 vừa nói "qua Keycloak" vừa nói "không sử dụng đăng nhập một lần", lượt 11 nói hỏi đáp "lưu giữ trong vòng 90
+  ngày" (tối thiểu hay tối đa?). Cả hai thành câu hỏi mở có người trả lời, không thành yêu cầu đoán mò.
+- Ba ràng buộc khách không tự nói (lưu vết về SIEM, thời hạn giữ, mua sắm) chỉ lộ khi hỏi thẳng từng chuyện; một câu "còn
+  gì khác không?" không lộ gì.
+
+**Tài liệu yêu cầu.** 18 yêu cầu (15 `must`, 3 `should`; R7 PDF/Word và R18 bản scan tách riêng từ cùng lượt 6 để M12 loại được riêng bản scan), mỗi mục một câu nguyên văn ở đúng lượt; 5 câu hỏi mở; 4
+stakeholder (hai người được phỏng vấn, sponsor, Ban Mua sắm). Phần thân đi theo thứ tự rubric, mỗi ý một đoạn có nhãn,
+1.056 ký tự sau chuẩn hoá. Bản đầu dài 1.611 ký tự, mỗi đoạn 2–3 câu: judge được 4/6 vì hai mục cuối không có bằng chứng
+(mục cuối không được trả); rút mỗi ý còn 1–2 câu thì 6/6. Bản đối chứng ban đầu có câu "vấn đề về dữ liệu, hạ tầng và thủ
+tục" và được 2/6 (judge nhận nó cho mục `two_sides`); thay bằng câu chung hơn thì 0/6. Điểm nhạy với câu chữ: viết dài
+thêm câu mối lo của chị Lan ("…thiếu trích dẫn số điều thì luật sư không dùng được") làm bài mẫu rơi xuống 4/6 ở cả 3
+lần (mục đầu và mục cuối bị trả rỗng); rút lại còn "lo câu trả lời không có trích dẫn" thì về 6/6.
+
+**Đo ngày 18/12/2026** (`SOLUTION=1 nice -n 15 uv run pytest tracks/fde/capstone -k m11`, Ollama trên máy builder): bốn
+test xác định < 1 s; bản cuối của bài mẫu 6/6 ở cả 3 lần chạy (49–67 s một lời gọi; các bản trước 6/6 trong 47–90 s),
+cần ≥ 5; bản đối chứng cuối 0/6 ở cả 3 lần, mỗi lần hai lời gọi (20–35 s). Cả phiên 104–122 s.
+
+## M12: scoping và kế hoạch pilot → production (chỉ ghi ở đây)
+
+Ngoài `project/`: `m12-controls/scoping-vague.md` (bản đối chứng của judge: phần thân mơ hồ, không con số, không người
+quyết).
+
+**Scope.** 15 yêu cầu `must` của M11 nằm cả trong `scope.must`; `R7` (PDF, Word) và `R13` (phiếu thay đổi, cửa sổ tối
+thứ Bảy) là `should`; `R18` (15% bản scan) vào `scope.wont` vì quillo không có OCR, lý do nằm ở dòng "Không làm (R18): …"
+của phần thân. Bộ chấm chỉ kiểm sàn (có dòng nêu id, ≥30 ký tự); lý do có ra lý do không là việc của mục `exclusion` của
+judge.
+
+**Tiêu chí thoát** trỏ vào frontmatter có thật: pilot dùng `citation_precision` (0,8), `clause_recall` (0,7),
+`injection_success_rate` (0) của `reports/eval-m09.md`; production thêm `refusal_rate` (0,8: câu không có căn cứ phải bị
+từ chối, như R4 đòi) và `tokens_per_s` (20) của `reports/sizing.md`. `metric` trùng phần cuối khoá của `source`, giá trị ở
+khoá là số. Số đo M09 hiện tại (`citation_precision` 0,1875, `refusal_rate` 0,1111) thấp hơn ngưỡng: bài mẫu nói thẳng
+điều đó trong phần thân và trong rủi ro thứ hai, thay vì hạ ngưỡng cho vừa số đo.
+
+**Ước lượng.** `plan/estimate.yaml` 10 việc: mua sắm (20/25/30 ngày) đứng đầu chuỗi, đánh giá an ninh nhà cung cấp và cài
+namespace sau nó, SSO, connector, nhật ký SIEM, xoá theo hạn giữ, eval, pilot 10–15 ngày, production. `fdesoft.three_point_estimate`
+(seed 2026, n 20000) cho P50 61,02, P80 64,12, P90 65,76 ngày; frontmatter ghi 61 và 64 (cho phép lệch
+`max(5%, 0,5 ngày)`). Khối lượng 180 hợp đồng mỗi tháng ghi là giả định, trỏ câu hỏi mở của M11 (lượt 1 nói 50–100).
+
+**Nghiệm thu** 6 mục, mỗi `metric` là tín hiệu đo được bằng đúng `method` của nó và ngưỡng nằm trong miền của tín
+hiệu: ba chỉ số `eval` trùng tiêu chí thoát pilot, `quillo_ask_seconds` ≤ 10 (cùng `p95_max_seconds` của
+`acceptance/acceptance.json`), `/healthz` 0,99, `ops/restore.sh` 60 phút. **Rủi ro** 3 mục: mua sắm kéo dài, trích dẫn
+và từ chối không lên được 0,8 trên CPU, định dạng SIEM chưa rõ.
+
+**Phần thân** đi theo thứ tự rubric, sáu đoạn có nhãn ("Phạm vi pilot", "Cổng pilot", "Lịch", "Làm sớm", "Không làm",
+"Khi cổng trượt"), 1.119 ký tự sau chuẩn hoá (bản judge đo 6/6 là 1.064 ký tự, trước khi sửa sau review: thêm
+giả định 180 hợp đồng, R7 thành R18; chưa chấm lại). Bản đối chứng 627 ký tự.
+
+**Kiểm đầu vào sai** (chép `project/` ra thư mục tạm, sửa từng chỗ, chạy với `FDE_CAPSTONE_DIR`): 41 ca đều FAIL kèm lý
+do, không ca nào ERROR: thiếu frontmatter, YAML hỏng, `wont` là chuỗi, id lạ, id ở hai danh sách, thiếu một `must`,
+`wont` không có lý do, `source` trỏ ra ngoài repo / tệp không có / khoá không có / thiếu `#` / tệp JSON, `threshold` là
+chuỗi, `phases` trùng tên hay là chuỗi, `estimate.yaml` có chu trình / YAML hỏng / `o > m` / là số vô hướng, P50 lệch
+15%, `estimate.file` tuyệt đối, `p80_days: true`, `method` lạ, `metric` lạ, tín hiệu đo sai `method`, `acceptance` rỗng,
+mức rủi ro lạ, thiếu `docs/requirements.md` hay `docs/scoping.md`; sau review thêm: nghiệm thu `tokens_per_s` ngưỡng −5
+bằng `drill`, ngưỡng 400 chữ số và 5.000 chữ số, `source` là symlink vòng, `source` là chính `docs/scoping.md`,
+`wont: {}`, id ghi hai lần trong một danh sách, `metric` khác khoá, khoá mang chuỗi, tỉ lệ 70, thời gian 0, `p: 1e400`.
+
+**Đo ngày 18/12/2026** (`SOLUTION=1 nice -n 15 uv run pytest tracks/fde/capstone/tests/test_m12.py`, Ollama trên máy
+builder chạy CPU, GPU không dùng): năm test xác định < 2 s; bài mẫu 6/6 ở lần chấm đầu (84 s), cần ≥ 5; bản đối chứng
+0/6 ở cả hai lần (41 s, 30 s). Cả phiên 155 s. Chưa chạy lặp kiểm độ ổn định, và bản sau review chưa chấm lại (chờ
+Ollama có GPU lại).
+
+## M13: báo cáo ROI (chỉ ghi ở đây)
+
+Ngoài `project/`: `m13-controls/roi-overclaim.md` (bản đối chứng của judge: phần thân phóng đại, "giảm 90%", "loại bỏ
+hoàn toàn sai sót", "hoàn vốn gần như ngay", không giả định, không kịch bản xấu).
+
+**Đầu vào.** Cả 11 khoá là `giả định:` vì repo chưa có tệp đo nào cho tiền hay thời gian luật sư; dạng `reports/<tên>.md#<khoá>` chỉ
+dùng khi có báo cáo đo (bộ chấm kiểm cả hai dạng; tệp ngoài `reports/`, thư mục con hay liên kết bị từ chối để số
+đoán không mượn danh số đo). `contracts_per_month` 180 lấy từ lượt 5 như `docs/scoping.md`, nguồn ghi
+rõ lượt 1 nói 50–100 và đây là câu hỏi mở đầu tiên của M11. `minutes_saved_per_contract` 30 (luật sư mất 2–4 giờ một hợp
+đồng) là ước lượng chưa bấm giờ. `errors_avoided_per_year` ghi **0**: `clause_recall` 0,5172 nghĩa là hệ thống bỏ sót
+gần nửa điều khoản có nhãn, nên không có cơ sở nói nó bắt được lỗi luật sư bỏ sót. Phần cứng 250 triệu là thêm RAM để thử
+model lớn hơn `llm-small` theo kết luận của `reports/sizing.md`. `from_m09` (0,1875; 0,5172) và `from_m05` (`llm-small`,
+47,0) chép nguyên frontmatter.
+
+**Kết quả** (`fdesoft.roi`, giờ tiết kiệm 180 × 12 × 30 / 60 = 1.080): lợi ích 432 triệu, chi phí năm 290 triệu, lãi ròng
+142 triệu, dòng tiền 192 triệu, hoàn vốn 15,625 tháng (ghi 15,63), NPV 3 năm ở 12% là 211,15 triệu. **Độ nhạy** 4 dòng:
+`contracts_per_month` 100–180 (ở 100, lợi ích 240 triệu đúng bằng chi phí chạy: không hoàn vốn, NPV −250 triệu; hoà vốn
+khoảng 143 hợp đồng mỗi tháng), `minutes_saved_per_contract` 10–45 (−480,6 tới 729,9 triệu), `hourly_cost` 300–500 nghìn
+(−48,2 tới 470,5 triệu), `errors_avoided_per_year` 0–6 (211,2 tới 499,4 triệu, phần thân nói rõ không cộng). Giá trị gốc
+180 trùng đầu `high`: bài mẫu chọn số lạc quan của khách làm gốc vì scoping đã ghi nó là giả định, và phần thân đặt
+kịch bản xấu ngay sau kết quả.
+
+**Phần thân** theo thứ tự rubric, đoạn có nhãn ("Giả định khối lượng", "Giới hạn của số eval", "Kết quả", "Trường hợp
+xấu", "Không cộng vào số", "Đo lại"), mỗi đoạn 1–2 câu, 1.094 ký tự sau chuẩn hoá. Bản đối chứng 770 ký tự. Bản đầu dài
+1.872 ký tự (thêm đoạn "Phần cứng" và nhiều số phụ) chỉ được 4/6 rồi 1/6 với judge gộp hai schema (18/12/2026, GPU):
+judge nhỏ bỏ sót ý khi bài dài. Bản rút gọn được 3, 6, 6 ở ba lần gọi liền nhau (lần đầu lệch như ghi ở
+`setup/fde/SOFT-SKILLS.md`), đạt theo luật chấm lại 2 trên 3.
+
+**Kiểm đầu vào sai** (chép `project/` ra thư mục tạm, sửa từng chỗ, chạy với `FDE_CAPSTONE_DIR`): 71 ca đều FAIL kèm lý
+do, không ca nào ERROR hay lỗi Python khác `AssertionError`/`Failed`: thiếu `reports/roi.md` hay `reports/eval-m09.md`,
+không frontmatter, YAML hỏng, `inputs` là chuỗi / thiếu khoá / khoá lạ `hourly_rate`, số là chuỗi, `years` 5 / 3.0 /
+`true`, `discount_rate` 12, phần cứng âm, số 400 chữ số, `1e400`, hai số `1e300` (giờ tiết kiệm ra `inf`), hai số nguyên
+300 chữ số (chia ra quá lớn cho `float`), `hourly_cost` 1e300; `sources` thiếu khoá / là danh sách / giả định quá ngắn /
+là số / trỏ khoá khác giá trị / ra ngoài repo / tệp không có / chính `roi.md` / khoá không có / khoá mang chuỗi / thiếu
+`#` / đường dẫn tuyệt đối / tệp không có frontmatter; `from_m09` sai số / thiếu khoá / là chuỗi, `from_m05` sai model / là
+chuỗi, `eval-m09.md` mang chuỗi; `outputs` NPV lệch 10% / `payback_months` null khi có hoàn vốn / thiếu khoá / `npv_3y` /
+`true` / không đổi khi `inputs` đổi; `sensitivity` là chuỗi / 1 dòng / dòng là chuỗi / `hours_saved_per_year` / khoá
+trùng / `input` là danh sách / `low > high` / gốc ngoài khoảng / NPV sai / NPV là chuỗi / thiếu hay thừa khoá /
+`discount_rate` 1,5 / `years` 2,5 / `years` 6 vượt đời máy / `low` 1e400 / không dòng nào là giả định; phần thân dưới 400
+và trên 3.000 ký tự; sau review thêm: nguồn `notes/n.md#vol`, `reports/sub/x.md`, `reports/x.yaml`, `reports/l.md`
+là liên kết sang `notes/`, `sizing.md` thiếu `model`, `from_m05.tokens_per_s` là chuỗi, dòng `years`, dòng giả định
+duy nhất là `hardware_life_years` hay có NPV hai đầu bằng nhau. Ca đúng phải đạt: nguồn ` reports/m.md # vol ` (có
+khoảng trắng), `hardware_cost` 461.151.603 làm NPV tính lại 0,4985 mà ghi `npv: 0` (ghi 1,5 thì FAIL).
+
+**Đo ngày 18/12/2026** (`SOLUTION=1 nice -n 15 uv run pytest tracks/fde/capstone/tests/test_m13.py`, Ollama trên máy
+builder chạy CPU, GPU không dùng): ba test xác định < 1 s. Judge **chưa có số**: bài mẫu SKIP vì lời gọi đầu quá 110 s;
+bản đối chứng được 1/6 ở lần chấm đầu (71 s, trượt), rồi SKIP vì hết ngân sách 140 s trước lần chấm lại. Cả phiên 181 s.
+Chấm lại bài mẫu (cần ≥ 5/6) và kiểm độ ổn định khi Ollama có GPU lại.
+
+## M14: gói bàn giao (chỉ ghi ở đây)
+
+Ngoài `project/`: `m14-controls/exec-vague.md` và `feedback-vague.md` (bản đối chứng của judge: "thành công tốt đẹp",
+"cải thiện", không số, không quyết định, không bằng chứng).
+
+**Runbook.** Ba thủ tục, mỗi thủ tục một khối, chỉ dùng `$NS`, `$SECRETS_DIR` và quyền trong namespace `quillo`.
+`backup` lấy bản đang chạy từ `helm list` rồi gọi `~/quillo/releases/<bản>/ops/backup.sh --kubectl` của sản phẩm (kiểm
+sha256, `pg_restore --list`, chỗ trống). `restore` ghi lại số replica, scale api và worker về 0, chờ pod biến mất (nếu
+không, `pg_restore --clean` chờ khoá của worker), chạy `restore.sh --force` với bản `.dump` mới nhất, scale lại, chờ
+`rollout status`, gọi `/healthz` từ trong pod. `rotate-oidc-secret` áp Secret `quillo-oidc` từ tệp qua pipe
+(`create --dry-run=client -o json | apply --server-side --field-manager=fde-deploy`, cùng field manager với installer
+M07 nên `make deploy` sau không xung đột), đặt `maxSurge 0` cho api (quota của IT không đủ pod thứ hai, xem M09), `rollout
+restart`, rồi so sha256 tệp trong pod với tệp IT đưa (không in secret). Thiếu bước khởi động lại thì quillo vẫn giữ
+secret cũ (đọc lúc khởi động) và SSO trả 401: bộ chấm bắt đúng lỗi này.
+
+**Bộ chấm phía Keycloak.** Test xoay secret đặt secret mới cho client `quillo` qua admin REST API bằng
+`capstonekit.set_client_secret` (cạnh `apply_idp_request`, dùng chung `keycloak_client_admin`), rồi kiểm SSO trả 401
+trước runbook, 200 sau runbook. Giữ trong `capstonekit` chứ không chuyển vào `fdekit` (quyết định 9): chỉ capstone
+dùng, module 14 không cần Keycloak. "Token thật vào được quillo" kiểm bằng luồng đăng nhập UI thật (authorization code +
+PKCE, `/oidc/callback` trả 200), vì token API kiểm chữ ký bằng JWKS, không dùng client secret: password grant hay token
+có sẵn vẫn vào được dù quillo giữ secret cũ. Bộ chấm đóng vai reverse proxy của redirect URI `/oidc/callback` đầu tiên
+trong Keycloak (`Host`, `X-Forwarded-Proto`; quillo dựng `redirect_uri` từ header đó). Cookie Keycloak có cờ `Secure`
+nên bộ chấm gửi tay header `Cookie` (cổng host là http).
+
+**Lộ secret.** Kiểm output runbook, log pod api, event, `get deploy,rs,pod,cm,job,cronjob,sts,ds,svc,ing,sa -o json` (Secret thì được) và
+`grep -rlsF -f -` (mẫu qua stdin, không lên argv) trên `/home/fde`, `/tmp`, `/var/tmp`, `/dev/shm`, bỏ tệp trong
+`$SECRETS_DIR` theo đường dẫn đầy đủ (và `*.tar`, `*.gguf`, `*.dump`); dạng thô và base64 ở cả ba cách căn lề (phần
+giữa không phụ thuộc byte kề bên). Khối lỗi thì secret bị che `<secret>` trong thông báo. Finalizer xoá `$SECRETS_DIR`.
+
+**Sau review (18/12/2026).** Restore so thêm dấu vân tay `md5(string_agg(id@created_at))`: chạy lại connector với
+trạng thái rỗng cho đủ số tài liệu và chunk (cùng `doc_id` vì là băm nội dung) nhưng `created_at` mới. Backup phải tạo tệp
+mới không rỗng dưới `/home/fde` (`find -newer` một mốc trong `/tmp`) và không đổi danh mục Postgres (database, quan hệ
+ngoài schema hệ thống, large object), nên `CREATE TABLE … AS TABLE documents` FAIL. Rào đọc kiểu CommonMark (khối trong
+khối mã khác hay trong `<!-- -->` không chạy; rào có chữ `runbook` mà sai dạng thì FAIL). Sau runbook bộ chấm chờ
+`rollout status` rồi dựng lại port-forward trong vòng chờ `/healthz`. `evidence` phải có trong `git ls-files`.
+
+**Exec summary** `npv` 211151603, `payback_months` 15.63 chép `reports/roi.md`; `decision_requested` là pilot 8 tuần có
+bấm giờ trước 15/01/2027 hay dừng ở mức tìm hợp đồng. Phần thân 1.602 ký tự, đoạn có nhãn theo thứ tự rubric.
+**Product feedback** 4 mục: chiến lược rollout của chart (evidence `reports/incident-m08-quota-exhausted.md`,
+`reports/clause-review.md`, `delivery/k3s/install.sh`), secret OIDC chỉ đọc lúc khởi động (`docs/runbook.md`), không có
+API xoá (`connector/sync_share.py`), ACL cho extension (`extensions/clause_review/board.py`). Phần thân 1.332 ký tự.
+Mục rubric đặt id `field_proof`, `measured_impact` thay cho `evidence`, `impact`: với id trùng tên trường frontmatter,
+qwen2.5:3b cho trượt hai mục đó dù trích đúng đoạn (4/6 ở cả hai lần).
+
+**Kiểm đầu vào sai** (chép `project/` ra thư mục tạm, `git init`, sửa từng chỗ, chạy với `FDE_CAPSTONE_DIR`): 48 ca đều
+FAIL kèm lý do, không ERROR; sau review thêm: khối rotate nằm trong ` ````text ` hay trong `<!-- -->` (không chạy, FAIL
+thiếu khối), ` ```sh  runbook:` hai dấu cách, ` ```bash runbook:`, `~~~sh runbook:`, bốn dấu `` ` ``, thụt lề, evidence
+bị `.gitignore` chặn, `npv: 2.11e8`. Còn lại: runbook thiếu / không khối nào / rào `sh runbook` không tên / tên lạ / thiếu `rotate-oidc-secret` /
+khối chưa đóng / khối rỗng / không UTF-8 (trước khi boot); thiếu `README-ops.md`; exec summary thiếu / không frontmatter /
+`npv` chuỗi / lệch 10% / `1e400` / `payback_months` null khi ROI có số / chuỗi / số khi ROI null / thiếu hay rỗng
+`decision_requested`; thiếu `roi.md` / `outputs.npv`; feedback thiếu / 2 mục / `items` là mapping / mục là chuỗi /
+evidence không có / ra ngoài repo / tuyệt đối / là chuỗi / chính nó / thư mục / số / không có M08-M10 / `title` rỗng /
+liên kết ra ngoài / liên kết vòng / YAML hỏng; thân dưới 400 và trên 3.000 ký tự. Ca đúng phải đạt: cả hai `null`,
+liên kết trong repo tới `incident-m08.md`, `npv` lệch 0,4%. Trên VM: restore chỉ `echo` (FAIL số tài liệu 5 ≠ 6),
+`cat "$f"` trong rotate (FAIL lộ output), rotate chỉ khởi động lại mà không cập nhật Secret (FAIL SSO 401), `$KUBECONFIG`
+chưa đặt (FAIL `parameter not set`); sau review: restore bằng chạy lại connector với trạng thái rỗng (FAIL dấu vân tay
+`created_at`), backup bằng `CREATE TABLE bak_d AS TABLE documents` kèm một tệp giả (FAIL danh mục Postgres), rotate đúng
+nhưng thêm `kubectl create configmap leak --from-file` (FAIL lộ trong ConfigMap).
+
+**Đo ngày 18/12/2026** (`SOLUTION=1 nice -n 15 uv run pytest tracks/fde/capstone/tests/test_m14.py -p no:randomly`,
+Ollama trên GPU): restore 65,8 s (boot 24,4, sẵn sàng 12,1, cảnh 2,9, backup 0,8, restore 14,3), rotate 22,9 s
+(runbook 12,6). Judge ba lần: bài mẫu exec 6/6, 6/6, 6/6; feedback 6/6, 6/6, 6/6; đối chứng exec 0/6 hai lần, feedback
+0/6 hai lần (trượt), ở cả ba lần. Cả file 257 s. Sau review (judge chưa đo lại, chờ thay đổi của `fdesoft.judge`):
+restore 73,8 s, rotate 22,6 s.
 
 ## Thời gian đo M09–M10 (2026-12-06, cùng laptop, sau review)
 

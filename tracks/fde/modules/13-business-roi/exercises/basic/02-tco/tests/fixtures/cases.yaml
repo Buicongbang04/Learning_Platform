@@ -1,0 +1,57 @@
+cases:
+- name: gio-hanh-chinh
+  prices: {}
+  usage: {hours_per_month: 220, storage_gb: 500, egress_gb_per_month: 200}
+  years: 3
+  expected: {onprem: 40066.752, cloud: 25776.0, cheaper: cloud, breakeven_hours: 385.402222}
+- name: chay-24-7
+  prices: {}
+  usage: {hours_per_month: 730, storage_gb: 500, egress_gb_per_month: 200}
+  years: 3
+  expected: {onprem: 40066.752, cloud: 69840.0, cheaper: onprem, breakeven_hours: 385.402222}
+- name: tat-may
+  prices: {}
+  usage: {hours_per_month: 0, storage_gb: 500, egress_gb_per_month: 200}
+  years: 3
+  expected: {onprem: 40066.752, cloud: 6768.0, cheaper: cloud, breakeven_hours: 385.402222}
+- name: mot-nam
+  prices: {}
+  usage: {hours_per_month: 400, storage_gb: 500, egress_gb_per_month: 200}
+  years: 1
+  expected: {onprem: 21955.584, cloud: 13776.0, cheaper: cloud, breakeven_hours: 684.013333}
+- name: nam-nam
+  prices: {}
+  usage: {hours_per_month: 400, storage_gb: 500, egress_gb_per_month: 200}
+  years: 5
+  expected: {onprem: 58177.92, cloud: 68880.0, cheaper: onprem, breakeven_hours: 325.68}
+- name: du-lieu-lon
+  prices: {}
+  usage: {hours_per_month: 300, storage_gb: 20000, egress_gb_per_month: 3000}
+  years: 3
+  expected: {onprem: 40066.752, cloud: 111960.0, cheaper: onprem, breakeven_hours: -532.097778}
+- name: khong-gpu
+  prices:
+    onprem: {gpu_count: 0, power_watts: 450}
+    cloud: {instance_per_hour: 0.8}
+  usage: {hours_per_month: 730, storage_gb: 200, egress_gb_per_month: 50}
+  years: 3
+  expected: {onprem: 32001.376, cloud: 26226.0, cheaper: cloud, breakeven_hours: 930.533889}
+- name: cloud-mien-phi-gio
+  prices:
+    cloud: {instance_per_hour: 0}
+  usage: {hours_per_month: 730, storage_gb: 500, egress_gb_per_month: 200}
+  years: 3
+  expected: {onprem: 40066.752, cloud: 6768.0, cheaper: cloud, breakeven_hours: null}
+- name: so-thuc
+  prices:
+    admin_hourly_cost: 27.5
+    onprem: {pue: 1.35, electricity_per_kwh: 0.087}
+  usage: {hours_per_month: 512.5, storage_gb: 750.5, egress_gb_per_month: 120.25}
+  years: 3
+  expected: {onprem: 37601.9274, cloud: 51331.41, cheaper: onprem, breakeven_hours: 353.593951}
+- name: dien-dat
+  prices:
+    onprem: {electricity_per_kwh: 0.32, pue: 2.0}
+  usage: {hours_per_month: 500, storage_gb: 500, egress_gb_per_month: 200}
+  years: 3
+  expected: {onprem: 51041.28, cloud: 49968.0, cheaper: cloud, breakeven_hours: 512.422222}

@@ -1,0 +1,70 @@
+log:
+  n_raw: 60
+  invalid: [HD-2026-1045]
+  outliers: [HD-2026-1018, HD-2026-1039]
+  n_used: 57
+  mean: 91.719298246
+  median: 79.0
+  sd: 44.345137592
+  ci_low: 80.754385965
+  ci_high: 103.824561404
+  required_n: 303
+  by_type:
+    dai-ly: {n: 21, mean: 83.714285714}
+    lao-dong: {n: 14, mean: 55.857142857}
+    mua-sam: {n: 12, mean: 92.583333333}
+    tai-bao-hiem: {n: 10, mean: 157.7}
+tukey:
+- name: it-hon-4
+  values: [5, 500, 6]
+  expected: []
+- name: mot-ngoai-lai-cao
+  values: [50, 52, 55, 53, 51, 400, 54]
+  expected: [5]
+- name: hai-phia
+  values: [1, 100, 101, 99, 102, 98, 103, 900]
+  expected: [0, 7]
+- name: bang-nhau
+  values: [30, 30, 30, 30, 30]
+  expected: []
+- name: k-1.5
+  values: [50, 52, 55, 53, 51, 70, 54]
+  k: 1.5
+  expected: [5]
+- name: dung-hang-rao
+  values: [30, 0, 10, 10, 10, 10, 20]
+  expected: []
+- name: vuot-hang-rao
+  values: [30.5, 0, 10, 10, 10, 10, 20]
+  expected: [0]
+bootstrap:
+- name: nho
+  values: [40, 55, 61, 72, 90, 47, 66, 58, 81, 49, 77]
+  seed: 2026
+  n_boot: 10000
+  level: 0.95
+  expected: [54.818181818, 71.909090909]
+- name: seed-khac
+  values: [40, 55, 61, 72, 90, 47, 66, 58, 81, 49, 77]
+  seed: 7
+  n_boot: 10000
+  level: 0.95
+  expected: [54.727272727, 72.181818182]
+- name: muc-90
+  values: [12.5, 14.0, 9.75, 20.25, 11.0, 16.5, 13.0]
+  seed: 2026
+  n_boot: 5000
+  level: 0.9
+  expected: [11.892857143, 16.0]
+- name: mot-mau
+  values: [3, 8, 1, 9]
+  seed: 1
+  n_boot: 1
+  level: 0.95
+  expected: [6.75, 6.75]
+- name: hai-mau
+  values: [3, 8, 1, 9]
+  seed: 1
+  n_boot: 2
+  level: 0.5
+  expected: [6.1875, 6.5625]

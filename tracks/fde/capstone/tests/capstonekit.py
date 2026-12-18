@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import math
 import os
 import re
 import secrets
@@ -86,6 +87,46 @@ def need_files(repo: Path, *rels: str) -> None:
     missing = [rel for rel in rels if not (repo / rel).is_file()]
     if missing:
         pytest.fail(f"Repo {repo} còn thiếu: {', '.join(missing)} (xem đề milestone)")
+
+
+def number(value) -> bool:
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return False
+    try:
+        return math.isfinite(float(value))
+    except OverflowError:
+        return False
+
+
+def show(value) -> str:
+    text = repr(value)
+    return text if len(text) <= 40 else text[:37] + "..."
+
+
+def repo_file(capstone: Path, rel, where: str) -> Path:
+    assert isinstance(rel, str) and rel.strip() and "\0" not in rel, f"{where}: cần đường dẫn tệp tương đối trong repo"
+    assert not Path(rel).is_absolute(), f"{where}: {rel!r} phải là đường dẫn tương đối tính từ gốc repo"
+    problem = None
+    try:
+        root = capstone.resolve()
+        path = (root / rel).resolve()
+        inside = path == root or root in path.parents
+        exists = inside and path.is_file()
+    except (OSError, RuntimeError) as error:
+        problem = str(error)
+    if problem:
+        pytest.fail(f"{where}: không đọc được đường dẫn {rel!r}: {problem}", pytrace=False)
+    assert inside, f"{where}: {rel!r} trỏ ra ngoài repo"
+    assert exists, f"{where}: repo không có tệp {rel}"
+    return path
+
+
+def lookup(data, dotted: str):
+    for part in dotted.split("."):
+        if not isinstance(data, dict) or part not in data:
+            return None, False
+        data = data[part]
+    return data, True
 
 
 def sha256(path: Path) -> str:
@@ -414,8 +455,8 @@ def parse_idp_request(path: Path) -> list[dict]:
     return changes
 
 
-def apply_idp_request(site, changes: list[dict]) -> None:
-    """Đóng vai IT khách: áp từng thay đổi lên client `quillo` qua admin REST API của Keycloak."""
+def keycloak_client_admin(site) -> tuple[str, str, dict]:
+    """(URL admin của realm, URL admin của client `quillo`, header Authorization) bằng tài khoản admin của Keycloak."""
     import requests
 
     login = requests.post(f"{site.keycloak_host}/realms/master/protocol/openid-connect/token",
@@ -425,7 +466,25 @@ def apply_idp_request(site, changes: list[dict]) -> None:
     auth = {"Authorization": f"Bearer {login.json()['access_token']}"}
     base = f"{site.keycloak_host}/admin/realms/{fdekit.KEYCLOAK_REALM}"
     [client] = requests.get(f"{base}/clients", params={"clientId": "quillo"}, headers=auth, timeout=30).json()
-    url = f"{base}/clients/{client['id']}"
+    return base, f"{base}/clients/{client['id']}", auth
+
+
+def set_client_secret(site, secret: str) -> None:
+    """Đóng vai IT khách: đặt client secret mới cho client `quillo` trong Keycloak (secret cũ hết hiệu lực ngay)."""
+    import requests
+
+    _, url, auth = keycloak_client_admin(site)
+    current = requests.get(url, headers=auth, timeout=30).json()
+    done = requests.put(url, headers=auth, json=current | {"secret": secret}, timeout=30)
+    if done.status_code not in (200, 204):
+        pytest.fail(f"IT không đặt được client secret mới trong Keycloak: {done.status_code} {done.text[:300]}")
+
+
+def apply_idp_request(site, changes: list[dict]) -> None:
+    """Đóng vai IT khách: áp từng thay đổi lên client `quillo` qua admin REST API của Keycloak."""
+    import requests
+
+    base, url, auth = keycloak_client_admin(site)
     for i, change in enumerate(changes):
         if change["type"] == "add-protocol-mapper":
             done = requests.post(f"{url}/protocol-mappers/models", headers=auth, json=change["mapper"], timeout=30)

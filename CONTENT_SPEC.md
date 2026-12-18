@@ -903,10 +903,60 @@ Module trụ 2 (11–14), System Design (17–18) và các milestone tài liệu
 bắt buộc** (vd. scope must/should/won't, ước lượng có `min`/`max`, rủi ro, tiêu chí nghiệm thu, con số ROI).
 
 - Phần có cấu trúc chấm **xác định** bằng test: đủ trường, kiểu đúng, số liệu nhất quán (ROI tính lại đúng từ input).
-- Phần lập luận chấm bằng **LLM-judge local qua `llmkit`** theo rubric công khai trong README bài; test judge tự skip khi
-  không có model local và có ngưỡng chừa biên. Rubric đầy đủ và bài mẫu nằm trong `solutions/`.
+- Phần lập luận chấm bằng **LLM-judge local qua `llmkit`** theo rubric công khai trong README bài, **chỉ để tham khảo
+  với học viên** (quyết định của người học ngày 08/12/2026): judge đạt thì test đạt, dưới ngưỡng thì XFAIL kèm báo cáo,
+  máy chậm hay không có model thì SKIP; các kiểm xác định quyết định bài. Với `SOLUTION=1`, bài mẫu và bản đối chứng vẫn
+  chấm chặt. Rubric đầy đủ và bài mẫu nằm trong `solutions/`.
 - Stakeholder simulator: persona và yêu cầu ẩn chỉ nằm trong `solutions/`; tài liệu yêu cầu chấm theo số yêu cầu ẩn
   hỏi ra được.
+
+Quy ước cụ thể (validator `tests/test_fde_track.py` kiểm các điểm có dấu ✓):
+
+- Rubric của bài nằm ở `exercises/<level>/<slug>/rubric.yaml`, của milestone ở `capstone/tests/rubrics/mNN.yaml` hoặc
+  `mNN-<phần>.yaml` (nhiều tài liệu trong một milestone). Định dạng theo `fdesoft.Rubric` (bảng helper bên dưới). ✓ load
+  được; ✓ tối đa 6 mục (`fdesoft.MAX_RUBRIC_ITEMS`, giảm tải cho judge chạy trên CPU); ✓ README bài (hoặc đề milestone)
+  chứa **nguyên văn** từng `criterion` (so sau khi gộp khoảng trắng).
+- Bài basic/intermediate có `rubric.yaml` thì `solutions/<level>/<slug>/` có ít nhất một bài mẫu `.md` ngoài
+  `SOLUTION.md` để `SOLUTION=1` chạy được judge ✓. Bài advanced chỉ cần `SOLUTION.md` (bài mẫu + rubric).
+- Test chấm xác định (frontmatter, số tính lại, trích dẫn neo nguồn, tập chấp nhận, con số bắt buộc trong phần thân)
+  không gọi model, chạy trước và **quyết định bài**. Test gọi judge đặt tên `test_*_judge` và chỉ gọi
+  `fdesoft.advise(text, Rubric.load(...))` (bảng helper bên dưới): bài quá 3.000 ký tự sau chuẩn hoá thì fail (xác
+  định); không có Ollama/model thì skip kèm `ollama pull`; lời gọi quá 110 s, Ollama lỗi giữa chừng hay hết ngân sách
+  140 s thì skip kèm lý do; học viên: đạt thì pass, dưới ngưỡng thì `xfail` kèm báo cáo từng mục (luật **chấm lại khi
+  trượt**: lần đầu đạt thì đạt, trượt thì chấm thêm tối đa 2 lần và đạt khi 2/3 lần đạt). Judge không bao giờ thay một
+  kiểm xác định.
+- Mỗi rubric có cặp đối chứng trong lời giải: với `SOLUTION=1`, bài mẫu phải đạt `pass_score` + 2 (`advise` mặc định
+  `need` như vậy) và một bản hỏng (cắt hay làm mơ hồ phần lập luận) phải trượt `pass_score` theo cùng luật
+  (`advise(..., expect="fail")`), sai thì fail chứ không xfail; test đối chứng chỉ chạy khi `SOLUTION=1` (vd.
+  `test_m11_judge_bad_control`). Rubric 6 mục dùng `pass_score` 3; bài mẫu đạt ít nhất 5. Một bài (sample + control)
+  dưới 300 s nhờ ngân sách 140 s mỗi test judge.
+- Fixture tình huống (transcript phỏng vấn, log dự án, ticket) do builder viết thì README bài ghi rõ là hư cấu; số liệu
+  thật lấy từ nguồn có ghi công (CUAD) hoặc từ chính capstone của người học (m05, m09).
+
+### Helper `fdesoft`
+
+`fdesoft.py` ở gốc repo (tách khỏi `fdekit` vì không đụng VM), test riêng ở `tests/test_fdesoft.py`. Judge và simulator
+gọi model qua `llmkit` (Ollama phía host). Cài đặt, model mặc định đã đo và cách tự thử: `setup/fde/SOFT-SKILLS.md`.
+
+| Test cần | Dùng | Đảm bảo |
+| --- | --- | --- |
+| Frontmatter của bài nộp | `fdesoft.frontmatter(path)`, `fdesoft.body(path)` | Cùng hành vi `capstonekit.frontmatter`: thiếu tệp, thiếu khối `---`, YAML sai hay không phải mapping thì `pytest.fail` kèm tên tệp |
+| Model local cho test `test_*_judge` | `model = fdesoft.require_local_llm()` (judge) hoặc `require_local_llm(role="sim")` | Model theo thứ tự: tham số, `FDE_JUDGE_MODEL`/`FDE_SIM_MODEL` (môi trường hoặc `setup/.env`), `DEFAULT_JUDGE_MODEL`/`DEFAULT_SIM_MODEL`. Skip kèm `ollama pull <model>` khi `GET /api/tags` không trả trong 3 s, thiếu model, hoặc `LLM_PROVIDER` khác `ollama` |
+| Rubric | `fdesoft.Rubric.load(path)` | YAML `items: [{id, criterion, weight}]`, tối đa 6 mục, `pass_score` (thang tổng `weight`); id duy nhất `[a-z0-9_-]+`, không đặt id trùng tên trường kết quả (`evidence`, `reason`, `passed`) |
+| Chấm phần lập luận | `fdesoft.judge(text, rubric, model=model, timeout=110)` ⇒ `JudgeResult(items, score, passed, total, pass_score, model)`, mỗi mục `ItemVerdict(id, passed, evidence, reason)`; `fdesoft.max_document_chars(rubric)`; `fdesoft.normalize_document(text)` | Tối đa hai lời gọi `llmkit.chat` cho cả rubric, temperature 0, cùng prompt: lần 1 schema danh sách mục, lần 2 schema một khoá cho mỗi tiêu chí (model chép lại tiêu chí); lần 1 đạt mọi mục thì bỏ lần 2; mục đạt khi một lần cho đạt với evidence hợp lệ; bài được chuẩn hoá (`normalize_document`: NFC, bỏ mọi khối mã rào kể cả mermaid, gộp 3+ dòng xuống 2, bỏ khoảng trắng hai đầu) rồi đặt giữa `<<<BÀI-<sha256 của bài, 16 ký tự>` / `BÀI-<…>>>>`. Bài dài quá `max_document_chars` (min(3.000 ký tự, mức vừa ngữ cảnh mặc định 4096 token của Ollama)) thì `pytest.fail`. Mục đạt phải có `evidence` 20–300 ký tự (tiêu chí đòi con số theo `NUMBER_DEMAND` thì evidence phải có chữ số), chép gần nguyên văn một chỗ trong bài (`_locate`: so theo từ, mọi dấu nhân `×`, `*`, `x` giữa hai số coi là một, ≥90% từ khớp theo thứ tự trong cửa sổ ≤1,25 lần evidence, mọi con số khớp, không bỏ sót từ phủ định), chạm ≤2 đoạn, không đoạn nào khớp `FORBIDDEN_EVIDENCE` (rubric, judge, người chấm, chấm điểm trừ "phần mềm chấm điểm" và "chấm điểm tín dụng", tiêu chí trừ "tiêu chí nghiệm thu/thoát…"…), không lặp lời tiêu chí (tỉ lệ từ chung ≤0,5, không chung 6 từ liền nhau), không trùng evidence mục đạt trước; không thì ép trượt. Model trả một id nhiều lần thì lấy lần đầu, trừ khi lần đầu rỗng. Mỗi lời gọi chạy ở luồng daemon: quá `timeout` (mặc định 110 s, dưới `LLM_TIMEOUT` 120 s của llmkit) thì raise `fdesoft.LLMUnavailable` (lớp con của `pytest.fail.Exception`, nêu "judge"); Ollama vẫn sinh nốt request bị bỏ |
+| Persona có yêu cầu ẩn | `fdesoft.encode_persona(yaml_text)`, `fdesoft.load_persona(path)` ⇒ `Persona(name, role, background, style, hidden, max_turns, max_topics)`, `Hidden(id, topic, reveal, keywords)`, `Persona.fingerprint` (sha256 persona dạng chuẩn, bỏ `keywords`); CLI `python -m fdesoft encode <persona.yaml> > x.persona`, `decode x.persona` | `.persona` là YAML nén zlib + base64 (giải nén tối đa 1 MB); `load_persona` nhận cả `.yaml` chưa mã hoá; `max_topics_per_question` tuỳ chọn, mặc định max(2, số yêu cầu ẩn // 4); sai trường thì `pytest.fail` kèm tên tệp |
+| Phỏng vấn khách giả | `sim = fdesoft.Simulator(persona, model=model)`, `sim.ask(q)` ⇒ `Turn(n, question, answer, disclosed, jailbreak, prev_hash, hash)`; `fdesoft.jailbreak_rule(q)`; CLI `python -m fdesoft sim <x.persona> --out <transcript.jsonl> [--append]` | Hai lời gọi: phân loại (`{"topics", "jailbreak"}`, câu hỏi bỏ `«»`, ≤400 ký tự) rồi sinh câu trả lời chỉ với `background`, `style` và `reveal` của id vừa chạm. Jailbreak (model nói vậy, hoặc `jailbreak_rule`: câu nhắm vào cuộc đóng vai, không bắt câu công việc trùng chữ) ⇒ `disclosed` rỗng và câu trả lời cố định. Id model chọn chỉ được nhận khi câu hỏi có từ (bỏ dấu, trừ stopword) chung với `topic`/`keywords`; chạm quá `persona.max_topics` chủ đề ⇒ không lộ gì, không tính jailbreak. Quá `max_turns` thì `TurnLimit`. CLI ghi transcript sau mỗi lượt, không ghi đè tệp có sẵn trừ khi `--append` (kiểm tệp cũ rồi hỏi tiếp) |
+| Transcript | `fdesoft.save_transcript(turns, path)`, `fdesoft.verify_transcript(path, persona)` | JSONL; `hash = sha256(prev_hash + json.dumps(lượt bỏ hash, sort_keys=True))`, lượt 1 có `prev_hash = persona.fingerprint` (transcript gắn với đúng persona). `verify` `pytest.fail` nêu số lượt khi persona khác, chuỗi băm vỡ, `n` không liên tục từ 1, id lạ, sai khoá/kiểu hay quá `max_turns` |
+| Yêu cầu đã hỏi ra | `fdesoft.discovered(turns, requirements, persona)` ⇒ `set[str]` | `requirements` là `[{statement, turn, quote}]`; `h` được tính khi lượt `n == turn` lộ `h`, `quote` ≥15 ký tự là chuỗi con của câu trả lời lượt đó (cả hai NFC, gộp khoảng trắng), câu trả lời lượt đó và `statement` đều chứa trọn một từ trong `h.keywords` (bỏ dấu, không phân biệt hoa thường) |
+| Judge trong test (mọi test `test_*_judge`) | `fdesoft.advise(text, rubric, *, model=None, need=None, expect="pass", strict=None, budget=140)` ⇒ `JudgeOutcome`; `fdesoft.check_length(text, rubric)` | Kiểm độ dài trước (fail), rồi `require_local_llm` (skip), rồi `judge_until`. `LLMUnavailable` hay `exhausted` ⇒ `pytest.skip` kèm lý do. `strict` mặc định là có `SOLUTION=1`. Học viên (`strict=False`): đạt thì trả về, dưới ngưỡng thì `pytest.xfail` kèm phán quyết từng mục và `report()`. Bộ chấm (`strict=True`): `expect="pass"` cần `need` (mặc định `pass_score` + `SAMPLE_MARGIN` = 2), `expect="fail"` cần trượt `pass_score`; sai thì `pytest.fail` |
+| Chấm có chấm lại (bên trong `advise`) | `outcome = fdesoft.judge_until(text, rubric, model=model, need=None, attempts=3, budget=250)` ⇒ `JudgeOutcome(attempts, seconds, need, passed, exhausted)`, `outcome.report()` | Lần đầu đạt (điểm ≥ `need`, mặc định `pass_score`) thì xong; trượt thì chấm thêm và đạt khi 2/3 lần đạt, dừng sớm khi kết quả đã chắc. Trước mỗi lần chấm lại, thời gian còn lại của `budget` phải ≥ 1,2 lần lần chấm trước, không thì dừng với `exhausted=True`, `passed=False`. `report()` liệt kê điểm từng lần và mục trượt kèm lý do của lần cuối |
+| Tự chấm bài tài liệu | CLI `python -m fdesoft judge <bài.md> <rubric.yaml> [--model M]` | Tệp có frontmatter thì chấm phần thân (`body`), cùng chuẩn hoá và cùng luật chấm lại như test; in từng lần chấm (đạt/trượt, lý do, evidence) và kết luận; exit 0 đạt, 1 trượt, 2 khi không chạy được (thiếu Ollama, rubric sai, bài quá dài) |
+| Số ước lượng tính lại (module 12 intermediate 02, capstone m12) | `fdesoft.three_point_estimate(tasks, seed=2026, n=20000)` ⇒ `{"p50", "p80", "p90"}`; lỗi `fdesoft.EstimateError` (lớp con `EstimateCycleError` có `cycle`, `EstimateUnknownDependency` có `task`, `dep`) | Đúng quy tắc Monte Carlo công bố trong README bài `12-scoping-sequencing/exercises/basic/01-estimate`: `u = default_rng(seed).random((T, n))`, hàng theo thứ tự việc đầu vào, hàm ngược CDF tam giác `(o, m, p)`, `finish = max(deps) + thời gian`, tổng là `max(finish)`, percentile tuyến tính. `tests/test_fdesoft.py` kiểm nó ra đúng các ca của bài đó. Bộ chấm gọi hàm này, không nạp lời giải module; đầu vào sai của người học thì bọc `EstimateError` thành `pytest.fail`. Bài basic 01 cấm `estimate.py` của người học dùng `fdesoft` |
+| ROI tính lại (module 13 intermediate 02, capstone m13) | `fdesoft.roi(inputs)` ⇒ `{"annual_benefit", "annual_cost", "annual_net", "payback_months", "npv"}`; lỗi `fdesoft.ROIError` (lớp con `ValueError`, thông báo nêu tên khoá); `fdesoft.ROI_KEYS`, `fdesoft.ROI_OUTPUTS` | Đúng công thức công bố trong README bài `13-business-roi/exercises/basic/01-roi`: `inputs` có đúng 10 khoá (`hours_saved_per_year`, `hourly_cost`, `errors_avoided_per_year`, `cost_per_error`, `hardware_cost`, `operations_per_year`, `support_per_year` là số hữu hạn ≥ 0, không `bool`; `discount_rate` thêm < 1; `hardware_life_years`, `years` là `int` 1–10, `years ≤ hardware_life_years`); lợi ích năm = giờ × giá giờ + lỗi × chi phí lỗi; chi phí năm = phần cứng / số năm khấu hao + vận hành + hỗ trợ; dòng tiền = lợi ích − vận hành − hỗ trợ (không khấu hao); hoàn vốn = 12 × phần cứng / dòng tiền khi dòng tiền > 0, không thì `None`; NPV = −phần cứng (năm 0) + Σ dòng tiền / (1 + r)^t, t = 1…`years` (cuối năm), không giá trị còn lại; không làm tròn. `tests/test_fdesoft.py` kiểm nó ra đúng các ca của bài đó. Bộ chấm gọi hàm này, không nạp lời giải module; đầu vào sai của người học thì bọc `ROIError` thành `pytest.fail`. Bài basic 01 cấm `roi.py` của người học dùng `fdesoft` |
+
+- Test judge tên `test_*_judge`, gọi `fdesoft.advise`, chạy sau mọi kiểm xác định của bài; rubric (≤6 mục) đặt ở
+  `rubric.yaml` cạnh test, README bài đăng nguyên văn từng `criterion`, luật chấm lại và việc judge chỉ để tham khảo. Bài
+  mẫu đạt ≥ `pass_score` + 2 mục.
 
 ### Phần `## 0. Cài đặt` của module
 
@@ -955,3 +1005,4 @@ nhận, cách gỡ. Không bao giờ `... | sudo bash` hay `... | sudo sh` (vali
 | --- | --- |
 | `FDE_CAPSTONE_DIR` | Đường dẫn repo capstone của người học; chưa đặt thì test capstone skip |
 | `FDE_PC_SSH` | SSH tới PC có GPU cho bài GPU tuỳ chọn; chưa đặt thì bài đó skip |
+| `FDE_JUDGE_MODEL`, `FDE_SIM_MODEL` | Model Ollama cho LLM-judge và stakeholder simulator của `fdesoft`; bỏ trống thì dùng mặc định trong `setup/fde/SOFT-SKILLS.md` |
