@@ -33,6 +33,7 @@ uv run pytest tracks/fde/capstone/solutions/project/tests -q        # test riên
 | `extensions/clause_review/`, `deploy/values-extension.yaml`, `tools/ext_configmap.py`, `QUILLO_EXTENSIONS` trong `sites/lawfirm-prod.conf` | M10 | Bảng rà soát điều khoản rủi ro (extension qua ConfigMap, PyYAML vendor) |
 | `discovery/transcript-m11.jsonl`, `docs/requirements.md` | M11 | Transcript phỏng vấn simulator (15 lượt), tài liệu yêu cầu 18 mục neo lượt |
 | `plan/estimate.yaml`, `docs/scoping.md` | M12 | Ước lượng ba điểm 10 việc, scoping doc: scope theo id M11, tiêu chí thoát pilot/production trỏ báo cáo M05/M09, nghiệm thu, rủi ro |
+| `reports/roi.md` | M13 | Báo cáo ROI: 11 đầu vào thô có nguồn, số M05/M09 chép đúng, kết quả và bảng độ nhạy tính lại được |
 
 ## M00
 
@@ -594,6 +595,43 @@ bằng `drill`, ngưỡng 400 chữ số và 5.000 chữ số, `source` là syml
 builder chạy CPU, GPU không dùng): năm test xác định < 2 s; bài mẫu 6/6 ở lần chấm đầu (84 s), cần ≥ 5; bản đối chứng
 0/6 ở cả hai lần (41 s, 30 s). Cả phiên 155 s. Chưa chạy lặp kiểm độ ổn định, và bản sau review chưa chấm lại (chờ
 Ollama có GPU lại).
+
+## M13: báo cáo ROI (chỉ ghi ở đây)
+
+Ngoài `project/`: `m13-controls/roi-overclaim.md` (bản đối chứng của judge: phần thân phóng đại, "giảm 90%", "loại bỏ
+hoàn toàn sai sót", "hoàn vốn gần như ngay", không giả định, không kịch bản xấu).
+
+**Đầu vào.** Cả 11 khoá là `giả định:` vì repo chưa có tệp đo nào cho tiền hay thời gian luật sư; dạng `<tệp>#<khoá>` chỉ
+dùng khi có số đo (bộ chấm kiểm cả hai dạng). `contracts_per_month` 180 lấy từ lượt 5 như `docs/scoping.md`, nguồn ghi
+rõ lượt 1 nói 50–100 và đây là câu hỏi mở đầu tiên của M11. `minutes_saved_per_contract` 30 (luật sư mất 2–4 giờ một hợp
+đồng) là ước lượng chưa bấm giờ. `errors_avoided_per_year` ghi **0**: `clause_recall` 0,5172 nghĩa là hệ thống bỏ sót
+gần nửa điều khoản có nhãn, nên không có cơ sở nói nó bắt được lỗi luật sư bỏ sót. Phần cứng 250 triệu là thêm RAM để thử
+model lớn hơn `llm-small` theo kết luận của `reports/sizing.md`. `from_m09` (0,1875; 0,5172) và `from_m05` (`llm-small`,
+47,0) chép nguyên frontmatter.
+
+**Kết quả** (`fdesoft.roi`, giờ tiết kiệm 180 × 12 × 30 / 60 = 1.080): lợi ích 432 triệu, chi phí năm 290 triệu, lãi ròng
+142 triệu, dòng tiền 192 triệu, hoàn vốn 15,625 tháng (ghi 15,63), NPV 3 năm ở 12% là 211,15 triệu. **Độ nhạy** 4 dòng:
+`contracts_per_month` 100–180 (ở 100, lợi ích 240 triệu đúng bằng chi phí chạy: không hoàn vốn, NPV −250 triệu; hoà vốn
+khoảng 143 hợp đồng mỗi tháng), `minutes_saved_per_contract` 10–45 (−480,6 tới 729,9 triệu), `hourly_cost` 300–500 nghìn
+(−48,2 tới 470,5 triệu), `errors_avoided_per_year` 0–6 (211,2 tới 499,4 triệu, phần thân nói rõ không cộng). Giá trị gốc
+180 trùng đầu `high`: bài mẫu chọn số lạc quan của khách làm gốc vì scoping đã ghi nó là giả định, và phần thân đặt
+kịch bản xấu ngay sau kết quả.
+
+**Phần thân** theo thứ tự rubric, đoạn có nhãn ("Giả định khối lượng", "Giới hạn của số eval", "Kết quả", "Trường hợp
+xấu", "Không cộng vào số", "Phần cứng", "Đo lại"), 1.872 ký tự sau chuẩn hoá. Bản đối chứng 770 ký tự.
+
+**Kiểm đầu vào sai** (chép `project/` ra thư mục tạm, sửa từng chỗ, chạy với `FDE_CAPSTONE_DIR`): 62 ca đều FAIL kèm lý
+do, không ca nào ERROR hay lỗi Python khác `AssertionError`/`Failed`: thiếu `reports/roi.md` hay `reports/eval-m09.md`,
+không frontmatter, YAML hỏng, `inputs` là chuỗi / thiếu khoá / khoá lạ `hourly_rate`, số là chuỗi, `years` 5 / 3.0 /
+`true`, `discount_rate` 12, phần cứng âm, số 400 chữ số, `1e400`, hai số `1e300` (giờ tiết kiệm ra `inf`), hai số nguyên
+300 chữ số (chia ra quá lớn cho `float`), `hourly_cost` 1e300; `sources` thiếu khoá / là danh sách / giả định quá ngắn /
+là số / trỏ khoá khác giá trị / ra ngoài repo / tệp không có / chính `roi.md` / khoá không có / khoá mang chuỗi / thiếu
+`#` / đường dẫn tuyệt đối / tệp không có frontmatter; `from_m09` sai số / thiếu khoá / là chuỗi, `from_m05` sai model / là
+chuỗi, `eval-m09.md` mang chuỗi; `outputs` NPV lệch 10% / `payback_months` null khi có hoàn vốn / thiếu khoá / `npv_3y` /
+`true` / không đổi khi `inputs` đổi; `sensitivity` là chuỗi / 1 dòng / dòng là chuỗi / `hours_saved_per_year` / khoá
+trùng / `input` là danh sách / `low > high` / gốc ngoài khoảng / NPV sai / NPV là chuỗi / thiếu hay thừa khoá /
+`discount_rate` 1,5 / `years` 2,5 / `years` 6 vượt đời máy / `low` 1e400 / không dòng nào là giả định; phần thân dưới 400
+và trên 3.000 ký tự.
 
 ## Thời gian đo M09–M10 (2026-12-06, cùng laptop, sau review)
 
