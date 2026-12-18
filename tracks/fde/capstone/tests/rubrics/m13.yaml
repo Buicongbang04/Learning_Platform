@@ -1,0 +1,20 @@
+items:
+  - id: assumption
+    criterion: Nêu một giả định chính về khối lượng hợp đồng hoặc số phút tiết kiệm, kèm nguồn và chỗ số đó chưa chắc.
+    weight: 1
+  - id: eval_limits
+    criterion: Nêu một con số chất lượng đo ở M09 (trích dẫn đúng hoặc độ phủ điều khoản) và điều con số đó làm yếu đi trong phần lợi ích.
+    weight: 1
+  - id: headline
+    criterion: Nêu NPV và thời gian hoàn vốn bằng con số, kèm lãi suất chiết khấu hoặc số năm của mô hình.
+    weight: 1
+  - id: downside
+    criterion: Nêu một kịch bản xấu bằng con số đầu vào cụ thể và NPV hoặc hoàn vốn trong kịch bản đó.
+    weight: 1
+  - id: not_counted
+    criterion: Nêu một lợi ích không được cộng vào con số, kèm lý do chưa tính.
+    weight: 1
+  - id: remeasure
+    criterion: Nêu khi nào và bằng cách nào đo lại số giả định, kèm người hoặc bộ phận chịu trách nhiệm.
+    weight: 1
+pass_score: 3
