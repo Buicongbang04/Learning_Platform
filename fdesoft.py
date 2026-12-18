@@ -286,6 +286,46 @@ Các tiêu chí:
 {criteria}"""
 
 
+def _replies(data: dict) -> dict[str, dict]:
+    """Phán quyết theo id từ một lần gọi: nhận cả dạng `{"items": [...]}` lẫn dạng khoá theo id. Model trả một id nhiều
+    lần thì lấy lần đầu, trừ khi lần đầu rỗng và có lần sau không rỗng."""
+    listed = data.get("items") if isinstance(data.get("items"), list) else [
+        dict(value, id=key) for key, value in data.items() if isinstance(value, dict)]
+    replies: dict[str, dict] = {}
+    for raw in listed:
+        if isinstance(raw, dict) and isinstance(raw.get("id"), str):
+            seen = replies.get(raw["id"])
+            if seen is None or (_placeholder(seen) and not _placeholder(raw)):
+                replies[raw["id"]] = raw
+    return replies
+
+
+def _judge_list_schema(rubric: Rubric) -> dict:
+    """Dạng danh sách `{"items": [{id, evidence, reason, passed}]}`, đúng số mục của rubric."""
+    n = len(rubric.items)
+    return {
+        "type": "object",
+        "properties": {
+            "items": {
+                "type": "array",
+                "minItems": n,
+                "maxItems": n,
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {"type": "string", "enum": [item.id for item in rubric.items]},
+                        "evidence": {"type": "string"},
+                        "reason": {"type": "string"},
+                        "passed": {"type": "boolean"},
+                    },
+                    "required": ["id", "evidence", "reason", "passed"],
+                },
+            }
+        },
+        "required": ["items"],
+    }
+
+
 def _judge_schema(rubric: Rubric) -> dict:
     """Một khoá bắt buộc cho mỗi tiêu chí; model phải chép lại tiêu chí trước khi trích evidence, nên không bỏ sót hay
     gán nhầm phán quyết sang mục bên cạnh."""
@@ -328,6 +368,9 @@ def _words(text: str) -> list[str]:
     return re.findall(r"\w+", fold(_times(text)))
 
 
+NUMBER_DEMAND = re.compile(r"(con so|bang so|so ngay|ngay/thang|so tien|so phut|so gio|ty le|phan tram|\bp50\b|\bp80\b)")
+
+
 def _evidence_problem(quote: str, text: str, criterion: str) -> str | None:
     if not quote:
         return "thiếu evidence"
@@ -335,6 +378,8 @@ def _evidence_problem(quote: str, text: str, criterion: str) -> str | None:
         return f"evidence ngắn hơn {MIN_EVIDENCE} ký tự"
     if len(quote) > MAX_EVIDENCE:
         return f"evidence dài hơn {MAX_EVIDENCE} ký tự"
+    if NUMBER_DEMAND.search(fold(criterion)) and not re.search(r"\d", quote):
+        return "tiêu chí đòi con số mà evidence không có chữ số nào"
     words, said = _words(quote), _words(criterion)
     if words and len(set(words) & set(said)) / len(set(words)) > MAX_CRITERION_OVERLAP:
         return "evidence chủ yếu lặp lại lời tiêu chí"
@@ -406,7 +451,10 @@ def normalize_document(text: str) -> str:
 
 
 def judge(text: str, rubric: Rubric, *, model: str | None = None, timeout: float = DEFAULT_TIMEOUT) -> JudgeResult:
-    """Chấm `text` theo `rubric` bằng một lời gọi `llmkit.chat` (JSON schema, temperature 0).
+    """Chấm `text` theo `rubric` bằng tối đa hai lời gọi `llmkit.chat` (temperature 0), cùng prompt, hai JSON schema:
+    lần 1 dạng danh sách mục, lần 2 dạng một khoá cho mỗi tiêu chí (model chép lại tiêu chí trước khi trích). Lần 1 đã
+    cho đạt mọi mục thì không gọi lần 2. Một mục đạt khi ít nhất một lần gọi cho đạt với evidence hợp lệ: model nhỏ bỏ sót
+    hay gán lệch mục theo cách khác nhau ở hai dạng, còn evidence thì luôn bị kiểm như nhau.
 
     Bài được chuẩn hoá bằng `normalize_document` (NFC, bỏ khối mã rào kể cả mermaid, gộp dòng trống, bỏ khoảng trắng
     hai đầu) rồi đặt giữa hai dòng phân định mang 16 ký tự đầu sha256 của chính bài: cùng bài thì cùng prompt
@@ -419,7 +467,8 @@ def judge(text: str, rubric: Rubric, *, model: str | None = None, timeout: float
     - không lặp lời tiêu chí: tỉ lệ từ chung với tiêu chí ≤ 0,5 và không chung 6 từ liền nhau;
     - không trùng evidence của mục đạt đứng trước.
     Model trả một id nhiều lần thì lấy lần đầu, trừ khi lần đầu rỗng (evidence và reason đều trống) và có lần sau không
-    rỗng: model nhỏ hay mở đầu bằng một mục rỗng rồi mới chấm thật mục đó. Quá `timeout` giây thì `pytest.fail`."""
+    rỗng: model nhỏ hay mở đầu bằng một mục rỗng rồi mới chấm thật mục đó. Một lời gọi quá `timeout` giây thì
+    `pytest.fail`."""
     model = model or judge_model()
     text = normalize_document(text)
     limit = max_document_chars(rubric)
@@ -435,36 +484,40 @@ def judge(text: str, rubric: Rubric, *, model: str | None = None, timeout: float
         {"role": "system", "content": JUDGE_SYSTEM.format(open=open_, close=close, criteria=criteria)},
         {"role": "user", "content": f"Chấm bài sau theo đủ {len(rubric.items)} tiêu chí.\n{open_}\n{text}\n{close}"},
     ]
-    data = _json(_chat(messages, model=model, json_schema=_judge_schema(rubric), timeout=timeout, who="judge"), "judge")
-    replies: dict[str, dict] = {}
-    listed = data.get("items") if isinstance(data.get("items"), list) else [
-        dict(value, id=key) for key, value in data.items() if isinstance(value, dict)]
-    for raw in listed:
-        if isinstance(raw, dict) and isinstance(raw.get("id"), str):
-            seen = replies.get(raw["id"])
-            if seen is None or (_placeholder(seen) and not _placeholder(raw)):
-                replies[raw["id"]] = raw
+    candidates: dict[str, list[dict]] = {item.id: [] for item in rubric.items}
+    for schema in (_judge_list_schema(rubric), _judge_schema(rubric)):
+        data = _json(_chat(messages, model=model, json_schema=schema, timeout=timeout, who="judge"), "judge")
+        for ident, raw in _replies(data).items():
+            if ident in candidates:
+                candidates[ident].append(raw)
+        if all(any(raw.get("passed") is True for raw in found) for found in candidates.values()):
+            break
     verdicts, score, used = [], 0.0, {}
     for item in rubric.items:
-        raw = replies.get(item.id)
-        if raw is None:
+        if not candidates[item.id]:
             verdicts.append(ItemVerdict(item.id, False, "", "judge không trả mục này"))
             continue
-        evidence = raw.get("evidence") if isinstance(raw.get("evidence"), str) else ""
-        reason = raw.get("reason") if isinstance(raw.get("reason"), str) else ""
-        passed = raw.get("passed") is True
-        if passed:
+        chosen = None
+        for raw in candidates[item.id]:
+            evidence = raw.get("evidence") if isinstance(raw.get("evidence"), str) else ""
+            reason = raw.get("reason") if isinstance(raw.get("reason"), str) else ""
+            if raw.get("passed") is not True:
+                chosen = chosen or ItemVerdict(item.id, False, evidence, reason)
+                continue
             quote = _squash(_nfc(evidence)).lower()
             problem = _evidence_problem(quote, text, item.criterion)
             if problem is None and quote in used:
                 problem = f"evidence trùng với mục `{used[quote]}`"
             if problem:
-                passed, reason = False, f"ép trượt: {problem}. {reason}".strip()
-            else:
-                used[quote] = item.id
-        if passed:
+                chosen = chosen if chosen and chosen.reason.startswith("ép trượt") else ItemVerdict(
+                    item.id, False, evidence, f"ép trượt: {problem}. {reason}".strip())
+                continue
+            used[quote] = item.id
+            chosen = ItemVerdict(item.id, True, evidence, reason)
+            break
+        if chosen.passed:
             score += item.weight
-        verdicts.append(ItemVerdict(item.id, passed, evidence, reason))
+        verdicts.append(chosen)
     return JudgeResult(verdicts, score, score >= rubric.pass_score, rubric.total, rubric.pass_score, model)
 
 

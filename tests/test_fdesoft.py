@@ -176,7 +176,7 @@ def test_judge_duplicate_ids_skip_leading_placeholder():
         {"id": "impact", "evidence": "Có 46 nhân viên phòng Kế hoạch tổng hợp bị ảnh hưởng", "reason": "đạt",
          "passed": True},
     ]})
-    with llmkit.use(FakeLLM([reply])):
+    with llmkit.use(FakeLLM([reply, reply])):
         result = fdesoft.judge(good, rubric, model="fake")
     verdicts = {item.id: item.passed for item in result.items}
     assert verdicts["proof"] and verdicts["fix_verified"] and not verdicts["impact"], verdicts
@@ -194,6 +194,11 @@ PASS = _all_pass(GOOD_EVIDENCE)
 FAIL = json.dumps({"items": [{"id": i, "evidence": "", "reason": "thiếu", "passed": False} for i in GOOD_EVIDENCE]})
 
 
+def attempts(*replies: str) -> list[str]:
+    """Kịch bản cho FakeLLM theo lần chấm: lần đã đạt mọi mục chỉ tốn một lời gọi, lần còn mục trượt tốn hai (hai schema)."""
+    return [r for reply in replies for r in ([reply] if reply == PASS else [reply, reply])]
+
+
 @pytest.mark.parametrize("replies,passed,calls", [
     ([PASS], True, 1),
     ([FAIL, PASS, PASS], True, 3),
@@ -202,11 +207,11 @@ FAIL = json.dumps({"items": [{"id": i, "evidence": "", "reason": "thiếu", "pas
 ], ids=["pass-first", "fail-pass-pass", "fail-pass-fail", "fail-fail-stops"])
 def test_judge_until_retry_rule(replies, passed, calls):
     rubric = fdesoft.Rubric.load(RUBRIC)
-    fake = FakeLLM(replies)
+    fake = FakeLLM(attempts(*replies))
     with llmkit.use(fake):
         outcome = fdesoft.judge_until(GOOD.read_text(encoding="utf-8"), rubric, model="fake")
     assert outcome.passed is passed and not outcome.exhausted
-    assert len(fake.calls) == len(outcome.attempts) == calls
+    assert len(outcome.attempts) == calls and len(fake.calls) == len(attempts(*replies))
     assert all(f"lần {n}:" in outcome.report() for n in range(1, calls + 1))
     if not passed:
         assert "mục trượt ở lần cuối: impact: thiếu" in outcome.report()
@@ -229,7 +234,7 @@ def test_cli_judge_uses_body_and_retry_rule(tmp_path, monkeypatch, capsys):
     doc = tmp_path / "bai.md"
     doc.write_text("---\nsecret_field: KHONG-DUA-CHO-JUDGE\n---\n\n" + GOOD.read_text(encoding="utf-8"), encoding="utf-8")
     monkeypatch.setattr(fdesoft, "require_local_llm", lambda model=None, role="judge": "fake")
-    fake = FakeLLM([FAIL, PASS, PASS])
+    fake = FakeLLM(attempts(FAIL, PASS, PASS))
     with llmkit.use(fake):
         code = fdesoft.main(["judge", str(doc), str(RUBRIC)])
     out = capsys.readouterr().out
@@ -527,7 +532,7 @@ def test_roi_errors_name_key():
 
 def _advise(monkeypatch, replies, **kwargs):
     monkeypatch.setattr(fdesoft, "require_local_llm", lambda model=None, role="judge": "fake")
-    with llmkit.use(FakeLLM(replies)):
+    with llmkit.use(FakeLLM(attempts(*replies))):
         return fdesoft.advise(GOOD.read_text(encoding="utf-8"), fdesoft.Rubric.load(RUBRIC), **kwargs)
 
 
@@ -594,3 +599,31 @@ def test_judge_accepts_keyed_reply():
     with llmkit.use(FakeLLM([PASS])):
         legacy = fdesoft.judge(GOOD.read_text(encoding="utf-8"), rubric, model="fake")
     assert result.score == legacy.score and result.passed == legacy.passed
+
+
+def test_judge_unions_two_schemas():
+    rubric = fdesoft.Rubric.load(RUBRIC)
+    half = json.dumps({"items": [dict(json.loads(PASS)["items"][i], passed=i < 3) for i in range(6)]})
+    other = json.dumps({row["id"]: {k: v for k, v in dict(row, passed=n >= 3).items() if k != "id"}
+                        for n, row in enumerate(json.loads(PASS)["items"])})
+    fake = FakeLLM([half, other])
+    with llmkit.use(fake):
+        result = fdesoft.judge(GOOD.read_text(encoding="utf-8"), rubric, model="fake")
+    assert result.score == 6 and len(fake.calls) == 2
+    assert "items" in fdesoft._judge_list_schema(rubric)["properties"]
+    assert fdesoft._judge_schema(rubric)["required"] == [item.id for item in rubric.items]
+    with llmkit.use(once := FakeLLM([PASS])):
+        assert fdesoft.judge(GOOD.read_text(encoding="utf-8"), rubric, model="fake").score == 6
+    assert len(once.calls) == 1
+
+
+def test_judge_number_criterion_needs_digit():
+    rubric = fdesoft.Rubric.load(RUBRIC)
+    assert fdesoft.NUMBER_DEMAND.search(fdesoft.fold(next(i.criterion for i in rubric.items if i.id == "impact")))
+    vague = dict(GOOD_EVIDENCE, impact="Nhiều nhân viên phòng Kế hoạch tổng hợp bị ảnh hưởng")
+    text = GOOD.read_text(encoding="utf-8").replace(GOOD_EVIDENCE["impact"], vague["impact"])
+    reply = _all_pass(vague)
+    with llmkit.use(FakeLLM([reply, reply])):
+        result = fdesoft.judge(text, rubric, model="fake")
+    verdict = next(v for v in result.items if v.id == "impact")
+    assert not verdict.passed and "chữ số" in verdict.reason

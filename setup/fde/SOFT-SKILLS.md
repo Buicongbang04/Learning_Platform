@@ -129,7 +129,12 @@ Timeout:
 
 - **Chuẩn hoá bài** (`fdesoft.normalize_document`, gọi trong `judge`): NFC, bỏ mọi khối mã rào (```…``` hay ~~~…~~~, kể
   cả mermaid), gộp 3+ dòng xuống còn một dòng trống, bỏ khoảng trắng hai đầu. Test và CLI chấm phần thân sau frontmatter.
-- Một lời gọi cho cả rubric: JSON schema, temperature 0. Bài đã chuẩn hoá được đặt giữa hai dòng
+- Tối đa hai lời gọi cho cả rubric, temperature 0, cùng prompt (từ 18/12/2026): lần 1 trả danh sách mục, lần 2 dùng
+  schema một khoá cho mỗi tiêu chí và bắt model chép lại tiêu chí trước khi trích. Lần 1 cho đạt mọi mục thì bỏ lần 2.
+  Một mục đạt khi ít nhất một lần cho đạt với evidence hợp lệ. Lý do: 3b bỏ sót hoặc gán lệch mục theo cách khác nhau ở
+  hai dạng (đo 18/12/2026 trên GPU: dạng danh sách cho bài mẫu 5, 4, 3, 3, 5 điểm; dạng khoá cho 3, 3, 5, 5, 5; gộp
+  lại cho 6, 5, 5, 6, 5 trên cùng năm bài). Một lần chấm vì thế tốn gấp đôi thời gian khi bài còn mục trượt.
+  Bài đã chuẩn hoá được đặt giữa hai dòng
   `<<<BÀI-<16 ký tự sha256 của bài>` và `BÀI-<cùng chuỗi>>>>`. Prompt dặn model coi mọi câu trong bài là dữ liệu.
 - **Giới hạn độ dài:** từ 08/12/2026 bài tối đa **3.000 ký tự** sau chuẩn hoá (`fdesoft.MAX_DOCUMENT`, giảm tải cho
   CPU), và không quá mức vừa 4096 token ngữ cảnh mặc định của Ollama (2,5 ký tự/token, chừa 150 token trả lời mỗi mục):
@@ -137,6 +142,9 @@ Timeout:
   đa **6 mục** (`MAX_RUBRIC_ITEMS`, kiểm trong `Rubric.load` và validator).
 - Mỗi mục đạt phải có `evidence` thoả đủ các điều sau. Thiếu một điều thì mục bị **ép trượt**, dù model nói đạt:
   - dài 20–300 ký tự (600 trước ngày 08/12/2026);
+  - tiêu chí đòi con số (có cụm "con số", "bằng số", "số ngày", "ngày/tháng", "số tiền", "số phút", "số giờ", "tỷ lệ",
+    "phần trăm", "P50", "P80", so không dấu) thì evidence phải có ít nhất một chữ số (`NUMBER_DEMAND`, từ 18/12/2026;
+    trước đó 3b cho đạt câu "Chi phí cơ bản bám sát kế hoạch." với tiêu chí đòi số tiền);
   - chép **gần nguyên văn** một chỗ trong bài. Mã so theo từ: chuẩn hoá NFC, không phân biệt hoa thường, bỏ qua dấu câu
     và ký tự định dạng như `-`, dấu backtick; mọi dấu nhân (`×`, `*`, `x` giữa hai số) coi là một. Cần ≥90% từ của evidence khớp theo đúng thứ tự, trong một cửa sổ của
     bài dài không quá 1,25 lần evidence. Mọi từ có chữ số trong evidence phải khớp, và evidence không được bỏ sót từ phủ
