@@ -5,6 +5,7 @@ tính lại được bằng `fdesoft.roi`), rồi judge (chỉ tham khảo) trê
 
 import math
 import unicodedata
+from pathlib import Path
 
 import pytest
 
@@ -32,7 +33,11 @@ ASSUMPTION = "giả định:"
 MIN_ASSUMPTION = 20
 MIN_ROWS = 2
 TOLERANCE = 0.005
+MONEY_FLOOR = 0.5
 FLOOR = 0.01
+MONEY = {"hourly_cost", "cost_per_error", "hardware_cost", "operations_per_year", "support_per_year"}
+SWEEPABLE = RISING | FALLING | {"discount_rate"}
+REPORTS = "reports"
 MIN_BODY = 400
 
 
@@ -82,13 +87,8 @@ def compute(inputs: dict, where: str) -> dict:
     return result
 
 
-def close(given, want: float) -> bool:
-    return number(given) and abs(given - want) <= max(TOLERANCE * abs(want), FLOOR)
-
-
-def ordered(first, middle: float, last) -> bool:
-    slack = max(TOLERANCE * abs(middle), FLOOR)
-    return first <= middle + slack and middle <= last + slack
+def close(given, want: float, floor: float = MONEY_FLOOR) -> bool:
+    return number(given) and abs(given - want) <= max(TOLERANCE * abs(want), floor)
 
 
 def assumption(source: str) -> bool:
@@ -110,23 +110,32 @@ def test_m13_inputs_traceable(capstone):
             continue
         assert source.count("#") == 1 and source.split("#")[1].strip(), \
             f"{where}: {show(source)} phải dạng <tệp trong repo>#<khoá frontmatter> hoặc bắt đầu bằng `{ASSUMPTION}`"
-        rel, dotted = source.split("#")
+        rel, dotted = (part.strip() for part in source.split("#"))
+        parts = Path(rel).parts
+        assert len(parts) == 2 and parts[0] == REPORTS and rel.endswith(".md") and rel != ROI, \
+            f"{where}: tệp nguồn phải là một báo cáo đo `reports/<tên>.md` (không phải {ROI}), đang là {show(rel)}"
         path = repo_file(capstone, rel, where)
-        assert path != own, f"{where}: không trỏ vào chính {ROI}"
+        assert path.parent == (capstone / REPORTS).resolve() and path != own, \
+            f"{where}: {rel} phải là tệp thật trong reports/, không phải liên kết tới tệp khác"
         value, ok = lookup(fdesoft.frontmatter(path), dotted)
         assert ok, f"{where}: frontmatter của {rel} không có khoá {dotted!r}"
         assert number(value), f"{where}: khoá {dotted!r} của {rel} phải là số, đang là {show(value)}"
-        assert close(inputs[key], value), f"inputs.{key} = {show(inputs[key])} khác {value} ở {source}"
+        assert close(inputs[key], value, MONEY_FLOOR if key in MONEY else FLOOR), \
+            f"inputs.{key} = {show(inputs[key])} khác {value} ở {source}"
     need_files(capstone, EVAL, SIZING)
     for key, rel, keys in (("from_m09", EVAL, FROM_M09), ("from_m05", SIZING, FROM_M05)):
         given, measured = mapping(data, key, keys), fdesoft.frontmatter(capstone / rel)
         for name in keys:
-            want = measured.get(name)
-            if isinstance(want, str):
+            assert name in measured, f"frontmatter của {rel} thiếu khoá `{name}` (chạy lại milestone tạo ra tệp này)"
+            want = measured[name]
+            if name == "model":
+                assert isinstance(want, str), f"{rel}: `model` phải là chuỗi, đang là {show(want)}"
+                assert isinstance(given[name], str), f"{key}.model phải là chuỗi, đang là {show(given[name])}"
                 ok = given[name] == want
             else:
-                assert number(want), f"{rel}: `{name}` phải là số đo (chạy lại milestone tạo ra tệp này)"
-                ok = number(given[name]) and math.isclose(given[name], want, rel_tol=1e-9, abs_tol=1e-12)
+                assert number(want), f"{rel}: `{name}` phải là số đo, đang là {show(want)}"
+                assert number(given[name]), f"{key}.{name} phải là số, đang là {show(given[name])}"
+                ok = math.isclose(given[name], want, rel_tol=1e-9, abs_tol=1e-12)
             assert ok, f"{key}.{name} = {show(given[name])} phải bằng `{name}` trong {rel} ({show(want)})"
 
 
@@ -135,10 +144,11 @@ def test_m13_outputs_recomputed(capstone):
     want = compute(raw_inputs(data), "inputs")
     given = mapping(data, "outputs", fdesoft.ROI_OUTPUTS)
     for key in fdesoft.ROI_OUTPUTS:
+        floor = FLOOR if key == "payback_months" else MONEY_FLOOR
         if want[key] is None:
             assert given[key] is None, f"outputs.{key} phải là null: dòng tiền ròng ≤ 0, không bao giờ hoàn vốn"
             continue
-        assert close(given[key], want[key]), (
+        assert close(given[key], want[key], floor), (
             f"outputs.{key} = {show(given[key])} lệch quá 0,5% so với {want[key]:.2f} tính lại từ inputs "
             "(công thức README module 13 basic 01, hours_saved_per_year theo đề m13)")
 
@@ -147,10 +157,10 @@ def test_m13_sensitivity_consistent(capstone):
     data = report(capstone)
     inputs = raw_inputs(data)
     sources = data.get("sources") if isinstance(data.get("sources"), dict) else {}
-    base = compute(inputs, "inputs")
+    compute(inputs, "inputs")
     rows = data.get("sensitivity")
     assert isinstance(rows, list) and len(rows) >= MIN_ROWS, f"`sensitivity` phải là danh sách ≥{MIN_ROWS} dòng"
-    seen = set()
+    seen, assumed = set(), []
     for n, row in enumerate(rows, 1):
         where = f"sensitivity dòng {n}"
         assert isinstance(row, dict), f"{where} phải là mapping {list(SENSITIVITY_KEYS)}"
@@ -160,27 +170,25 @@ def test_m13_sensitivity_consistent(capstone):
         key = row["input"]
         assert isinstance(key, str) and key in RAW, \
             f"{where}: `input` {show(key)} phải là một khoá thô của inputs {list(RAW)}"
+        assert key != "years", f"{where}: `years` cố định là {YEARS}, không đưa vào bảng độ nhạy"
         assert key not in seen, f"{where}: {key} đã có ở dòng trước, mỗi khoá một dòng"
         seen.add(key)
         low, high = row["low"], row["high"]
         assert number(low) and number(high) and low < high, f"{where}: `low`, `high` phải là số và low < high"
         assert low <= inputs[key] <= high, \
             f"{where}: giá trị gốc inputs.{key} = {show(inputs[key])} phải nằm trong [low, high] = [{low}, {high}]"
+        npvs = []
         for side, value in (("low", low), ("high", high)):
             want = compute({**inputs, key: value}, f"{where}, {key} = {value}")["npv"]
             assert close(row[f"npv_{side}"], want), (
                 f"{where}: npv_{side} = {show(row[f'npv_{side}'])} lệch quá 0,5% so với {want:.2f} tính lại khi chỉ đổi "
                 f"{key} thành {value}")
-        npv = base["npv"]
-        cash = base["annual_benefit"] - inputs["operations_per_year"] - inputs["support_per_year"]
-        if key in RISING:
-            assert ordered(row["npv_low"], npv, row["npv_high"]), \
-                f"{where}: tăng {key} thì NPV không giảm; cần npv_low ≤ npv ≤ npv_high (sai số 0,5%)"
-        if key in FALLING or (key == "discount_rate" and cash > 0):
-            assert ordered(row["npv_high"], npv, row["npv_low"]), \
-                f"{where}: tăng {key} thì NPV không tăng; cần npv_high ≤ npv ≤ npv_low (sai số 0,5%)"
-    assumed = sorted(key for key in seen if isinstance(sources.get(key), str) and assumption(sources[key]))
-    assert assumed, f"`sensitivity` cần ít nhất một dòng cho một input có nguồn `{ASSUMPTION} …`"
+            npvs.append(want)
+        if key in SWEEPABLE and abs(npvs[1] - npvs[0]) > MONEY_FLOOR and isinstance(sources.get(key), str) \
+                and assumption(sources[key]):
+            assumed.append(key)
+    assert assumed, (f"`sensitivity` cần ít nhất một dòng cho một input có nguồn `{ASSUMPTION} …` thuộc "
+                     f"{sorted(SWEEPABLE)}, mà NPV tính lại ở low và high khác nhau")
 
 
 def test_m13_judge(capstone):

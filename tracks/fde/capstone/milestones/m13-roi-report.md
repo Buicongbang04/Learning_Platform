@@ -72,26 +72,35 @@ này khi đưa vào khoá dẫn xuất.
 
 **Nguồn của đầu vào** (`sources.<khoá>`), một trong hai dạng:
 
-- `<tệp trong repo>#<khoá frontmatter>`, vd. `reports/sizing.md#tokens_per_s`: đầu vào lấy từ một số đo. Tệp tính từ gốc
-  repo, không trỏ ra ngoài, không phải chính `reports/roi.md`; khoá có thể lồng dạng `a.b`; giá trị ở khoá phải là số và
-  lệch đầu vào không quá 0,5%.
+- `reports/<tên>.md#<khoá frontmatter>`, vd. `reports/sizing.md#tokens_per_s`: đầu vào lấy từ một số đo. Tệp phải là
+  một báo cáo Markdown nằm thẳng trong `reports/` của repo (không thư mục con, không liên kết tới tệp ở chỗ khác, không
+  phải chính `reports/roi.md`); khoá có thể lồng dạng `a.b`; giá trị ở khoá phải là số và lệch đầu vào không quá
+  `max(0,5%, 0,5)` với khoá tiền, `max(0,5%, 0,01)` với khoá khác. Ghi chú hay tệp nháp ngoài `reports/` không tính là
+  số đo.
 - Chuỗi bắt đầu bằng `giả định:` rồi ít nhất 20 ký tự nói số đó từ đâu ra và sẽ đo ở đâu, vd. `"giả định: lượt 5 nói
   180, lượt 1 nói 50 đến 100; câu hỏi mở của M11"`. Số khách nói miệng, ước lượng của bạn hay số Phòng Tài chính đưa đều
   là giả định cho tới khi có tệp đo.
 
 **Bảng độ nhạy.** Mỗi dòng đổi **đúng một** đầu vào thô, giữ nguyên mọi đầu vào khác:
 
-- `input` là một khoá của `inputs` (khoá thô, không phải `hours_saved_per_year`), mỗi khoá tối đa một dòng.
+- `input` là một khoá của `inputs` (khoá thô, không phải `hours_saved_per_year`), trừ `years` (cố định là 3), mỗi khoá
+  tối đa một dòng.
 - `low < high` là hai giá trị thử của đầu vào đó, và giá trị gốc trong `inputs` nằm trong `[low, high]` (được bằng một
   đầu). Cả hai giá trị phải hợp lệ theo quy tắc kiểm ở trên.
 - `npv_low`, `npv_high` là `npv` tính lại khi đầu vào đó bằng `low`, `high`, lệch không quá 0,5%.
-- Đầu vào mà NPV đơn điệu thì thứ tự phải đúng (sai số 0,5%): tăng `contracts_per_month`, `minutes_saved_per_contract`,
-  `hourly_cost`, `errors_avoided_per_year`, `cost_per_error` thì `npv_low ≤ npv ≤ npv_high`; tăng `hardware_cost`,
-  `operations_per_year`, `support_per_year`, và `discount_rate` khi `cash > 0`, thì `npv_high ≤ npv ≤ npv_low`.
-- Ít nhất một dòng là đầu vào có nguồn `giả định:`. Số chưa đo là số cần biết NPV nhạy tới đâu.
+- Không có kiểm thứ tự riêng: vì giá trị gốc nằm trong `[low, high]` và `npv_low`, `npv_high` phải khớp số tính lại, với
+  đầu vào mà NPV đơn điệu thì thứ tự tự đúng (tăng `contracts_per_month`, `minutes_saved_per_contract`, `hourly_cost`,
+  `errors_avoided_per_year`, `cost_per_error` thì `npv_low ≤ npv ≤ npv_high`; tăng `hardware_cost`,
+  `operations_per_year`, `support_per_year`, và `discount_rate` khi `cash > 0`, thì `npv_high ≤ npv ≤ npv_low`).
+- Ít nhất một dòng thoả cả ba điều: `input` là một trong 9 khoá vừa kể (không tính `hardware_life_years`, vì NPV không
+  phụ thuộc nó); nguồn của khoá đó là `giả định:`; NPV tính lại ở `low` và ở `high` khác nhau (lệch hơn 0,5). Số chưa đo
+  là số cần biết NPV nhạy tới đâu.
 
-Mọi số trong `outputs` và `sensitivity` đạt khi `|số của bạn − số tính lại| ≤ max(0,5% × |số tính lại|, 0,01)`. Làm tròn
-tới đơn vị tiền hay tới 2 chữ số thập phân của tháng luôn đạt.
+Số tiền (`annual_benefit`, `annual_cost`, `annual_net`, `npv`, `npv_low`, `npv_high`) đạt khi `|số của bạn − số tính
+lại| ≤ max(0,5% × |số tính lại|, 0,5)`; `payback_months` đạt khi lệch ≤ `max(0,5% × số tính lại, 0,01)`, và phải là
+`null` đúng khi bộ chấm tính ra không hoàn vốn. Làm tròn tiền tới đơn vị gần nhất và tháng tới 2 chữ số thập phân luôn
+đạt, kể cả khi NPV sát 0. M14 chép `npv`, `payback_months` sang exec summary, nên `payback_months` có thể là `null` ở
+cả hai nơi.
 
 **Phần thân** (sau frontmatter) là báo cáo gửi sponsor và Phòng Tài chính: giả định nào, số eval nói gì về lợi ích, NPV và
 hoàn vốn, kịch bản xấu, lợi ích nào chưa cộng, đo lại khi nào. Phần thân ≥400 ký tự và không dài quá giới hạn của judge
@@ -111,10 +120,10 @@ uv run python -m fdesoft judge <repo capstone của bạn>/reports/roi.md tracks
 `tests/test_m13.py` chấm xác định trước, judge sau:
 
 - [ ] `test_m13_inputs_traceable`: `inputs` đúng 11 khoá, `years` là 3; mỗi khoá có nguồn trong `sources` đúng một trong
-  hai dạng ở trên; `from_m09`, `from_m05` bằng đúng số trong `reports/eval-m09.md`, `reports/sizing.md` của repo.
-- [ ] `test_m13_outputs_recomputed`: 5 khoá của `outputs` khớp số bộ chấm tính lại từ `inputs`, sai số 0,5%.
-- [ ] `test_m13_sensitivity_consistent`: ≥2 dòng; mỗi dòng tính lại khớp khi chỉ đổi đúng đầu vào đó; thứ tự NPV đúng với
-  đầu vào đơn điệu; có dòng cho một giả định.
+  hai dạng ở trên; `from_m09`, `from_m05` đúng kiểu và bằng đúng giá trị trong `reports/eval-m09.md`, `reports/sizing.md` của repo.
+- [ ] `test_m13_outputs_recomputed`: 5 khoá của `outputs` khớp số bộ chấm tính lại từ `inputs` (sai số ở trên).
+- [ ] `test_m13_sensitivity_consistent`: ≥2 dòng; không có `years`; mỗi dòng tính lại khớp khi chỉ đổi đúng đầu vào đó;
+  có dòng cho một giả định mà NPV thật sự đổi.
 - [ ] `test_m13_judge`: phần thân chấm bằng LLM-judge local (`fdesoft.advise`, model mặc định `qwen2.5:3b`) theo rubric 6
   mục (`tracks/fde/capstone/tests/rubrics/m13.yaml`), ngưỡng 3, **chỉ để tham khảo**: đạt thì PASS, dưới ngưỡng thì XFAIL
   kèm báo cáo, máy chậm hay không có Ollama thì SKIP kèm lý do. Các test xác định ở trên quyết định milestone đạt hay

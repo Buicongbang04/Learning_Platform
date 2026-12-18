@@ -601,8 +601,9 @@ Ollama có GPU lại).
 Ngoài `project/`: `m13-controls/roi-overclaim.md` (bản đối chứng của judge: phần thân phóng đại, "giảm 90%", "loại bỏ
 hoàn toàn sai sót", "hoàn vốn gần như ngay", không giả định, không kịch bản xấu).
 
-**Đầu vào.** Cả 11 khoá là `giả định:` vì repo chưa có tệp đo nào cho tiền hay thời gian luật sư; dạng `<tệp>#<khoá>` chỉ
-dùng khi có số đo (bộ chấm kiểm cả hai dạng). `contracts_per_month` 180 lấy từ lượt 5 như `docs/scoping.md`, nguồn ghi
+**Đầu vào.** Cả 11 khoá là `giả định:` vì repo chưa có tệp đo nào cho tiền hay thời gian luật sư; dạng `reports/<tên>.md#<khoá>` chỉ
+dùng khi có báo cáo đo (bộ chấm kiểm cả hai dạng; tệp ngoài `reports/`, thư mục con hay liên kết bị từ chối để số
+đoán không mượn danh số đo). `contracts_per_month` 180 lấy từ lượt 5 như `docs/scoping.md`, nguồn ghi
 rõ lượt 1 nói 50–100 và đây là câu hỏi mở đầu tiên của M11. `minutes_saved_per_contract` 30 (luật sư mất 2–4 giờ một hợp
 đồng) là ước lượng chưa bấm giờ. `errors_avoided_per_year` ghi **0**: `clause_recall` 0,5172 nghĩa là hệ thống bỏ sót
 gần nửa điều khoản có nhãn, nên không có cơ sở nói nó bắt được lỗi luật sư bỏ sót. Phần cứng 250 triệu là thêm RAM để thử
@@ -620,7 +621,7 @@ kịch bản xấu ngay sau kết quả.
 **Phần thân** theo thứ tự rubric, đoạn có nhãn ("Giả định khối lượng", "Giới hạn của số eval", "Kết quả", "Trường hợp
 xấu", "Không cộng vào số", "Phần cứng", "Đo lại"), 1.872 ký tự sau chuẩn hoá. Bản đối chứng 770 ký tự.
 
-**Kiểm đầu vào sai** (chép `project/` ra thư mục tạm, sửa từng chỗ, chạy với `FDE_CAPSTONE_DIR`): 62 ca đều FAIL kèm lý
+**Kiểm đầu vào sai** (chép `project/` ra thư mục tạm, sửa từng chỗ, chạy với `FDE_CAPSTONE_DIR`): 71 ca đều FAIL kèm lý
 do, không ca nào ERROR hay lỗi Python khác `AssertionError`/`Failed`: thiếu `reports/roi.md` hay `reports/eval-m09.md`,
 không frontmatter, YAML hỏng, `inputs` là chuỗi / thiếu khoá / khoá lạ `hourly_rate`, số là chuỗi, `years` 5 / 3.0 /
 `true`, `discount_rate` 12, phần cứng âm, số 400 chữ số, `1e400`, hai số `1e300` (giờ tiết kiệm ra `inf`), hai số nguyên
@@ -631,7 +632,10 @@ chuỗi, `eval-m09.md` mang chuỗi; `outputs` NPV lệch 10% / `payback_months`
 `true` / không đổi khi `inputs` đổi; `sensitivity` là chuỗi / 1 dòng / dòng là chuỗi / `hours_saved_per_year` / khoá
 trùng / `input` là danh sách / `low > high` / gốc ngoài khoảng / NPV sai / NPV là chuỗi / thiếu hay thừa khoá /
 `discount_rate` 1,5 / `years` 2,5 / `years` 6 vượt đời máy / `low` 1e400 / không dòng nào là giả định; phần thân dưới 400
-và trên 3.000 ký tự.
+và trên 3.000 ký tự; sau review thêm: nguồn `notes/n.md#vol`, `reports/sub/x.md`, `reports/x.yaml`, `reports/l.md`
+là liên kết sang `notes/`, `sizing.md` thiếu `model`, `from_m05.tokens_per_s` là chuỗi, dòng `years`, dòng giả định
+duy nhất là `hardware_life_years` hay có NPV hai đầu bằng nhau. Ca đúng phải đạt: nguồn ` reports/m.md # vol ` (có
+khoảng trắng), `hardware_cost` 461.151.603 làm NPV tính lại 0,4985 mà ghi `npv: 0` (ghi 1,5 thì FAIL).
 
 **Đo ngày 18/12/2026** (`SOLUTION=1 nice -n 15 uv run pytest tracks/fde/capstone/tests/test_m13.py`, Ollama trên máy
 builder chạy CPU, GPU không dùng): ba test xác định < 1 s. Judge **chưa có số**: bài mẫu SKIP vì lời gọi đầu quá 110 s;
