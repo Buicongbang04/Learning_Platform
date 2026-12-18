@@ -68,15 +68,17 @@ cần Ollama.
 3. **Yêu cầu ẩn được tính "đã hỏi ra"** khi có một mục trong `requirements` thoả cả ba điều:
    1. lượt `turn` là lượt mà simulator đã lộ yêu cầu đó (simulator ghi việc này vào transcript, CLI không in ra);
    2. `quote` là chuỗi con của câu trả lời ở lượt đó (so sau khi gộp khoảng trắng);
-   3. `statement` chứa trọn một từ khoá chấp nhận của yêu cầu đó. So không dấu, không phân biệt hoa thường, theo ranh giới
+   3. câu trả lời ở lượt đó **và** `statement` đều chứa trọn một từ khoá chấp nhận của yêu cầu đó (lượt mà simulator gắn
+      nhãn nhầm, không hề nói tới yêu cầu, không được tính). So không dấu, không phân biệt hoa thường, theo ranh giới
       từ. Mỗi yêu cầu có nhiều từ khoá: các con số khách nói, tên riêng (hệ thống, bộ phận, quy định) và các cách gọi
       thông dụng của chủ đề, có và không dấu. Từ khoá không công bố. Phát biểu đúng ý bằng chữ khách đã dùng thì khớp.
 
-   Persona có **10 yêu cầu ẩn**; ít nhất 3 trong số đó là ràng buộc mà khách hiếm khi tự nói ở buổi đầu, loại chuyện
-   quyết định lịch và kiến trúc mà người làm demo hay quên hỏi.
+   Persona có **10 yêu cầu ẩn**; 3 trong số đó là ràng buộc mà khách hiếm khi tự nói ở buổi đầu, loại chuyện quyết định
+   lịch, chi phí và việc được phép vận hành mà người làm demo hay quên hỏi. Phải hỏi ra ít nhất 2 trong 3 ràng buộc này.
 
 **Chấm dựa trên tự giác.** Persona nằm trong `capstone/solutions/` của repo học, mã hoá nhẹ (zlib + base64) để lướt app
-không lộ, và transcript, tài liệu yêu cầu tham chiếu cũng nằm ở đó. Bạn đọc được chúng (`python -m fdesoft decode`), nhưng
+không lộ, và transcript, tài liệu yêu cầu tham chiếu cũng nằm ở đó. Transcript của bạn cũng ghi id yêu cầu bị lộ ở mỗi lượt
+(trường `disclosed`); dò trường này để nhắm lượt thì test vẫn đạt mà bạn không luyện được gì. Bạn đọc được chúng (`python -m fdesoft decode`), nhưng
 đọc trước khi tự phỏng vấn thì test vẫn đạt mà bạn mất đúng kỹ năng milestone này luyện. Chuỗi băm chỉ chống sửa nhầm
 hay sửa vội, không chống người cố ý: mọi thứ đều nằm trên máy của bạn.
 
@@ -100,7 +102,8 @@ uv run python -m fdesoft judge <repo capstone của bạn>/docs/requirements.md 
   số nguyên, ≥1 `open_questions`, ≥2 `stakeholders` có `role` và `concern`.
 - [ ] `test_m11_quotes_in_transcript`: mọi `quote` ≥15 ký tự và là chuỗi con nguyên văn câu trả lời ở đúng `turn`.
 - [ ] `test_m11_hidden_requirements_found`: hỏi ra ít nhất **7 trên 10** yêu cầu ẩn theo quy tắc ở trên. Test chỉ in số
-  đã hỏi ra, không in yêu cầu nào còn thiếu.
+  đã hỏi ra (thấy cả khi đạt nếu chạy thêm `-rP`), không in yêu cầu nào còn thiếu. Trong số đó phải có ít nhất **2 trên
+  3** ràng buộc khách không tự nói.
 - [ ] `test_m11_judge`: phần thân chấm bằng LLM-judge local (`fdesoft.advise`, model mặc định `qwen2.5:3b`) theo rubric 6
   mục (`tracks/fde/capstone/tests/rubrics/m11.yaml`), ngưỡng 3, **chỉ để tham khảo**: đạt thì PASS, dưới ngưỡng thì XFAIL
   kèm báo cáo, máy chậm hay không có Ollama thì SKIP kèm lý do. Các test xác định ở trên quyết định milestone đạt hay
@@ -134,5 +137,6 @@ Cách judge chấm, giống hệt ở test và ở lệnh tự chấm:
   2 trên 3 lần đạt. Vẫn dưới ngưỡng thì XFAIL kèm phán quyết từng mục và điểm từng lần (xem bằng `pytest -rx`). Một lời
   gọi quá 110 s, Ollama lỗi giữa chừng hay hết ngân sách 140 s của test thì SKIP kèm lý do. Với `SOLUTION=1`, bài mẫu phải
   đạt ngưỡng + 2 (5/6) và bản đối chứng phải trượt.
-- [ ] Chưa đặt `FDE_CAPSTONE_DIR` thì mọi test skip. Repo thiếu `discovery/transcript-m11.jsonl` hay `docs/requirements.md`
+
+Chưa đặt `FDE_CAPSTONE_DIR` thì mọi test skip. Repo thiếu `discovery/transcript-m11.jsonl` hay `docs/requirements.md`
   thì FAIL kèm lệnh hay tên tệp còn thiếu.

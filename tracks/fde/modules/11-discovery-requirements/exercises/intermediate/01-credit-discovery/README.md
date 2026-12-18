@@ -61,7 +61,8 @@ và không dài quá giới hạn của judge (3.000 ký tự sau chuẩn hoá).
 
 1. lượt `turn` là lượt mà simulator đã lộ yêu cầu đó (simulator ghi việc này vào transcript, CLI không in ra);
 2. `quote` là chuỗi con của câu trả lời ở lượt đó (so sau khi gộp khoảng trắng);
-3. `statement` chứa trọn một từ khoá chấp nhận của yêu cầu đó. So không dấu, không phân biệt hoa thường, theo ranh giới
+3. câu trả lời ở lượt đó **và** `statement` đều chứa trọn một từ khoá chấp nhận của yêu cầu đó (lượt mà simulator gắn
+   nhãn nhầm, không hề nói tới yêu cầu, không được tính). So không dấu, không phân biệt hoa thường, theo ranh giới
    từ. Mỗi yêu cầu có nhiều từ khoá: các con số khách nói, tên riêng (hệ thống, bộ phận, quy định), và các cách gọi
    thông dụng của chủ đề, có và không dấu. Từ khoá không công bố. Phát biểu đúng ý bằng chữ khách đã dùng thì khớp.
 

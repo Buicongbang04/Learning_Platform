@@ -32,7 +32,7 @@ requirements:
     statement: Lấy hợp đồng thẳng từ file share \\fileserver\contracts (thư mục legal, finance, board), không bắt các phòng tải lên lần hai.
     priority: must
     turn: 6
-    quote: Hợp đồng hiện được lưu trên file server tại
+    quote: Hợp đồng hiện được lưu trên file server tại \\fileserver\contracts
   - id: R7
     statement: Đọc được PDF và Word tiếng Anh, và khoảng 15% hợp đồng là bản scan từ giấy.
     priority: should

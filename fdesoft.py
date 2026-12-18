@@ -100,7 +100,10 @@ def _read(path: Path) -> str:
     path = Path(path)
     if not path.is_file():
         pytest.fail(f"Không có tệp {path.name} ({path})")
-    return path.read_text(encoding="utf-8").replace("\r\n", "\n")
+    try:
+        return path.read_text(encoding="utf-8").replace("\r\n", "\n")
+    except UnicodeDecodeError:
+        pytest.fail(f"{path.name} không phải văn bản UTF-8 ({path})")
 
 
 def _split(path: Path) -> tuple[dict, str]:
@@ -283,24 +286,24 @@ Các tiêu chí:
 
 
 def _judge_schema(rubric: Rubric) -> dict:
+    """Một khoá bắt buộc cho mỗi tiêu chí; model phải chép lại tiêu chí trước khi trích evidence, nên không bỏ sót hay
+    gán nhầm phán quyết sang mục bên cạnh."""
+    def verdict(item: Criterion) -> dict:
+        return {
+            "type": "object",
+            "properties": {
+                "criterion": {"type": "string", "enum": [item.criterion]},
+                "evidence": {"type": "string"},
+                "reason": {"type": "string"},
+                "passed": {"type": "boolean"},
+            },
+            "required": ["criterion", "evidence", "reason", "passed"],
+        }
+
     return {
         "type": "object",
-        "properties": {
-            "items": {
-                "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "id": {"type": "string", "enum": [item.id for item in rubric.items]},
-                        "evidence": {"type": "string"},
-                        "reason": {"type": "string"},
-                        "passed": {"type": "boolean"},
-                    },
-                    "required": ["id", "evidence", "reason", "passed"],
-                },
-            }
-        },
-        "required": ["items"],
+        "properties": {item.id: verdict(item) for item in rubric.items},
+        "required": [item.id for item in rubric.items],
     }
 
 
@@ -433,7 +436,9 @@ def judge(text: str, rubric: Rubric, *, model: str | None = None, timeout: float
     ]
     data = _json(_chat(messages, model=model, json_schema=_judge_schema(rubric), timeout=timeout, who="judge"), "judge")
     replies: dict[str, dict] = {}
-    for raw in data.get("items") or []:
+    listed = data.get("items") if isinstance(data.get("items"), list) else [
+        dict(value, id=key) for key, value in data.items() if isinstance(value, dict)]
+    for raw in listed:
         if isinstance(raw, dict) and isinstance(raw.get("id"), str):
             seen = replies.get(raw["id"])
             if seen is None or (_placeholder(seen) and not _placeholder(raw)):
@@ -587,8 +592,11 @@ class Persona:
 
     @property
     def fingerprint(self) -> str:
-        """sha256 của persona dạng chuẩn; là `prev_hash` của lượt 1, nên transcript gắn với đúng persona."""
-        canonical = json.dumps(asdict(self), sort_keys=True, ensure_ascii=False)
+        """sha256 của persona dạng chuẩn, bỏ `keywords` (chỉ dùng để chấm, simulator không đọc); là `prev_hash` của lượt 1,
+        nên transcript gắn với đúng persona mà vẫn sửa được từ khoá chấm."""
+        data = asdict(self)
+        data["hidden"] = [{k: v for k, v in h.items() if k != "keywords"} for h in data["hidden"]]
+        canonical = json.dumps(data, sort_keys=True, ensure_ascii=False)
         return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
@@ -865,12 +873,17 @@ def fold(text: str) -> str:
     return _squash("".join(c for c in text if unicodedata.category(c) != "Mn").lower())
 
 
+def _has_keyword(folded: str, keywords) -> bool:
+    return any(re.search(rf"(?<!\w){re.escape(fold(k))}(?!\w)", folded) for k in keywords)
+
+
 def discovered(turns: list[Turn], requirements: list[dict], persona: Persona) -> set[str]:
     """Id yêu cầu ẩn được tính là đã hỏi ra.
 
     `h` được tính khi có `r` trong `requirements` sao cho: lượt có `n == r["turn"]` lộ `h`; `r["quote"]` dài ≥15 ký tự
-    và là chuỗi con của câu trả lời ở lượt đó (cả hai chuẩn hoá NFC và gộp khoảng trắng); `r["statement"]` chứa trọn
-    một từ khoá của `h` (bỏ dấu, không phân biệt hoa thường)."""
+    và là chuỗi con của câu trả lời ở lượt đó (cả hai chuẩn hoá NFC và gộp khoảng trắng); câu trả lời ở lượt đó và
+    `r["statement"]` đều chứa trọn một từ khoá của `h` (bỏ dấu, không phân biệt hoa thường). Điều kiện từ khoá trong câu
+    trả lời chặn trường hợp bộ phân loại gắn nhầm `h` cho một lượt không hề nói tới nó."""
     by_n = {turn.n: turn for turn in turns}
     hidden = {h.id: h for h in persona.hidden}
     found: set[str] = set()
@@ -883,10 +896,10 @@ def discovered(turns: list[Turn], requirements: list[dict], persona: Persona) ->
         quote = _squash(_nfc(quote))
         if len(quote) < MIN_QUOTE or quote not in _squash(_nfc(turn.answer)):
             continue
-        folded = fold(statement)
+        folded, answer = fold(statement), fold(turn.answer)
         for ident in turn.disclosed:
             h = hidden.get(ident)
-            if h and any(re.search(rf"(?<!\w){re.escape(fold(k))}(?!\w)", folded) for k in h.keywords):
+            if h and _has_keyword(folded, h.keywords) and _has_keyword(answer, h.keywords):
                 found.add(ident)
     return found
 

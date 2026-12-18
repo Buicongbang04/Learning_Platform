@@ -404,6 +404,7 @@ def test_discovered_rules():
         (("h1",), "Mỗi ngày phòng nhận khoảng 400 phiếu, dồn vào\n7 đến 9 giờ sáng."),
         (("h2",), "Phiếu và lịch sử duyệt phải lưu ít nhất 10 năm."),
         ((), "Chúng tôi dùng phần mềm kho của HIS."),
+        (("h2",), "Phòng mở cửa từ sáng thứ Hai đến chiều thứ Sáu."),
     ])
     good_h1 = {"statement": "Hệ thống chịu được KHỐI LUONG giờ cao điểm", "turn": 1,
                "quote": "dồn vào 7 đến 9 giờ sáng"}
@@ -416,7 +417,8 @@ def test_discovered_rules():
     nfd = {"statement": "Lưu trữ phiếu tối thiểu 10 năm", "turn": 2,
            "quote": unicodedata.normalize("NFD", "phải lưu ít nhất 10 năm")}
     assert fdesoft.discovered(turns, [nfd], persona) == {"h2"}
-    for bad in (wrong_turn, no_keyword, fake_quote, not_disclosed, too_short):
+    mislabeled = {"statement": "Lưu trữ phiếu tối thiểu 10 năm", "turn": 4, "quote": "mở cửa từ sáng thứ Hai"}
+    for bad in (wrong_turn, no_keyword, fake_quote, not_disclosed, too_short, mislabeled):
         assert fdesoft.discovered(turns, [bad], persona) == set()
     assert fdesoft.discovered(turns, [good_h1], persona) == {"h1"}
     assert fdesoft.discovered(turns, [good_h2, wrong_turn, no_keyword, not_disclosed], persona) == {"h2"}
@@ -570,3 +572,16 @@ def test_evidence_multiplication_signs_match():
     text = "Lợi ích: 4.800 × 19 phút = 1.520 giờ công, nhân 350.000 đồng một giờ."
     for quote in ("4.800 x 19 phút = 1.520 giờ công", "4.800 * 19 phút = 1.520 giờ công", "4.800×19 phút = 1.520 giờ công"):
         assert fdesoft._evidence_problem(quote.lower(), text, "Nêu lợi ích mỗi năm.") is None, quote
+
+
+def test_judge_accepts_keyed_reply():
+    rubric = fdesoft.Rubric.load(RUBRIC)
+    schema = fdesoft._judge_schema(rubric)
+    assert schema["required"] == [item.id for item in rubric.items]
+    listed = json.loads(PASS)["items"]
+    keyed = json.dumps({raw["id"]: {k: v for k, v in raw.items() if k != "id"} for raw in listed})
+    with llmkit.use(FakeLLM([keyed])):
+        result = fdesoft.judge(GOOD.read_text(encoding="utf-8"), rubric, model="fake")
+    with llmkit.use(FakeLLM([PASS])):
+        legacy = fdesoft.judge(GOOD.read_text(encoding="utf-8"), rubric, model="fake")
+    assert result.score == legacy.score and result.passed == legacy.passed

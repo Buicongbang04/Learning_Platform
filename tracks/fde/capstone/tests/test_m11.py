@@ -19,6 +19,8 @@ RUBRIC = CAPSTONE / "tests" / "rubrics" / "m11.yaml"
 CONTROL = CAPSTONE / "solutions" / "m11-controls" / "requirements-vague.md"
 PRIORITIES = {"must", "should", "could"}
 MIN_FOUND = 7
+CONSTRAINTS = {"h8", "h9", "h10"}
+MIN_CONSTRAINTS = 2
 MIN_QUOTE = 15
 MIN_BODY = 400
 MIN_STAKEHOLDERS = 2
@@ -98,6 +100,10 @@ def test_m11_hidden_requirements_found(capstone):
     assert len(found) >= MIN_FOUND, (
         f"Mới hỏi ra {len(found)}/{len(persona.hidden)} yêu cầu ẩn, cần ít nhất {MIN_FOUND}. "
         "Còn lượt thì hỏi tiếp bằng --append; phát biểu yêu cầu bằng đúng chữ khách dùng.")
+    hidden = len(found & CONSTRAINTS)
+    assert hidden >= MIN_CONSTRAINTS, (
+        f"Mới hỏi ra {hidden}/{len(CONSTRAINTS)} ràng buộc khách không tự nói, cần ít nhất {MIN_CONSTRAINTS}. "
+        "Hỏi về những chuyện ngoài tính năng: điều gì quyết định lịch, chi phí và việc được phép vận hành.")
 
 
 def test_m11_judge(capstone):
