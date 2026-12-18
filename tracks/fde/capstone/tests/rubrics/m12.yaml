@@ -1,0 +1,20 @@
+items:
+  - id: pilot_scope
+    criterion: Nêu phạm vi pilot bằng con số cụ thể (số người dùng, số hợp đồng hoặc số phòng) và điều thay đổi khi lên production.
+    weight: 1
+  - id: exit_gate
+    criterion: Nêu một tiêu chí thoát pilot có ngưỡng bằng số và người hoặc bộ phận quyết định cho qua giai đoạn.
+    weight: 1
+  - id: range_schedule
+    criterion: Nêu lịch dạng khoảng với hai mốc P50 và P80 tính bằng ngày, kèm một giả định chính của ước lượng.
+    weight: 1
+  - id: risk_first
+    criterion: Nêu một việc có thời gian chờ dài hoặc rủi ro cao được xếp làm sớm, kèm lý do xếp sớm.
+    weight: 1
+  - id: exclusion
+    criterion: Nêu một yêu cầu của khách không làm trong đợt này, lý do loại và khi nào bàn lại.
+    weight: 1
+  - id: failure_path
+    criterion: Nêu điều xảy ra khi tiêu chí thoát không đạt (kéo dài, lùi lại hoặc thu hẹp phạm vi), kèm số ngày hoặc người quyết.
+    weight: 1
+pass_score: 3
