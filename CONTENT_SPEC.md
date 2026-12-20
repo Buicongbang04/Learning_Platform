@@ -995,6 +995,10 @@ Quy ước bài DSA (module 15–16, phỏng vấn take-home module 20):
   `solutions/<level>/<slug>/naive.py` có và định nghĩa mọi `func`; ✓ test không gọi thẳng mã người học (đọc AST: lời
   gọi `mod.f(...)`, `ex.module(...).f(...)`, `sol().f(...)` với `sol` trả `ex.module(...)`, hay tên gán từ thuộc tính
   của module rồi gọi). Bài chỉ có trắc nghiệm (không `tests/`) được miễn.
+- Bài cấm đệ quy đặt `sys.setrecursionlimit(1000)` **trong tiến trình con** ngay trước khi gọi hàm người học (hàm `runner`
+  của test), để tăng giới hạn lúc import không có tác dụng. Module 16 làm vậy cho mọi lời gọi. Wrapper giữ dữ liệu ẩn
+  (dãy ảo, bộ đếm lần đọc) dùng thuộc tính tên bắt đầu bằng `_`.
+- README bài nêu tên lời giải sai bậc mà test hiệu năng chặn (đúng `naive.py`), không hứa phân biệt các bậc gần nhau.
 
 Số đo trên máy builder (16 luồng, 20/12/2026; `limit(20)` là giới hạn của `sorted` n=200k trong
 `test_reference_passes_with_cpu_hog`; "dedupe O(n²)" ngoại suy từ n=2.000 nhân 10^4):
