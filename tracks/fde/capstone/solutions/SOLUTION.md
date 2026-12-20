@@ -1,4 +1,4 @@
-# Lời giải tham chiếu capstone: M00–M14
+# Lời giải tham chiếu capstone: M00–M15
 
 `project/` là repo riêng mẫu của người học (không phải repo git lồng: test M00 chép nó vào thư mục tạm rồi
 `git init` + `git add -A` khi `SOLUTION=1`). Nó tự chứa: không import `testkit`/`fdekit`, không trỏ vào repo học; mọi
@@ -35,6 +35,7 @@ uv run pytest tracks/fde/capstone/solutions/project/tests -q        # test riên
 | `plan/estimate.yaml`, `docs/scoping.md` | M12 | Ước lượng ba điểm 10 việc, scoping doc: scope theo id M11, tiêu chí thoát pilot/production trỏ báo cáo M05/M09, nghiệm thu, rủi ro |
 | `reports/roi.md` | M13 | Báo cáo ROI: 11 đầu vào thô có nguồn, số M05/M09 chép đúng, kết quả và bảng độ nhạy tính lại được |
 | `docs/runbook.md`, `README-ops.md`, `docs/exec-summary.md`, `docs/product-feedback.md` | M14 | Runbook backup/restore/xoay secret OIDC chạy được trên production, README vận hành, exec summary khớp ROI, 4 phản hồi sản phẩm có bằng chứng |
+| `docs/design-m15.md` | M15 | Design doc 5 công ty con: site khớp brief, 8 node tính lại được, residency, hybrid, phát hành ký số theo thứ tự, 6 failure mode, chi phí |
 
 ## M00
 
@@ -710,6 +711,21 @@ Ollama trên GPU): restore 65,8 s (boot 24,4, sẵn sàng 12,1, cảnh 2,9, back
 (runbook 12,6). Judge ba lần: bài mẫu exec 6/6, 6/6, 6/6; feedback 6/6, 6/6, 6/6; đối chứng exec 0/6 hai lần, feedback
 0/6 hai lần (trượt), ở cả ba lần. Cả file 257 s. Sau review (judge chưa đo lại, chờ thay đổi của `fdesoft.judge`):
 restore 73,8 s, rotate 22,6 s.
+
+## M15: design doc 5 công ty con (chỉ ghi ở đây)
+
+Ngoài `project/`: `m15-controls/tradeoffs-vague.md` và `updates-vague.md` (hai phần đã cắt hết lý do và con số).
+
+`docs/design-m15.md`: bank và insure `local` (residency), ba site còn lại `hub`, nên `tenancy: hybrid`. Số node theo công
+thức của đề với `tokens_per_s` 47 của `reports/sizing.md` và tải 0,6: hub 0,25 câu/giây ra 3 node, bank 0,25 ra 3, insure 0,12
+ra 2, tổng 8 node, `capex` 1,44 tỷ đồng. Canary là `logistics` (15 người, ít nhất). Hai phần judge viết mỗi ý một đoạn có nhãn.
+
+Đo ngày 21/12/2026, Ollama trên GPU, `qwen2.5:3b`, 3 lần mỗi phần: Trade-off **6/6, 6/6, 6/6**, Cập nhật air-gapped **6/6, 6/6,
+6/6**; hai bản đối chứng 2/6, 1/6, 1/6 và 2/6, 2/6, 2/6 (ngưỡng 3).
+
+Khác plan: plan ghi `nodes = ceil(Σpeak_qps × …)` trên cả 5 site. Site có lưu trú không dùng chung node với site khác, nên đề
+tính `ceil` theo từng nhóm (nhóm hub và mỗi site `local`) rồi cộng; công thức công bố trong đề. Test judge của plan
+(`test_m15_tradeoffs_judge`, `test_m15_updates_judge`) gộp thành một test tham số hoá `test_m15_judge[tradeoffs|updates]`.
 
 ## Thời gian đo M09–M10 (2026-12-06, cùng laptop, sau review)
 

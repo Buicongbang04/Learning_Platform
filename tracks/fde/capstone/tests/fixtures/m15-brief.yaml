@@ -1,0 +1,39 @@
+tokens_per_answer: 250
+node_cost: 180000000
+max_utilization: 0.7
+sites:
+  - id: hq
+    name: Pháp chế tập đoàn
+    users: 40
+    docs: 12000
+    peak_qps: 0.15
+    gpu: false
+    residency: false
+  - id: bank
+    name: Ngân hàng Sao Việt
+    users: 60
+    docs: 30000
+    peak_qps: 0.25
+    gpu: false
+    residency: true
+  - id: insure
+    name: Bảo hiểm Sao Việt
+    users: 35
+    docs: 18000
+    peak_qps: 0.12
+    gpu: true
+    residency: true
+  - id: retail
+    name: Bán lẻ Sao Việt
+    users: 25
+    docs: 6000
+    peak_qps: 0.06
+    gpu: false
+    residency: false
+  - id: logistics
+    name: Vận tải Sao Việt
+    users: 15
+    docs: 4000
+    peak_qps: 0.04
+    gpu: false
+    residency: false
