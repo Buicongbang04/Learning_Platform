@@ -1,0 +1,20 @@
+items:
+  - id: offline
+    criterion: Mô tả hành vi của hệ thống ở các điểm xa khi đường truyền đứt và điều người dùng thấy lúc ấy.
+    weight: 1
+  - id: load
+    criterion: Đưa ra ước lượng tải lúc đông nhất bằng con số và thành phần gánh tải đó.
+    weight: 1
+  - id: placement
+    criterion: Chọn nơi chạy mô hình và lưu kho chỉ mục, giải thích bằng ràng buộc của khách.
+    weight: 1
+  - id: operations
+    criterion: Chọn cách triển khai hợp với năng lực đội kỹ thuật bên khách và nêu phương án đã loại.
+    weight: 1
+  - id: freshness
+    criterion: Nêu đường đi của văn bản vừa chỉnh vào kho tra cứu và khoảng thời gian tới khi trợ lý dùng nội dung đó.
+    weight: 1
+  - id: tradeoff
+    criterion: Nêu một đánh đổi giữa tiền và tốc độ phản hồi, có con số.
+    weight: 1
+pass_score: 3

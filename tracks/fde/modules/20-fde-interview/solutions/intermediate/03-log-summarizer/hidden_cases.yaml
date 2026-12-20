@@ -1,0 +1,485 @@
+cases:
+- id: crlf
+  log: "2026-12-01T08:00:01Z level=INFO service=api latency_ms=5\r\n2026-12-01T08:00:02Z level=ERROR service=api msg=x\r\n"
+  args: []
+  expect:
+    lines: 2
+    malformed: 0
+    by_level:
+      DEBUG: 0
+      INFO: 1
+      WARN: 0
+      ERROR: 1
+    services:
+      api:
+        count: 2
+        errors: 1
+        p95_latency_ms: 5
+    top_errors:
+    - msg: x
+      count: 1
+- id: dong-trong-khong-dem
+  log: "\n   \n2026-12-01T08:00:01Z level=INFO service=api\n\n\t\n"
+  args: []
+  expect:
+    lines: 1
+    malformed: 0
+    by_level:
+      DEBUG: 0
+      INFO: 1
+      WARN: 0
+      ERROR: 0
+    services:
+      api:
+        count: 1
+        errors: 0
+        p95_latency_ms: null
+    top_errors: []
+- id: file-rong
+  log: ''
+  args: []
+  expect:
+    lines: 0
+    malformed: 0
+    by_level:
+      DEBUG: 0
+      INFO: 0
+      WARN: 0
+      ERROR: 0
+    services: {}
+    top_errors: []
+- id: msg-co-dau-cach-va-dau-bang
+  log: '2026-12-01T08:00:01Z level=ERROR service=api msg="a=b c d"
+
+    2026-12-01T08:00:02Z level=ERROR service=api msg="a=b c d"
+
+    '
+  args: []
+  expect:
+    lines: 2
+    malformed: 0
+    by_level:
+      DEBUG: 0
+      INFO: 0
+      WARN: 0
+      ERROR: 2
+    services:
+      api:
+        count: 2
+        errors: 2
+        p95_latency_ms: null
+    top_errors:
+    - msg: a=b c d
+      count: 2
+- id: unicode
+  log: '2026-12-01T08:00:01Z level=ERROR service=kho-hà-nội msg="hết hàng ở kho Hà Nội"
+
+    '
+  args: []
+  expect:
+    lines: 1
+    malformed: 0
+    by_level:
+      DEBUG: 0
+      INFO: 0
+      WARN: 0
+      ERROR: 1
+    services:
+      kho-hà-nội:
+        count: 1
+        errors: 1
+        p95_latency_ms: null
+    top_errors:
+    - msg: hết hàng ở kho Hà Nội
+      count: 1
+- id: khoa-lap
+  log: '2026-12-01T08:00:01Z level=INFO level=ERROR service=api
+
+    2026-12-01T08:00:02Z level=INFO service=api
+
+    '
+  args: []
+  expect:
+    lines: 2
+    malformed: 1
+    by_level:
+      DEBUG: 0
+      INFO: 1
+      WARN: 0
+      ERROR: 0
+    services:
+      api:
+        count: 1
+        errors: 0
+        p95_latency_ms: null
+    top_errors: []
+- id: latency-khong-nguyen
+  log: '2026-12-01T08:00:01Z level=INFO service=api latency_ms=12.5
+
+    2026-12-01T08:00:02Z level=INFO service=api latency_ms=-3
+
+    2026-12-01T08:00:03Z level=INFO service=api latency_ms=7
+
+    '
+  args: []
+  expect:
+    lines: 3
+    malformed: 2
+    by_level:
+      DEBUG: 0
+      INFO: 1
+      WARN: 0
+      ERROR: 0
+    services:
+      api:
+        count: 1
+        errors: 0
+        p95_latency_ms: 7
+    top_errors: []
+- id: level-sai-hoa-thuong
+  log: '2026-12-01T08:00:01Z level=error service=api
+
+    2026-12-01T08:00:02Z level=FATAL service=api
+
+    '
+  args: []
+  expect:
+    lines: 2
+    malformed: 2
+    by_level:
+      DEBUG: 0
+      INFO: 0
+      WARN: 0
+      ERROR: 0
+    services: {}
+    top_errors: []
+- id: timestamp-sai
+  log: '2026-12-01 08:00:01 level=INFO service=api
+
+    2026-12-01T08:00:01.250Z level=INFO service=api
+
+    2026-13-01T08:00:01Z level=INFO service=api
+
+    2026-12-01T08:00:01Z level=INFO service=api
+
+    '
+  args: []
+  expect:
+    lines: 4
+    malformed: 3
+    by_level:
+      DEBUG: 0
+      INFO: 1
+      WARN: 0
+      ERROR: 0
+    services:
+      api:
+        count: 1
+        errors: 0
+        p95_latency_ms: null
+    top_errors: []
+- id: ngoac-kep-khong-dong
+  log: '2026-12-01T08:00:01Z level=ERROR service=api msg="mở mà không đóng
+
+    '
+  args: []
+  expect:
+    lines: 1
+    malformed: 1
+    by_level:
+      DEBUG: 0
+      INFO: 0
+      WARN: 0
+      ERROR: 0
+    services: {}
+    top_errors: []
+- id: thieu-service
+  log: '2026-12-01T08:00:01Z level=INFO latency_ms=3
+
+    2026-12-01T08:00:02Z level=INFO service=""
+
+    '
+  args: []
+  expect:
+    lines: 2
+    malformed: 2
+    by_level:
+      DEBUG: 0
+      INFO: 0
+      WARN: 0
+      ERROR: 0
+    services: {}
+    top_errors: []
+- id: p95-hai-muoi-gia-tri
+  log: '2026-12-01T08:00:01Z level=INFO service=api latency_ms=20
+
+    2026-12-01T08:00:01Z level=INFO service=api latency_ms=19
+
+    2026-12-01T08:00:01Z level=INFO service=api latency_ms=18
+
+    2026-12-01T08:00:01Z level=INFO service=api latency_ms=17
+
+    2026-12-01T08:00:01Z level=INFO service=api latency_ms=16
+
+    2026-12-01T08:00:01Z level=INFO service=api latency_ms=15
+
+    2026-12-01T08:00:01Z level=INFO service=api latency_ms=14
+
+    2026-12-01T08:00:01Z level=INFO service=api latency_ms=13
+
+    2026-12-01T08:00:01Z level=INFO service=api latency_ms=12
+
+    2026-12-01T08:00:01Z level=INFO service=api latency_ms=11
+
+    2026-12-01T08:00:01Z level=INFO service=api latency_ms=10
+
+    2026-12-01T08:00:01Z level=INFO service=api latency_ms=9
+
+    2026-12-01T08:00:01Z level=INFO service=api latency_ms=8
+
+    2026-12-01T08:00:01Z level=INFO service=api latency_ms=7
+
+    2026-12-01T08:00:01Z level=INFO service=api latency_ms=6
+
+    2026-12-01T08:00:01Z level=INFO service=api latency_ms=5
+
+    2026-12-01T08:00:01Z level=INFO service=api latency_ms=4
+
+    2026-12-01T08:00:01Z level=INFO service=api latency_ms=3
+
+    2026-12-01T08:00:01Z level=INFO service=api latency_ms=2
+
+    2026-12-01T08:00:01Z level=INFO service=api latency_ms=1
+
+    '
+  args: []
+  expect:
+    lines: 20
+    malformed: 0
+    by_level:
+      DEBUG: 0
+      INFO: 20
+      WARN: 0
+      ERROR: 0
+    services:
+      api:
+        count: 20
+        errors: 0
+        p95_latency_ms: 19
+    top_errors: []
+- id: p95-mot-gia-tri
+  log: '2026-12-01T08:00:01Z level=INFO service=api latency_ms=250
+
+    '
+  args: []
+  expect:
+    lines: 1
+    malformed: 0
+    by_level:
+      DEBUG: 0
+      INFO: 1
+      WARN: 0
+      ERROR: 0
+    services:
+      api:
+        count: 1
+        errors: 0
+        p95_latency_ms: 250
+    top_errors: []
+- id: service-khong-co-latency
+  log: '2026-12-01T08:00:01Z level=WARN service=cron
+
+    2026-12-01T08:00:02Z level=INFO service=api latency_ms=9
+
+    '
+  args: []
+  expect:
+    lines: 2
+    malformed: 0
+    by_level:
+      DEBUG: 0
+      INFO: 1
+      WARN: 1
+      ERROR: 0
+    services:
+      cron:
+        count: 1
+        errors: 0
+        p95_latency_ms: null
+      api:
+        count: 1
+        errors: 0
+        p95_latency_ms: 9
+    top_errors: []
+- id: top-lon-hon-so-nhom
+  log: '2026-12-01T08:00:01Z level=ERROR service=api msg=b
+
+    2026-12-01T08:00:02Z level=ERROR service=api msg=a
+
+    2026-12-01T08:00:03Z level=ERROR service=api msg=b
+
+    '
+  args:
+  - --top
+  - '10'
+  expect:
+    lines: 3
+    malformed: 0
+    by_level:
+      DEBUG: 0
+      INFO: 0
+      WARN: 0
+      ERROR: 3
+    services:
+      api:
+        count: 3
+        errors: 3
+        p95_latency_ms: null
+    top_errors:
+    - msg: b
+      count: 2
+    - msg: a
+      count: 1
+- id: top-hoa-theo-msg
+  log: '2026-12-01T08:00:01Z level=ERROR service=api msg=d
+
+    2026-12-01T08:00:02Z level=ERROR service=api msg=c
+
+    2026-12-01T08:00:03Z level=ERROR service=api msg=b
+
+    2026-12-01T08:00:04Z level=ERROR service=api msg=a
+
+    2026-12-01T08:00:05Z level=ERROR service=api msg=d
+
+    2026-12-01T08:00:06Z level=ERROR service=api msg=c
+
+    '
+  args:
+  - --top
+  - '2'
+  expect:
+    lines: 6
+    malformed: 0
+    by_level:
+      DEBUG: 0
+      INFO: 0
+      WARN: 0
+      ERROR: 6
+    services:
+      api:
+        count: 6
+        errors: 6
+        p95_latency_ms: null
+    top_errors:
+    - msg: c
+      count: 2
+    - msg: d
+      count: 2
+- id: error-khong-msg
+  log: '2026-12-01T08:00:01Z level=ERROR service=api
+
+    2026-12-01T08:00:02Z level=ERROR service=api msg=""
+
+    '
+  args: []
+  expect:
+    lines: 2
+    malformed: 0
+    by_level:
+      DEBUG: 0
+      INFO: 0
+      WARN: 0
+      ERROR: 2
+    services:
+      api:
+        count: 2
+        errors: 2
+        p95_latency_ms: null
+    top_errors:
+    - msg: ''
+      count: 2
+- id: khoa-la-va-thu-tu
+  log: '2026-12-01T08:00:01Z service=api trace_id=abc level=WARN latency_ms=4
+
+    '
+  args: []
+  expect:
+    lines: 1
+    malformed: 0
+    by_level:
+      DEBUG: 0
+      INFO: 0
+      WARN: 1
+      ERROR: 0
+    services:
+      api:
+        count: 1
+        errors: 0
+        p95_latency_ms: 4
+    top_errors: []
+- id: dau-cach-thua-cuoi-dong
+  log: "2026-12-01T08:00:01Z level=INFO service=api   \n2026-12-01T08:00:02Z level=INFO  service=api\n"
+  args: []
+  expect:
+    lines: 2
+    malformed: 0
+    by_level:
+      DEBUG: 0
+      INFO: 2
+      WARN: 0
+      ERROR: 0
+    services:
+      api:
+        count: 2
+        errors: 0
+        p95_latency_ms: null
+    top_errors: []
+- id: dong-cuoi-khong-xuong-dong
+  log: '2026-12-01T08:00:01Z level=INFO service=api
+
+    2026-12-01T08:00:02Z level=DEBUG service=api'
+  args: []
+  expect:
+    lines: 2
+    malformed: 0
+    by_level:
+      DEBUG: 1
+      INFO: 1
+      WARN: 0
+      ERROR: 0
+    services:
+      api:
+        count: 2
+        errors: 0
+        p95_latency_ms: null
+    top_errors: []
+- id: utf8-hong
+  log_base64: MjAyNi0xMi0wMVQwODowMDowMVogbGV2ZWw9SU5GTyBzZXJ2aWNlPWFwaQoyMDI2LTEyLTAxVDA4OjAwOjAyWiBsZXZlbD1FUlJPUiBzZXJ2aWNlPWFwaSBtc2c9//4K
+  args: []
+  expect:
+    lines: 2
+    malformed: 1
+    by_level:
+      DEBUG: 0
+      INFO: 1
+      WARN: 0
+      ERROR: 0
+    services:
+      api:
+        count: 1
+        errors: 0
+        p95_latency_ms: null
+    top_errors: []
+- id: top-am
+  log: ''
+  args:
+  - --top
+  - '-1'
+  exit: 2
+- id: top-khong-phai-so
+  log: ''
+  args:
+  - --top
+  - ba
+  exit: 2
+

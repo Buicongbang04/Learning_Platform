@@ -604,8 +604,18 @@ m15–m16) khác hoặc cụ thể hơn thiết kế ở trên. Khi mâu thuẫn
 
 - Phần chấm chính offline: lint IAM, bảng ca `fdecloud.allowed`, `fdecloud.static_check` với tệp test của bộ chấm chép vào
   cấu hình người học (mock provider, sandbox không mạng), quét secret. Phần apply thật qua `TofuLab` trên `localstack-devops`.
-- Lúc dựng (21/12/2026), máy builder có VPN chiếm route `172.16.0.0/12` của Docker (`ip route get 172.17.0.2` ra `cscotun0`):
+- Lúc dựng (21/12/2026), máy builder có VPN chiếm route của các mạng bridge Docker (`172.17.0.0/16`, `172.25.0.0/16`: `ip route get 172.17.0.2` ra `cscotun0`):
   cổng publish nhận kết nối TCP nhưng không chuyển tới container, nên mọi test LocalStack của module 19 chưa chạy thật
   (SKIP); `SOLUTION.md` từng bài ghi điều này.
 - Module 19 I1: giá trị theo khách nằm trong `main.tf` của root khách, không trong `.tfvars` (bị `.gitignore` chặn theo luật
   quét secret của Phase 4).
+
+### Module 20 (Phỏng vấn FDE)
+
+- I1 (CTO khó chịu) và I2 (người phỏng vấn giả) dùng simulator phân loại rồi lộ: persona I2 chỉ giữ dữ kiện làm rõ, thiết
+  kế mẫu và rubric nằm ngoài persona. `test_interviewer_persona_disjoint_from_rubric` (chạy với `SOLUTION=1`) kiểm mọi
+  persona của module: không chung cụm 6 từ với tiêu chí, không chứa quá 30% từ nội dung của một tiêu chí.
+- Đo khi dựng (`qwen2.5:3b`): chấm bốn câu STAR trong một lần cho 1/6 tới 6/6 trên cùng một bài (model lẫn bằng chứng giữa
+  các câu), nên B2 chấm từng câu riêng theo rubric 4 mục. Tiêu chí phủ định ("không hứa điều...") làm model trả mục rỗng;
+  tiêu chí cuối cùng viết ở dạng khẳng định.
+- I3 (take-home): bộ test ẩn nạp từ `solutions/…/hidden_cases.yaml`; README nêu phạm vi, test chỉ báo khoá sai.

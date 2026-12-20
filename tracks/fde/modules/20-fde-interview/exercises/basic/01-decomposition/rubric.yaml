@@ -1,0 +1,20 @@
+items:
+  - id: scope
+    criterion: Tách phần làm trong lần giao đầu khỏi phần để sau, gọi tên từng phần và lý do.
+    weight: 1
+  - id: milestone
+    criterion: Giải thích vì sao chọn mốc đầu tiên bằng điều khách xem được khi mốc đó xong.
+    weight: 1
+  - id: widest
+    criterion: Chỉ ra việc có khoảng ước lượng rộng nhất kèm số ngày, và điều sẽ thu hẹp khoảng đó.
+    weight: 1
+  - id: question
+    criterion: Nêu câu hỏi cho khách có thể đổi cây việc nhiều nhất và cây đổi ra sao theo từng câu trả lời.
+    weight: 1
+  - id: data
+    criterion: Nêu dữ liệu mẫu cần xin khách trước khi bắt đầu, có con số.
+    weight: 1
+  - id: risk
+    criterion: Nêu một rủi ro kỹ thuật cụ thể có thể làm trễ mốc đầu và việc kiểm tra để phát hiện nó sớm.
+    weight: 1
+pass_score: 3

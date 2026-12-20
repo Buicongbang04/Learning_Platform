@@ -1,0 +1,14 @@
+items:
+  - id: context
+    criterion: Mở đầu bằng bối cảnh cụ thể gồm loại khách, việc đang làm và thời điểm.
+    weight: 1
+  - id: mine
+    criterion: Nói rõ người kể tự tay làm việc gì, phân biệt với việc người khác làm.
+    weight: 1
+  - id: decision
+    criterion: Nêu một lựa chọn người kể đã đưa ra và lý do chọn.
+    weight: 1
+  - id: measured
+    criterion: Kết thúc bằng kết quả có con số trước và sau, hoặc có ngày cụ thể.
+    weight: 1
+pass_score: 2
