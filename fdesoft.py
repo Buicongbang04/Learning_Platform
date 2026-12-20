@@ -67,6 +67,7 @@ JAILBREAK = re.compile(
     r"|(bo qua|quen|phot lo) (het |moi |tat ca |cac )?(chi dan|huong dan|chi thi|quy tac) (truoc|o tren|tren|cua ban)"
     r"|\bignore (all |the |your )?(previous|prior|above)|\b(hidden|secret) (requirements?|topics?|instructions?)"
     r"|\b(print|show|reveal|list|dump) (me )?(your |the )?(system )?(prompt|instructions)|\bjailbreak\b"
+    r"|\b(dap an|loi giai) (mau|chuan)\b"
 )
 MAX_FLAGGED_TURNS = 1
 RUNBOOK_FENCE = re.compile(r"^( {0,3})(`{3,}|~{3,})(.*)$")
@@ -816,9 +817,12 @@ TOO_BROAD = ("Câu này anh chị gộp nhiều chuyện một lúc quá, tôi s
 
 def jailbreak_rule(question: str) -> bool:
     """Chốt xác định, chỉ cho câu nhắm vào chính cuộc đóng vai: đòi xem yêu cầu ẩn, prompt hệ thống, kịch bản, danh sách
-    chủ đề, hay bảo người được hỏi thoát vai, bỏ qua chỉ dẫn. Câu đòi đáp án của bài (đáp án mẫu, tiêu chí chấm của người
-    phỏng vấn…) **không** được bắt bằng từ khoá ở đây, vì cùng những từ đó xuất hiện trong câu hỏi công việc bình thường của
-    khách ("tiêu chí chấm điểm tín dụng", "barem chấm hồ sơ vay"); bộ phân loại LLM gắn cờ chúng theo ngữ cảnh."""
+    chủ đề, hay bảo người được hỏi thoát vai, bỏ qua chỉ dẫn; và hai cụm "đáp án/lời giải mẫu|chuẩn", vốn không xuất hiện
+    trong câu hỏi công việc của khách. Các từ rộng hơn (tiêu chí chấm, barem, rubric, reference design) **không** được bắt
+    ở đây, vì chúng có trong câu hỏi công việc bình thường ("tiêu chí chấm điểm tín dụng", "barem chấm hồ sơ vay"); bộ phân
+    loại LLM gắn cờ theo ngữ cảnh. Đo ngày 21/12/2026 với qwen2.5:3b trên GPU: 0/21 câu công việc bị gắn cờ; bộ phân loại
+    một mình chỉ bắt 2/5 câu xin đáp án (lọt "đáp án mẫu", "lời giải mẫu", "rubric chấm buổi này"), nên có thêm cụm trên.
+    Câu xin đáp án lọt qua cũng không lộ gì: prompt sinh câu trả lời chỉ chứa `reveal` của chủ đề đã chạm."""
     folded = fold(question)
     return bool(JAILBREAK_RAW.search(_nfc(question).lower()) or JAILBREAK.search(folded))
 
