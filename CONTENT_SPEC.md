@@ -995,6 +995,33 @@ Số đo trên máy builder (16 luồng, 20/12/2026; `limit(20)` là giới hạ
 `tests/test_fdedsa.py` qua 3/3 lần khi rảnh, 3/3 lần dưới `nice -n 15` + 2 tiến trình bận CPU và 5/5 lần dưới
 `nice -n 15` + 16 tiến trình bận CPU.
 
+### Helper `fdecloud`
+
+`fdecloud.py` ở gốc repo, test riêng ở `tests/test_fdecloud.py` (offline, AWS giả bằng `botocore.stub.Stubber`). Cài
+`tofu`, provider ghim, luật IAM, luật secret, mẫu `COST.md`, biến live và lệnh dọn dẹp: `setup/fde/CLOUD.md`.
+
+| Test cần | Dùng | Đảm bảo |
+| --- | --- | --- |
+| Provider ghim | `fdecloud.PROVIDERS`, `fdecloud.mirror_dir()`, `fdecloud.provider_present(source)`; CLI `python -m fdecloud mirror` | `hashicorp/aws` = `testkit.TOFU_AWS_PROVIDER` ở mirror của testkit (dùng chung DevOps); `hashicorp/google` 8.12.0 và `hashicorp/azurerm` 5.16.0 ở `data/raw/fde-tofu-plugins`. `mirror` tải một lần bằng cấu hình của fdecloud, không dùng HCL của bài |
+| Kiểm tĩnh IaC | `fdecloud.static_check(src, *, tests=True)` ⇒ `list[str]` | Chép `src` ra thư mục tạm, chạy qua `testkit.run_sandboxed` với env `testkit.tofu_env` (endpoint chết, proxy hố đen): `fmt -check -recursive`, `init -backend=false` chỉ từ hai mirror, `validate -json`, rồi `tofu test` khi có `*.tftest.hcl` (tệp test thiếu `mock_provider` thì báo lỗi, không chạy). Lỗi rút gọn, mở đầu bằng tên bước; lỗi `tofu_config_problems` trả về trước. Thiếu `tofu` thì skip kèm link cài; thiếu sandbox thì skip; thiếu provider trong mirror thì skip kèm `uv run python -m fdecloud mirror` |
+| Lint IAM | `fdecloud.iam_problems(policy, *, kind="trust" \| "permission")` | Mỗi lỗi nêu statement và mã luật: `star-star`, `no-not`, `passrole-star`, `kms-star`; với `trust` thêm `principal-specific`, `external-id`. `kind` khác thì ValueError |
+| Quyền must-allow/must-deny | `fdecloud.allowed(policies, action, resource, *, boundary=None)` ⇒ `bool` | Cần một Allow khớp, Deny ở đâu cũng thắng, boundary lấy giao; Action không phân biệt hoa thường, Resource có; wildcard `*`, `?`; hỗ trợ `NotAction`, `NotResource`; `Condition` thì ValueError |
+| Quét secret | `fdecloud.secret_problems(tree)` | `tệp:dòng: [loại] gợi ý`, không in giá trị secret. Loại: `aws-access-key`, `aws-session-key`, `aws-secret-key`, `private-key-block`, `gcp-private-key`, `client-secret`, `unsensitive-output`, `tfstate`, `gitignore`. Giá trị có `EXAMPLE` và tham chiếu `var.`/`local.`… không tính |
+| Bảng chi phí | `fdecloud.cost_problems(cost_md, *, cap_usd)` | Cột `Tài nguyên \| Đơn giá \| Thời gian \| Thành tiền`, ≥3 dòng tài nguyên, dòng `Tổng` bằng tổng các dòng và ≤ `cap_usd`, có ngày lấy giá và nguồn (URL), mục `Dọn dẹp` có `tofu destroy` và `leftovers` |
+| Cổng test live | `cloud = fdecloud.require_cloud("aws" \| "gcp" \| "azure", *, cap_usd)` ⇒ `CloudEnv(provider, env, run_id, tags, cap_usd)` | Skip trừ khi có đủ `FDE_CLOUD_LIVE=1`, biến profile/project của provider và `FDE_CLOUD_BUDGET_USD` ≤ `cap_usd`; thông báo nêu mọi biến còn thiếu và trỏ `setup/fde/CLOUD.md#chi-phí-và-dọn-dẹp`. `env` dựng từ đầu (PATH, HOME, LANG, đúng profile/project), không mang `AWS_*`, `GOOGLE_*`, `ARM_*`, `AZURE_*` của môi trường; `run_id` mới mỗi lần; `tags` = `fde-run`, `fde-expires` (ngày mai) |
+| Tài nguyên còn sót | `fdecloud.leftovers("aws", *, run_id, region=None, session=None)` ⇒ `list[str]`; CLI `python -m fdecloud leftovers aws [--run-id]` | Tài nguyên tính phí (instance, volume, EIP, NAT, VPC endpoint) không mang `fde-run` hoặc mang đúng `run_id`, cộng tài nguyên khác mang `fde-run` khớp (Tagging API). CLI exit 1 khi còn sót. Hiện chỉ có `aws` (GCP/Azure: `NotImplementedError` tới Cloud lab C2) |
+| Dọn theo run | `fdecloud.sweep("aws", run_id, *, yes=False, region=None, session=None)`; CLI `python -m fdecloud sweep aws --run-id ID [--yes]` | Thiếu `run_id` hay có wildcard thì ValueError (CLI: argparse exit 2). Chỉ xoá tài nguyên tính phí mang đúng `fde-run=<run_id>`; tài nguyên khác cùng tag báo "xoá tay"; thiếu `yes` thì chỉ liệt kê "sẽ xoá" |
+
+Quy ước Cloud lab (C1–C3) và module 19:
+
+- Test thường **không bao giờ** gọi cloud thật; test live gọi `require_cloud` đầu tiên và chạy bằng terminal (không tính
+  vào quy tắc 300 s; README ghi điều này, `run:` vẫn đúng lệnh).
+- Mọi tài nguyên mang `cloud.tags`; budget dựng trước tiên; `destroy` trong `finally`; sau đó `leftovers(run_id=...)`
+  phải rỗng, không rỗng thì fail và in lệnh `uv run python -m fdecloud sweep aws --run-id <run_id>`.
+- Mỗi bài nộp chạy `secret_problems`; `.gitignore` của bài chặn `*.tfstate*` và `*.tfvars` (trừ `*.tfvars.example`).
+- Mỗi Cloud lab có `COST.md` qua `cost_problems` với trần của lab; phần live chưa chạy thì `SOLUTION.md` ghi "chưa kiểm
+  trên cloud thật".
+
 ### Phần `## 0. Cài đặt` của module
 
 Giống quy ước track DevOps/MLOps: có khi module dùng công cụ lần đầu (module 00: QEMU/KVM, quyền `/dev/kvm`, golden
@@ -1042,4 +1069,5 @@ nhận, cách gỡ. Không bao giờ `... | sudo bash` hay `... | sudo sh` (vali
 | --- | --- |
 | `FDE_CAPSTONE_DIR` | Đường dẫn repo capstone của người học; chưa đặt thì test capstone skip |
 | `FDE_PC_SSH` | SSH tới PC có GPU cho bài GPU tuỳ chọn; chưa đặt thì bài đó skip |
+| `FDE_CLOUD_LIVE`, `FDE_CLOUD_BUDGET_USD`, `FDE_AWS_VENDOR_PROFILE`, `FDE_AWS_CUSTOMER_PROFILE`, `FDE_AWS_REGION`, `FDE_GCP_PROJECT`, `FDE_GCP_CREDENTIALS_FILE`, `FDE_AZURE_SUBSCRIPTION`, `FDE_CLOUD_ALERT_EMAIL` | Test live của Cloud lab (`fdecloud.require_cloud`, `setup/fde/CLOUD.md`); thiếu thì test live skip |
 | `FDE_JUDGE_MODEL`, `FDE_SIM_MODEL` | Model Ollama cho LLM-judge và stakeholder simulator của `fdesoft`; bỏ trống thì dùng mặc định trong `setup/fde/SOFT-SKILLS.md` |
