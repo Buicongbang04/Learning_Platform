@@ -958,6 +958,43 @@ gọi model qua `llmkit` (Ollama phía host). Cài đặt, model mặc định �
   `rubric.yaml` cạnh test, README bài đăng nguyên văn từng `criterion`, luật chấm lại và việc judge chỉ để tham khảo. Bài
   mẫu đạt ≥ `pass_score` + 2 mục.
 
+### Helper `fdedsa`
+
+`fdedsa.py` ở gốc repo (tách khỏi `fdekit` và `fdesoft` vì là loại chấm khác hẳn), test riêng ở `tests/test_fdedsa.py`.
+Giới hạn thời gian không cố định theo giây mà tính theo **đơn vị máy** đo ngay trong phiên test.
+
+| Test cần | Dùng | Đảm bảo |
+| --- | --- | --- |
+| Đơn vị máy | `fdedsa.calibrate()` ⇒ giây | Workload Python cố định (sort 200k số, dict 200k khoá, vòng lặp 10^6), min của 5 lần, cache cho cả phiên |
+| Giới hạn của bài | `fdedsa.limit(units)` | `units × calibrate()`, sàn 0,5 s, trần 60 s |
+| Chạy có giới hạn | `fdedsa.run_limited(func, args, *, seconds)` ⇒ `Run(elapsed, result)`; lỗi `fdedsa.TooSlow(seconds)` | `func(*args)` chạy trong tiến trình con `fork`; `args` dựng ở cha trước khi fork (con sửa input không ảnh hưởng lần sau); `elapsed` chỉ đo lời gọi. Quá `seconds` (cha chờ thêm 0,25 s cho fork) thì `SIGKILL`, đợi con thoát rồi raise `TooSlow`. Ngoại lệ trong con raise lại ở cha, traceback của con trong `__notes__`; ngoại lệ hay kết quả không gửi qua pipe được thành `RuntimeError`; con thoát không trả kết quả thì `RuntimeError` nêu mã thoát |
+| Kiểm hiệu năng bài nộp | `fdedsa.check_perf(func, make_input, *, units, n, complexity, verify=None, repeats=3)` ⇒ `Run` nhanh nhất | `make_input(n)` trả tuple đối số, dựng một lần. Chạy tối đa `repeats` lần; một lần quá hạn chưa fail, hai lần (`MAX_SLOW_RUNS`) thì `pytest.fail` "Quá {limit:.1f} s ở n={n} (máy này: 1 đơn vị = {calibrate:.3f} s). README yêu cầu {complexity}." `verify(result)` trả False thì fail "Sai kết quả ở n={n}." |
+| Đối chứng lời giải ngây thơ | `fdedsa.expect_rejected(naive, make_input, *, units, n)` trong `test_perf_naive_rejected` | Chỉ chạy khi `SOLUTION=1`. `naive.py` phải `TooSlow`; chạy kịp thì `pytest.fail` "… test hiệu năng không chặn được lời giải sai độ phức tạp." |
+| Bài chấm theo số lời gọi (binary search) | `counter = fdedsa.CallCounter(func)`, `counter.calls` | Đếm mọi lời gọi qua `counter(...)`; không đo thời gian |
+
+Quy ước bài DSA (module 15–16, phỏng vấn take-home module 20):
+
+- Bài có `complexity` trong README thì có test hiệu năng gọi `check_perf` với `units` và `n` ghi trong README, và có
+  `test_perf_naive_rejected` gọi `expect_rejected` trên `solutions/<level>/<slug>/naive.py` khi `SOLUTION=1`.
+- Lời giải tham chiếu chạy ≤ `limit(units)`/4; `naive.py` ước tính ≥10 × `limit(units)` (đo ở n nhỏ rồi ngoại suy theo
+  độ phức tạp, ghi phép ngoại suy trong `SOLUTION.md`).
+- Bài binary search hay bài "ít lời gọi nhất" chấm bằng `CallCounter` (trần số lời gọi ghi trong README), không bằng
+  thời gian.
+- Advanced của DSA có test, khác quy ước "Advanced chỉ có `SOLUTION.md`" của module khác.
+
+Số đo trên máy builder (16 luồng, 20/12/2026; `limit(20)` là giới hạn của `sorted` n=200k trong
+`test_reference_passes_with_cpu_hog`; "dedupe O(n²)" ngoại suy từ n=2.000 nhân 10^4):
+
+| Điều kiện | `calibrate()` | `limit(20)` | `sorted` n=200k ngẫu nhiên / `limit(20)` | Dedupe O(n²) n=200k / `limit(20)` |
+| --- | --- | --- | --- | --- |
+| Rảnh | 0,061–0,064 s | 1,22–1,27 s | 0,025–0,028 | ~72× |
+| `nice -n 15` | 0,062–0,065 s | 1,24–1,30 s | 0,025–0,027 | ~72× |
+| `nice -n 15` + 2 tiến trình bận CPU (`nice 0`) | 0,083–0,146 s | 1,65–2,92 s | 0,017–0,038 | 40–101× |
+| `nice -n 15` + 16 tiến trình bận CPU | 0,139–0,160 s | 2,78–3,20 s | 0,020–0,079 | 94–830× |
+
+`tests/test_fdedsa.py` qua 3/3 lần khi rảnh, 3/3 lần dưới `nice -n 15` + 2 tiến trình bận CPU và 5/5 lần dưới
+`nice -n 15` + 16 tiến trình bận CPU.
+
 ### Phần `## 0. Cài đặt` của module
 
 Giống quy ước track DevOps/MLOps: có khi module dùng công cụ lần đầu (module 00: QEMU/KVM, quyền `/dev/kvm`, golden
