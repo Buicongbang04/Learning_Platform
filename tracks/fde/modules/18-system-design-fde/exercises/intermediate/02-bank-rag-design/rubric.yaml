@@ -1,0 +1,20 @@
+items:
+  - id: acl
+    criterion: Nêu tên thành phần hay câu truy vấn nơi áp quyền truy cập và hậu quả nếu chỉ lọc sau khi đã lấy kết quả.
+    weight: 1
+  - id: sync
+    criterion: Nêu tên hệ thống nguồn của quyền người dùng và con số thời gian tối đa để một người bị điều chuyển mất quyền cũ.
+    weight: 1
+  - id: residency
+    criterion: Nêu tên trung tâm dữ liệu đặt dữ liệu, chỉ mục và mô hình, kèm tài liệu cụ thể giao cho khách để họ tự kiểm rằng dữ liệu không ra ngoài.
+    weight: 1
+  - id: update
+    criterion: Nêu đường bản cập nhật đi vào hệ thống và tên người hoặc hội đồng duyệt trước khi cài, kèm lịch duyệt.
+    weight: 1
+  - id: tenancy
+    criterion: Nêu cách chia tài nguyên giữa các phòng ban và một rủi ro của cách chia đó.
+    weight: 1
+  - id: audit
+    criterion: Nêu các trường được ghi cho mỗi câu hỏi, con số thời gian lưu và tên đơn vị được xem bản ghi đó.
+    weight: 1
+pass_score: 3

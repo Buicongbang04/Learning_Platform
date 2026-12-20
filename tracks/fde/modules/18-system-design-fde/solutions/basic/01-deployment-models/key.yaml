@@ -1,0 +1,7 @@
+accepted:
+  anh-duong: [saas, single-tenant-hosted]
+  phuong-nam: [on-prem]
+  vien-nghien-cuu: [air-gapped]
+  sao-viet: [byoc]
+  an-phuoc: [single-tenant-hosted]
+  thep-bac-bo: [on-prem, air-gapped]

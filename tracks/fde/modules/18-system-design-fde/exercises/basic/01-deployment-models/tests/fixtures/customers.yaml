@@ -1,0 +1,19 @@
+customers:
+  - id: anh-duong
+    name: Văn phòng luật Ánh Dương
+    profile: 40 luật sư và trợ lý, không có nhân viên IT. Hợp đồng thương mại thông thường, không thuộc danh mục dữ liệu bị quy định riêng. Muốn dùng ngay tuần sau, trả theo tháng.
+  - id: phuong-nam
+    name: Ngân hàng Phương Nam
+    profile: Quy định nội bộ và của ngân hàng nhà nước cấm dữ liệu khách hàng rời trung tâm dữ liệu của ngân hàng. Đội vận hành 30 người thạo Kubernetes. Máy chủ ra internet qua proxy, chỉ tới danh sách địa chỉ được duyệt.
+  - id: vien-nghien-cuu
+    name: Viện nghiên cứu kỹ thuật đặc biệt
+    profile: Mạng nội bộ cách ly vật lý, không có bất kỳ đường mạng nào ra ngoài. Mọi phần mềm vào mạng qua phương tiện lưu trữ đã được kiểm tra và ký duyệt.
+  - id: sao-viet
+    name: Chuỗi bán lẻ Sao Việt
+    profile: Toàn bộ hệ thống đã chạy trên tài khoản AWS của Sao Việt. Ban an ninh yêu cầu dữ liệu nằm trong tài khoản AWS của họ. Không muốn tuyển người vận hành ứng dụng.
+  - id: an-phuoc
+    name: Tập đoàn y tế An Phước
+    profile: Dữ liệu bệnh nhân phải lưu tại Việt Nam và không được nằm chung hạ tầng với khách hàng khác của nhà cung cấp. Không có tài khoản cloud. Phòng IT 3 người lo máy trạm và mạng.
+  - id: thep-bac-bo
+    name: Nhà máy Thép Bắc Bộ
+    profile: Mạng điều khiển sản xuất tách khỏi internet; đường 4G dự phòng chập chờn, có ngày mất kết nối. Hệ thống phải chạy khi mất kết nối. IT nhà máy chạy được máy ảo trên cụm VMware có sẵn.

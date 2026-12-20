@@ -588,3 +588,14 @@ m15–m16) khác hoặc cụ thể hơn thiết kế ở trên. Khi mâu thuẫn
   bắt đầu bằng `<!--`. M14 quét mọi tệp trên jump host mới hơn một tệp mốc tạo ngay trước khi đặt secret.
 - `check_cloud_lab` gác theo từng hàm (AST), thêm `aws` và `boto3`; `fdecloud.require_cloud(..., customer=True)` đòi
   `FDE_AWS_CUSTOMER_PROFILE`.
+
+### Module 17–18 (System Design)
+
+- Bài code chấm xác định (ước lượng, token bucket, consistent hashing, idempotency, quorum, kiểm bundle cập nhật, truy hồi
+  có phân quyền, kế hoạch GPU). Bài tài liệu dùng tập chấp nhận (khoá trong `solutions/…/key.yaml`) cho trường lựa chọn và
+  LLM-judge tham khảo cho lập luận; mỗi rubric có bản đối chứng mơ hồ phải trượt khi `SOLUTION=1`.
+- Đo khi dựng (`qwen2.5:3b`): rubric có nhiều tiêu chí gần giống nhau (một mục mỗi khách) làm model viết lại lời tiêu chí và
+  bị ép trượt; rubric không đòi tên hay con số cụ thể làm bản đối chứng mơ hồ đạt 3–4/6. Tiêu chí cuối cùng đòi tên thành
+  phần, con số hay một điều kiện trích được nguyên văn.
+- Token bucket: test nhiều luồng không bắt được bản thiếu khoá trên CPython có GIL (đoạn kiểm rồi trừ không có điểm chuyển
+  luồng); README bài nói rõ giới hạn này thay vì hứa.
