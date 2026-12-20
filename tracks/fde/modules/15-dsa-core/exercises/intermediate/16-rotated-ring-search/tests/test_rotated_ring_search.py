@@ -13,19 +13,19 @@ PERF = {p["func"]: p for p in yaml.safe_load((ex.dir / "README.md").read_text(en
 
 class Ring(Sequence):
     def __init__(self, n, shift, values=None):
-        self.n, self.shift, self.values, self.reads = n, shift, values, 0
+        self._n, self._shift, self._values, self._reads = n, shift, values, 0
 
     def __len__(self):
-        return self.n
+        return self._n
 
     def __getitem__(self, i):
         if not isinstance(i, int) or isinstance(i, bool):
             raise TypeError("ring chỉ cho đọc từng phần tử bằng chỉ số nguyên")
-        if not 0 <= i < self.n:
-            raise IndexError(f"ring[{i}] ngoài 0 … {self.n - 1}")
-        self.reads += 1
-        j = (i + self.shift) % self.n
-        return self.values[j] if self.values is not None else 2 * j
+        if not 0 <= i < self._n:
+            raise IndexError(f"ring[{i}] ngoài 0 … {self._n - 1}")
+        self._reads += 1
+        j = (i + self._shift) % self._n
+        return self._values[j] if self._values is not None else 2 * j
 
 
 def sol():
@@ -38,7 +38,7 @@ def cap(n):
 
 def runner(find_in_ring, n, shift, target, values=None):
     ring = Ring(n, shift, values)
-    return find_in_ring(ring, target), ring.reads
+    return find_in_ring(ring, target), ring._reads
 
 
 def runner_many(find_in_ring, cases):

@@ -217,8 +217,9 @@ def test_child_exception_sent_as_text():
         fdedsa.run_limited(_raise_base, (KeyboardInterrupt(),), seconds=5.0)
     with pytest.raises(RuntimeError, match="SystemExit: 3"):
         fdedsa.run_limited(_raise_base, (SystemExit(3),), seconds=5.0)
-    with pytest.raises(KeyError):
+    with pytest.raises(KeyError) as excinfo:
         fdedsa.run_limited(_raise_base, (KeyError("k"),), seconds=5.0)
+    assert excinfo.value.args == ("k",) and str(excinfo.value) == "'k'"
 
 
 class _SlowPickle:
@@ -262,3 +263,29 @@ def _square_in_grandchild(x):
 
 def test_learner_code_may_use_multiprocessing():
     assert fdedsa.run_limited(_square_in_grandchild, (6,), seconds=10.0).result == 36
+
+
+class _InputError(ValueError):
+    pass
+
+
+class _Deeper(_InputError):
+    pass
+
+
+class _CustomKey(KeyError):
+    pass
+
+
+def test_exception_subclass_rebuilt_as_nearest_builtin():
+    with pytest.raises(ValueError, match="_Deeper: sai đầu vào") as excinfo:
+        fdedsa.run_limited(_raise_base, (_Deeper("sai đầu vào"),), seconds=5.0)
+    assert type(excinfo.value) is ValueError
+    assert any("_raise_base" in note for note in excinfo.value.__notes__)
+    with pytest.raises(KeyError, match="_CustomKey"):
+        fdedsa.run_limited(_raise_base, (_CustomKey("k"),), seconds=5.0)
+    with pytest.raises(LookupError):
+        fdedsa.call(_raise_base, _CustomKey("k"))
+    with pytest.raises(Exception, match="boom") as excinfo:
+        fdedsa.run_limited(_raise_base, (Exception("boom"),), seconds=5.0)
+    assert type(excinfo.value) is Exception

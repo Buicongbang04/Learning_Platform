@@ -31,7 +31,7 @@ Viết `dedupe_hosts(names)` trong `starter/solution.py`:
 2. Hai tên là một máy khi **khoá** của chúng bằng nhau: khoá = tên đã strip, bỏ **mọi** dấu `.` ở cuối, rồi
    `str.lower()`.
 3. Giữ lần xuất hiện **đầu tiên** của mỗi máy, trả tên đã strip của lần đó (giữ nguyên chữ hoa và dấu chấm cuối của nó).
-4. Thứ tự kết quả theo thứ tự xuất hiện đầu tiên. Không sửa `names`.
+4. Thứ tự kết quả theo thứ tự xuất hiện đầu tiên.
 
 Ví dụ: `dedupe_hosts([" web01 ", "DB01.corp.", "Web01", "db01.corp", ""])` trả `["web01", "DB01.corp."]`.
 

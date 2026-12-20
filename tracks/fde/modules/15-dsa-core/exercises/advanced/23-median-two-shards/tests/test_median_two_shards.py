@@ -13,20 +13,20 @@ PERF = {p["func"]: p for p in yaml.safe_load((ex.dir / "README.md").read_text(en
 
 class Shard(Sequence):
     def __init__(self, values=None, n=0, step=1, offset=0):
-        self.values, self.step, self.offset = values, step, offset
-        self.n = len(values) if values is not None else n
-        self.reads = 0
+        self._values, self._step, self._offset = values, step, offset
+        self._n = len(values) if values is not None else n
+        self._reads = 0
 
     def __len__(self):
-        return self.n
+        return self._n
 
     def __getitem__(self, i):
         if not isinstance(i, int) or isinstance(i, bool):
             raise TypeError("shard chỉ cho đọc từng phần tử bằng chỉ số nguyên")
-        if not 0 <= i < self.n:
-            raise IndexError(f"shard[{i}] ngoài 0 … {self.n - 1}")
-        self.reads += 1
-        return self.values[i] if self.values is not None else self.step * i + self.offset
+        if not 0 <= i < self._n:
+            raise IndexError(f"shard[{i}] ngoài 0 … {self._n - 1}")
+        self._reads += 1
+        return self._values[i] if self._values is not None else self._step * i + self._offset
 
 
 def sol():
@@ -39,7 +39,7 @@ def cap(total):
 
 def runner(merged_median, a, b):
     got = merged_median(a, b)
-    return got, a.reads + b.reads
+    return got, a._reads + b._reads
 
 
 def runner_many(merged_median, cases):

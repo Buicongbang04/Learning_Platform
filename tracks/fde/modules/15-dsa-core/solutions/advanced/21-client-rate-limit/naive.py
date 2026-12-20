@@ -5,7 +5,7 @@ def throttled(log: list[tuple[int, str]], limit: int, window: int) -> list[int]:
     blocked = []
     for i, (ts, client) in enumerate(log):
         history = passed.setdefault(client, [])
-        if sum(1 for t in history if t > ts - window) < limit:
+        if sum(1 for t in history[-limit:] if t > ts - window) < limit:
             history.append(ts)
         else:
             blocked.append(i)

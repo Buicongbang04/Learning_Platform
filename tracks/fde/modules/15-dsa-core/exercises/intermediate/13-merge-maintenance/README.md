@@ -31,7 +31,6 @@ Viết `merge_windows(windows)` trong `starter/solution.py`:
   thể trùng nhau. `start ≥ end` là dữ liệu sai: raise `ValueError`.
 - Trả danh sách cặp `(start, end)` đã gộp, sắp tăng theo `start`, các cặp rời nhau. Hai cửa sổ **chồng nhau hoặc chạm
   nhau** (`end` của cái này bằng `start` của cái kia) được gộp, vì hệ thống không kịp lên giữa hai cửa sổ liền nhau.
-- Không sửa `windows`.
 
 Ví dụ: `merge_windows([(60, 90), (0, 30), (30, 45), (80, 120)])` trả `[(0, 45), (60, 120)]`.
 
@@ -54,4 +53,5 @@ Sau khi sắp theo `start`, một cửa sổ mới chỉ có thể gộp với c
 
 ### Gợi ý 2
 
-`sorted(windows)` trả danh sách mới; `windows.sort()` sửa đầu vào của người gọi.
+`sorted(windows)` trả danh sách mới; `windows.sort()` sửa đầu vào của người gọi. Bộ chấm không chấm điều này,
+nhưng ở hiện trường sửa dữ liệu của người gọi là loại lỗi rất khó tìm.

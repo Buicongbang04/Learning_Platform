@@ -31,7 +31,8 @@ Viết `reverse_chain(head)` trong `starter/solution.py`:
   của nó; hàm của bạn chỉ đọc và gán `value`, `next`. `head` là node đầu hoặc `None` (chuỗi rỗng).
 - Trả node đầu của chuỗi đã đảo (`None` nếu rỗng).
 - **Đảo tại chỗ:** dùng lại đúng các node đã có, không tạo node mới, không đổi `value`.
-- Chuỗi dài tới 500.000 node: **không dùng đệ quy** (giới hạn đệ quy mặc định của Python khoảng 1.000 tầng).
+- Chuỗi dài tới 500.000 node: **không dùng đệ quy**. Bộ chấm đặt giới hạn đệ quy về 1.000 tầng (mặc định của Python)
+  trong tiến trình con ngay trước khi gọi hàm, nên tăng `sys.setrecursionlimit` lúc import cũng không giúp gì.
 
 Ví dụ: `1 → 2 → 3` thành `3 → 2 → 1`, và node chứa `3` chính là node cũ chứa `3`.
 

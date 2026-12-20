@@ -31,7 +31,7 @@ Viết `min_engineers(visits)` trong `starter/solution.py`:
   `start ≥ end` là dữ liệu sai: raise `ValueError`.
 - Một kỹ sư làm được hai lịch khi chúng không chồng nhau; lịch kết thúc lúc `t` và lịch bắt đầu lúc `t` **không** chồng
   nhau (kỹ sư đi thẳng từ khách này sang khách kia).
-- Trả số kỹ sư tối thiểu; không có lịch nào thì `0`. Không sửa `visits`.
+- Trả số kỹ sư tối thiểu; không có lịch nào thì `0`.
 
 Ví dụ: `min_engineers([(9, 12), (10, 11), (12, 15), (11, 13)])` trả `2`.
 

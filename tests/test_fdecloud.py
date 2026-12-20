@@ -278,6 +278,36 @@ def test_require_cloud_rejects_default_profile(no_live_env, monkeypatch):
         fdecloud.leftovers("aws", run_id=None)
 
 
+def test_require_cloud_customer_profile(no_live_env, monkeypatch):
+    monkeypatch.setenv("FDE_CLOUD_LIVE", "1")
+    monkeypatch.setenv("FDE_CLOUD_BUDGET_USD", "5")
+    monkeypatch.setenv("FDE_AWS_REGION", "us-east-1")
+    monkeypatch.setenv("FDE_AWS_VENDOR_PROFILE", "fde-vendor")
+    assert "FDE_AWS_CUSTOMER_PROFILE" not in fdecloud.require_cloud("aws", cap_usd=5).env
+    with pytest.raises(pytest.skip.Exception, match="FDE_AWS_CUSTOMER_PROFILE"):
+        fdecloud.require_cloud("aws", cap_usd=5, customer=True)
+    monkeypatch.setenv("FDE_AWS_CUSTOMER_PROFILE", "fde-customer")
+    cloud = fdecloud.require_cloud("aws", cap_usd=5, customer=True)
+    assert cloud.env["FDE_AWS_CUSTOMER_PROFILE"] == "fde-customer" and cloud.env["AWS_PROFILE"] == "fde-vendor"
+    with pytest.raises(ValueError, match="customer=True"):
+        fdecloud.require_cloud("gcp", cap_usd=5, customer=True)
+
+
+def test_secret_problems_resource_reference_and_argv_names(tmp_path):
+    (tmp_path / ".gitignore").write_text("*.tfstate*\n*.tfvars\n", encoding="utf-8")
+    (tmp_path / "azure.tf").write_text(
+        'provider "azuread" {\n  client_secret = azuread_application_password.app.value\n}\n'
+        'locals {\n  secret_key = aws_iam_access_key.ci.secret\n}\n', encoding="utf-8")
+    (tmp_path / "plan.sh").write_text(
+        'tofu plan -var "key_name=ops" -var "kms_key_id=abc" -var "ssh_key=lab"\n', encoding="utf-8")
+    assert fdecloud.secret_problems(tmp_path) == []
+    value = _random(string.ascii_letters + string.digits, 24)
+    for line in (f'-var "api_token={value}"', f"-var=private_key={value}", f'-var "access_key={value}"',
+                 f'-var "admin_secret={value}"', f'-var "db_passwd={value}"'):
+        (tmp_path / "plan.sh").write_text(f"tofu apply {line}\n", encoding="utf-8")
+        assert [p.split(" ")[1] for p in fdecloud.secret_problems(tmp_path)] == ["[secret-argv]"], line
+
+
 def test_require_cloud_budget_cap(no_live_env, monkeypatch):
     monkeypatch.setenv("FDE_CLOUD_LIVE", "1")
     monkeypatch.setenv("FDE_AWS_VENDOR_PROFILE", "fde-vendor")

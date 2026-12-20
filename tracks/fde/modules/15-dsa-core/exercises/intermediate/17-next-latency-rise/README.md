@@ -30,7 +30,6 @@ Viết `next_rise(latencies)` trong `starter/solution.py`:
 - `latencies`: danh sách số nguyên (ms), mỗi phần tử là một phút đo, có thể rỗng, có thể trùng.
 - Trả danh sách cùng độ dài; phần tử `i` là số phút `d > 0` nhỏ nhất sao cho `latencies[i + d] > latencies[i]`
   (**lớn hơn hẳn**, bằng không tính). Không có phút nào như vậy thì `0`.
-- Không sửa `latencies`.
 
 Ví dụ: `next_rise([73, 74, 75, 71, 69, 72, 76, 73])` trả `[1, 1, 4, 2, 1, 1, 0, 0]`.
 

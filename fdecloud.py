@@ -84,7 +84,10 @@ SECRET_HINTS = {
     "gitignore": ".gitignore phải chặn `*.tfstate*` và `*.tfvars` (cho phép `*.tfvars.example`)",
 }
 REFERENCE = re.compile(r"(var|local|data|module|each|self)\.")
-SECRET_ARGV = re.compile(r"(?i)-var(?:\s+|=)[\"']?[A-Za-z0-9_]*(?:secret|password|passwd|token|key)[A-Za-z0-9_]*\s*=")
+RESOURCE_REFERENCE = re.compile(r"[a-z][a-z0-9]*_[a-z0-9_]+\.[A-Za-z_][A-Za-z0-9_-]*\.[a-z_][a-z0-9_]*")
+SECRET_ARGV = re.compile(
+    r"(?i)-var(?:\s+|=)[\"']?[A-Za-z0-9_]*(?:(?:secret|private|access)_key|password|passwd|token|secret)[A-Za-z0-9_]*\s*="
+)
 SECRET_FILE_SUFFIXES = (".pem", ".key")
 SECRET_FILE_NAMES = frozenset({".env", "credentials"})
 PLAIN_ATTRIBUTES = frozenset({"arn", "id", "name"})
@@ -442,7 +445,7 @@ def _secret_hits(text: str) -> list[tuple[int, str]]:
     for kind, pattern in SECRET_PATTERNS.items():
         for match in pattern.finditer(text):
             value = match.group(match.lastindex or 0)
-            if "EXAMPLE" in match.group(0) or REFERENCE.match(value):
+            if "EXAMPLE" in match.group(0) or REFERENCE.match(value) or RESOURCE_REFERENCE.fullmatch(value):
                 continue
             hits.append((_line(text, match.start()), kind))
     return hits
@@ -469,7 +472,8 @@ def _output_hits(text: str) -> list[tuple[int, str]]:
 def secret_problems(tree: Path) -> list[str]:
     """Quét `tree` tìm secret trong `.tf`, `.tfvars`, `.json`, `.sh`, `.md`, `.yaml`… và tệp `*.tfstate*`; kiểm
     `.gitignore` chặn state và tfvars. Mỗi lỗi dạng `tệp:dòng: [loại] gợi ý`, không bao giờ in giá trị secret. Giá trị
-    có chữ `EXAMPLE` (quy ước ví dụ của AWS) và tham chiếu `var.`/`local.`… không tính."""
+    có chữ `EXAMPLE` (quy ước ví dụ của AWS), tham chiếu `var.`/`local.`… và tham chiếu thuộc tính tài nguyên
+    `<loại>.<tên>.<thuộc tính>` (vd. `azuread_application_password.app.value`) không tính."""
     tree = Path(tree)
     problems = []
     for path in _walk(tree):
@@ -590,15 +594,19 @@ def _budget() -> float | None:
     return value if math.isfinite(value) and value > 0 else None
 
 
-def require_cloud(provider: str, *, cap_usd: float) -> CloudEnv:
+def require_cloud(provider: str, *, cap_usd: float, customer: bool = False) -> CloudEnv:
     """Cổng của test live: skip trừ khi có đủ `FDE_CLOUD_LIVE=1`, biến profile/project của `provider` và
-    `FDE_CLOUD_BUDGET_USD` ≤ `cap_usd`. `CloudEnv.env` dựng từ đầu (PATH, HOME, LANG và đúng profile/project đã khai),
+    `FDE_CLOUD_BUDGET_USD` ≤ `cap_usd`. `customer=True` (chỉ AWS, lab hai account như C1) đòi thêm
+    `FDE_AWS_CUSTOMER_PROFILE`. `CloudEnv.env` dựng từ đầu (PATH, HOME, LANG và đúng profile/project đã khai),
     không mang `AWS_*`, `GOOGLE_*`, `ARM_*`, `AZURE_*` nào của môi trường; `run_id` mới mỗi lần, `tags` gồm
     `fde-run` và `fde-expires` (ngày mai)."""
     if provider not in PROFILE_VARS:
         raise ValueError(f"provider phải là một trong {sorted(PROFILE_VARS)}, không phải {provider!r}")
+    if customer and provider != "aws":
+        raise ValueError("customer=True chỉ dùng với provider 'aws' (FDE_AWS_CUSTOMER_PROFILE)")
     missing = [] if os.environ.get("FDE_CLOUD_LIVE") == "1" else ["FDE_CLOUD_LIVE=1"]
-    missing += [name for name in PROFILE_VARS[provider] if not os.environ.get(name, "").strip()]
+    required = [*PROFILE_VARS[provider], *(["FDE_AWS_CUSTOMER_PROFILE"] if customer else [])]
+    missing += [name for name in required if not os.environ.get(name, "").strip()]
     if provider == "aws":
         missing += [f"{name} khác `default` ({DEFAULT_PROFILE_REASON})" for _label, name in AWS_PROFILES
                     if os.environ.get(name, "").strip().lower() == "default"]

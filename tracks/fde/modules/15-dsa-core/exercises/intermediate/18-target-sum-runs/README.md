@@ -29,7 +29,6 @@ Viết `count_runs(deltas, k)` trong `starter/solution.py`:
 
 - `deltas`: danh sách số nguyên (có thể âm, có thể 0, có thể rỗng); `k`: số nguyên.
 - Trả số cặp `(i, j)` với `0 ≤ i ≤ j < len(deltas)` mà `sum(deltas[i..j]) == k` (đoạn khác rỗng, gồm cả hai đầu).
-- Không sửa `deltas`.
 
 Ví dụ: `count_runs([1, -1, 1, -1], 0)` trả `4`; `count_runs([3, 4, 7, 2, -3, 1, 4, 2], 7)` trả `4`.
 

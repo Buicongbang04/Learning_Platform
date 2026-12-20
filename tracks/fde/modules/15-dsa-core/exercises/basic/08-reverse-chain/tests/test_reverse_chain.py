@@ -1,4 +1,5 @@
 import random
+import sys
 
 import pytest
 import yaml
@@ -7,6 +8,7 @@ import fdedsa
 from testkit import Exercise, use_solution
 
 ex = Exercise(__file__)
+RECURSION_LIMIT = 1000
 PERF = {p["func"]: p for p in yaml.safe_load((ex.dir / "README.md").read_text(encoding="utf-8").split("---\n")[1])["perf"]}
 
 
@@ -38,6 +40,7 @@ def walk(head, limit):
 
 
 def runner(reverse_chain, head, n):
+    sys.setrecursionlimit(RECURSION_LIMIT)
     before = walk(head, n)
     after = walk(reverse_chain(head), n)
     same = len(after) == len(before) and all(x is y for x, y in zip(after, reversed(before)))
@@ -45,6 +48,7 @@ def runner(reverse_chain, head, n):
 
 
 def runner_many(reverse_chain, cases):
+    sys.setrecursionlimit(RECURSION_LIMIT)
     return [runner(reverse_chain, build(values), len(values)) for values in cases]
 
 
@@ -72,6 +76,7 @@ def test_random_against_brute_force():
 
 
 def runner_perf(reverse_chain, head):
+    sys.setrecursionlimit(RECURSION_LIMIT)
     node = reverse_chain(head)
     values = []
     while node is not None:

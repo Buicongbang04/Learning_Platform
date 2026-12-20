@@ -364,6 +364,7 @@ def check_dsa_exercise(ex_dir: Path) -> list[str]:
     data, body = split_frontmatter(readme.read_text(encoding="utf-8"))
     if data is None:
         return []
+    body = flat(body)
     tests = sorted((ex_dir / "tests").rglob("*.py")) if (ex_dir / "tests").is_dir() else []
     tests = [t for t in tests if not IGNORED_PARTS & set(t.parts)]
     errors = [e for t in tests for e in direct_learner_calls(t)]
@@ -406,11 +407,85 @@ def check_dsa_exercise(ex_dir: Path) -> list[str]:
     return errors
 
 
-LIVE_CALL = re.compile(r"""\.apply\(|["'](?:apply|ssm|gcloud|az)["']|\b(?:gcloud|az)\s+[a-z]""")
+LIVE_ARG = re.compile(r"^(?:apply|ssm|gcloud|az|aws)$")
+LIVE_COMMAND = re.compile(r"(?:^|[\s;&|(])(?:gcloud|az|aws)\s+[a-z]")
+LIVE_SDK = {("boto3", "client"), ("boto3", "resource"), ("boto3", "Session"), ("boto3.session", "Session")}
 DEFAULT_CREDENTIALS = re.compile(
-    r"""~/\.aws|["']\.aws["']|\.aws/(?:credentials|config)|AWS_ACCESS_KEY_ID|AWS_SECRET_ACCESS_KEY|AWS_SESSION_TOKEN"""
+    r"""~/\.aws|^\.aws$|\.aws/(?:credentials|config)|AWS_ACCESS_KEY_ID|AWS_SECRET_ACCESS_KEY|AWS_SESSION_TOKEN"""
     r"""|GOOGLE_APPLICATION_CREDENTIALS"""
 )
+QUIET_CALLS = {"skip", "fail", "xfail", "importorskip"}
+
+
+def dotted(node) -> str:
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        return f"{dotted(node.value)}.{node.attr}"
+    return ""
+
+
+def quiet_strings(tree: ast.AST) -> set[int]:
+    """id() của hằng chuỗi trong docstring và trong thông điệp pytest.skip/fail/xfail: không phải lời gọi cloud."""
+    quiet = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.body:
+            first = node.body[0]
+            if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant):
+                quiet.add(id(first.value))
+        if isinstance(node, ast.Call) and dotted(node.func).split(".")[-1] in QUIET_CALLS:
+            quiet |= {id(sub) for arg in [*node.args, *node.keywords] for sub in ast.walk(arg)}
+    return quiet
+
+
+def own_nodes(scope: ast.AST):
+    """Nút thuộc đúng `scope` (module hay hàm), không đi vào hàm hay lớp lồng bên trong."""
+    stack = list(ast.iter_child_nodes(scope))
+    while stack:
+        node = stack.pop()
+        yield node
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):
+            stack.extend(ast.iter_child_nodes(node))
+
+
+def live_call(node, quiet: set[int]) -> bool:
+    if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in quiet:
+        return bool(LIVE_ARG.match(node.value) or LIVE_COMMAND.search(node.value))
+    if isinstance(node, ast.Call):
+        name = dotted(node.func)
+        return name.endswith(".apply") or tuple(name.rsplit(".", 1)) in LIVE_SDK
+    return False
+
+
+def gated(scope: ast.AST) -> bool:
+    if isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        if any(arg.arg == "cloud" for arg in [*scope.args.args, *scope.args.kwonlyargs]):
+            return True
+    return any(isinstance(node, ast.Call) and dotted(node.func) == "fdecloud.require_cloud" for node in own_nodes(scope))
+
+
+def cloud_test_problems(path: Path) -> list[str]:
+    """Mỗi hàm (và phần thân module) gọi cloud phải tự gọi `fdecloud.require_cloud(` hoặc nhận tham số `cloud`
+    (CloudEnv do hàm đã qua cổng truyền vào); không chuỗi nào nhắc credential mặc định. Bỏ qua docstring và thông điệp
+    skip/fail."""
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+    except SyntaxError as error:
+        return [f"{path}: không đọc được cú pháp ({error.msg})"]
+    quiet = quiet_strings(tree)
+    errors = []
+    scopes = [tree, *(n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)))]
+    for scope in scopes:
+        calls = [node for node in own_nodes(scope) if live_call(node, quiet)]
+        if calls and not gated(scope):
+            where = scope.name if isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef)) else "module"
+            errors.append(f"{path}:{calls[0].lineno}: {where} gọi cloud (apply/ssm/gcloud/az/aws/boto3) mà không qua "
+                          "fdecloud.require_cloud( hay tham số cloud")
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in quiet \
+                and DEFAULT_CREDENTIALS.search(node.value):
+            errors.append(f"{path}:{node.lineno}: không đọc credential mặc định; dùng CloudEnv.env của require_cloud")
+    return errors
 
 
 def check_cloud_lab(module_dir: Path) -> list[str]:
@@ -423,13 +498,7 @@ def check_cloud_lab(module_dir: Path) -> list[str]:
             errors.append(f"{readme}: cần một phần '## ' có '{word}'")
     for ex in exercise_dirs(module_dir):
         tests = [t for t in sorted(ex.rglob("*.py")) if "tests" in t.relative_to(ex).parts and not IGNORED_PARTS & set(t.parts)]
-        for test in tests:
-            text = test.read_text(encoding="utf-8")
-            if LIVE_CALL.search(text) and "fdecloud.require_cloud(" not in text:
-                errors.append(f"{test}: gọi cloud (apply/ssm/gcloud/az) mà không qua fdecloud.require_cloud(")
-            for n, line in enumerate(text.splitlines(), 1):
-                if DEFAULT_CREDENTIALS.search(line):
-                    errors.append(f"{test}:{n}: không đọc credential mặc định; dùng CloudEnv.env của require_cloud")
+        errors += [e for test in tests for e in cloud_test_problems(test)]
         document = not (ex / "tests").is_dir() or (ex / "rubric.yaml").is_file()
         if not document and not any(ex.rglob("COST.md")):
             errors.append(f"{ex}: bài có test cần COST.md (hoặc là bài tài liệu)")
@@ -1097,6 +1166,23 @@ def test_cloud_lab_check_live_needs_gate(tmp_path):
                               "subprocess.run('az vm list', shell=True)"]):
         module = cloud_lab(tmp_path / str(i), test=f"def test_live():\n    {call}\n")
         assert any("require_cloud" in e for e in check_cloud_lab(module)), call
+
+
+def test_cloud_lab_check_gate_per_function(tmp_path):
+    for i, call in enumerate(["run(['aws', 's3', 'ls'])", "boto3.client('ec2')", "boto3.session.Session()",
+                              "subprocess.run('aws ec2 describe-instances', shell=True)"]):
+        module = cloud_lab(tmp_path / f"a{i}", test=f"def test_live():\n    {call}\n")
+        assert any("require_cloud" in e for e in check_cloud_lab(module)), call
+    two = LIVE_TEST + "\n\ndef test_other():\n    lab.apply()\n"
+    errors = check_cloud_lab(cloud_lab(tmp_path / "two", test=two))
+    assert len(errors) == 1 and "test_other" in errors[0], errors
+    helper = ("import fdecloud\n\n\ndef deploy(cloud):\n    run(['aws', 'ssm', 'send-command'], env=cloud.env)\n\n\n"
+              "def test_live():\n    deploy(fdecloud.require_cloud('aws', cap_usd=5))\n")
+    assert check_cloud_lab(cloud_lab(tmp_path / "helper", test=helper)) == []
+    quiet = ('"""Test live: chạy `aws ssm send-command`, đọc AWS_ACCESS_KEY_ID là sai."""\nimport pytest\n\n\n'
+             'def test_static():\n    """Không gọi aws s3 ls, không apply."""\n'
+             '    pytest.skip("cần aws sso login; không đặt AWS_ACCESS_KEY_ID")\n')
+    assert check_cloud_lab(cloud_lab(tmp_path / "quiet", test=quiet)) == []
 
 
 def test_cloud_lab_check_default_credentials(tmp_path):

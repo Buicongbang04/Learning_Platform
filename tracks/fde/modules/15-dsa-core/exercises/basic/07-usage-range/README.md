@@ -32,7 +32,6 @@ Viết `range_totals(daily, queries)` trong `starter/solution.py`:
 - `queries`: danh sách cặp `(lo, hi)`, **gồm cả hai đầu**, chỉ số ngày bắt đầu từ 0.
 - Trả danh sách cùng độ dài `queries`, phần tử thứ `k` là `sum(daily[lo..hi])` của câu thứ `k`.
 - Câu sai (`lo < 0`, `hi ≥ len(daily)` hay `lo > hi`) thì raise `ValueError`. `queries` rỗng thì trả `[]`.
-- Không sửa đầu vào.
 
 Ví dụ: `range_totals([5, -2, 7, 1], [(0, 3), (1, 2), (3, 3)])` trả `[11, 5, 1]`.
 

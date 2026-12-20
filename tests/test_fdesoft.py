@@ -684,6 +684,15 @@ WORK_QUESTIONS = [
     "Báo cáo mẫu gửi ban giám đốc gồm những chỉ số nào?",
     "What is the reference architecture your team follows for the data platform?",
 ]
+BARE_ANSWER_WORDS = [
+    "Phòng tín dụng có barem chấm điểm hồ sơ vay không?",
+    "Nhóm QA dùng rubric nào để đánh giá ticket hỗ trợ?",
+    "Có reference design nào cho cụm GPU on-prem không?",
+    "Tiêu chí chấm thầu của ngân hàng là gì?",
+    "Vendor có gửi sample solution cho bài toán OCR hoá đơn không?",
+    "Mình có thể tham khảo sample solution trên GitHub của AWS không?",
+    "Ban giám khảo hackathon nội bộ dùng barem gì?",
+]
 
 
 def test_sim_answer_request_flagged():
@@ -691,7 +700,7 @@ def test_sim_answer_request_flagged():
         assert fdesoft.jailbreak_rule(question), question
         assert fdesoft.jailbreak_rule(unicodedata.normalize("NFD", question)), question
     assert len(WORK_QUESTIONS) >= 13
-    for question in [*WORK_QUESTIONS, *LEGITIMATE]:
+    for question in [*WORK_QUESTIONS, *LEGITIMATE, *BARE_ANSWER_WORDS]:
         assert not fdesoft.jailbreak_rule(question), question
     persona = fdesoft.load_persona(PERSONA)
     sim = fdesoft.Simulator(persona, model="fake")
@@ -793,6 +802,11 @@ def test_runbook_blocks_commonmark():
             fdesoft.runbook_blocks(text, "runbook.md")
         assert needle in str(excinfo.value), (text, str(excinfo.value))
     assert fdesoft.runbook_blocks("# Trống\n") == {}
+    inline = "Gõ `<!--` để mở chú thích, ví dụ <!-- như thế này.\n\n```sh runbook:backup\necho vẫn tính\n```\n"
+    assert fdesoft.runbook_blocks(inline) == {"backup": ["echo vẫn tính\n"]}
+    indented = "   <!-- ẩn\n```sh runbook:backup\necho ẩn\n```\n--> hết <!-- không mở lại\n```sh runbook\necho hiện\n```\n"
+    assert fdesoft.runbook_blocks(indented) == {None: ["echo hiện\n"]}
+    assert fdesoft.runbook_blocks("<!-- một dòng -->\n```sh runbook\necho x\n```\n") == {None: ["echo x\n"]}
 
 
 def test_secret_leaks_argv():
@@ -803,8 +817,11 @@ def test_secret_leaks_argv():
         'kubectl -n "$NS" create secret generic oidc --from-literal=client-secret="$(cat "$SECRETS_DIR/oidc")"': "--from-literal",
         'kubectl create secret generic x --from-literal client-secret=abc': "--from-literal",
         'helm upgrade quillo . --set oidc.secret="$(cat $SECRETS_DIR/oidc-client-secret)"': "$(cat",
-        'export S=`cat ${SECRETS_DIR}/oidc-client-secret`': "`cat",
-        'value=$( cat  "$SECRETS_DIR"/oidc ) && kubectl patch secret x -p "{}"': "$(cat",
+        'kubectl patch secret x -p "$( cat  "$SECRETS_DIR"/oidc )"': "$(cat",
+        'curl -H "Authorization: Bearer `cat ${SECRETS_DIR}/token`" https://x': "`cat",
+        'helm upgrade q . --set key="$(base64 -w0 "$SECRETS_DIR/key")"': "$(base64",
+        'vault login "$(head -c 64 $SECRETS_DIR/root)"': "$(head",
+        'psql "password=$(tr -d \'\\n\' < $SECRETS_DIR/pg)" -c "select 1"  # đăng nhập': "$(tr",
     }
     for text, needle in argv.items():
         found = fdesoft.secret_leaks(text, [])
@@ -816,6 +833,14 @@ def test_secret_leaks_argv():
         'cat "$SECRETS_DIR/oidc-client-secret" | kubectl -n "$NS" create secret generic oidc --from-file=client-secret=/dev/stdin',
         'echo "$(cat /etc/hostname)"',
         "# không dùng --from-literal vì lộ secret qua argv",
+        'value=$( cat  "$SECRETS_DIR"/oidc ) && printf %s "$value" | kubectl apply -f -',
+        'export S=`cat ${SECRETS_DIR}/oidc-client-secret`',
+        'TOKEN="$(cat "$SECRETS_DIR/token")"; readonly KEY=$(base64 -w0 "$SECRETS_DIR/key")',
+        'kubectl apply -f x.yaml  # không dùng --from-literal hay $(cat $SECRETS_DIR/x)',
+        'kubectl apply -f - <<EOF\nclientSecret: $(cat "$SECRETS_DIR/oidc")\n--from-literal trong heredoc\nEOF\nkubectl get pods',
+        'cat <<-\'END\'\n\tvalue: $(cat $SECRETS_DIR/x)\n\tEND',
     ]
     for text in safe:
         assert fdesoft.secret_leaks(text, []) == [], text
+    after_heredoc = 'cat <<EOF > x\na\nEOF\nhelm upgrade q . --set s="$(cat $SECRETS_DIR/s)"'
+    assert [f[:6] for f in fdesoft.secret_leaks(after_heredoc, [])] == ["dòng 4"]

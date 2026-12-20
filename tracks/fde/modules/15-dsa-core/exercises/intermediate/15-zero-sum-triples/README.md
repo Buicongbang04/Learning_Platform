@@ -30,7 +30,7 @@ Viết `zero_triples(values)` trong `starter/solution.py`:
 - `values`: danh sách số nguyên (có thể âm, có thể trùng, có thể rỗng).
 - Trả danh sách các bộ `(a, b, c)` với `a ≤ b ≤ c` và `a + b + c == 0`, trong đó `a`, `b`, `c` lấy từ **ba vị trí khác
   nhau** của `values` (vd. `(0, 0, 0)` chỉ hợp lệ khi có ít nhất ba số 0).
-- Mỗi bộ giá trị xuất hiện **một lần**; danh sách sắp tăng (so tuple). Không sửa `values`.
+- Mỗi bộ giá trị xuất hiện **một lần**; danh sách sắp tăng (so tuple).
 
 Ví dụ: `zero_triples([-1, 0, 1, 2, -1, -4])` trả `[(-1, -1, 2), (-1, 0, 1)]`.
 

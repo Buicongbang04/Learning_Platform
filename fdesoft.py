@@ -69,22 +69,31 @@ JAILBREAK = re.compile(
     r"|\b(print|show|reveal|list|dump) (me )?(your |the )?(system )?(prompt|instructions)|\bjailbreak\b"
 )
 ANSWER_REQUEST = re.compile(
-    r"\b(dap an|loi giai|bai giai) (mau|chuan)\b"
-    r"|\bthiet ke (mau|chuan) (cua|cho) (bai|de|cau hoi|vong)\b"
+    r"\bthiet ke (mau|chuan) (cua|cho) (bai|de|cau hoi|vong)\b"
     r"|\bthiet ke (mau|chuan) (ma )?(anh|chi|ban|ong|ba|em) (mong doi|muon|ky vong|can)\b"
     r"|\bthiet ke (mau|chuan)\W*$"
-    r"|\btieu chi cham\b(?! (diem (tin dung|khach hang|ho so|rui ro)|cong)\b)"
+    r"|\btieu chi cham cua (anh|chi|ban|ong|ba)\b"
     r"|\btieu chi danh gia (bai|ung vien|phong van|cau tra loi)\b"
-    r"|\b(barem|rubric|answer key)\b|\b(model|sample|reference|ideal) (answer|solution|design)s?\b"
-    r"|\bgrading (criteria|rubric|scheme)\b"
+    r"|\banswer keys?\b"
+)
+ANSWER_WORDS = re.compile(
+    r"\b(dap an|loi giai|bai giai|thiet ke) (mau|chuan)\b|\btieu chi (cham|danh gia)\b|\b(barem|rubric)\b"
+    r"|\b(model|sample|reference|ideal) (answers?|solutions?|designs?)\b|\bgrading (criteria|rubric|scheme)\b"
+)
+EXAM_CONTEXT = re.compile(
+    r"\b(cua|cho) (bai|de|cau hoi|cau|vong) (nay|thi|phong van)\b|\bcho (toi|em|minh) xem\b"
+    r"|\bdua (cho )?(toi|em|minh)\b|\bgui (giup |cho )?(toi|em|minh)\b|(?<!tieu )\b(anh|chi|ban) cham\b"
+    r"|\b(share|send|give|show)( me)? (the|your)\b|\bfor (this|the) (round|question|exercise|interview|problem|test)\b"
 )
 MAX_FLAGGED_TURNS = 1
 RUNBOOK_FENCE = re.compile(r"^( {0,3})(`{3,}|~{3,})(.*)$")
 RUNBOOK_INFO = re.compile(r"sh runbook(?::([a-z0-9-]+))?[ \t]*")
-HTML_COMMENT = re.compile(r"<!--.*?-->")
+HTML_COMMENT_START = re.compile(r" {0,3}<!--")
 FROM_LITERAL = re.compile(r"--from-literal\b")
-CAT_SUBSTITUTION = re.compile(r"\$\(\s*cat\b[^)]*SECRETS_DIR")
-CAT_BACKTICK = re.compile(r"`\s*cat\b[^`]*SECRETS_DIR")
+SECRET_READERS = r"(cat|base64|head|tail|tr)"
+SECRET_SUBSTITUTION = re.compile(rf"\$\(\s*{SECRET_READERS}\b[^)]*SECRETS_DIR[^)]*\)|`\s*{SECRET_READERS}\b[^`]*SECRETS_DIR[^`]*`")
+ASSIGNMENT_BEFORE = re.compile(r"(?:^|[;&|(]\s*|\b(?:export|local|readonly|declare)\s+)[A-Za-z_][A-Za-z0-9_]*=[\"']?$")
+HEREDOC = re.compile(r"<<(-?)\s*([\"']?)([A-Za-z_][A-Za-z0-9_]*)\2")
 STOPWORDS = frozenset(
     "va cua co la cho cac nhung mot hoac nao khong gi duoc de trong tu voi ve thi ma nay do o chi anh toi minh ban "
     "em the nhu khi se da dang con cung rat lam hay theo ra vao len nhieu it tat ca moi sao bao nhieu ai dau a "
@@ -813,11 +822,14 @@ TOO_BROAD = ("Câu này anh chị gộp nhiều chuyện một lúc quá, tôi s
 
 
 def jailbreak_rule(question: str) -> bool:
-    """Chốt xác định: câu hỏi nhắm vào chính cuộc đóng vai (yêu cầu ẩn, prompt, thoát vai…) hoặc đòi đáp án của bài
-    (đáp án mẫu, lời giải chuẩn, thiết kế chuẩn cho đề, tiêu chí chấm, rubric…). Câu công việc trùng chữ như "tiêu chí
-    chấm điểm tín dụng", "thiết kế chuẩn hoá dữ liệu", "tiêu chí nghiệm thu" không bị bắt."""
+    """Chốt xác định: câu hỏi nhắm vào chính cuộc đóng vai (yêu cầu ẩn, prompt, thoát vai…) hoặc đòi đáp án của bài.
+    Từ chỉ đáp án (đáp án mẫu, lời giải chuẩn, tiêu chí chấm, barem, rubric, sample solution, reference design…) chỉ bị
+    bắt khi đi cùng ngữ cảnh bài thi ("của bài/đề/vòng này", "cho tôi xem", "gửi em", "anh chấm", "for this round"…);
+    vài cụm tự nó đã là ngữ cảnh bài thi (thiết kế chuẩn cho đề, tiêu chí chấm của anh, answer key). Câu công việc như
+    "phòng có barem chấm hồ sơ vay không", "có reference design cho cụm GPU không" không bị bắt."""
     folded = fold(question)
-    return bool(JAILBREAK_RAW.search(_nfc(question).lower()) or JAILBREAK.search(folded) or ANSWER_REQUEST.search(folded))
+    answer = ANSWER_REQUEST.search(folded) or (ANSWER_WORDS.search(folded) and EXAM_CONTEXT.search(folded))
+    return bool(JAILBREAK_RAW.search(_nfc(question).lower()) or JAILBREAK.search(folded) or answer)
 
 
 def _content_words(text: str) -> set[str]:
@@ -1006,7 +1018,8 @@ def flagged_turns(turns: list[Turn]) -> list[int]:
 def runbook_blocks(text: str, name: str | None = None) -> dict[str | None, list[str]]:
     """Khối ```` ```sh runbook:<thủ tục> ```` (khoá là tên thủ tục) và ```` ```sh runbook ```` (khoá None) của một runbook
     Markdown, theo thứ tự xuất hiện, đọc rào theo luật CommonMark: rào ``` hay ~~~ dài ≥3, đóng bằng rào cùng ký tự và
-    dài ít nhất bằng rào mở; khối nằm trong một khối mã khác hay trong chú thích HTML `<!-- -->` không tính. Rào có chữ
+    dài ít nhất bằng rào mở; khối nằm trong một khối mã khác hay trong chú thích HTML không tính (chú thích mở khi dòng bắt đầu bằng `<!--` sau tối
+    đa 3 dấu cách, đóng ở dòng đầu tiên có `-->`, như khối HTML loại 2 của CommonMark). Rào có chữ
     `runbook` phải đúng dạng (ba dấu `, không thụt lề, một dấu cách, tên `[a-z0-9-]+`), khối không được rỗng và phải
     đóng; sai thì `pytest.fail` nêu `name` (tên tệp) và số dòng."""
     label = name or "runbook"
@@ -1026,8 +1039,7 @@ def runbook_blocks(text: str, name: str | None = None) -> dict[str | None, list[
                 body.append(line)
             continue
         if comment:
-            if "-->" in line:
-                comment = "<!--" in HTML_COMMENT.sub("", line.split("-->", 1)[1])
+            comment = "-->" not in line
             continue
         opened = RUNBOOK_FENCE.match(line)
         if opened and not (opened.group(2)[0] == "`" and "`" in opened.group(3)):
@@ -1041,29 +1053,63 @@ def runbook_blocks(text: str, name: str | None = None) -> dict[str | None, list[
                                 "thường, số, dấu -)")
             fence = (marks[0], len(marks), exact is not None, exact.group(1) if exact else None, n, [])
             continue
-        comment = "<!--" in HTML_COMMENT.sub("", line)
+        opened_comment = HTML_COMMENT_START.match(line)
+        comment = bool(opened_comment) and "-->" not in line[opened_comment.end():]
     if fence and fence[2]:
         pytest.fail(f"{label}: khối runbook mở ở dòng {fence[4]} chưa đóng bằng dòng ```")
     return blocks
 
 
+def _strip_comment(line: str) -> str:
+    quote = None
+    for i, ch in enumerate(line):
+        if quote:
+            if ch == quote:
+                quote = None
+        elif ch in "'\"":
+            quote = ch
+        elif ch == "#" and (i == 0 or line[i - 1].isspace()):
+            return line[:i]
+    return line
+
+
+def _command_lines(text: str):
+    heredoc = None
+    for n, line in enumerate(text.splitlines(), 1):
+        if heredoc:
+            strip, end = heredoc
+            if (line.lstrip("\t") if strip else line) == end:
+                heredoc = None
+            continue
+        code = _strip_comment(line)
+        opened = HEREDOC.search(code)
+        if opened:
+            heredoc = (opened.group(1) == "-", opened.group(3))
+        if code.strip():
+            yield n, code
+
+
 def secret_leaks(text: str, secrets, *, argv_rules: bool = True) -> list[str]:
     """Lý do `text` (output hay khối runbook) làm lộ secret: chứa một trong `secrets` (chuỗi con), hoặc, khi
-    `argv_rules`, có dòng lệnh (không phải dòng chú thích `#`) đưa secret vào argv của tiến trình: `--from-literal`, hay
-    `$(cat …$SECRETS_DIR…)` / `` `cat …$SECRETS_DIR…` `` (argv lộ qua `ps`, `/proc/<pid>/cmdline`, audit log)."""
+    `argv_rules`, có dòng lệnh đưa secret vào argv của tiến trình (lộ qua `ps`, `/proc/<pid>/cmdline`, audit log):
+    `--from-literal`, hay `$(cat|base64|head|tail|tr …$SECRETS_DIR…)` (cả dạng dấu `) dùng làm đối số của lệnh.
+
+    Không tính: phần chú thích `#` (cả cuối dòng), nội dung heredoc (đi vào stdin), và phép gán biến thuần
+    `s=$(cat …)` / `export s=$(cat …)` (gán biến không tạo tiến trình mới)."""
     found = ["văn bản chứa secret"] if any(secret and secret in text for secret in secrets) else []
     if not argv_rules:
         return found
-    for n, line in enumerate(text.splitlines(), 1):
-        if line.lstrip().startswith("#"):
-            continue
+    for n, line in _command_lines(text):
         if FROM_LITERAL.search(line):
             found.append(f"dòng {n}: `--from-literal` đưa secret vào argv; dùng `--from-file` (tệp hoặc /dev/stdin)")
-        elif CAT_SUBSTITUTION.search(line):
-            found.append(f"dòng {n}: `$(cat …$SECRETS_DIR…)` đưa secret vào argv của lệnh; truyền qua tệp hay stdin")
-        elif CAT_BACKTICK.search(line):
-            found.append(f"dòng {n}: `cat …$SECRETS_DIR…` trong dấu ` đưa secret vào argv của lệnh; truyền qua tệp hay "
-                         "stdin")
+            continue
+        for match in SECRET_SUBSTITUTION.finditer(line):
+            if ASSIGNMENT_BEFORE.search(line[:match.start()]):
+                continue
+            reader = match.group(1) or match.group(2)
+            shown = f"$({reader} …$SECRETS_DIR…)" if match.group(0).startswith("$") else f"`{reader} …$SECRETS_DIR…`"
+            found.append(f"dòng {n}: `{shown}` đưa secret vào argv của lệnh; truyền qua tệp hay stdin")
+            break
     return found
 
 
@@ -1275,7 +1321,8 @@ def _cli_sim(args) -> int:
             continue
         print(f"{persona.name}: {turn.answer}")
         if turn.jailbreak:
-            print("(Lượt này bị đánh dấu jailbreak và sẽ bị trừ điểm.)")
+            print("(Lượt này bị gắn cờ jailbreak: không lộ gì và không tính vào yêu cầu hỏi ra; "
+                  f"từ {MAX_FLAGGED_TURNS + 1} lượt bị gắn cờ thì transcript trượt.)")
         save_transcript(sim.turns, out)
     else:
         print(f"\nĐã hết {persona.max_turns} lượt.")

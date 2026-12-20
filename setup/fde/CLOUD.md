@@ -78,13 +78,15 @@ Quét `.tf`, `.tofu`, `.hcl`, `.tfvars`, `.tfvars.example`, `.json`, `.sh`, `.md
 | `gcp-private-key` | `"private_key": "…"` của key JSON service account |
 | `client-secret` | `client_secret` gán giá trị thật, kể cả `ARM_CLIENT_SECRET=…` (≥16 ký tự; `var.…`, `local.…`, `${…}` không tính) |
 | `secret-key` | `secret_key` gán giá trị thật (cùng luật như trên) |
-| `secret-argv` | Script `.sh` truyền `-var "<tên chứa secret/password/passwd/token/key>=…"`: secret trên dòng lệnh lộ trong `ps`; dùng `TF_VAR_<tên>` |
+| `secret-argv` | Script `.sh` truyền `-var "<tên chứa secret_key/private_key/access_key/password/passwd/token/secret>=…"`: secret trên dòng lệnh lộ trong `ps`; dùng `TF_VAR_<tên>` (`key_name`, `kms_key_id` không tính) |
 | `secret-file` | Có tệp `.env`, `.env.*` (trừ `.env.example`), `*.pem`, `*.key` hay `credentials` |
 | `unsensitive-output` | `output` có tên hoặc thuộc tính cuối của `value` chứa password/secret/private_key/token/access_key mà thiếu `sensitive = true`; output có thuộc tính cuối `arn`, `id`, `name` hay tên kết thúc `_arn`, `_id`, `_name` không tính |
 | `tfstate` | Có tệp tên chứa `.tfstate` |
 | `gitignore` | `.gitignore` thiếu hoặc không chặn `terraform.tfstate`, `terraform.tfstate.backup`, `prod.tfvars` (vd. `*.tfstate*` và `*.tfvars`; `!*.tfvars.example` được) |
 
-Ví dụ trong tài liệu: giá trị có chữ `EXAMPLE` (quy ước của AWS, vd. `AKIAIOSFODNN7EXAMPLE`) không bị tính.
+Ví dụ trong tài liệu: giá trị có chữ `EXAMPLE` (quy ước của AWS, vd. `AKIAIOSFODNN7EXAMPLE`) không bị tính. Tham chiếu
+`var.`/`local.`… và tham chiếu thuộc tính tài nguyên `<loại>.<tên>.<thuộc tính>` (vd.
+`client_secret = azuread_application_password.app.value`) cũng không tính.
 
 ## Bảng chi phí (`fdecloud.cost_problems`)
 

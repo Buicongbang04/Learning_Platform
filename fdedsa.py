@@ -13,6 +13,7 @@ import builtins
 import functools
 import multiprocessing
 import os
+import pickle
 import random
 import signal
 import time
@@ -51,12 +52,12 @@ class CallCounter:
     """Bọc `func` và đếm số lời gọi trong `calls`; dùng cho bài chấm theo số lần gọi thay vì thời gian."""
 
     def __init__(self, func: Callable):
-        self.func = func
+        self._func = func
         self.calls = 0
 
     def __call__(self, *args, **kwargs):
         self.calls += 1
-        return self.func(*args, **kwargs)
+        return self._func(*args, **kwargs)
 
 
 def _workload(data: list[int]) -> float:
@@ -82,7 +83,12 @@ def limit(units: float) -> float:
 
 def _send_error(conn, exc: BaseException) -> None:
     kind = "exception" if isinstance(exc, Exception) else "base"
-    conn.send(("error", kind, type(exc).__module__, type(exc).__qualname__, str(exc), traceback.format_exc()))
+    mro = [(cls.__module__, cls.__qualname__) for cls in type(exc).__mro__]
+    try:
+        args = pickle.loads(pickle.dumps(exc.args))
+    except Exception:
+        args = None
+    conn.send(("error", kind, mro, str(exc), args, traceback.format_exc()))
 
 
 def _child(conn, func: Callable, args: tuple, clock: Callable[[], float] = _clock) -> None:
@@ -101,13 +107,19 @@ def _child(conn, func: Callable, args: tuple, clock: Callable[[], float] = _cloc
         _send_error(conn, RuntimeError(f"Kết quả không chuyển về được: {type(exc).__name__}: {exc}"))
 
 
-def _rebuild(kind: str, module: str, name: str, message: str) -> Exception:
-    builtin = getattr(builtins, name, None) if module == "builtins" else None
-    if kind == "exception" and isinstance(builtin, type) and issubclass(builtin, Exception):
+def _rebuild(kind: str, mro: list[tuple[str, str]], message: str, args: tuple | None) -> Exception:
+    name = mro[0][1]
+    for module, qualname in mro if kind == "exception" else ():
+        builtin = getattr(builtins, qualname, None) if module == "builtins" else None
+        own = qualname == name
+        if not isinstance(builtin, type) or not issubclass(builtin, Exception) or (builtin is Exception and not own):
+            continue
         try:
-            return builtin(message)
+            if own and args is not None:
+                return builtin(*args)
+            return builtin(message if own else f"{name}: {message}")
         except Exception:
-            pass
+            break
     return RuntimeError(f"{name}: {message}" if message else name)
 
 
@@ -120,8 +132,8 @@ def _receive(conn, proc) -> tuple:
     except Exception as exc:
         raise RuntimeError(f"Kết quả không chuyển về được: {type(exc).__name__}: {exc}") from None
     if message[0] == "error":
-        _tag, kind, module, name, text, tb = message
-        error = _rebuild(kind, module, name, text)
+        _tag, kind, mro, text, args, tb = message
+        error = _rebuild(kind, mro, text, args)
         error.add_note(f"Traceback trong tiến trình con:\n{tb}")
         raise error
     return message
@@ -138,8 +150,11 @@ def run_limited(func: Callable, args: tuple, *, seconds: float) -> Run:
     `RESULT_SECONDS` sau khi lời gọi xong.
 
     `args` dựng ở tiến trình cha trước khi fork, nên con sửa input cũng không ảnh hưởng lần chạy sau. Ngoại lệ trong
-    con chuyển về cha dạng chuỗi: lớp `Exception` có sẵn của Python được dựng lại đúng lớp, lớp khác (kể cả
-    `KeyboardInterrupt`, `SystemExit`) thành `RuntimeError` nêu tên lớp; traceback của con nằm trong `__notes__`.
+    con chuyển về cha (tên các lớp trong MRO, thông điệp, `args` nếu pickle được): lớp `Exception` có sẵn của Python
+    được dựng lại đúng lớp với đúng `args` (`KeyError("k")` vẫn là `KeyError("k")`); lớp tự định nghĩa thành lớp có sẵn
+    gần nhất trong MRO, thông điệp mở đầu bằng tên lớp gốc (`InputError(ValueError)` thành `ValueError("InputError:
+    …")`); lớp chỉ kế thừa `Exception` hay `BaseException` (kể cả `KeyboardInterrupt`, `SystemExit`) thành
+    `RuntimeError` nêu tên lớp; traceback của con nằm trong `__notes__`.
     """
     ctx = multiprocessing.get_context("fork")
     reader, writer = ctx.Pipe(duplex=False)

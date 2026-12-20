@@ -20,9 +20,11 @@ Lời giải: `solution.py`. Thời gian O(n) khấu hao, bộ nhớ O(số clie
 ## Số đo (máy builder, 16 luồng, `nice -n 15`, 20/12/2026)
 
 - 1 đơn vị máy ≈ 0,064 s; giới hạn = 12 đơn vị ≈ 0,76 s.
-- Lời giải tham chiếu ở n = 200.000 dòng, 20 client (một client chiếm nửa lưu lượng): 0,04 s, tức 0,05 × giới hạn.
-- `naive.py` (mỗi request đếm lại toàn bộ lịch sử đã cho qua của client, O(n × lịch sử)): 0,68 s ở n = 20.000.
-  Ngoại suy theo n²: 0,68 × 100 ≈ 68 s, khoảng 90 × giới hạn.
+- Lời giải tham chiếu ở n = 200.000 dòng, 20 client (một client chiếm nửa lưu lượng), `limit = 5.000`,
+  `window = 25.000`: 0,04 s, tức 0,05 × giới hạn. Client nóng bị chặn khoảng 60.000 request.
+- `naive.py` là biến thể "gần đúng" khó chặn nhất: mỗi request chỉ đếm lại `limit` lần cho qua gần nhất của client,
+  O(n·limit). Đo trực tiếp ở đúng input của bài: 24 s, khoảng 32 × giới hạn. Biến thể đếm lại **toàn bộ** lịch sử
+  (O(n × lịch sử)) còn chậm hơn nữa. `limit` và `window` của bài đo được chọn lớn chính để O(n·limit) không lọt.
 
 ## Lỗi hay gặp
 

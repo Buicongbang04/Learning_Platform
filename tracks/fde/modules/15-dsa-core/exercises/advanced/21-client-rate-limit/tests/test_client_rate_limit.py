@@ -82,7 +82,7 @@ def test_random_against_brute_force():
 def make_input(n):
     rng = random.Random(n)
     log = [(i, "hot" if rng.random() < 0.5 else f"client-{rng.randrange(19)}") for i in range(n)]
-    return log, 300, 1000
+    return log, 5000, 25000
 
 
 def test_perf():

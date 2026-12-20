@@ -65,8 +65,10 @@ máy**:
 - Hàm của bạn chạy trong **tiến trình con**; quá hạn thì tiến trình bị giết. Lời giải sai độ phức tạp không làm treo test.
 - Test chạy tối đa 3 lần và lấy lần nhanh nhất; một lần quá hạn do máy bận chưa làm trượt.
 - Với `SOLUTION=1`, bộ chấm còn chạy một lời giải ngây thơ (sai độ phức tạp) và đòi nó **phải** quá hạn. Lời giải tham
-  chiếu chạy dưới một phần tư giới hạn; lời giải ngây thơ ước tính chậm hơn giới hạn ít nhất 10 lần. Vì vậy một lời giải
-  đúng độ phức tạp có dư địa rộng, còn lời giải sai bậc không qua được dù máy nhanh.
+  chiếu chạy dưới một phần tư giới hạn; lời giải ngây thơ ước tính chậm hơn giới hạn ít nhất 10 lần.
+- Test hiệu năng được dựng để chặn **lời giải ngây thơ của từng bài** (thường là O(n²)). Nó không phân biệt được hai bậc
+  gần nhau như O(n) và O(n log n). Lời giải đúng bậc thường dư địa rộng, nhưng nếu hằng số nặng hơn lời giải tham chiếu
+  nhiều lần (dựng chuỗi, list hay `set` mới ở mỗi bước) thì vẫn có thể trượt.
 
 ```mermaid
 flowchart LR
@@ -258,8 +260,9 @@ Chạy test một bài:
 uv run pytest tracks/fde/modules/15-dsa-core/exercises/basic/02-invoice-pair -q
 ```
 
-Test hiệu năng trượt với thông báo "Quá … s ở n=… (máy này: 1 đơn vị = … s). README yêu cầu O(…)". Đó là dấu hiệu sai bậc
-độ phức tạp, không phải máy chậm: giới hạn đã co giãn theo máy và cho dư ít nhất 4 lần so với lời giải tham chiếu. Đo hàm
+Test hiệu năng trượt với thông báo "Quá … s ở n=… (máy này: 1 đơn vị = … s). README yêu cầu O(…)". Thường đó là dấu hiệu
+sai bậc độ phức tạp, hoặc đúng bậc nhưng hằng số quá nặng; ít khi do máy chậm, vì giới hạn đã co giãn theo máy và cho dư
+ít nhất 4 lần so với lời giải tham chiếu. Đo hàm
 của bạn ở `n` và `2n` để thấy bậc thật trước khi tối ưu.
 
 Module 16 (DSA II) tiếp tục với cây, heap, đồ thị, quy hoạch động và đề thực tế dài hơn.

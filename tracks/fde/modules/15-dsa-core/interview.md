@@ -27,7 +27,8 @@ xong tôi đo lại ở cỡ dữ liệu thật của khách trước khi gửi.
 
 Bảng băm khi cần tra "đã thấy chưa" mà không cần thứ tự, và khi phải giữ chỉ số gốc. Hai con trỏ khi dữ liệu đã sắp (hoặc
 sắp được mà không mất thông tin cần thiết) và câu trả lời phụ thuộc vào quan hệ thứ tự: 3Sum sau khi sắp, trộn hai dãy, cửa
-sổ trượt. Hai con trỏ dùng O(1) bộ nhớ thêm; bảng băm O(n). Ở máy khách ít RAM, khác biệt đó có thể quyết định.
+sổ trượt. Trên dữ liệu đã sắp sẵn, hai con trỏ chỉ cần O(1) bộ nhớ thêm; bảng băm cần O(n). Nếu phải sắp một bản sao
+thì hai con trỏ cũng tốn O(n) bộ nhớ và thêm O(n log n) thời gian. Ở máy khách ít RAM, khác biệt đó có thể quyết định.
 
 ## Cửa sổ trượt không dùng được khi nào? Bạn thay bằng gì?
 
@@ -66,7 +67,8 @@ nhiêu mà vẫn…".
 ## Khi nào bạn tránh đệ quy trong Python?
 
 Khi độ sâu phụ thuộc dữ liệu đầu vào: linked list, cây cấu hình lồng, đồ thị phụ thuộc. Giới hạn đệ quy mặc định khoảng
-1.000 tầng; tăng `sys.setrecursionlimit` thì đổi `RecursionError` thành crash do tràn stack của C, tệ hơn. Ở hiện trường,
+1.000 tầng. Tăng `sys.setrecursionlimit` lên rất cao (hàng trăm nghìn) có thể làm tràn stack của tiến trình, và chương
+trình chết hẳn thay vì báo `RecursionError` để còn xử lý. Ở hiện trường,
 dữ liệu của khách luôn sâu hơn dữ liệu test. Tôi viết vòng lặp với stack tường minh, hoặc dùng thuật toán vốn lặp (đảo
 linked list bằng ba con trỏ). Đệ quy vẫn ổn khi độ sâu bị chặn bởi log n, như merge sort.
 

@@ -32,7 +32,6 @@ Viết `shortest_cover(events, required)` trong `starter/solution.py`:
 - `required`: tập (`set`) tên service cần có. Rỗng thì raise `ValueError`.
 - Trả `(start, end)` (**gồm cả hai đầu**) của đoạn `events[start..end]` ngắn nhất chứa mọi service trong `required`.
   Nhiều đoạn cùng ngắn nhất: chọn `start` nhỏ nhất. Không có đoạn nào (thiếu service) thì trả `None`.
-- Không sửa đầu vào.
 
 Ví dụ: `shortest_cover(["api", "db", "api", "cache", "db"], {"db", "cache"})` trả `(3, 4)`.
 
@@ -44,7 +43,9 @@ Ví dụ: `shortest_cover(["api", "db", "api", "cache", "db"], {"db", "cache"})`
   đoạn, tên Unicode).
 - `test_empty_required`: `required` rỗng là `ValueError`.
 - `test_random_against_brute_force`: 300 bộ ngẫu nhiên (seed cố định) so với vét cạn.
-- `test_perf`: `shortest_cover` ở n = 200.000 dòng với 50 service cần có xong trong 10 đơn vị máy, cần O(n).
+- `test_perf`: `shortest_cover` ở n = 200.000 dòng với 50 service cần có xong trong 10 đơn vị máy, cần O(n). Test này
+  chặn lời giải O(n²) (quét lại từ mỗi điểm đầu); một lời giải O(n·k) kiểm "đủ chưa" bằng cách duyệt lại cả `required`
+  mỗi bước, hay một lời giải O(n) với hằng số nặng hơn nhiều lần, có thể qua hoặc trượt tuỳ máy.
 - Một **đơn vị máy** là thời gian `fdedsa.calibrate()` đo ngay trên máy bạn (khoảng 0,06 s trên laptop 16 luồng); xem
   mục 1 của README module. Test chạy hàm trong tiến trình con và giết nó khi quá hạn.
 

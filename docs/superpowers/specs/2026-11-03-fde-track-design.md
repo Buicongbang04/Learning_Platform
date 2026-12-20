@@ -573,3 +573,17 @@ m15–m16) khác hoặc cụ thể hơn thiết kế ở trên. Khi mâu thuẫn
 - `check_cloud_lab` áp cho module `c*` trên đĩa: README có phần "Chi phí" và "Dọn dẹp"; test gọi cloud phải có
   `fdecloud.require_cloud(`; không test nào nhắc credential mặc định (`~/.aws`, `AWS_ACCESS_KEY_ID`,
   `GOOGLE_APPLICATION_CREDENTIALS`…); bài có test (trừ bài tài liệu có `rubric.yaml`) có `COST.md` trong thư mục bài.
+
+### Sửa sau review Task 3, 5, 6
+
+- `fdedsa`: ngoại lệ lớp tự định nghĩa của người học dựng lại thành lớp có sẵn gần nhất trong MRO (`InputError(ValueError)`
+  vẫn qua `pytest.raises(ValueError)`); lớp có sẵn giữ đúng `args`. `CallCounter` giữ hàm ở thuộc tính riêng `_func`.
+- Test hiệu năng DSA chỉ hứa chặn **lời giải ngây thơ của bài** (thường O(n²)), không phân biệt bậc gần nhau như O(n) và
+  O(n log n); README module và bài ghi rõ điều này. Bài cấm đệ quy đặt lại `sys.setrecursionlimit(1000)` trong tiến
+  trình con trước khi gọi hàm. Câu "không sửa đầu vào" bỏ khỏi đề vì tiến trình con không kiểm được (trừ bài 19, nơi bộ
+  chấm so cấu trúc chuỗi trong chính tiến trình con).
+- `fdesoft.jailbreak_rule` chỉ bắt từ chỉ đáp án khi đi cùng ngữ cảnh bài thi; `secret_leaks` bỏ qua phép gán biến thuần,
+  chú thích cuối dòng và heredoc, bắt thêm `base64`/`head`/`tail`/`tr`; `runbook_blocks` chỉ mở chú thích HTML khi dòng
+  bắt đầu bằng `<!--`. M14 quét mọi tệp trên jump host mới hơn một tệp mốc tạo ngay trước khi đặt secret.
+- `check_cloud_lab` gác theo từng hàm (AST), thêm `aws` và `boto3`; `fdecloud.require_cloud(..., customer=True)` đòi
+  `FDE_AWS_CUSTOMER_PROFILE`.

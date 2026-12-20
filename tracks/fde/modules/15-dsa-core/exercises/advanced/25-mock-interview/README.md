@@ -33,7 +33,7 @@ gian dựa trên tự giác; bộ chấm chỉ chấm đúng sai và độ phứ
 
 ## Đề bài
 
-Viết ba hàm trong `starter/solution.py`. Không sửa đầu vào ở cả ba hàm.
+Viết ba hàm trong `starter/solution.py`.
 
 **1. `top_talkers(lines, k)`.** Khách báo băng thông tăng vọt. `lines` là các dòng access log; địa chỉ IP là **token đầu
 tiên** của dòng (tách theo khoảng trắng). Dòng rỗng hay chỉ có khoảng trắng bị bỏ. Trả `k` cặp `(ip, số dòng)` nhiều dòng

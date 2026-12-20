@@ -33,7 +33,6 @@ Viết `coverage_gaps(shards, lo, hi)` trong `starter/solution.py`:
 - `[lo, hi)`: kỳ kiểm toán. `lo > hi` thì raise `ValueError`; `lo == hi` thì không có khoảng trống.
 - Trả danh sách khoảng trống `(start, end)` nửa mở, nằm trong `[lo, hi)`, sắp tăng, **tối đa** (hai khoảng trống không
   chạm nhau). Một điểm `t` là trống khi không cặp nào của bất kỳ shard nào có `start ≤ t < end`.
-- Không sửa đầu vào.
 
 Ví dụ: `coverage_gaps([[(0, 10), (30, 40)], [(5, 20)]], 0, 50)` trả `[(20, 30), (40, 50)]`.
 

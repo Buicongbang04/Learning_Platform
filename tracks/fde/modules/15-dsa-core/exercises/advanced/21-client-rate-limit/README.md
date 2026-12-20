@@ -49,7 +49,8 @@ Bài advanced này **có test** (khác quy ước "advanced chỉ có SOLUTION.m
   không tính, nhiều client độc lập, client Unicode).
 - `test_invalid_arguments`: `limit = 0`, `window = 0` đều `ValueError`.
 - `test_random_against_brute_force`: 300 log ngẫu nhiên (seed cố định) so với phát lại vét cạn.
-- `test_perf`: `throttled` ở n = 200.000 dòng (20 client) xong trong 12 đơn vị máy, cần O(n).
+- `test_perf`: `throttled` ở n = 200.000 dòng (20 client, `limit = 5.000`, `window = 25.000`) xong trong 12 đơn vị
+  máy, cần O(n). Đếm lại `limit` lần cho qua gần nhất ở mỗi request (O(n·limit)) không qua.
 - Một **đơn vị máy** là thời gian `fdedsa.calibrate()` đo ngay trên máy bạn (khoảng 0,06 s trên laptop 16 luồng); xem
   mục 1 của README module. Test chạy hàm trong tiến trình con và giết nó khi quá hạn.
 

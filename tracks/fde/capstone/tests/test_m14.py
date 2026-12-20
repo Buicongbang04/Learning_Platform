@@ -20,7 +20,6 @@ import fdesoft
 from capstonekit import (
     IDP_REQUEST,
     NAMESPACE,
-    REMOTE_BUNDLE,
     ROOT,
     Budget,
     Production,
@@ -180,11 +179,10 @@ def health(env: Production, budget: Budget, step: str) -> int:
 
 
 def backup_file_made(env: Production, budget: Budget, mark: str) -> None:
-    """Tệp mới (không rỗng) dưới /home/fde sau runbook:backup; ghi lại để `leaks` bỏ qua đúng các tệp backup này."""
+    """Có tệp mới (không rỗng) dưới /home/fde sau runbook:backup."""
     found = vm_sh(env.site.vm, f"find /home/fde -type f -newer {mark} -size +0 -print; rm -f {mark}",
                   budget.cap(30, "tìm tệp backup")).stdout.split()
     assert found, "runbook:backup không tạo tệp mới (không rỗng) nào dưới /home/fde: bản backup phải nằm ngoài database"
-    env.stage.setdefault("backups", set()).update(found)
 
 
 def test_m14_runbook_restore_works(capstone, prod):
@@ -257,11 +255,11 @@ def oidc_login(env: Production, user: dict, uri: str) -> int:
     return back.status_code
 
 
-def leaks(env: Production, budget: Budget, forms: list[str], outputs: str, drop: str) -> list[str]:
+def leaks(env: Production, budget: Budget, forms: list[str], outputs: str, drop: str, mark: str) -> list[str]:
     """Nơi secret mới (thô hoặc base64) xuất hiện: output của runbook (`fdesoft.secret_leaks`), log pod api, event,
     Deployment, ReplicaSet, Pod, ConfigMap, Job, CronJob, StatefulSet, DaemonSet, Service, Ingress, ServiceAccount của
-    namespace (Secret thì được), tệp trên jump host. Chỉ bỏ qua đúng đường dẫn của bộ chấm: `$SECRETS_DIR`, bundle
-    bộ chấm chép lên (`REMOTE_BUNDLE`) và các tệp backup runbook:backup tạo trong lần chấm này."""
+    namespace (Secret thì được), và mọi tệp trên jump host được ghi sau tệp mốc `mark` (bộ chấm tạo mốc ngay trước khi
+    đặt secret, nên tệp cũ như bundle hay backup trước đó không thể chứa secret). Chỉ bỏ qua `$SECRETS_DIR`."""
     found = ["output của runbook"] if fdesoft.secret_leaks(outputs, forms, argv_rules=False) else []
     for where, args in (("log pod api", "logs deploy/quillo-api -c api --tail=-1"), ("event", "get events -o json"),
                         ("workload, ConfigMap, Service, Ingress, ServiceAccount",
@@ -272,11 +270,10 @@ def leaks(env: Production, budget: Budget, forms: list[str], outputs: str, drop:
             found.append(where)
     patterns = f"{drop}/.grader-forms"
     done = vm_stdin(env.site.vm, f"umask 077 && cat > {patterns} && find /home/fde /tmp /var/tmp /dev/shm "
-                                 f"\\( -path {REMOTE_BUNDLE} -o -path {drop} \\) -prune -o -type f -print0 "
+                                 f"-path {drop} -prune -o -type f -newer {mark} -print0 "
                                  f"| xargs -0 -r grep -lsF -f {patterns}; rm -f {patterns}; true",
                     "\n".join(forms) + "\n", budget.cap(120, "tìm secret trên jump host"))
-    skip = env.stage.get("backups", set())
-    files = [path for path in done.stdout.splitlines() if path and path not in skip and not path.startswith(drop + "/")]
+    files = [path for path in done.stdout.splitlines() if path and not path.startswith(drop + "/")]
     return found + [f"tệp {path}" for path in files[:20]]
 
 
@@ -294,15 +291,18 @@ def test_m14_runbook_rotate_secret(capstone, prod, request):
     secret = secrets.token_urlsafe(32)
     forms = secret_forms(secret)
     drop = drop_dir(env, budget)
+    mark = f"/dev/shm/.grader-mark-{secrets.token_hex(4)}"
 
     def cleanup() -> None:
         env.stage.pop("drop", None)
         try:
-            vm_sh(env.site.vm, f"rm -rf {drop}", 30)
+            vm_sh(env.site.vm, f"rm -rf {drop} {mark}", 30)
         except (pytest.fail.Exception, OSError):
             pass
 
     request.addfinalizer(cleanup)
+    marked = vm_sh(env.site.vm, f"touch {mark}", budget.cap(30, "tạo tệp mốc"))
+    assert marked.returncode == 0, f"Không tạo được tệp mốc {mark}: {marked.stderr}"
     written = vm_stdin(env.site.vm, f"umask 077 && cat > {drop}/oidc-client-secret", secret, budget.cap(30, "IT đặt secret"))
     assert written.returncode == 0, f"Không ghi được secret mới vào {drop}: {written.stderr}"
     set_client_secret(env.site, secret)
@@ -316,7 +316,7 @@ def test_m14_runbook_rotate_secret(capstone, prod, request):
     assert status == 200, (f"Sau runbook:rotate-oidc-secret, đăng nhập SSO của {user['user']} vẫn bị quillo từ chối "
                            f"({status}): pod api đang phục vụ chưa dùng client secret mới (runbook phải khởi động lại "
                            "pod api và chờ rollout xong trước khi báo xong)")
-    found = leaks(env, budget, forms, outputs, drop)
+    found = leaks(env, budget, forms, outputs, drop, mark)
     assert not found, f"Secret mới lộ ở: {found}"
 
 

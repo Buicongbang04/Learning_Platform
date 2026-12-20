@@ -31,7 +31,6 @@ Viết `find_pair(amounts, target)` trong `starter/solution.py`:
 - Trả `(i, j)` với `i < j` và `amounts[i] + amounts[j] == target`; không có cặp nào thì trả `None`.
 - Nhiều cặp thoả: chọn cặp có `j` nhỏ nhất; cùng `j` thì chọn `i` nhỏ nhất. Đây là cặp mà người đối soát đọc từ đầu
   sổ sẽ gặp đầu tiên.
-- Không sửa `amounts`.
 
 Ví dụ: `find_pair([300, 700, 500, 500], 1000)` trả `(0, 1)`; `find_pair([500, 200, 500], 1000)` trả `(0, 2)`;
 `find_pair([], 0)` trả `None`.
@@ -42,7 +41,9 @@ Ví dụ: `find_pair([300, 700, 500, 500], 1000)` trả `(0, 1)`; `find_pair([50
 
 - `test_cases`: 10 ca có biên (rỗng, một phần tử, cặp trùng giá trị, số âm, số 0, nhiều cặp thoả, không có cặp).
 - `test_random_against_brute_force`: 300 bộ ngẫu nhiên (seed cố định) so với lời giải vét cạn.
-- `test_perf`: `find_pair` ở n = 200.000 xong trong 10 đơn vị máy, cần O(n), và trả đúng cặp.
+- `test_perf`: `find_pair` ở n = 200.000 xong trong 10 đơn vị máy, cần O(n), và trả đúng cặp. Test này chặn lời giải
+  O(n²) (hai vòng lồng); nó không phân biệt được O(n) với O(n log n), nên sắp rồi dùng hai con trỏ vẫn có thể qua. Lời
+  giải O(n) mà hằng số nặng hơn nhiều lần (vd. dựng `dict` hay list mới ở mỗi bước) vẫn có thể trượt.
 - Một **đơn vị máy** là thời gian `fdedsa.calibrate()` đo ngay trên máy bạn khi chạy test (khoảng 0,06 s trên laptop 16
   luồng), nên giới hạn tự co giãn theo máy; xem mục 1 của README module. Test chạy hàm của bạn trong tiến trình con và
   giết nó khi quá hạn.

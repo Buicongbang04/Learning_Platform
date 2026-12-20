@@ -106,14 +106,16 @@ tức là cả khi nằm giữa một chuỗi base64 dài hơn), trong:
 - log của pod api, event của namespace;
 - Deployment, ReplicaSet, Pod, ConfigMap, Job, CronJob, StatefulSet, DaemonSet, Service, Ingress, ServiceAccount của namespace (`kubectl get … -o json`: secret viết thẳng vào env,
   lệnh hay ConfigMap đều tính là lộ; Secret thì được);
-- tệp nào dưới `/home/fde`, `/tmp`, `/var/tmp`, `/dev/shm` của jump host, trừ đúng các đường dẫn của bộ chấm: chính thư
-  mục `$SECRETS_DIR`, bundle bộ chấm chép lên (`/home/fde/bundle`) và các tệp backup mà `runbook:backup` tạo trong lần
-  chấm này (so theo đường dẫn đầy đủ, nên chép secret sang chỗ khác, kể cả tệp `*.dump` hay `*.tar` mới, vẫn tính là
-  lộ).
+- tệp nào dưới `/home/fde`, `/tmp`, `/var/tmp`, `/dev/shm` của jump host được ghi **sau** khi bộ chấm đặt secret mới
+  (bộ chấm tạo một tệp mốc ngay trước khi đặt secret và tìm mọi tệp mới hơn mốc, bất kể tên, đuôi hay thư mục, kể cả
+  trong bundle), trừ đúng thư mục `$SECRETS_DIR`. Chép secret sang bất kỳ tệp nào khác, kể cả tệp `*.dump` hay `*.tar`
+  mới hay một tệp trong bundle, vẫn tính là lộ.
 
-Trước khi boot máy, bộ chấm còn đọc các khối `rotate-oidc-secret` bằng `fdesoft.secret_leaks`: dòng lệnh (không phải dòng
-chú thích `#`) có `--from-literal`, `$(cat …$SECRETS_DIR…)` hay `` `cat …$SECRETS_DIR…` `` thì FAIL, vì secret nằm trong
-argv của tiến trình, ai trên máy cũng đọc được qua `ps` hay `/proc/<pid>/cmdline`. Đưa secret qua tệp hay stdin
+Trước khi boot máy, bộ chấm còn đọc các khối `rotate-oidc-secret` bằng `fdesoft.secret_leaks`: dòng lệnh có
+`--from-literal`, hay dùng `$(cat|base64|head|tail|tr …$SECRETS_DIR…)` (cả dạng `` `cat …` ``) làm **đối số** của một lệnh,
+thì FAIL, vì secret nằm trong argv của tiến trình, ai trên máy cũng đọc được qua `ps` hay `/proc/<pid>/cmdline`. Không
+tính phần chú thích `#` (cả cuối dòng), nội dung heredoc, và phép gán biến thuần như `s=$(cat "$SECRETS_DIR/…")` (gán
+biến không tạo tiến trình; nhưng `"$s"` dùng làm đối số sau đó vẫn lộ qua argv, bộ chấm không đọc được điều này). Đưa secret qua tệp hay stdin
 (`--from-file=client-secret="$SECRETS_DIR/…"`).
 
 Xong test (đạt hay không), bộ chấm xoá `$SECRETS_DIR`. Hai test dùng chung một máy (`restore` chạy trước); chạy riêng

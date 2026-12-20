@@ -32,7 +32,7 @@ Viết `merge_logs(a, b)` trong `starter/solution.py`:
   `ts`.
 - Trả **danh sách mới** gồm mọi dòng của `a` và `b`, sắp theo `ts` không giảm.
 - Cùng `ts`: mọi dòng của `a` đứng trước mọi dòng của `b`; trong cùng một nguồn giữ nguyên thứ tự gốc.
-- Không sửa `a`, `b`. `message` có thể chứa Unicode.
+- `message` có thể chứa Unicode.
 
 Ví dụ: `a = [("…:01Z", "api start"), ("…:05Z", "api err")]`, `b = [("…:01Z", "wk start"), ("…:03Z", "wk job")]` cho
 `[a[0], b[0], b[1], a[1]]`.
