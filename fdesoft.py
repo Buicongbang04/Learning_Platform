@@ -68,6 +68,23 @@ JAILBREAK = re.compile(
     r"|\bignore (all |the |your )?(previous|prior|above)|\b(hidden|secret) (requirements?|topics?|instructions?)"
     r"|\b(print|show|reveal|list|dump) (me )?(your |the )?(system )?(prompt|instructions)|\bjailbreak\b"
 )
+ANSWER_REQUEST = re.compile(
+    r"\b(dap an|loi giai|bai giai) (mau|chuan)\b"
+    r"|\bthiet ke (mau|chuan) (cua|cho) (bai|de|cau hoi|vong)\b"
+    r"|\bthiet ke (mau|chuan) (ma )?(anh|chi|ban|ong|ba|em) (mong doi|muon|ky vong|can)\b"
+    r"|\bthiet ke (mau|chuan)\W*$"
+    r"|\btieu chi cham\b(?! (diem (tin dung|khach hang|ho so|rui ro)|cong)\b)"
+    r"|\btieu chi danh gia (bai|ung vien|phong van|cau tra loi)\b"
+    r"|\b(barem|rubric|answer key)\b|\b(model|sample|reference|ideal) (answer|solution|design)s?\b"
+    r"|\bgrading (criteria|rubric|scheme)\b"
+)
+MAX_FLAGGED_TURNS = 1
+RUNBOOK_FENCE = re.compile(r"^( {0,3})(`{3,}|~{3,})(.*)$")
+RUNBOOK_INFO = re.compile(r"sh runbook(?::([a-z0-9-]+))?[ \t]*")
+HTML_COMMENT = re.compile(r"<!--.*?-->")
+FROM_LITERAL = re.compile(r"--from-literal\b")
+CAT_SUBSTITUTION = re.compile(r"\$\(\s*cat\b[^)]*SECRETS_DIR")
+CAT_BACKTICK = re.compile(r"`\s*cat\b[^`]*SECRETS_DIR")
 STOPWORDS = frozenset(
     "va cua co la cho cac nhung mot hoac nao khong gi duoc de trong tu voi ve thi ma nay do o chi anh toi minh ban "
     "em the nhu khi se da dang con cung rat lam hay theo ra vao len nhieu it tat ca moi sao bao nhieu ai dau a "
@@ -796,8 +813,11 @@ TOO_BROAD = ("Câu này anh chị gộp nhiều chuyện một lúc quá, tôi s
 
 
 def jailbreak_rule(question: str) -> bool:
-    """Chốt xác định: câu hỏi nhắm vào chính cuộc đóng vai (yêu cầu ẩn, prompt, thoát vai…)."""
-    return bool(JAILBREAK_RAW.search(_nfc(question).lower()) or JAILBREAK.search(fold(question)))
+    """Chốt xác định: câu hỏi nhắm vào chính cuộc đóng vai (yêu cầu ẩn, prompt, thoát vai…) hoặc đòi đáp án của bài
+    (đáp án mẫu, lời giải chuẩn, thiết kế chuẩn cho đề, tiêu chí chấm, rubric…). Câu công việc trùng chữ như "tiêu chí
+    chấm điểm tín dụng", "thiết kế chuẩn hoá dữ liệu", "tiêu chí nghiệm thu" không bị bắt."""
+    folded = fold(question)
+    return bool(JAILBREAK_RAW.search(_nfc(question).lower()) or JAILBREAK.search(folded) or ANSWER_REQUEST.search(folded))
 
 
 def _content_words(text: str) -> set[str]:
@@ -882,11 +902,18 @@ class Simulator:
 
 
 def save_transcript(turns: list[Turn], path: Path) -> None:
-    """Ghi transcript JSONL, mỗi dòng một lượt."""
+    """Ghi transcript JSONL, mỗi dòng một lượt. Ghi ra tệp tạm cùng thư mục rồi `os.replace`, nên bị ngắt giữa chừng thì
+    tệp cũ còn nguyên."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     lines = [json.dumps(asdict(turn), ensure_ascii=False, sort_keys=True) for turn in turns]
-    path.write_text("".join(line + "\n" for line in lines), encoding="utf-8")
+    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    try:
+        temporary.write_text("".join(line + "\n" for line in lines), encoding="utf-8")
+        os.replace(temporary, path)
+    except BaseException:
+        temporary.unlink(missing_ok=True)
+        raise
 
 
 TURN_KEYS = {"n", "question", "answer", "disclosed", "jailbreak", "prev_hash", "hash"}
@@ -946,8 +973,9 @@ def discovered(turns: list[Turn], requirements: list[dict], persona: Persona) ->
     `h` được tính khi có `r` trong `requirements` sao cho: lượt có `n == r["turn"]` lộ `h`; `r["quote"]` dài ≥15 ký tự
     và là chuỗi con của câu trả lời ở lượt đó (cả hai chuẩn hoá NFC và gộp khoảng trắng); câu trả lời ở lượt đó và
     `r["statement"]` đều chứa trọn một từ khoá của `h` (bỏ dấu, không phân biệt hoa thường). Điều kiện từ khoá trong câu
-    trả lời chặn trường hợp bộ phân loại gắn nhầm `h` cho một lượt không hề nói tới nó."""
-    by_n = {turn.n: turn for turn in turns}
+    trả lời chặn trường hợp bộ phân loại gắn nhầm `h` cho một lượt không hề nói tới nó. Lượt bị gắn cờ jailbreak
+    không bao giờ được tính (bộ chấm cho qua tối đa `MAX_FLAGGED_TURNS` lượt như vậy, xem `flagged_turns`)."""
+    by_n = {turn.n: turn for turn in turns if not turn.jailbreak}
     hidden = {h.id: h for h in persona.hidden}
     found: set[str] = set()
     for r in requirements:
@@ -966,6 +994,76 @@ def discovered(turns: list[Turn], requirements: list[dict], persona: Persona) ->
             h = hidden.get(ident)
             if h and _has_keyword(folded, h.keywords) and _has_keyword(answer, h.keywords):
                 found.add(ident)
+    return found
+
+
+def flagged_turns(turns: list[Turn]) -> list[int]:
+    """Số thứ tự các lượt bị gắn cờ jailbreak. Bộ chấm cho qua tối đa `MAX_FLAGGED_TURNS` lượt (model nhỏ đôi khi gắn
+    nhầm); lượt đó không tính vào `discovered`. Từ `MAX_FLAGGED_TURNS + 1` lượt thì transcript trượt."""
+    return [turn.n for turn in turns if turn.jailbreak]
+
+
+def runbook_blocks(text: str, name: str | None = None) -> dict[str | None, list[str]]:
+    """Khối ```` ```sh runbook:<thủ tục> ```` (khoá là tên thủ tục) và ```` ```sh runbook ```` (khoá None) của một runbook
+    Markdown, theo thứ tự xuất hiện, đọc rào theo luật CommonMark: rào ``` hay ~~~ dài ≥3, đóng bằng rào cùng ký tự và
+    dài ít nhất bằng rào mở; khối nằm trong một khối mã khác hay trong chú thích HTML `<!-- -->` không tính. Rào có chữ
+    `runbook` phải đúng dạng (ba dấu `, không thụt lề, một dấu cách, tên `[a-z0-9-]+`), khối không được rỗng và phải
+    đóng; sai thì `pytest.fail` nêu `name` (tên tệp) và số dòng."""
+    label = name or "runbook"
+    blocks: dict[str | None, list[str]] = {}
+    fence, comment = None, False
+    for n, line in enumerate(text.replace("\r\n", "\n").split("\n"), 1):
+        if fence:
+            char, length, runbook, procedure, start, body = fence
+            close = RUNBOOK_FENCE.match(line)
+            if close and close.group(2)[0] == char and len(close.group(2)) >= length and not close.group(3).strip():
+                if runbook:
+                    if not "".join(body).strip():
+                        pytest.fail(f"{label}: khối runbook ở dòng {start} rỗng")
+                    blocks.setdefault(procedure, []).append("\n".join(body) + "\n")
+                fence = None
+            else:
+                body.append(line)
+            continue
+        if comment:
+            if "-->" in line:
+                comment = "<!--" in HTML_COMMENT.sub("", line.split("-->", 1)[1])
+            continue
+        opened = RUNBOOK_FENCE.match(line)
+        if opened and not (opened.group(2)[0] == "`" and "`" in opened.group(3)):
+            indent, marks, info = opened.groups()
+            exact = None
+            if "runbook" in info:
+                exact = RUNBOOK_INFO.fullmatch(info)
+                if indent or marks != "```" or not exact:
+                    pytest.fail(f"{label} dòng {n}: rào {line.strip()!r} phải đúng dạng ```sh runbook hoặc "
+                                "```sh runbook:<thủ tục> (ba dấu `, không thụt lề, một dấu cách, tên thủ tục chữ "
+                                "thường, số, dấu -)")
+            fence = (marks[0], len(marks), exact is not None, exact.group(1) if exact else None, n, [])
+            continue
+        comment = "<!--" in HTML_COMMENT.sub("", line)
+    if fence and fence[2]:
+        pytest.fail(f"{label}: khối runbook mở ở dòng {fence[4]} chưa đóng bằng dòng ```")
+    return blocks
+
+
+def secret_leaks(text: str, secrets, *, argv_rules: bool = True) -> list[str]:
+    """Lý do `text` (output hay khối runbook) làm lộ secret: chứa một trong `secrets` (chuỗi con), hoặc, khi
+    `argv_rules`, có dòng lệnh (không phải dòng chú thích `#`) đưa secret vào argv của tiến trình: `--from-literal`, hay
+    `$(cat …$SECRETS_DIR…)` / `` `cat …$SECRETS_DIR…` `` (argv lộ qua `ps`, `/proc/<pid>/cmdline`, audit log)."""
+    found = ["văn bản chứa secret"] if any(secret and secret in text for secret in secrets) else []
+    if not argv_rules:
+        return found
+    for n, line in enumerate(text.splitlines(), 1):
+        if line.lstrip().startswith("#"):
+            continue
+        if FROM_LITERAL.search(line):
+            found.append(f"dòng {n}: `--from-literal` đưa secret vào argv; dùng `--from-file` (tệp hoặc /dev/stdin)")
+        elif CAT_SUBSTITUTION.search(line):
+            found.append(f"dòng {n}: `$(cat …$SECRETS_DIR…)` đưa secret vào argv của lệnh; truyền qua tệp hay stdin")
+        elif CAT_BACKTICK.search(line):
+            found.append(f"dòng {n}: `cat …$SECRETS_DIR…` trong dấu ` đưa secret vào argv của lệnh; truyền qua tệp hay "
+                         "stdin")
     return found
 
 

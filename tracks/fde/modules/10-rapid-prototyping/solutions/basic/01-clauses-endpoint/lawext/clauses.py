@@ -20,11 +20,14 @@ SQL = ("SELECT d.id AS doc_id, d.filename, c.chunk, c.text FROM chunks c JOIN do
 
 
 def acl_rules(spec: str) -> list[tuple[str, str]]:
+    """`QUILLO_ACL` (`nhóm:thư_mục`, cách nhau bằng dấu phẩy) đọc như `quillo.acl.parse` của 1.x: thư mục bỏ `/` hai đầu
+    rồi thêm một `/`. ACL sai dạng thì quillo không khởi động, nên ở đây chỉ cần bỏ qua mục rỗng."""
     rules = []
     for item in (part.strip() for part in spec.split(",")):
-        group, _, folder = item.partition(":")
-        if group.strip() and folder.strip("/ "):
-            rules.append((group.strip(), folder.strip(" /") + "/"))
+        group, sep, folder = item.partition(":")
+        folder = folder.strip().strip("/")
+        if sep and group.strip() and folder:
+            rules.append((group.strip(), folder + "/"))
     return rules
 
 

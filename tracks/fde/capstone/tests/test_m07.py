@@ -1,6 +1,5 @@
 import base64
 import hashlib
-import json
 import re
 import secrets
 import shlex
@@ -139,7 +138,6 @@ class Integrated:
         self.timings["boot"] = time.monotonic() - started
         site.vm.put(bundle, REMOTE_BUNDLE)
         apply_idp_request(site, changes)
-        old = time.time() - 86400
         for rel in CONTRACTS:
             data = contract(rel, secrets.token_hex(4).upper())
             path = site.fileshare_dir / rel

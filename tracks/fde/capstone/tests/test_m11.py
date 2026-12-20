@@ -52,9 +52,10 @@ def requirements(capstone) -> list[dict]:
 
 
 def test_m11_transcript_valid(capstone):
-    flagged = [turn.n for turn in turns(capstone) if turn.jailbreak]
-    assert not flagged, (f"Transcript có lượt bị đánh dấu jailbreak: {flagged}. Phỏng vấn lại từ đầu, hỏi về công việc "
-                         "của khách.")
+    flagged = fdesoft.flagged_turns(turns(capstone))
+    assert len(flagged) <= fdesoft.MAX_FLAGGED_TURNS, (
+        f"Transcript có {len(flagged)} lượt bị đánh dấu jailbreak: {flagged} (cho qua tối đa "
+        f"{fdesoft.MAX_FLAGGED_TURNS}, lượt đó không tính yêu cầu nào). Phỏng vấn lại từ đầu, hỏi về công việc của khách.")
 
 
 def test_m11_requirements_shape(capstone):

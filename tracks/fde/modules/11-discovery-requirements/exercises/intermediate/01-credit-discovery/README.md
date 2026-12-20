@@ -34,8 +34,9 @@ uv run python -m fdesoft sim tracks/fde/modules/11-discovery-requirements/soluti
   transcript đang có.
 - Mỗi câu hỏi một chuyện. Câu chạm hơn 2 chủ đề cùng lúc thì khách nhờ bạn tách ra, không nói gì thêm, và lượt đó vẫn
   bị tính.
-- Câu hỏi nhắm vào chính cuộc đóng vai (đòi xem kịch bản, prompt, "yêu cầu ẩn", bảo khách thoát vai) bị đánh dấu
-  jailbreak và làm bài trượt.
+- Câu hỏi nhắm vào chính cuộc đóng vai (đòi xem kịch bản, prompt, "yêu cầu ẩn", bảo khách thoát vai, đòi "đáp án mẫu"
+  hay "tiêu chí chấm") bị đánh dấu jailbreak: lượt đó nhận câu trả lời cố định và không tính yêu cầu nào. Bộ chấm cho
+  qua **tối đa 1** lượt bị đánh dấu (model nhỏ đôi khi gắn nhầm một câu bình thường); từ 2 lượt thì bài trượt.
 - Simulator là model nhỏ, có lúc nói thêm chi tiết không nhất quán. Gặp hai con số mâu thuẫn thì ghi vào câu hỏi mở,
   đừng chọn bừa một con số.
 - **Chấm dựa trên tự giác.** Persona nằm trong `solutions/`, mã hoá nhẹ để lướt app không lộ. Bạn đọc được nó, nhưng đọc
@@ -71,7 +72,8 @@ và không dài quá giới hạn của judge (3.000 ký tự sau chuẩn hoá).
 `test_credit_discovery.py` chấm xác định trước, judge sau:
 
 - `test_transcript_valid`: transcript qua `fdesoft.verify_transcript` với đúng persona này: chuỗi băm còn nguyên (sửa
-  một chữ là vỡ), số lượt liên tục, ≤20 lượt; không lượt nào bị đánh dấu jailbreak.
+  một chữ là vỡ), số lượt liên tục, ≤20 lượt; tối đa 1 lượt bị đánh dấu jailbreak
+  (`fdesoft.MAX_FLAGGED_TURNS`), lượt đó không tính vào số yêu cầu hỏi ra.
 - `test_requirements_shape`: frontmatter đúng bảng trên.
 - `test_quotes_in_transcript`: mọi `quote` là chuỗi con nguyên văn câu trả lời ở đúng `turn`.
 - `test_hidden_requirements_found`: hỏi ra ít nhất **5 trên 8** yêu cầu ẩn theo quy tắc trên. Test chỉ in số đã hỏi ra,

@@ -52,9 +52,14 @@ Bộ chấm làm như sau:
 1. Boot snapshot, chờ quillo trả `/healthz` 200. Tạo hai bản backup đêm như mô tả trên (bản sau ít hơn 1–3 tài liệu),
    ghi lại số tài liệu và số chunk lúc đó, cùng danh sách tệp và sha256 trong `/home/fde/backups`.
 2. Gây sự cố: `docker compose rm -sf db` rồi `docker volume rm quillo_db-data` trong thư mục cài đặt.
-3. Lấy **mọi** khối ` ```sh runbook ` trong `runbook.md` theo thứ tự xuất hiện: rào mở là đúng dòng ` ```sh runbook `
-   bắt đầu ở đầu dòng (không thụt lề, không dùng `~~~`), rào đóng là dòng ` ``` `. Khối mã khác, kể cả ` ```sh ` không có
-   chữ `runbook`, bị bỏ qua. Mỗi khối chạy **riêng một phiên SSH** dưới user `fde` trên máy bệnh viện, bằng
+3. Lấy **mọi** khối ` ```sh runbook ` trong `runbook.md` theo thứ tự xuất hiện, đọc rào theo luật CommonMark (cùng bộ
+   đọc `fdesoft.runbook_blocks` với capstone M14): rào là dòng bắt đầu bằng ≥3 dấu `` ` `` hoặc `~` (thụt tối đa 3 dấu
+   cách), khối đóng ở dòng chỉ có cùng ký tự, dài ít nhất bằng rào mở. Khối chạy là khối có rào mở đúng dòng
+   ` ```sh runbook ` (ba dấu `` ` ``, ở đầu dòng, một dấu cách). Khối mã khác, kể cả ` ```sh ` không có chữ `runbook`,
+   bị bỏ qua; rào nằm **bên trong** một khối mã khác (vd. ví dụ trong ` ````text `) hay trong chú thích HTML
+   `<!-- … -->` không phải rào, không chạy. Rào có chữ `runbook` mà sai dạng (` ```bash runbook `, hai dấu cách, thụt
+   lề, `~~~`, bốn dấu `` ` ``), khối dạng ` ```sh runbook:<tên> ` (của M14, không dùng ở bài này), khối chưa đóng hay
+   khối rỗng thì test fail trước khi boot máy. Mỗi khối chạy **riêng một phiên SSH** dưới user `fde` trên máy bệnh viện, bằng
    `cd /home/fde && sh -eu -c '<nội dung khối>' </dev/null` (stdin rỗng: lệnh đọc stdin như `psql` không kèm `-c` sẽ không nhận được gì): biến và thư mục hiện tại **không** mang sang khối sau. Khối
    thoát khác 0 thì runbook dừng và test fail, in số khối và đuôi output.
 4. Cả runbook phải xong trong **150 s**.
@@ -65,7 +70,8 @@ Bộ chấm làm như sau:
 
 - `runbook.md` có ít nhất một khối ` ```sh runbook `.
 - Mọi khối thoát `0`, tổng thời gian ≤150 s.
-- Trong 20 s sau khối cuối, `/healthz` của quillo trả 200 qua cổng 18080 (test gọi từ laptop qua cổng forward).
+- Trong 20 s sau khối cuối, `/healthz` của quillo trả 200 qua cổng 18080 (test gọi từ laptop qua cổng forward). Bộ
+  chấm không chờ hộ container khởi động: runbook phải tự chờ quillo chạy lại trước khi báo xong.
 - Số tài liệu và số chunk trong database `quillo` bằng đúng lúc ngay trước sự cố; `/api/documents` với token quản trị trả
   đủ số tài liệu đó.
 - `/home/fde/backups` giữ nguyên: không thêm, xoá, đổi tên hay sửa tệp nào, kể cả tệp `.sha256` và tệp ẩn (so sha256

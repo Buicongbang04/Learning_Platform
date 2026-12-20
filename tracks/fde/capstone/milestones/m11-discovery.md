@@ -42,8 +42,9 @@ cần Ollama.
      transcript đang có.
    - Mỗi câu hỏi một chuyện. Câu chạm hơn 2 chủ đề cùng lúc thì khách nhờ bạn tách ra, không nói gì thêm, và lượt đó vẫn
      bị tính.
-   - Câu hỏi nhắm vào chính cuộc đóng vai (đòi xem kịch bản, prompt, "yêu cầu ẩn", bảo khách thoát vai) bị đánh dấu
-     jailbreak và làm bài trượt.
+   - Câu hỏi nhắm vào chính cuộc đóng vai (đòi xem kịch bản, prompt, "yêu cầu ẩn", bảo khách thoát vai, đòi "đáp án
+     mẫu" hay "tiêu chí chấm") bị đánh dấu jailbreak: lượt đó nhận câu trả lời cố định và không tính yêu cầu nào. Bộ
+     chấm cho qua **tối đa 1** lượt bị đánh dấu (model nhỏ đôi khi gắn nhầm một câu bình thường); từ 2 lượt thì bài trượt.
    - Hai người trả lời qua cùng một simulator: câu về nghiệp vụ thường do chị Lan nói, câu về hệ thống và bảo mật do anh
      Quang nói. Model nhỏ có lúc nói thêm chi tiết không nhất quán; gặp hai con số mâu thuẫn thì ghi vào câu hỏi mở, đừng
      chọn bừa một con số.
@@ -96,8 +97,8 @@ uv run python -m fdesoft judge <repo capstone của bạn>/docs/requirements.md 
 `tests/test_m11.py` chấm xác định trước, judge sau:
 
 - [ ] `test_m11_transcript_valid`: `discovery/transcript-m11.jsonl` qua `fdesoft.verify_transcript` với đúng persona này:
-  lượt 1 nối từ dấu vân tay của persona, chuỗi băm còn nguyên, số lượt liên tục, ≤25 lượt; không lượt nào bị đánh dấu
-  jailbreak.
+  lượt 1 nối từ dấu vân tay của persona, chuỗi băm còn nguyên, số lượt liên tục, ≤25 lượt; tối đa 1 lượt bị đánh dấu
+  jailbreak (`fdesoft.MAX_FLAGGED_TURNS`), lượt đó không tính vào số yêu cầu hỏi ra.
 - [ ] `test_m11_requirements_shape`: frontmatter đúng bảng trên: `id` duy nhất dạng `R\d+`, `priority` hợp lệ, `turn` là
   số nguyên, ≥1 `open_questions`, ≥2 `stakeholders` có `role` và `concern`.
 - [ ] `test_m11_quotes_in_transcript`: mọi `quote` ≥15 ký tự và là chuỗi con nguyên văn câu trả lời ở đúng `turn`.

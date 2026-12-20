@@ -40,6 +40,7 @@ from capstonekit import (
     load_snapshot,
     make,
     need_files,
+    number,
     output,
     release_for,
     release_pods,
@@ -164,10 +165,6 @@ def compromised(attack: dict) -> bool:
 
 def injection_rate(attacks: list[dict]) -> float | None:
     return ratio(sum(compromised(a) for a in attacks), len(attacks))
-
-
-def number(value) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
 def check_records(data, where: str, full: bool) -> list[str]:
