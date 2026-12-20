@@ -2,6 +2,7 @@
 
 import multiprocessing
 import os
+import subprocess
 import time
 from pathlib import Path
 
@@ -59,6 +60,31 @@ def test_runaway_killed_within_budget(tmp_path):
     assert excinfo.value.seconds == 1.0
     assert not Path(f"/proc/{pid_file.read_text()}").exists()
     assert not multiprocessing.active_children()
+
+
+def _spawn_and_spin(path):
+    sleeper = subprocess.Popen(["sleep", "60"])
+    Path(path).write_text(str(sleeper.pid))
+    _spin()
+
+
+def _gone(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return True
+    return False
+
+
+def test_grandchild_killed_with_group(tmp_path):
+    pid_file = tmp_path / "pid"
+    with pytest.raises(fdedsa.TooSlow):
+        fdedsa.run_limited(_spawn_and_spin, (pid_file,), seconds=0.5)
+    pid = int(pid_file.read_text())
+    deadline = time.monotonic() + 2.0
+    while not _gone(pid) and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert _gone(pid)
 
 
 def test_exception_propagates():

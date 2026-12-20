@@ -3,14 +3,17 @@
 Giới hạn thời gian tính theo đơn vị máy: `limit(units) = units × calibrate()`, kẹp trong [0,5 s; 60 s]. `calibrate()`
 đo một workload Python cố định (sort 200k số, dict 200k khoá, vòng lặp 10^6) năm lần ngay trong phiên test và lấy
 min, nên cùng một bài có giới hạn giây khác nhau trên máy nhanh và máy chậm. Hàm của người học chạy trong tiến trình
-con `fork` và bị `SIGKILL` khi quá hạn, nên lời giải sai độ phức tạp không treo test.
+con `fork` (phiên riêng) và cả nhóm tiến trình bị `SIGKILL` khi quá hạn, nên lời giải sai độ phức tạp không treo test
+và tiến trình cháu không sống sót.
 """
 
 from __future__ import annotations
 
 import functools
 import multiprocessing
+import os
 import random
+import signal
 import time
 import traceback
 from dataclasses import dataclass
@@ -81,6 +84,7 @@ def _send_error(conn, exc: BaseException, tb: str) -> None:
 
 
 def _child(conn, func: Callable, args: tuple) -> None:
+    os.setsid()
     try:
         start = time.perf_counter()
         result = func(*args)
@@ -111,6 +115,8 @@ def _receive(conn, proc) -> tuple:
 def run_limited(func: Callable, args: tuple, *, seconds: float) -> Run:
     """Chạy `func(*args)` trong tiến trình con `fork`, chỉ đo lời gọi; quá `seconds` thì SIGKILL và raise `TooSlow`.
 
+    Con mở phiên riêng (`setsid`); khi xong hay quá hạn, cha `killpg` cả nhóm nên tiến trình cháu cũng bị giết.
+
     `args` dựng ở tiến trình cha trước khi fork, nên con sửa input cũng không ảnh hưởng lần chạy sau. Ngoại lệ trong
     con được raise lại ở cha, traceback của con nằm trong `__notes__`.
     """
@@ -127,6 +133,10 @@ def run_limited(func: Callable, args: tuple, *, seconds: float) -> Run:
             raise TooSlow(seconds)
         return Run(elapsed, _receive(reader, proc)[1])
     finally:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
         proc.kill()
         proc.join()
         reader.close()
