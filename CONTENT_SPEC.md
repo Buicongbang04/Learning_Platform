@@ -987,6 +987,14 @@ Quy ước bài DSA (module 15–16, phỏng vấn take-home module 20):
 - Bài binary search hay bài "ít lời gọi nhất" chấm bằng `CallCounter` (trần số lời gọi ghi trong README), không bằng
   thời gian.
 - Advanced của DSA có test, khác quy ước "Advanced chỉ có `SOLUTION.md`" của module khác.
+- Frontmatter README của bài có test ghi `complexity` (tóm tắt, vd. `"O(n log n)"`) và `perf`, danh sách
+  `{func, n, units, complexity}`, mỗi hàm được đo một mục. Test đọc `perf` từ chính README (một nguồn số cho đề và bộ
+  chấm). README nêu nguyên văn từng `complexity`, `n` (dạng `200000` hoặc `200.000`) và `<units> đơn vị máy`.
+- Validator (`check_dsa_exercise`, test `test_dsa_exercises`) kiểm ✓ bài có `tests/` thì có `complexity` + `perf`; ✓ đủ
+  khoá, `n` nguyên dương; ✓ README nêu số; ✓ test có `fdedsa.check_perf` và `fdedsa.expect_rejected`; ✓
+  `solutions/<level>/<slug>/naive.py` có và định nghĩa mọi `func`; ✓ test không gọi thẳng mã người học (đọc AST: lời
+  gọi `mod.f(...)`, `ex.module(...).f(...)`, `sol().f(...)` với `sol` trả `ex.module(...)`, hay tên gán từ thuộc tính
+  của module rồi gọi). Bài chỉ có trắc nghiệm (không `tests/`) được miễn.
 
 Số đo trên máy builder (16 luồng, 20/12/2026; `limit(20)` là giới hạn của `sorted` n=200k trong
 `test_reference_passes_with_cpu_hog`; "dedupe O(n²)" ngoại suy từ n=2.000 nhân 10^4):
@@ -1027,6 +1035,11 @@ Quy ước Cloud lab (C1–C3) và module 19:
 - Mỗi bài nộp chạy `secret_problems`; `.gitignore` của bài chặn `*.tfstate*` và `*.tfvars` (trừ `*.tfvars.example`).
 - Mỗi Cloud lab có `COST.md` qua `cost_problems` với trần của lab; phần live chưa chạy thì `SOLUTION.md` ghi "chưa kiểm
   trên cloud thật".
+- Validator (`check_cloud_lab`, test `test_cloud_lab_live_tests_gated`, áp cho module `c*` trên đĩa) kiểm ✓ README
+  module có một `## ` chứa "Chi phí" và một `## ` chứa "Dọn dẹp"; ✓ tệp test nào gọi cloud (`.apply(`, đối số
+  `"apply"`/`"ssm"`/`"gcloud"`/`"az"`, lệnh `gcloud …`/`az …`) thì có `fdecloud.require_cloud(`; ✓ không test nào nhắc
+  `~/.aws`, `".aws"`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`, `GOOGLE_APPLICATION_CREDENTIALS`;
+  ✓ bài có `tests/` (trừ bài có `rubric.yaml`) có một `COST.md` trong thư mục bài (thường là `starter/COST.md`).
 
 ### Phần `## 0. Cài đặt` của module
 
