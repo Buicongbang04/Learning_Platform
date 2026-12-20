@@ -261,6 +261,7 @@ def test_require_cloud_ignores_default_credentials(no_live_env, monkeypatch):
     monkeypatch.setenv("FDE_GCP_CREDENTIALS_FILE", "/secure/sa.json")
     gcp = fdecloud.require_cloud("gcp", cap_usd=5)
     assert gcp.env["GOOGLE_APPLICATION_CREDENTIALS"] == "/secure/sa.json"
+    assert gcp.env["CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE"] == "/secure/sa.json"
     assert "AWS_PROFILE" not in gcp.env and "ARM_CLIENT_SECRET" not in gcp.env
 
 

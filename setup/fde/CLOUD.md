@@ -122,7 +122,8 @@ trường** (vd. `AWS_ACCESS_KEY_ID`) không lọt vào. `HOME` vẫn là home t
   đó trong `~/.aws/config` và `~/.aws/credentials`, không rơi về profile `default`. Dùng profile SSO (IAM Identity
   Center), không dùng access key dài hạn.
 - GCP: env có `GOOGLE_APPLICATION_CREDENTIALS=<FDE_GCP_CREDENTIALS_FILE>` và project; ADC dùng tệp đó trước cấu hình
-  `gcloud` trong `~/.config/gcloud`.
+  `gcloud` trong `~/.config/gcloud`. `CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE` trỏ cùng tệp, nên lệnh `gcloud` trong test live
+  cũng dùng đúng danh tính đó.
 - Azure: fdecloud chỉ đặt `ARM_SUBSCRIPTION_ID`. Danh tính lấy từ phiên `az login` lưu trong `~/.azure` (provider
   `azurerm` mặc định dùng Azure CLI). Đăng nhập đúng tenant của lab trước khi chạy; fdecloud không kiểm phiên đó là ai.
 

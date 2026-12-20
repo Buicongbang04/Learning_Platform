@@ -644,7 +644,8 @@ def require_cloud(provider: str, *, cap_usd: float, customer: bool = False) -> C
     elif provider == "gcp":
         project = value["FDE_GCP_PROJECT"]
         env.update({"GOOGLE_APPLICATION_CREDENTIALS": value["FDE_GCP_CREDENTIALS_FILE"], "GOOGLE_CLOUD_PROJECT": project,
-                    "CLOUDSDK_CORE_PROJECT": project})
+                    "CLOUDSDK_CORE_PROJECT": project,
+                    "CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE": value["FDE_GCP_CREDENTIALS_FILE"]})
     else:
         env["ARM_SUBSCRIPTION_ID"] = value["FDE_AZURE_SUBSCRIPTION"]
     run_id = uuid.uuid4().hex[:12]
