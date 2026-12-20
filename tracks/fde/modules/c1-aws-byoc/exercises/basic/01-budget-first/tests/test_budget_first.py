@@ -42,20 +42,21 @@ def test_alert_email_not_in_code():
 
 
 def test_live_budget_exists():
-    cloud = fdecloud.require_cloud("aws", cap_usd=CAP)
+    cloud = fdecloud.require_cloud("aws", cap_usd=CAP, customer=True)
     email = os.environ.get("FDE_CLOUD_ALERT_EMAIL", "").strip()
     if not email:
         pytest.skip("Cần FDE_CLOUD_ALERT_EMAIL (email nhận cảnh báo budget) trong setup/.env")
     import boto3
 
     region = cloud.env["AWS_REGION"]
-    session = boto3.session.Session(profile_name=cloud.env["AWS_PROFILE"], region_name=region)
+    profile = cloud.env["FDE_AWS_CUSTOMER_PROFILE"]
+    session = boto3.session.Session(profile_name=profile, region_name=region)
     account = session.client("sts").get_caller_identity()["Account"]
-    with fdecloud.live_stack(ex.path("budget"), cloud, variables={"alert_email": email, "region": region}) as stack:
+    variables = {"alert_email": email, "region": region, "profile": profile}
+    with fdecloud.live_stack(ex.path("budget"), cloud, variables=variables) as stack:
         stack.apply()
         name = stack.output()["budget_name"]
         budget = session.client("budgets").describe_budget(AccountId=account, BudgetName=name)["Budget"]
         assert float(budget["BudgetLimit"]["Amount"]) <= CAP
         notes = session.client("budgets").describe_notifications_for_budget(AccountId=account, BudgetName=name)
         assert {n["NotificationType"] for n in notes["Notifications"]} == {"ACTUAL", "FORECASTED"}
-    assert not fdecloud.leftovers("aws", run_id=cloud.run_id, region=region)

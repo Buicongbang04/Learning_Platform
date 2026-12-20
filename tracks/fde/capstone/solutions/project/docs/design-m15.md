@@ -21,7 +21,7 @@ updates:
   signing: bundle ký bằng minisign (Ed25519), khoá công khai cài sẵn ở mỗi site, installer từ chối bundle sai chữ ký
   canary: logistics
   rollout: [logistics, retail, hq, insure, bank]
-  rollback: giữ bundle trước và bản sao lưu Postgres trước nâng cấp; delivery/rollback.sh trả về bản trước, giữ dữ liệu
+  rollback: delivery/rollback.sh trả về bundle trước và bản sao lưu Postgres chụp trước nâng cấp; tài liệu nạp sau bản sao lưu được connector nạp lại từ file share
 failure_modes:
   - {component: hub, failure: phòng máy trung tâm mất điện, impact: hq, retail, logistics không hỏi được, mitigation: UPS 30 phút và hai node hub ở hai rack; báo trước cho ba site}
   - {component: đường truyền site về hub, failure: WAN từ retail đứt, impact: retail không hỏi được trong lúc đứt, mitigation: đường dự phòng 4G của retail; trang trạng thái nói rõ}
@@ -32,7 +32,7 @@ failure_modes:
 cost:
   node_cost: 180000000
   capex: 1440000000
-  opex_per_year: 300000000
+  opex_per_year: 720000000
 ---
 
 # Design doc M15: quillo cho 5 công ty con
@@ -58,7 +58,8 @@ flowchart LR
 
 Mỗi site đo `peak_qps` trong brief. Một câu trả lời 250 token; một node chạy `llm-small` 47 tokens/s (`reports/sizing.md`),
 giữ tải 60%. Hub gánh 0,25 câu/giây, cần 3 node; bank 0,25 câu/giây, 3 node; insure 0,12 câu/giây, 2 node. Tổng 8 node,
-1,44 tỷ đồng phần cứng, vận hành khoảng 300 triệu đồng mỗi năm.
+1,44 tỷ đồng phần cứng (đơn giá node của brief). Vận hành và hỗ trợ theo M13 là 240 triệu đồng mỗi cụm mỗi năm (60 triệu vận
+hành, 180 triệu hỗ trợ); ba cụm (hub, bank, insure) là 720 triệu đồng mỗi năm.
 
 ## Trade-off
 
@@ -93,8 +94,10 @@ Canary: logistics nhận bản mới đầu tiên vì có ít người dùng nh�
 Đi tiếp: chỉ chuyển sang site sau khi eval M09 không giảm quá 2 điểm, 0 lỗi 5xx trong 3 ngày và không có phiếu báo lỗi mức
 cao. Thứ tự: logistics, retail, hq, insure, bank.
 
-Quay lui: `delivery/rollback.sh` trả về bundle trước và khôi phục bản sao lưu Postgres chụp ngay trước khi nâng cấp; mất khoảng
-15 phút và không mất tài liệu đã nạp.
+Quay lui: `delivery/rollback.sh` trả bundle trước và bản sao lưu Postgres chụp trước nâng cấp, trong khoảng 15 phút.
+
+Nạp lại: tài liệu nạp trong 3 ngày canary không có trong bản sao lưu, nên `make connector-once` quét lại file share của site và
+nạp lại chúng; đếm số tài liệu so với file share trước khi báo xong.
 
 Hoãn: một site được xin hoãn tối đa 30 ngày, có lý do bằng văn bản; quá 30 ngày hay có bản vá bảo mật thì phải cập nhật trong
 tuần đó.

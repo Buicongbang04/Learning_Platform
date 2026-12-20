@@ -1,5 +1,7 @@
 # Giá tham chiếu cho bài chi phí mỗi token
 
+Giả định: region `us-east-1`, giá on-demand công bố (spot ghi riêng).
+
 Bài này chạy offline, không tạo tài nguyên. Bảng dưới là giá dùng làm đầu vào ví dụ (một giờ benchmark ở intermediate 01).
 
 Ngày lấy giá: 2026-12-21

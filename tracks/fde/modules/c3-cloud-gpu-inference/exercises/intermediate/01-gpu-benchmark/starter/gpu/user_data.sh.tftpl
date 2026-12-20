@@ -1,3 +1,30 @@
 #!/bin/bash
 shutdown -h +${ttl_minutes}
-echo "fde-c3: máy sẽ tự tắt sau ${ttl_minutes} phút" > /etc/motd
+echo $(( $(date +%s) + ${ttl_minutes} * 60 )) > /etc/fde-deadline
+cat > /usr/local/sbin/fde-deadline <<'SCRIPT'
+#!/bin/sh
+[ "$(date +%s)" -ge "$(cat /etc/fde-deadline)" ] && exec /sbin/shutdown -h now
+exit 0
+SCRIPT
+chmod 755 /usr/local/sbin/fde-deadline
+cat > /etc/systemd/system/fde-deadline.service <<'UNIT'
+[Unit]
+Description=Tắt máy GPU của lab khi quá hạn
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/fde-deadline
+UNIT
+cat > /etc/systemd/system/fde-deadline.timer <<'UNIT'
+[Unit]
+Description=Kiểm hạn tắt máy GPU mỗi phút, kể cả sau reboot
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now fde-deadline.timer

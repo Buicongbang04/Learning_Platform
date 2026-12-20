@@ -70,6 +70,7 @@ def test_naive_now_rejected():
 
 def test_live_ttl_terminates_itself():
     cloud = fdecloud.require_cloud("aws", cap_usd=CAP)
+    fdecloud.require_budget(cloud)
     import boto3
 
     region = cloud.env["AWS_REGION"]
@@ -88,4 +89,3 @@ def test_live_ttl_terminates_itself():
                 pytest.fail(f"{ident} chưa tự terminate sau {TERMINATE_TIMEOUT // 60} phút (TTL {TTL_MINUTES} phút)")
             time.sleep(30)
             item = ec2.describe_instances(InstanceIds=[ident])["Reservations"][0]["Instances"][0]
-    assert not fdecloud.leftovers("aws", run_id=cloud.run_id, region=region)

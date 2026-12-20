@@ -1,5 +1,7 @@
 # Chi phí của bài budget
 
+Giả định: region `us-east-1`, giá on-demand công bố (spot ghi riêng).
+
 Ngày lấy giá: 2026-12-21
 Nguồn: https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/
 

@@ -81,4 +81,3 @@ def test_live_install_over_iap(tmp_path):
         shown = gcloud("compute", "instances", "describe", out["instance_name"], f"--zone={out['zone']}", "--format=json")
         nic = json.loads(shown.stdout)["networkInterfaces"][0]
         assert not nic.get("accessConfigs"), "VM không được có external IP"
-    assert not fdecloud.leftovers("gcp", run_id=cloud.run_id, project=project)

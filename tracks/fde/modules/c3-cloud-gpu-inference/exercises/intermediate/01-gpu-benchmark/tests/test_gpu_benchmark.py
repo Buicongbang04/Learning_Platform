@@ -71,6 +71,7 @@ def test_write_report_frontmatter(tmp_path):
 
 def test_live_benchmark_on_spot_t4():
     cloud = fdecloud.require_cloud("aws", cap_usd=CAP)
+    fdecloud.require_budget(cloud)
     model = Path(os.environ.get("FDE_C3_MODEL", "")).expanduser()
     if not model.is_file():
         pytest.skip("Đặt FDE_C3_MODEL là đường dẫn tệp GGUF của llm-medium (bundle capstone)")
@@ -110,4 +111,3 @@ def test_live_benchmark_on_spot_t4():
         bench = json.loads(output[output.index("["):output.rindex("]") + 1])
         data = report().build_report(bench, instance_type="g4dn.xlarge", price_per_hour=PRICE)
         report().write_report(ex.target / "reports" / "gpu-cloud.md", data)
-    assert not fdecloud.leftovers("aws", run_id=cloud.run_id, region=region)

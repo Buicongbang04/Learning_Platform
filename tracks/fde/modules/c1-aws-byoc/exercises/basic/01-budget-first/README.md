@@ -8,7 +8,7 @@ files:
   - path: starter/budget/variables.tf
     note: Thêm biến limit_usd và alert_email
   - path: starter/budget/providers.tf
-    note: Provider với default_tags (đã có)
+    note: Provider với profile của account customer và default_tags (đã có)
   - path: starter/budget/.gitignore
     note: Chặn state và tfvars (đã có)
   - path: starter/COST.md
@@ -37,7 +37,11 @@ Trong `starter/budget/`:
   `var.limit_usd`; một cảnh báo `ACTUAL` theo phần trăm, ngưỡng ≤ 80, và một cảnh báo `FORECASTED` theo phần trăm, ngưỡng
   ≤ 100, cả hai `GREATER_THAN`, gửi tới đúng `var.alert_email`. Output `budget_name`.
 
-Apply budget **trước** mọi phần khác của lab, và gỡ nó **sau cùng** (bài intermediate 02).
+Budget nằm ở **account customer**, nơi máy và endpoint của lab tính tiền: `providers.tf` dùng `var.profile` (mặc định
+`fde-customer`, test live đặt bằng `FDE_AWS_CUSTOMER_PROFILE`). Apply budget **trước** mọi phần khác của lab, và gỡ nó **sau
+cùng** (bài intermediate 02). Kiểm bằng `uv run python -m fdecloud budget aws --profile <profile customer> --cap 5`.
+
+Budget chỉ gửi email, số chi tiêu trễ nhiều giờ, và không dừng gì: nó là chuông báo, không phải phanh.
 
 ## Tiêu chí đạt
 
@@ -47,7 +51,8 @@ Apply budget **trước** mọi phần khác của lab, và gỡ nó **sau cùng
   mạng) kiểm mọi ý ở trên, kể cả hạn mức 6 USD và email sai dạng bị từ chối; `secret_problems` rỗng.
 - `test_alert_email_not_in_code`: `alert_email` không có default, không có địa chỉ email nào trong `.tf`.
 - `test_live_budget_exists` (cloud thật, có phí, mặc định SKIP): cần `FDE_CLOUD_LIVE=1`, `FDE_AWS_VENDOR_PROFILE`,
-  `FDE_AWS_REGION`, `FDE_CLOUD_BUDGET_USD ≤ 5` và `FDE_CLOUD_ALERT_EMAIL`. Apply, đọc lại budget bằng API, destroy, rồi
+  `FDE_AWS_CUSTOMER_PROFILE`, `FDE_AWS_REGION`, `FDE_CLOUD_BUDGET_USD ≤ 5` và `FDE_CLOUD_ALERT_EMAIL`; budget dựng ở account
+  customer. Apply, đọc lại budget bằng API, destroy, rồi
   `fdecloud.leftovers` rỗng. **Chưa kiểm trên cloud thật.**
 
 ## Gợi ý

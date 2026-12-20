@@ -3,7 +3,7 @@ from testkit import Exercise
 
 ex = Exercise(__file__)
 CAP = 5
-MUST_PRICE = ("t3.large", "interface endpoint", "EBS", "KMS", "S3")
+MUST_PRICE = ("t3.large", "interface endpoint", "EBS", "S3")
 MUST_AVOID = ("NAT", "Elastic IP")
 
 

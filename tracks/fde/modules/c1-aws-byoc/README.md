@@ -38,12 +38,20 @@ Profile tên `default` bị `fdecloud` từ chối. Mọi biến `AWS_*` có s�
 | --- | --- | --- |
 | Budget tháng 5 USD, cảnh báo ACTUAL 80%, FORECASTED 100% | basic 01 | 0 USD |
 | Role vendor, customer, boundary | basic 03 | 0 USD |
-| Máy `t3.large`, 8 ENI endpoint, ổ gp3, bucket, khoá KMS trong 3 giờ | intermediate 01, 02 | khoảng 0,55 USD |
+| Máy `t3.large`, 8 ENI endpoint, ổ gp3, bucket trong 3 giờ | intermediate 01, 02 | khoảng 0,52 USD |
 | Dự phòng: quên destroy thêm 12 giờ | | khoảng 1,96 USD |
-| **Tổng** | | **khoảng 2,51 USD**, trần `FDE_CLOUD_BUDGET_USD ≤ 5` |
+| **Tổng** | | **khoảng 2,48 USD**, trần `FDE_CLOUD_BUDGET_USD ≤ 5` |
 
-Giá on-demand `us-east-1`, ngày lấy giá 2026-12-21, nguồn và từng dòng ở `COST.md` của basic 02. Kiểm lại bảng giá trước khi
-chạy. Thứ tự bắt buộc: **apply budget trước mọi thứ**, gỡ budget sau cùng.
+Mọi bảng chi phí của C1 giả định region `us-east-1`, giá on-demand, ngày lấy giá 2026-12-21; nguồn và từng dòng ở `COST.md`
+của basic 02. Kiểm lại bảng giá trước khi chạy.
+
+Thứ tự bắt buộc: **apply budget trước mọi thứ**, gỡ budget sau cùng. Budget nằm ở **account customer**, nơi máy, endpoint và
+ổ tính tiền (account vendor của lab chỉ có IAM, không tốn gì). Kiểm trước khi chạy live:
+`uv run python -m fdecloud budget aws --profile <profile customer> --cap 5`. Test live của basic 03 và intermediate 01 gọi
+`fdecloud.require_budget` và skip khi account customer chưa có budget COST ≤ 5 USD.
+
+**Budget chỉ cảnh báo.** Budget không gắn action chỉ gửi email khi vượt ngưỡng; số chi tiêu của AWS trễ nhiều giờ, có khi
+một ngày; nó không dừng máy nào. Chặn cứng duy nhất là teardown: `tofu destroy`, rồi `fdecloud leftovers` rỗng.
 
 ```mermaid
 flowchart LR

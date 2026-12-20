@@ -18,7 +18,8 @@ không internet, GPU dùng chung).
 
 Không cần VM. Phần chấm xác định chỉ đọc tệp trong repo capstone; judge cần Ollama phía host như M11–M14
 ([setup/fde/SOFT-SKILLS.md](../../../../setup/fde/SOFT-SKILLS.md), `ollama pull qwen2.5:3b`). Repo phải còn
-`reports/sizing.md` của M05 (hoặc một báo cáo đo GPU, ví dụ `reports/gpu-cloud.md` của Cloud lab C3).
+`reports/sizing.md` của M05 và `reports/roi.md` của M13 (tuỳ chọn thêm một báo cáo đo GPU, ví dụ `reports/gpu-cloud.md` của
+Cloud lab C3).
 
 ## Việc cần làm
 
@@ -40,19 +41,27 @@ Viết `docs/design-m15.md`. Frontmatter:
 | Trường | Quy tắc |
 | --- | --- |
 | `sites` | Danh sách `{id, users, docs, peak_qps, gpu, residency}`, đúng 5 id của brief, mọi số và cờ khớp brief |
-| `capacity` | `{tokens_per_s, tokens_per_answer, utilization, nodes}`, tuỳ chọn `source`. `tokens_per_s` bằng `tokens_per_s` của `reports/sizing.md`; có `source` (dạng `reports/<tệp>.md#<khoá>`) thì bằng khoá đó của báo cáo đó. `tokens_per_answer` bằng brief, `0 < utilization ≤ 0.7`, `nodes` theo công thức dưới |
+| `capacity` | `{tokens_per_s, tokens_per_answer, utilization, nodes}`, tuỳ chọn cặp `{gpu_tokens_per_s, gpu_source}`. `tokens_per_s` bằng `tokens_per_s` của `reports/sizing.md` (node CPU). `gpu_source` có dạng `reports/<tệp>.md#tokens_per_s`, trỏ một báo cáo đo GPU có đủ khoá `instance_type`, `gpu`, `model`, `tokens_per_s`, `measured_at` (dạng `reports/gpu-cloud.md` của C3), và `gpu_tokens_per_s` bằng số đó. `tokens_per_answer` bằng brief, `0 < utilization ≤ 0.7`, `nodes` là số nguyên theo công thức dưới |
 | `placement` | Mapping đúng 5 id → `hub` hoặc `local`. Site có `residency: true` phải `local` |
 | `tenancy` | Một trong `single-tenant-per-site`, `shared-multi-tenant`, `hybrid`; phải khớp `placement`: toàn `local` là `single-tenant-per-site`, toàn `hub` là `shared-multi-tenant`, có cả hai là `hybrid` |
 | `updates` | `{signing, canary, rollout, rollback}`: `signing`, `rollback` là chuỗi khác rỗng; `rollout` là hoán vị của 5 id; `canary` là phần tử đầu của `rollout` và là site **ít `users` nhất** |
 | `failure_modes` | ≥5 mục `{component, failure, impact, mitigation}`, chuỗi khác rỗng, ít nhất 3 `component` khác nhau |
-| `cost` | `{node_cost, capex, opex_per_year}`: `node_cost` bằng brief, `capex = nodes × node_cost`, `opex_per_year` là số ≥ 0 |
+| `cost` | `{node_cost, capex, opex_per_year}`: `node_cost` bằng brief, `capex = nodes × node_cost`, `opex_per_year = (operations_per_year + support_per_year) × số cụm`, hai khoá lấy từ `inputs` của `reports/roi.md` (M13), số cụm là số nhóm của công thức dưới (hub tính một, mỗi site `local` một) |
 
 **Công thức số node.** Các site `hub` gộp thành một nhóm, mỗi site `local` là một nhóm riêng (site có lưu trú không dùng chung
 node với site khác):
 
 ```text
-nodes = Σ theo nhóm ceil( Σ peak_qps của nhóm × tokens_per_answer / (tokens_per_s × utilization) )
+nodes = Σ theo nhóm ceil( Σ peak_qps của nhóm × tokens_per_answer / (tốc độ của nhóm × utilization) )
 ```
+
+Tốc độ của nhóm là `gpu_tokens_per_s` khi có báo cáo GPU **và** mọi site trong nhóm có `gpu: true` ở brief; còn lại là
+`tokens_per_s` (CPU). Với brief này chỉ `insure` có GPU.
+
+**Chi phí.** `node_cost` là đơn giá một node mới do brief cho (180 triệu đồng), khác `hardware_cost` của M13 (250 triệu đồng là
+phần nâng cấp cho node pilot ở Pháp chế, khấu hao riêng). Vận hành và hỗ trợ của M13 tính cho **một** cụm, nên mỗi cụm thêm
+một khoản như vậy mỗi năm. Kế hoạch đi từ pilot lên nhiều site nối với tiêu chí thoát pilot của
+[M12](m12-scoping.md).
 
 **Phần thân**: ít nhất một khối ```` ```mermaid ```` dạng `flowchart` có node mang đúng id của cả 5 site, và hai phần
 `## Trade-off`, `## Cập nhật air-gapped`, mỗi phần 400–3.000 ký tự sau chuẩn hoá. Judge đọc **riêng** từng phần (design doc

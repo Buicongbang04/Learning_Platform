@@ -8,14 +8,14 @@ dưới một đô và trả lời câu hỏi bằng số thay cho bằng thông
 
 ## Máy GPU quên tắt qua đêm. Làm sao để chuyện đó không xảy ra?
 
-Ba lớp độc lập: spot có trần giá, user-data hẹn `shutdown -h +N` ngay dòng đầu, và hành vi tắt là terminate để tắt là xoá hẳn.
-Bên ngoài là budget có cảnh báo và một kiểm toán hằng ngày tìm máy GPU thiếu lớp nào. Mỗi lớp chặn một kiểu quên khác nhau, nên
-một lớp hỏng thì hai lớp kia vẫn đủ.
+Hạn tắt trên chính máy, sống qua reboot: user-data hẹn `shutdown -h +N` ngay dòng đầu và cài một systemd timer kiểm hạn
+tuyệt đối mỗi phút. Hành vi tắt là terminate để tắt là xoá hẳn. Spot có `max_price`, nhưng đó chỉ là trần giá mỗi giờ, không
+giới hạn số giờ. Bên ngoài là budget (chỉ cảnh báo, trễ nhiều giờ) và một kiểm toán hằng ngày tìm máy GPU thiếu lớp nào.
 
 ## Vì sao không chỉ dựa vào budget?
 
-Budget chỉ cảnh báo, không dừng gì, và dữ liệu chi phí trễ nhiều giờ. Một máy GPU chạy qua đêm đã tiêu xong khi email tới. Budget
-là lưới cuối cùng; việc tắt phải nằm trên chính máy.
+Budget không gắn action chỉ gửi email, không dừng gì, và số chi tiêu trễ nhiều giờ. Một máy GPU chạy qua đêm đã tiêu xong khi
+email tới. Budget là lưới cuối cùng; chặn cứng duy nhất là việc tắt nằm trên chính máy và teardown.
 
 ## Spot instance bị thu hồi giữa benchmark. Có sao không?
 

@@ -2,7 +2,8 @@
 
 Khách hỏi "chạy model lớn hơn trên GPU thì tốn bao nhiêu?" trước khi mua card. Lab này thuê **một GPU T4 theo giờ (spot) trên
 AWS, có phí, tuỳ chọn**, chạy LLM bằng llama.cpp, đo tokens/s, đổi ra USD mỗi triệu token và so với máy on-prem của báo cáo
-ROI M13. Rủi ro lớn nhất của lab GPU là quên tắt, nên mọi máy có ba lớp tự tắt độc lập và một kiểm toán tìm máy GPU thiếu lớp.
+ROI M13. Rủi ro lớn nhất của lab GPU là quên tắt, nên mọi máy có hạn tắt sống qua reboot, trần giá mỗi giờ, hành vi tắt là
+terminate, và một kiểm toán tìm máy GPU thiếu lớp nào.
 
 Phần chấm mặc định chạy offline: `fdecloud.static_check` (mock provider), kiểm user-data hẹn giờ tắt, hàm chi phí mỗi token, đọc
 quota bằng `botocore.stub`, dựng báo cáo từ kết quả `llama-bench` mẫu, kiểm toán trên dữ liệu dựng sẵn. Phần live là opt-in ba
@@ -11,7 +12,7 @@ lớp với trần 10 USD và mặc định skip. **Phần live của lab chưa 
 Sau lab này bạn sẽ:
 
 - Kiểm quota GPU và tính chi phí một lần chạy trước khi apply.
-- Dựng máy GPU spot có ba lớp tự tắt: trần giá, hẹn giờ `shutdown`, tắt là terminate.
+- Dựng máy GPU spot có hạn tắt sống qua reboot, trần giá mỗi giờ, và tắt là terminate.
 - Chạy benchmark LLM trên GPU qua SSM và viết báo cáo tokens/s, USD mỗi triệu token.
 - So chi phí mỗi token giữa GPU cloud và máy on-prem ở cùng mức tải, tìm điểm hoà vốn.
 - Kiểm toán tài khoản tìm máy GPU đang chạy thiếu lớp tự tắt.
@@ -24,8 +25,12 @@ Sau lab này bạn sẽ:
   vCPU. Kiểm bằng `uv run python quota.py` (basic 03) và xin tăng trong Service Quotas trước 1–3 ngày.
 - Region: `us-east-1` thường rẻ nhất và nhiều chỗ spot; `ap-southeast-1` gần Việt Nam hơn nhưng giá cao hơn.
 - `setup/.env` (không commit): `FDE_AWS_VENDOR_PROFILE`, `FDE_AWS_REGION`, `FDE_CLOUD_BUDGET_USD=10`, `FDE_C3_MODEL` (tệp GGUF
-  `llm-medium` của capstone). Bật `FDE_CLOUD_LIVE=1` chỉ trong terminal của lần chạy. Budget tháng: dùng lại basic 01 của C1
-  với hạn mức 10 USD.
+  `llm-medium` của capstone). Bật `FDE_CLOUD_LIVE=1` chỉ trong terminal của lần chạy (không đặt trong `setup/.env`: `fdecloud` từ
+  chối cờ đó nếu nằm trong tệp).
+- **Budget riêng của C3**: apply `budget/` của basic 01 (hạn mức tới 10 USD, tên `fde-c3-…`) **trước** mọi thứ:
+  `TF_VAR_alert_email=<email> tofu -chdir=<repo>/…/c3-cloud-gpu-inference/exercises/basic/01-gpu-autostop/starter/budget apply`.
+  Mọi test live của C3 gọi `fdecloud.require_budget` và skip khi account chưa có budget COST ≤ 10 USD; kiểm tay bằng
+  `uv run python -m fdecloud budget aws --profile <profile> --cap 10`.
 
 ## 2. Chi phí và ngân sách
 
@@ -38,24 +43,36 @@ Sau lab này bạn sẽ:
 | Dự phòng: các lớp tắt hỏng, 12 giờ giá on-demand | | khoảng 6,31 USD |
 | **Tổng** | | **dưới 7 USD**, trần `FDE_CLOUD_BUDGET_USD ≤ 10` |
 
-Giá `us-east-1`, ngày lấy giá 2026-12-21, nguồn ở `COST.md` của basic 03; giá spot đổi theo giờ, `max_price` 0,30 USD/giờ là
-trần thật (on-demand 0,526 USD/giờ).
+Mọi bảng chi phí của C3 giả định region `us-east-1`, ngày lấy giá 2026-12-21, nguồn ở `COST.md` của basic 03. Giá spot đổi
+theo giờ; `max_price` 0,30 USD/giờ là trần **giá mỗi giờ**, không giới hạn số giờ chạy. Ở `ap-southeast-1`, giá on-demand
+`g4dn.xlarge` cao hơn (khoảng 0,74 USD/giờ theo bảng giá công bố, kiểm lại), nên dòng dự phòng 12 giờ lên khoảng 8,8 USD và tổng
+lần chạy chạm sát trần 10 USD: ở region đó, giảm dự phòng bằng TTL ngắn hơn hay nâng trần có chủ đích.
+
+Budget chỉ gửi email cảnh báo, số chi tiêu trễ nhiều giờ, và không dừng máy nào. Chặn cứng duy nhất là các lớp tự tắt trên máy
+và teardown.
 
 ```mermaid
 flowchart TD
     Q[Quota spot G ≥ 4 vCPU?<br/>basic 03] -->|không| Wait[Xin quota, chờ 1–3 ngày]
     Q -->|có| B[Budget 10 USD]
     B --> G[Máy g4dn.xlarge spot<br/>max_price 0,30]
-    G --> L1[Lớp 1: giá vượt trần thì AWS thu hồi]
+    G --> L1[Trần giá mỗi giờ: giá spot vượt thì AWS thu hồi]
     G --> L2[Lớp 2: shutdown -h +TTL]
     G --> L3[Lớp 3: tắt là terminate]
     L1 & L2 & L3 --> A[Kiểm toán + leftovers]
 ```
 
-## 3. Ba lớp tự tắt
+## 3. Các lớp tự tắt
 
-Mỗi lớp chặn một kiểu quên khác nhau: lớp giá chặn giá spot tăng vọt, lớp thời gian chặn việc bạn đi ngủ khi benchmark còn chạy,
-lớp hành vi tắt chặn máy "đã tắt" mà ổ vẫn tính tiền. Lớp thời gian đặt ở dòng đầu user-data để không lệnh nào lỗi trước nó.
+Mỗi lớp chặn một kiểu rủi ro khác nhau, và chỉ một lớp giới hạn **thời gian**:
+
+- **Hạn tắt** (thời gian): user-data gọi `shutdown -h +N` ngay dòng đầu, rồi ghi hạn tuyệt đối vào `/etc/fde-deadline` và cài
+  systemd timer `fde-deadline.timer` kiểm mỗi phút. `shutdown -h +N` mất sau reboot; timer thì chạy lại khi máy khởi động
+  và tắt ngay nếu đã quá hạn.
+- **Tắt là terminate**: chặn máy "đã tắt" mà ổ vẫn tính tiền.
+- **Trần giá spot** (`max_price`): chỉ chặn giá mỗi giờ tăng vọt, **không** giới hạn số giờ chạy.
+
+Không lớp nào chặn được việc ai đó tắt timer bằng tay hay đổi sang on-demand; đó là việc của kiểm toán và budget.
 Ngoài ba lớp là budget và `fdecloud leftovers`. Kiểm toán ở intermediate 02 chạy được trên account của khách hằng ngày bằng
 role chỉ đọc.
 

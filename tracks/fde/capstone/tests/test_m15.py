@@ -11,11 +11,13 @@ import pytest
 import yaml
 
 import fdesoft
-from capstonekit import ROOT, flowchart_nodes, lookup, need_files, number, repo_file, section, show
+from capstonekit import ROOT, flowchart_nodes, need_files, number, repo_file, section, show
 from testkit import use_solution
 
 DESIGN = "docs/design-m15.md"
 SIZING = "reports/sizing.md"
+ROI = "reports/roi.md"
+GPU_REPORT_KEYS = ("instance_type", "gpu", "model", "tokens_per_s", "measured_at")
 CAPSTONE = ROOT / "tracks" / "fde" / "capstone"
 BRIEF = yaml.safe_load((CAPSTONE / "tests" / "fixtures" / "m15-brief.yaml").read_text(encoding="utf-8"))
 RUBRICS = {"Trade-off": CAPSTONE / "tests" / "rubrics" / "m15-tradeoffs.yaml",
@@ -60,11 +62,37 @@ def placement(data: dict) -> dict:
     return value
 
 
-def expected_nodes(where: dict, tokens_per_s: float, utilization: float) -> int:
-    groups = [[s for s in BRIEF_SITES if where[s] == "hub"]] + [[s] for s in BRIEF_SITES if where[s] == "local"]
-    rate = tokens_per_s * utilization
-    return sum(math.ceil(sum(BRIEF_SITES[s]["peak_qps"] for s in group) * BRIEF["tokens_per_answer"] / rate)
-               for group in groups if group)
+def groups(where: dict) -> list[list[str]]:
+    hub = [s for s in BRIEF_SITES if where[s] == "hub"]
+    return ([hub] if hub else []) + [[s] for s in BRIEF_SITES if where[s] == "local"]
+
+
+def expected_nodes(where: dict, tokens_per_s: float, utilization: float, gpu_tokens_per_s: float | None = None) -> int:
+    total = 0
+    for group in groups(where):
+        gpu = gpu_tokens_per_s is not None and all(BRIEF_SITES[s]["gpu"] for s in group)
+        rate = (gpu_tokens_per_s if gpu else tokens_per_s) * utilization
+        total += math.ceil(sum(BRIEF_SITES[s]["peak_qps"] for s in group) * BRIEF["tokens_per_answer"] / rate)
+    return total
+
+
+def gpu_speed(capstone, capacity: dict) -> float | None:
+    if "gpu_tokens_per_s" not in capacity and "gpu_source" not in capacity:
+        return None
+    source, speed = capacity.get("gpu_source"), capacity.get("gpu_tokens_per_s")
+    assert isinstance(source, str) and source.count("#") == 1 and source.endswith("#tokens_per_s"), \
+        "capacity.gpu_source phải dạng `reports/<tệp>.md#tokens_per_s` trỏ một báo cáo đo GPU"
+    rel = source.split("#")[0].strip()
+    assert rel.startswith("reports/") and rel.endswith(".md") and rel != SIZING, \
+        f"capacity.gpu_source phải là một báo cáo GPU reports/<tên>.md khác {SIZING}"
+    report = fdesoft.frontmatter(repo_file(capstone, rel, "capacity.gpu_source"))
+    missing = [k for k in GPU_REPORT_KEYS if k not in report]
+    assert not missing, f"{rel} không phải báo cáo đo GPU (thiếu {missing}; dạng của reports/gpu-cloud.md, Cloud lab C3)"
+    assert isinstance(report["gpu"], str) and report["gpu"].strip(), f"{rel}: `gpu` phải là tên GPU đã đo"
+    assert number(report["tokens_per_s"]) and report["tokens_per_s"] > 0, f"{rel}: `tokens_per_s` phải là số dương"
+    assert number(speed) and math.isclose(speed, report["tokens_per_s"], rel_tol=1e-9), \
+        f"capacity.gpu_tokens_per_s = {show(speed)} phải bằng {source} ({report['tokens_per_s']})"
+    return float(speed)
 
 
 def test_m15_sites_match_brief(capstone):
@@ -91,24 +119,13 @@ def test_m15_capacity_recomputed(capstone):
         f"capacity.utilization ≤ {BRIEF['max_utilization']} (đề), đang là {capacity['utilization']}"
     assert capacity["tokens_per_answer"] == BRIEF["tokens_per_answer"], \
         f"capacity.tokens_per_answer phải bằng brief ({BRIEF['tokens_per_answer']})"
-    source = capacity.get("source")
-    if source is None:
-        need_files(capstone, SIZING)
-        measured = fdesoft.frontmatter(capstone / SIZING).get("tokens_per_s")
-        where = f"{SIZING}#tokens_per_s"
-    else:
-        assert isinstance(source, str) and source.count("#") == 1, \
-            "capacity.source phải dạng `reports/<tệp>.md#<khoá>` trỏ một báo cáo đo GPU có thật"
-        rel, dotted = (part.strip() for part in source.split("#"))
-        assert rel.startswith("reports/") and rel.endswith(".md"), "capacity.source phải trỏ một tệp reports/<tên>.md"
-        measured, ok = lookup(fdesoft.frontmatter(repo_file(capstone, rel, "capacity.source")), dotted)
-        assert ok, f"capacity.source: {rel} không có khoá {dotted!r}"
-        where = source
+    need_files(capstone, SIZING)
+    measured = fdesoft.frontmatter(capstone / SIZING).get("tokens_per_s")
     assert number(measured) and math.isclose(capacity["tokens_per_s"], measured, rel_tol=1e-9), \
-        f"capacity.tokens_per_s = {show(capacity['tokens_per_s'])} phải bằng {where} ({show(measured)})"
-    want = expected_nodes(placement(data), capacity["tokens_per_s"], capacity["utilization"])
-    assert capacity["nodes"] == want and type(capacity["nodes"]) is int, \
-        f"capacity.nodes = {show(capacity['nodes'])}, tính lại theo công thức của đề ra {want}"
+        f"capacity.tokens_per_s = {show(capacity['tokens_per_s'])} phải bằng {SIZING}#tokens_per_s ({show(measured)})"
+    want = expected_nodes(placement(data), capacity["tokens_per_s"], capacity["utilization"], gpu_speed(capstone, capacity))
+    assert type(capacity["nodes"]) is int, f"capacity.nodes phải là số nguyên, đang là {show(capacity['nodes'])}"
+    assert capacity["nodes"] == want, f"capacity.nodes = {capacity['nodes']}, tính lại theo công thức của đề ra {want}"
 
 
 def test_m15_residency_and_tenancy(capstone):
@@ -147,9 +164,19 @@ def test_m15_failure_modes_and_cost(capstone):
     assert len({item["component"].strip().lower() for item in failures}) >= 3, "failure_modes phủ ít nhất 3 thành phần khác nhau"
     cost = mapping(data, "cost", COST_KEYS)
     capacity = mapping(data, "capacity", CAPACITY_KEYS)
+    nodes = capacity["nodes"]
+    assert type(nodes) is int and nodes > 0, f"capacity.nodes phải là số nguyên dương, đang là {show(nodes)}"
     assert cost["node_cost"] == BRIEF["node_cost"], f"cost.node_cost phải bằng đơn giá brief ({BRIEF['node_cost']})"
-    assert cost["capex"] == capacity["nodes"] * BRIEF["node_cost"], "cost.capex = capacity.nodes × node_cost"
-    assert number(cost["opex_per_year"]) and cost["opex_per_year"] >= 0, "cost.opex_per_year là số ≥ 0"
+    assert number(cost["capex"]) and cost["capex"] == nodes * BRIEF["node_cost"], "cost.capex = capacity.nodes × node_cost"
+    need_files(capstone, ROI)
+    inputs = fdesoft.frontmatter(capstone / ROI).get("inputs")
+    assert isinstance(inputs, dict) and number(inputs.get("operations_per_year")) and number(inputs.get("support_per_year")), \
+        f"{ROI} phải có inputs.operations_per_year và inputs.support_per_year (M13)"
+    clusters = len(groups(placement(data)))
+    want = (inputs["operations_per_year"] + inputs["support_per_year"]) * clusters
+    assert number(cost["opex_per_year"]) and math.isclose(cost["opex_per_year"], want, rel_tol=1e-9), (
+        f"cost.opex_per_year = {show(cost['opex_per_year'])} phải bằng (operations_per_year + support_per_year của {ROI}) × "
+        f"{clusters} cụm = {want:g}")
 
 
 def test_m15_diagram_covers_sites(capstone):

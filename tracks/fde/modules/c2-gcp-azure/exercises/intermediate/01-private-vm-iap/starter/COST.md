@@ -1,5 +1,7 @@
 # Chi phí của bài VM private qua IAP
 
+Giả định: region `us-central1`, giá on-demand công bố (spot ghi riêng).
+
 Ngày lấy giá: 2026-12-21
 Nguồn: https://cloud.google.com/compute/vm-instance-pricing
 

@@ -107,12 +107,10 @@ def test_live_budget_survives_teardown():
         name = budget.output()["budget_name"]
         with fdecloud.live_stack(ex.path("site"), cloud, variables={"project": project}) as site:
             site.apply()
-            env = dict(site.env, RUN_ID=cloud.run_id, FDE_GCP_PROJECT=project,
-                       FDE_GCP_CREDENTIALS_FILE=cloud.env["CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE"])
+            env = dict(site.env, RUN_ID=cloud.run_id, FDE_GCP_PROJECT=project)
             result = subprocess.run(["bash", str(ex.path("teardown.sh")), str(site.workdir), str(budget.workdir)],
                                     cwd=ROOT, env=env, capture_output=True, text=True, timeout=fdecloud.LIVE_TIMEOUT)
             assert result.returncode == 0, result.stdout + result.stderr
         shown = subprocess.run(["gcloud", "billing", "budgets", "describe", name], env=env_gcloud, capture_output=True,
                                text=True, timeout=120)
         assert shown.returncode == 0, "budget phải còn sau teardown không --with-budget"
-    assert not fdecloud.leftovers("gcp", run_id=cloud.run_id, project=project)

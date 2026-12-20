@@ -18,7 +18,7 @@ import fdecloud
 FIXTURES = Path(__file__).parent / "fixtures" / "fdecloud"
 POLICIES = FIXTURES / "policies"
 LIVE_VARS = ("FDE_CLOUD_LIVE", "FDE_CLOUD_BUDGET_USD", "FDE_AWS_VENDOR_PROFILE", "FDE_AWS_CUSTOMER_PROFILE", "FDE_AWS_REGION",
-             "FDE_GCP_PROJECT", "FDE_GCP_CREDENTIALS_FILE", "FDE_AZURE_SUBSCRIPTION")
+             "FDE_GCP_PROJECT", "FDE_GCP_CREDENTIALS_FILE", "FDE_GCP_IMPERSONATE_SA", "FDE_AZURE_SUBSCRIPTION")
 
 
 def _policy(name):
@@ -237,6 +237,7 @@ def no_live_env(monkeypatch, tmp_path):
 
 
 def test_require_cloud_ignores_default_credentials(no_live_env, monkeypatch):
+    home = no_live_env
     with pytest.raises(pytest.skip.Exception) as excinfo:
         fdecloud.require_cloud("aws", cap_usd=5)
     message = str(excinfo.value)
@@ -258,11 +259,24 @@ def test_require_cloud_ignores_default_credentials(no_live_env, monkeypatch):
     assert set(cloud.tags) == {"fde-run", "fde-expires"}
     assert cloud.run_id != fdecloud.require_cloud("aws", cap_usd=5).run_id
     monkeypatch.setenv("FDE_GCP_PROJECT", "fde-lab")
-    monkeypatch.setenv("FDE_GCP_CREDENTIALS_FILE", "/secure/sa.json")
+    with pytest.raises(pytest.skip.Exception, match="FDE_GCP_IMPERSONATE_SA hoặc FDE_GCP_CREDENTIALS_FILE"):
+        fdecloud.require_cloud("gcp", cap_usd=5)
+    key = home / "sa.json"
+    key.write_text('{"type": "service_account"}', encoding="utf-8")
+    monkeypatch.setenv("FDE_GCP_CREDENTIALS_FILE", str(key))
     gcp = fdecloud.require_cloud("gcp", cap_usd=5)
-    assert gcp.env["GOOGLE_APPLICATION_CREDENTIALS"] == "/secure/sa.json"
-    assert gcp.env["CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE"] == "/secure/sa.json"
+    assert gcp.env["GOOGLE_APPLICATION_CREDENTIALS"] == str(key)
+    assert gcp.env["CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE"] == str(key)
     assert "AWS_PROFILE" not in gcp.env and "ARM_CLIENT_SECRET" not in gcp.env
+    key.write_text('{"type": "authorized_user"}', encoding="utf-8")
+    gcp = fdecloud.require_cloud("gcp", cap_usd=5)
+    assert "CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE" not in gcp.env, "chỉ đặt override cho key service account"
+    monkeypatch.delenv("FDE_GCP_CREDENTIALS_FILE")
+    monkeypatch.setenv("FDE_GCP_IMPERSONATE_SA", "lab@fde-lab.iam.gserviceaccount.com")
+    gcp = fdecloud.require_cloud("gcp", cap_usd=5)
+    assert gcp.env["GOOGLE_IMPERSONATE_SERVICE_ACCOUNT"] == gcp.env["CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT"] \
+        == "lab@fde-lab.iam.gserviceaccount.com"
+    assert "GOOGLE_APPLICATION_CREDENTIALS" not in gcp.env
 
 
 def test_require_cloud_rejects_default_profile(no_live_env, monkeypatch):
@@ -403,8 +417,9 @@ def _client(name):
 class _Account:
     def __init__(self):
         self.ec2, self.elbv2, self.tagging = _client("ec2"), _client("elbv2"), _client("resourcegroupstaggingapi")
-        self.stubs = [Stubber(self.ec2), Stubber(self.elbv2), Stubber(self.tagging)]
-        self.session = _Session(ec2=self.ec2, elbv2=self.elbv2, resourcegroupstaggingapi=self.tagging)
+        self.elb = _client("elb")
+        self.stubs = [Stubber(self.ec2), Stubber(self.elbv2), Stubber(self.tagging), Stubber(self.elb)]
+        self.session = _Session(ec2=self.ec2, elbv2=self.elbv2, resourcegroupstaggingapi=self.tagging, elb=self.elb)
 
     def __enter__(self):
         for stub in self.stubs:
@@ -416,8 +431,8 @@ class _Account:
             stub.deactivate()
 
     def inventory(self, *, instances=(), spots=(), volumes=(), snapshots=(), addresses=(), nats=(), endpoints=(),
-                  balancers=(), tagged=()):
-        ec2, elbv2, tagging = self.stubs
+                  balancers=(), tagged=(), classic=()):
+        ec2, elbv2, tagging, elb = self.stubs
         ec2.add_response("describe_instances", {"Reservations": [{"Instances": list(instances)}]})
         ec2.add_response("describe_spot_instance_requests", {"SpotInstanceRequests": list(spots)})
         ec2.add_response("describe_volumes", {"Volumes": list(volumes)})
@@ -429,6 +444,11 @@ class _Account:
         if balancers:
             elbv2.add_response("describe_tags", {"TagDescriptions": [{"ResourceArn": arn, "Tags": tags} for arn, tags in balancers]},
                                {"ResourceArns": [arn for arn, _tags in balancers]})
+        elb.add_response("describe_load_balancers",
+                         {"LoadBalancerDescriptions": [{"LoadBalancerName": name} for name, _tags in classic]})
+        if classic:
+            elb.add_response("describe_tags", {"TagDescriptions": [{"LoadBalancerName": n, "Tags": t} for n, t in classic]},
+                             {"LoadBalancerNames": [name for name, _tags in classic]})
         tagging.add_response("get_resources", {"ResourceTagMappingList": list(tagged)})
 
     def done(self):
@@ -518,7 +538,7 @@ def test_sweep_deletes_only_tagged_run_and_needs_yes():
                           addresses=[{"AllocationId": "eipalloc-9", "Tags": MINE}],
                           balancers=[(LB, MINE)],
                           tagged=[{"ResourceARN": "arn:aws:s3:::fde-bundle-run1", "Tags": MINE}])
-        ec2, elbv2, _tagging = account.stubs
+        ec2, elbv2, _tagging, _elb = account.stubs
         ec2.add_response("cancel_spot_instance_requests", {}, {"SpotInstanceRequestIds": ["sir-mine"]})
         ec2.add_response("terminate_instances", {}, {"InstanceIds": ["i-mine"]})
         elbv2.add_response("delete_load_balancer", {}, {"LoadBalancerArn": LB})
@@ -643,9 +663,192 @@ def test_live_stack_destroys_even_on_failure(tmp_path, monkeypatch):
     marks.mkdir()
     cloud = fdecloud.CloudEnv("aws", {"PATH": os.environ["PATH"], "HOME": str(tmp_path)}, "run123abc", {"fde-run": "run123abc"}, 5)
     with pytest.raises(RuntimeError):
-        with fdecloud.live_stack(src, cloud, variables={"marker": str(marks)}) as stack:
+        with fdecloud.live_stack(src, cloud, variables={"marker": str(marks)}, check_leftovers=lambda c: []) as stack:
             stack.apply()
             assert stack.output()["value"] == f"{marks}/run123abc-run123abc"
             assert "AWS_ACCESS_KEY_ID" not in stack.env
             raise RuntimeError("test lỗi giữa chừng")
     assert (marks / "run123abc-run123abc").is_file(), "destroy phải chạy khi thân with lỗi"
+
+
+def test_leftovers_classic_elb_and_budget_excluded():
+    budget = "arn:aws:budgets::444455556666:budget/fde-c1-run1"
+    with _Account() as account:
+        account.inventory(classic=[("old-elb", [{"Key": "team", "Value": "x"}]), ("mine", MINE)],
+                          tagged=[{"ResourceARN": budget, "Tags": MINE}])
+        found = fdecloud.leftovers("aws", run_id="run1", region="us-east-1", sessions={"vendor": account.session})
+        account.done()
+    assert any("classic-load-balancer old-elb" in f and "không có tag" in f for f in found), found
+    assert any("classic-load-balancer mine" in f for f in found), found
+    assert not any("budgets" in f for f in found), "budget không phải tài nguyên sót (gỡ sau cùng, có chủ đích)"
+
+
+def test_leftovers_gcp_ignores_notification_channel():
+    channel = {"name": "//monitoring.googleapis.com/projects/p/notificationChannels/1",
+               "assetType": "monitoring.googleapis.com/NotificationChannel", "labels": {"fde-run": "run1"}}
+
+    def run(args):
+        return json.dumps([channel] if any(a.startswith("--query=") for a in args) else [])
+
+    assert fdecloud.leftovers("gcp", run_id="run1", project="p", runner=run) == []
+    assert "compute.googleapis.com/GlobalForwardingRule" in fdecloud.GCP_BILLABLE
+    assert "compute.googleapis.com/MachineImage" in fdecloud.GCP_BILLABLE
+
+
+def test_iam_service_star_and_wildcard_principals():
+    policy = {"Statement": [{"Effect": "Allow", "Action": ["s3:*", "sts:*"], "Resource": "*"},
+                            {"Effect": "Allow", "Action": "iam:*", "NotResource": "arn:aws:iam::1:role/x"},
+                            {"Effect": "Allow", "Action": "s3:*", "Resource": "arn:aws:s3:::b/*"}]}
+    problems = fdecloud.iam_problems(policy, kind="permission")
+    assert sum("[service-star]" in p for p in problems) == 2, problems
+    for key in ("Service", "Federated"):
+        trust = {"Statement": [{"Effect": "Allow", "Principal": {key: "*"}, "Action": "sts:AssumeRole"}]}
+        assert any("[principal-wildcard]" in p for p in fdecloud.iam_problems(trust, kind="trust"))
+    ok = {"Statement": [{"Effect": "Allow", "Principal": {"Service": "ec2.amazonaws.com"}, "Action": "sts:AssumeRole"}]}
+    assert fdecloud.iam_problems(ok, kind="trust") == []
+
+
+def test_iam_warns_root_principal():
+    def trust(principal, condition):
+        return {"Statement": [{"Effect": "Allow", "Principal": {"AWS": principal}, "Action": "sts:AssumeRole",
+                               "Condition": condition}]}
+    external = {"StringEquals": {"sts:ExternalId": "x"}}
+    assert fdecloud.iam_warnings(trust("arn:aws:iam::111111111111:root", external))
+    assert fdecloud.iam_warnings(trust("111111111111", external))
+    narrowed = {"StringEquals": {"sts:ExternalId": "x"}, "ArnEquals": {"aws:PrincipalArn": "arn:aws:iam::1:role/d"}}
+    assert not fdecloud.iam_warnings(trust("arn:aws:iam::111111111111:root", narrowed))
+    assert not fdecloud.iam_warnings(trust("arn:aws:iam::111111111111:role/deployer", external))
+
+
+def test_require_cloud_ignores_live_flag_from_env_file(no_live_env, monkeypatch, tmp_path):
+    env_file = tmp_path / ".env"
+    env_file.write_text("FDE_AWS_REGION=us-east-1\nFDE_CLOUD_LIVE=1\n", encoding="utf-8")
+    monkeypatch.setattr(fdecloud, "ENV_FILE", env_file)
+    monkeypatch.setenv("FDE_CLOUD_LIVE", "1")
+    monkeypatch.setenv("FDE_CLOUD_BUDGET_USD", "5")
+    monkeypatch.setenv("FDE_AWS_REGION", "us-east-1")
+    monkeypatch.setenv("FDE_AWS_VENDOR_PROFILE", "fde-vendor")
+    with pytest.raises(pytest.skip.Exception, match="xoá dòng FDE_CLOUD_LIVE"):
+        fdecloud.require_cloud("aws", cap_usd=5)
+    env_file.write_text("FDE_AWS_REGION=us-east-1\n# FDE_CLOUD_LIVE=1\n", encoding="utf-8")
+    assert fdecloud.require_cloud("aws", cap_usd=5).provider == "aws"
+
+
+FAKE_TOFU = """#!/usr/bin/env bash
+log="$FAKE_DIR/calls.log"
+echo "$1" >> "$log"
+case "$1" in
+  init) exit 0 ;;
+  apply)
+    trap 'echo int >> "$FAKE_DIR/apply-int"; sleep 1; exit 130' INT
+    for i in $(seq 1 600); do sleep 0.1; done
+    exit 0 ;;
+  destroy) touch "$FAKE_DIR/destroyed"; exit "${FAKE_DESTROY_CODE:-0}" ;;
+  output) echo '{}' ;;
+esac
+"""
+
+
+def fake_cloud(tmp_path, **extra):
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    tofu = bin_dir / "tofu"
+    tofu.write_text(FAKE_TOFU, encoding="utf-8")
+    tofu.chmod(0o755)
+    env = {"PATH": f"{bin_dir}:/usr/bin:/bin", "HOME": str(tmp_path), "FAKE_DIR": str(tmp_path), **extra}
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "main.tf").write_text("", encoding="utf-8")
+    return fdecloud.CloudEnv("aws", env, "run123abc", {"fde-run": "run123abc"}, 5), src
+
+
+def send_later(sig, delay=0.5):
+    import os as _os
+    import threading
+
+    timer = threading.Timer(delay, lambda: _os.kill(_os.getpid(), sig))
+    timer.start()
+    return timer
+
+
+def test_ctrl_c_waits_for_tofu_then_destroys(tmp_path):
+    import signal
+    import time
+
+    cloud, src = fake_cloud(tmp_path)
+    send_later(signal.SIGINT)
+    started = time.monotonic()
+    with pytest.raises(KeyboardInterrupt):
+        with fdecloud.live_stack(src, cloud, check_leftovers=lambda c: []) as stack:
+            stack.apply()
+    assert (tmp_path / "apply-int").is_file(), "tofu apply phải nhận SIGINT"
+    assert time.monotonic() - started >= 1.2, "phải chờ tofu tự thoát (trap ngủ 1 s), không giết sớm"
+    assert (tmp_path / "destroyed").is_file(), "destroy vẫn chạy sau Ctrl-C"
+
+
+def test_sigterm_still_destroys(tmp_path):
+    import signal
+
+    cloud, src = fake_cloud(tmp_path)
+    send_later(signal.SIGTERM)
+    with pytest.raises(fdecloud.Interrupted):
+        with fdecloud.live_stack(src, cloud, check_leftovers=lambda c: []) as stack:
+            stack.apply()
+    assert (tmp_path / "apply-int").is_file()
+    assert (tmp_path / "destroyed").is_file()
+    assert signal.getsignal(signal.SIGTERM) is not fdecloud._raise_interrupted, "trả lại handler cũ khi thoát"
+
+
+def test_failed_destroy_keeps_state_and_prints_script(tmp_path):
+    cloud, src = fake_cloud(tmp_path, FAKE_DESTROY_CODE="1")
+    with pytest.raises(pytest.fail.Exception, match="destroy.sh") as error:
+        with fdecloud.live_stack(src, cloud, check_leftovers=lambda c: []):
+            pass
+    script = Path(str(error.value).split("bash ", 1)[1].split()[0])
+    assert script.is_file() and (script.parent / "work").is_dir(), "giữ thư mục state khi destroy lỗi"
+    assert "destroy -auto-approve" in script.read_text(encoding="utf-8")
+    shutil.rmtree(script.parent)
+
+
+def test_leftovers_after_destroy_fail(tmp_path):
+    cloud, src = fake_cloud(tmp_path)
+    with pytest.raises(pytest.fail.Exception, match="sweep aws --run-id run123abc"):
+        with fdecloud.live_stack(src, cloud, check_leftovers=lambda c: ["[vendor] instance i-1"]):
+            pass
+
+
+def test_leftovers_reported_to_stderr_when_body_failed(tmp_path, capsys):
+    cloud, src = fake_cloud(tmp_path)
+    with pytest.raises(RuntimeError, match="gốc"):
+        with fdecloud.live_stack(src, cloud, check_leftovers=lambda c: ["[vendor] instance i-1"]):
+            raise RuntimeError("lỗi gốc")
+    assert "instance i-1" in capsys.readouterr().err
+
+
+def _budget_session(budgets=None, missing=False):
+    sts, budget = _client("sts"), _client("budgets")
+    stubs = [Stubber(sts), Stubber(budget)]
+    stubs[0].add_response("get_caller_identity", {"Account": "222222222222", "Arn": "arn:aws:iam::222222222222:user/x",
+                                                  "UserId": "x"})
+    if missing:
+        stubs[1].add_client_error("describe_budgets", "NotFoundException", expected_params={"AccountId": "222222222222"})
+    else:
+        stubs[1].add_response("describe_budgets", {"Budgets": budgets or []}, {"AccountId": "222222222222"})
+    for stub in stubs:
+        stub.activate()
+    return _Session(sts=sts, budgets=budget), stubs
+
+
+def _budget(name, amount, kind="COST"):
+    return {"BudgetName": name, "BudgetLimit": {"Amount": str(amount), "Unit": "USD"}, "TimeUnit": "MONTHLY",
+            "BudgetType": kind}
+
+
+def test_require_budget_gate():
+    cloud = fdecloud.CloudEnv("aws", {"AWS_PROFILE": "fde-customer", "AWS_REGION": "us-east-1"}, "r", {}, 5)
+    session, stubs = _budget_session([_budget("fde-c1-r", 5)])
+    assert fdecloud.require_budget(cloud, session=session) == ["fde-c1-r: 5 USD/MONTHLY"]
+    for budgets, missing in (([_budget("big", 500)], False), ([_budget("usage", 1, "USAGE")], False), (None, True)):
+        session, stubs = _budget_session(budgets, missing)
+        with pytest.raises(pytest.skip.Exception, match="chưa có budget COST ≤ 5 USD.*fdecloud budget aws"):
+            fdecloud.require_budget(cloud, profile="fde-customer", session=session)

@@ -2,9 +2,10 @@
 
 ## Bạn được giao một account AWS mới để thử BYOC. Việc đầu tiên bạn làm là gì?
 
-Đặt budget có cảnh báo trước khi dựng bất kỳ thứ gì: budget tháng bằng trần của lab, cảnh báo ACTUAL ở 80% và FORECASTED ở
-100%, gửi tới một hộp thư có người đọc. Sau đó kiểm tôi đang đăng nhập bằng gì: profile SSO có MFA, credential sống vài giờ,
-không root, không access key dài hạn. Chỉ khi hai việc đó xong tôi mới apply phần còn lại.
+Đặt budget có cảnh báo trước khi dựng bất kỳ thứ gì, trong đúng account sẽ chi tiền: budget tháng bằng trần của lab, cảnh báo
+ACTUAL ở 80% và FORECASTED ở 100%, gửi tới một hộp thư có người đọc. Tôi nói rõ với mọi người rằng budget chỉ gửi email, số
+chi tiêu trễ nhiều giờ, và không dừng gì; thứ dừng được là teardown. Sau đó kiểm tôi đang đăng nhập bằng gì: profile SSO có
+MFA, credential sống vài giờ, không root, không access key dài hạn. Chỉ khi hai việc đó xong tôi mới apply phần còn lại.
 
 ## Vì sao không dùng access key dài hạn cho lab, chỉ vài giờ thôi mà?
 
@@ -49,9 +50,10 @@ Không đi ngủ khi chưa biết cái gì còn tính phí. Tôi đọc lỗi de
 `leftovers` theo `run_id` để có danh sách thật. Còn sót mà không sửa được ngay thì `sweep --run-id` các tài nguyên tính phí,
 ghi lại những thứ cần xoá tay, và giữ budget. Sáng hôm sau mới gỡ budget khi `leftovers` sạch.
 
-## Vì sao budget phải gỡ sau cùng?
+## Vì sao budget phải gỡ sau cùng? Nó có tự dừng chi tiêu không?
 
-Budget là thứ duy nhất còn cảnh báo khi mọi thứ khác đã hỏng. Gỡ nó trước rồi destroy lỗi thì không còn gì báo cho bạn biết
+Không. Budget không gắn action chỉ gửi email, và số chi tiêu trễ nhiều giờ; budget action có thể gắn policy hay dừng một số máy,
+nhưng lab không dùng và không nên coi đó là phanh. Dù vậy budget là thứ duy nhất còn cảnh báo khi mọi thứ khác đã hỏng. Gỡ nó trước rồi destroy lỗi thì không còn gì báo cho bạn biết
 máy còn chạy. Script dọn của lab chỉ gỡ budget khi `leftovers` đã sạch.
 
 ## Mọi tài nguyên có tag `fde-run`. Tag đó để làm gì?

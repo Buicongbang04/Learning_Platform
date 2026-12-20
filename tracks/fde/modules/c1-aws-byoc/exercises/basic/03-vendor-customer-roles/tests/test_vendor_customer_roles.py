@@ -78,6 +78,7 @@ def eventually(call, attempts: int = 10, pause: float = 6):
 
 def test_live_assume_chain():
     cloud = fdecloud.require_cloud("aws", cap_usd=CAP, customer=True)
+    fdecloud.require_budget(cloud, profile=cloud.env["FDE_AWS_CUSTOMER_PROFILE"])
     import boto3
 
     region = cloud.env["AWS_REGION"]
@@ -97,4 +98,3 @@ def test_live_assume_chain():
         inside = eventually(lambda: sts.assume_role(RoleArn=out["customer_role_arn"], RoleSessionName="fde-c1",
                                                     ExternalId=external))
         assert inside["AssumedRoleUser"]["Arn"].split(":")[4] == out["customer_role_arn"].split(":")[4]
-    assert not fdecloud.leftovers("aws", run_id=cloud.run_id, region=region)

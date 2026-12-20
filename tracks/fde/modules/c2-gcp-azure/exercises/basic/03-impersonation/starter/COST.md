@@ -1,5 +1,7 @@
 # Chi phí của bài impersonate
 
+Giả định: region `us-central1`, giá on-demand công bố (spot ghi riêng).
+
 Ngày lấy giá: 2026-12-21
 Nguồn: https://cloud.google.com/iam/pricing
 

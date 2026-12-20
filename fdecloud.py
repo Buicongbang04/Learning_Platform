@@ -7,6 +7,7 @@ Test live chỉ chạy khi `require_cloud` thấy đủ ba điều kiện (`FDE_
     uv run python -m fdecloud mirror
     uv run python -m fdecloud leftovers aws [--run-id ID] [--region R]
     uv run python -m fdecloud leftovers gcp [--run-id ID] [--project P]
+    uv run python -m fdecloud budget aws --profile P [--cap USD]
     uv run python -m fdecloud sweep aws --run-id ID [--region R] [--yes]
 """
 
@@ -20,9 +21,11 @@ import math
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 import uuid
 import warnings
 from contextlib import contextmanager
@@ -59,7 +62,16 @@ IAM_RULES = {
     "external-id": 'trust cho `Principal.AWS` phải có `Condition.StringEquals."sts:ExternalId"` khác rỗng',
     "passrole-star": "`iam:PassRole` không được trên `Resource: \"*\"`, ARN kết thúc `/*` hay `NotResource`: liệt kê đúng ARN role được chuyển",
     "kms-star": "không dùng `kms:*`: liệt kê đúng hành động KMS cần (vd. `kms:Decrypt`)",
+    "service-star": "không Allow `s3:*`, `sts:*`, `iam:*` trên `Resource: \"*\"` hay `NotResource`: liệt kê đúng hành động và ARN",
+    "principal-wildcard": "`Principal.Service` hay `Principal.Federated` không được là `*`",
 }
+IAM_WARNINGS = {
+    "root-principal": ("trust cho cả account (`:root` hay số account) mà điều kiện chỉ có ExternalId: mọi danh tính có "
+                       "`sts:AssumeRole` trong account đó đều vào được; trỏ đúng ARN role, hoặc thêm điều kiện "
+                       "`aws:PrincipalArn`"),
+}
+SERVICE_STAR = ("s3:*", "sts:*", "iam:*")
+ROOT_PRINCIPAL = re.compile(r"\d{12}|arn:aws:iam::\d{12}:root")
 PRINCIPAL_ARN = re.compile(r"\d{12}|arn:aws:iam::\d{12}:(root|(role|user)/[\w+=,.@/-]+)")
 
 SCAN_SUFFIXES = (".tf", ".tofu", ".hcl", ".tfvars", ".tfvars.example", ".json", ".sh", ".md", ".yaml", ".yml")
@@ -110,7 +122,7 @@ HEADING = re.compile(r"^(#{1,6})\s+(.*)$", re.M)
 
 PROFILE_VARS = {
     "aws": ("FDE_AWS_VENDOR_PROFILE", "FDE_AWS_REGION"),
-    "gcp": ("FDE_GCP_PROJECT", "FDE_GCP_CREDENTIALS_FILE"),
+    "gcp": ("FDE_GCP_PROJECT",),
     "azure": ("FDE_AZURE_SUBSCRIPTION",),
 }
 INSTANCE_STATES = ["pending", "running", "stopping", "stopped", "shutting-down"]
@@ -119,10 +131,17 @@ NAT_STATES = ["pending", "available"]
 ENDPOINT_STATES = ["pendingAcceptance", "pending", "available"]
 SPOT_STATES = ["open", "active"]
 ELB_TAG_BATCH = 20
-SWEEP_ORDER = ("spot-request", "instance", "load-balancer", "nat-gateway", "vpc-endpoint", "elastic-ip", "volume", "snapshot")
+SWEEP_ORDER = ("spot-request", "instance", "load-balancer", "classic-load-balancer", "nat-gateway", "vpc-endpoint",
+               "elastic-ip", "volume", "snapshot")
+BUDGET_ARN = ":budgets::"
 GCP_BILLABLE = ("compute.googleapis.com/Instance", "compute.googleapis.com/Disk", "compute.googleapis.com/Snapshot",
                 "compute.googleapis.com/Address", "compute.googleapis.com/Router", "compute.googleapis.com/ForwardingRule",
-                "storage.googleapis.com/Bucket")
+                "compute.googleapis.com/GlobalAddress", "compute.googleapis.com/GlobalForwardingRule",
+                "compute.googleapis.com/Image", "compute.googleapis.com/MachineImage", "storage.googleapis.com/Bucket")
+GCP_NOT_LEFTOVER = ("monitoring.googleapis.com/NotificationChannel",)
+GCP_ASSET_LAG = 600
+GCP_POLL = 30
+DESTROY_GRACE = 600
 GCP_TIMEOUT = 120
 LIVE_TIMEOUT = 3600
 AWS_PROFILES = (("vendor", "FDE_AWS_VENDOR_PROFILE"), ("customer", "FDE_AWS_CUSTOMER_PROFILE"))
@@ -381,12 +400,19 @@ def iam_problems(policy: dict, *, kind: str) -> list[str]:
             add("passrole-star")
         if "kms:*" in actions:
             add("kms-star")
+        star = "NotResource" in statement or "*" in resources
+        wide = sorted(set(actions) & set(SERVICE_STAR))
+        if star and wide:
+            add("service-star", f" (có {wide})")
         if kind != "trust" or "NotPrincipal" in statement:
             continue
         principal = statement.get("Principal")
         if not isinstance(principal, dict):
             add("principal-specific", f" (đang là {principal!r})")
             continue
+        wild = [key for key in ("Service", "Federated") if "*" in [str(item) for item in _list(principal.get(key))]]
+        if wild:
+            add("principal-wildcard", f" (ở {wild})")
         aws = _list(principal.get("AWS"))
         bad = [item for item in aws if not (isinstance(item, str) and PRINCIPAL_ARN.fullmatch(item))]
         if bad:
@@ -394,6 +420,22 @@ def iam_problems(policy: dict, *, kind: str) -> list[str]:
         if aws and not _external_id(statement):
             add("external-id")
     return problems
+
+
+def iam_warnings(policy: dict) -> list[str]:
+    """Cảnh báo (không chặn) cho trust policy, luật `IAM_WARNINGS` trong `setup/fde/CLOUD.md`."""
+    warned = []
+    for index, statement in enumerate(_statements(policy), 1):
+        if statement.get("Effect") != "Allow" or not isinstance(statement.get("Principal"), dict):
+            continue
+        roots = [item for item in _list(statement["Principal"].get("AWS"))
+                 if isinstance(item, str) and ROOT_PRINCIPAL.fullmatch(item)]
+        condition = statement.get("Condition") or {}
+        keys = {key.lower() for block in condition.values() if isinstance(block, dict) for key in block}
+        if roots and keys <= {"sts:externalid"}:
+            where = f"Statement {index}" + (f" ({statement['Sid']})" if statement.get("Sid") else "")
+            warned.append(f"{where}: [root-principal] {IAM_WARNINGS['root-principal']}")
+    return warned
 
 
 def _applies(statement: dict, action: str, resource: str) -> bool:
@@ -601,6 +643,49 @@ class CloudEnv:
     cap_usd: float
 
 
+ENV_FILE = ROOT / "setup" / ".env"
+LIVE_LINE = re.compile(r"^\s*(?:export\s+)?FDE_CLOUD_LIVE\s*=", re.M)
+
+
+def _env_file_sets_live() -> bool:
+    """`setup/.env` (testkit nạp vào os.environ) có dòng `FDE_CLOUD_LIVE=` đang bật: không tin cờ đó."""
+    try:
+        return bool(LIVE_LINE.search(ENV_FILE.read_text(encoding="utf-8")))
+    except OSError:
+        return False
+
+
+GCP_IDENTITY_VARS = ("FDE_GCP_IMPERSONATE_SA", "FDE_GCP_CREDENTIALS_FILE")
+
+
+def _credential_type(path: str) -> str | None:
+    try:
+        data = json.loads(Path(path).expanduser().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data.get("type") if isinstance(data, dict) else None
+
+
+def _gcp_identity_env(source) -> dict[str, str]:
+    """Danh tính GCP của lab, ưu tiên impersonate. `FDE_GCP_IMPERSONATE_SA`: OpenTofu (`GOOGLE_IMPERSONATE_SERVICE_ACCOUNT`)
+    và `gcloud` (`CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT`) đều mượn service account đó bằng đăng nhập của chính bạn,
+    không cần key JSON. `FDE_GCP_CREDENTIALS_FILE`: ADC cho OpenTofu (`GOOGLE_APPLICATION_CREDENTIALS`); chỉ khi tệp là
+    key service account (`"type": "service_account"`) mới đặt `CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE` cho `gcloud`, vì
+    tài liệu của gcloud mô tả thuộc tính đó cho key service account; tệp ADC người dùng (`authorized_user`) thì `gcloud`
+    dùng phiên `gcloud auth login` của bạn."""
+    env = {}
+    target = source.get("FDE_GCP_IMPERSONATE_SA", "").strip()
+    credentials = source.get("FDE_GCP_CREDENTIALS_FILE", "").strip()
+    if credentials:
+        env["GOOGLE_APPLICATION_CREDENTIALS"] = credentials
+        if _credential_type(credentials) == "service_account":
+            env["CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE"] = credentials
+    if target:
+        env["GOOGLE_IMPERSONATE_SERVICE_ACCOUNT"] = target
+        env["CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT"] = target
+    return env
+
+
 def _budget() -> float | None:
     try:
         value = float(os.environ.get("FDE_CLOUD_BUDGET_USD", ""))
@@ -620,8 +705,13 @@ def require_cloud(provider: str, *, cap_usd: float, customer: bool = False) -> C
     if customer and provider != "aws":
         raise ValueError("customer=True chỉ dùng với provider 'aws' (FDE_AWS_CUSTOMER_PROFILE)")
     missing = [] if os.environ.get("FDE_CLOUD_LIVE") == "1" else ["FDE_CLOUD_LIVE=1"]
+    if _env_file_sets_live():
+        missing = [f"FDE_CLOUD_LIVE=1 trong môi trường của shell (xoá dòng FDE_CLOUD_LIVE khỏi {ENV_FILE}: cờ có phí "
+                   "chỉ bật cho từng lần chạy, không nằm trong tệp)"]
     required = [*PROFILE_VARS[provider], *(["FDE_AWS_CUSTOMER_PROFILE"] if customer else [])]
     missing += [name for name in required if not os.environ.get(name, "").strip()]
+    if provider == "gcp" and not any(os.environ.get(name, "").strip() for name in GCP_IDENTITY_VARS):
+        missing.append(" hoặc ".join(GCP_IDENTITY_VARS))
     if provider == "aws":
         missing += [f"{name} khác `default` ({DEFAULT_PROFILE_REASON})" for _label, name in AWS_PROFILES
                     if os.environ.get(name, "").strip().lower() == "default"]
@@ -643,14 +733,41 @@ def require_cloud(provider: str, *, cap_usd: float, customer: bool = False) -> C
             env["FDE_AWS_CUSTOMER_PROFILE"] = customer
     elif provider == "gcp":
         project = value["FDE_GCP_PROJECT"]
-        env.update({"GOOGLE_APPLICATION_CREDENTIALS": value["FDE_GCP_CREDENTIALS_FILE"], "GOOGLE_CLOUD_PROJECT": project,
-                    "CLOUDSDK_CORE_PROJECT": project,
-                    "CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE": value["FDE_GCP_CREDENTIALS_FILE"]})
+        env.update({"GOOGLE_CLOUD_PROJECT": project, "CLOUDSDK_CORE_PROJECT": project, **_gcp_identity_env(os.environ)})
     else:
         env["ARM_SUBSCRIPTION_ID"] = value["FDE_AZURE_SUBSCRIPTION"]
     run_id = uuid.uuid4().hex[:12]
     tags = {RUN_TAG: run_id, EXPIRES_TAG: (date.today() + timedelta(days=1)).isoformat()}
     return CloudEnv(provider, env, run_id, tags, cap_usd)
+
+
+class Interrupted(BaseException):
+    """SIGTERM hay SIGHUP trong lúc `live_stack` chạy: raise để khối `finally` vẫn destroy."""
+
+
+def _run_group(argv: list[str], *, cwd: Path, env: dict[str, str], timeout: float) -> subprocess.CompletedProcess:
+    """Chạy `argv` trong process group riêng. Ctrl-C (hay `Interrupted`) và quá `timeout`: gửi SIGINT cho cả group rồi
+    chờ tới khi tiến trình tự thoát (OpenTofu nhả state lock và ghi state khi nhận SIGINT), không giết sớm. Quá giờ thì
+    raise `subprocess.TimeoutExpired` sau khi tiến trình đã thoát."""
+    process = subprocess.Popen(argv, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                               start_new_session=True)
+    try:
+        stdout, stderr = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        os.killpg(process.pid, signal.SIGINT)
+        stdout, stderr = process.communicate()
+        raise subprocess.TimeoutExpired(argv, timeout, output=stdout, stderr=stderr) from None
+    except BaseException:
+        if process.poll() is None:
+            os.killpg(process.pid, signal.SIGINT)
+        while True:
+            try:
+                process.communicate()
+                break
+            except (KeyboardInterrupt, Interrupted):
+                continue
+        raise
+    return subprocess.CompletedProcess(argv, process.returncode, stdout, stderr)
 
 
 class LiveStack:
@@ -659,9 +776,8 @@ class LiveStack:
     def __init__(self, workdir: Path, env: dict[str, str], timeout: float):
         self.workdir, self.env, self.timeout = workdir, env, timeout
 
-    def run(self, *args: str, check: bool = True) -> subprocess.CompletedProcess:
-        result = subprocess.run(["tofu", *args], cwd=self.workdir, env=self.env, capture_output=True, text=True,
-                                timeout=self.timeout)
+    def run(self, *args: str, check: bool = True, timeout: float | None = None) -> subprocess.CompletedProcess:
+        result = _run_group(["tofu", *args], cwd=self.workdir, env=self.env, timeout=timeout or self.timeout)
         if check and result.returncode != 0:
             pytest.fail(f"`tofu {' '.join(args)}` lỗi:\n{_short(result.stderr or result.stdout)}")
         return result
@@ -674,13 +790,64 @@ class LiveStack:
         return {name: item.get("value") for name, item in data.items()}
 
 
+def _raise_interrupted(signum, _frame):
+    raise Interrupted(f"nhận tín hiệu {signal.Signals(signum).name}")
+
+
 @contextmanager
-def live_stack(src: Path, cloud: CloudEnv, *, variables: dict | None = None, timeout: float = LIVE_TIMEOUT):
+def _signals_raise():
+    try:
+        previous = {sig: signal.signal(sig, _raise_interrupted) for sig in (signal.SIGTERM, signal.SIGHUP)}
+    except ValueError:
+        previous = {}
+    try:
+        yield
+    finally:
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)
+
+
+def _cloud_leftovers(cloud: CloudEnv) -> list[str]:
+    if cloud.provider == "aws":
+        return leftovers("aws", run_id=cloud.run_id, region=cloud.env.get("AWS_REGION"))
+    if cloud.provider == "gcp":
+        deadline = time.monotonic() + GCP_ASSET_LAG
+        while True:
+            found = leftovers("gcp", run_id=cloud.run_id, project=cloud.env.get("GOOGLE_CLOUD_PROJECT"))
+            if not found or time.monotonic() > deadline:
+                return found
+            time.sleep(GCP_POLL)
+    return []
+
+
+def _destroy_script(root: Path, workdir: Path, env: dict[str, str]) -> Path:
+    keep = {name: value for name, value in env.items() if name != "PATH"}
+    script = root / "destroy.sh"
+    script.write_text("#!/usr/bin/env bash\nset -euo pipefail\n"
+                      + "".join(f"export {name}={_shell_quote(value)}\n" for name, value in sorted(keep.items()))
+                      + f"tofu -chdir={_shell_quote(str(workdir))} destroy -auto-approve -input=false\n", encoding="utf-8")
+    script.chmod(0o700)
+    return script
+
+
+def _shell_quote(value: str) -> str:
+    return "'" + value.replace("'", "'\"'\"'") + "'"
+
+
+@contextmanager
+def live_stack(src: Path, cloud: CloudEnv, *, variables: dict | None = None, timeout: float = LIVE_TIMEOUT,
+               check_leftovers=None):
     """Chép `src` vào thư mục tạm, `init` bằng provider trong mirror offline, rồi trả `LiveStack` để test `apply`.
+
     Env là `cloud.env` cộng `TF_VAR_tags` (tag/label `fde-run`, `fde-expires`), `TF_VAR_run_id` và `variables`
-    (`TF_VAR_<tên>`; giá trị không phải chuỗi được mã hoá JSON). Khi thoát, kể cả khi lỗi hay Ctrl-C, luôn chạy
-    `destroy -auto-approve`; destroy lỗi thì fail kèm lệnh `leftovers` và `sweep` của `run_id`. Test tự kiểm
-    `leftovers` sau khối `with`."""
+    (`TF_VAR_<tên>`; giá trị không phải chuỗi được mã hoá JSON). `tofu` chạy trong process group riêng: Ctrl-C, SIGTERM
+    hay SIGHUP gửi SIGINT cho nó và chờ nó tự thoát, rồi khối `finally` vẫn chạy.
+
+    Khi thoát, kể cả khi lỗi: (1) `destroy -auto-approve` (quá giờ hay lỗi đều được bắt, không che lỗi gốc); (2) destroy
+    lỗi thì **giữ** thư mục tạm (state nằm ở đó) và in đường dẫn `destroy.sh` để chạy lại; thành công thì xoá; (3) kiểm
+    `leftovers` của `run_id` (GCP thì chờ tối đa `GCP_ASSET_LAG` giây vì Cloud Asset Inventory trễ). Destroy lỗi hay còn
+    sót: `pytest.fail` kèm lệnh `leftovers`/`sweep`; nếu đã có lỗi đang lan ra thì in ra stderr để không che lỗi gốc.
+    `check_leftovers(cloud) -> list[str]` thay bước (3) trong test."""
     root = Path(tempfile.mkdtemp(prefix=f"fde-live-{cloud.run_id}-"))
     workdir = root / "work"
     shutil.copytree(src, workdir, ignore=shutil.ignore_patterns(*COPY_IGNORE))
@@ -692,24 +859,79 @@ def live_stack(src: Path, cloud: CloudEnv, *, variables: dict | None = None, tim
     for name, value in (variables or {}).items():
         env[f"TF_VAR_{name}"] = value if isinstance(value, str) else json.dumps(value)
     stack = LiveStack(workdir, env, timeout)
+    check = check_leftovers or _cloud_leftovers
     failed = False
-    try:
-        stack.run("init", "-input=false", "-no-color")
-        yield stack
-    except BaseException:
-        failed = True
-        raise
-    finally:
-        result = stack.run("destroy", "-auto-approve", "-input=false", "-no-color", check=False)
-        shutil.rmtree(root, ignore_errors=True)
-        if result.returncode != 0:
-            message = (f"`tofu destroy` lỗi, tài nguyên có thể còn chạy và tính phí:\n{_short(result.stderr)}\n"
-                       f"Kiểm: uv run python -m fdecloud leftovers {cloud.provider} --run-id {cloud.run_id}\n"
-                       f"Xoá (AWS): uv run python -m fdecloud sweep aws --run-id {cloud.run_id} --yes")
-            if failed:
-                warnings.warn(message, stacklevel=2)
+    with _signals_raise():
+        try:
+            stack.run("init", "-input=false", "-no-color")
+            yield stack
+        except BaseException:
+            failed = True
+            raise
+        finally:
+            problems = []
+            try:
+                result = stack.run("destroy", "-auto-approve", "-input=false", "-no-color", check=False,
+                                   timeout=max(timeout, DESTROY_GRACE))
+                destroyed, detail = result.returncode == 0, result.stderr
+            except subprocess.TimeoutExpired as error:
+                destroyed, detail = False, f"destroy quá {error.timeout:.0f} s"
+            except BaseException as error:
+                destroyed, detail = False, f"destroy bị ngắt: {error!r}"
+            if destroyed:
+                shutil.rmtree(root, ignore_errors=True)
             else:
-                pytest.fail(message)
+                script = _destroy_script(root, workdir, env)
+                problems.append(f"`tofu destroy` lỗi, tài nguyên có thể còn chạy và tính phí:\n{_short(detail or '')}\n"
+                                f"State giữ ở {workdir}; chạy lại: bash {script}")
+            try:
+                left = check(cloud)
+            except Exception as error:
+                left = [f"không chạy được leftovers: {error}"]
+            if left:
+                problems.append("Còn tài nguyên sau destroy:\n" + "\n".join(left))
+            if problems:
+                message = "\n".join(problems) + (
+                    f"\nKiểm: uv run python -m fdecloud leftovers {cloud.provider} --run-id {cloud.run_id}\n"
+                    f"Xoá (AWS): uv run python -m fdecloud sweep aws --run-id {cloud.run_id} --yes")
+                if failed:
+                    print(message, file=sys.stderr)
+                else:
+                    pytest.fail(message)
+
+
+def _cost_budgets(session, cap_usd: float | None) -> tuple[str, list[str]]:
+    from botocore.exceptions import ClientError
+
+    account = session.client("sts").get_caller_identity()["Account"]
+    try:
+        budgets = session.client("budgets", region_name="us-east-1").describe_budgets(AccountId=account).get("Budgets", [])
+    except ClientError as error:
+        if error.response["Error"].get("Code") != "NotFoundException":
+            raise
+        budgets = []
+    found = [f"{b['BudgetName']}: {float(b['BudgetLimit']['Amount']):g} {b['BudgetLimit'].get('Unit', 'USD')}/{b['TimeUnit']}"
+             for b in budgets if b.get("BudgetType") == "COST" and b.get("BudgetLimit")
+             and (cap_usd is None or float(b["BudgetLimit"]["Amount"]) <= cap_usd)]
+    return account, found
+
+
+def require_budget(cloud: CloudEnv, *, profile: str | None = None, session=None) -> list[str]:
+    """Cổng thứ tư của test live AWS: account của `profile` (mặc định profile vendor của `cloud`) phải có ít nhất một budget
+    loại COST với hạn mức ≤ trần của lab (`describe_budgets`), không thì skip kèm lệnh dựng budget. Budget chỉ gửi cảnh
+    báo, không dừng chi tiêu; nó là lưới an toàn cuối, không thay cho teardown. Trả danh sách budget tìm thấy."""
+    if cloud.provider != "aws":
+        raise ValueError("require_budget hiện chỉ cho aws")
+    import boto3
+
+    profile = profile or cloud.env["AWS_PROFILE"]
+    session = session or boto3.session.Session(profile_name=profile, region_name=cloud.env["AWS_REGION"])
+    account, found = _cost_budgets(session, cloud.cap_usd)
+    if not found:
+        pytest.skip(f"Account {account} (profile {profile}) chưa có budget COST ≤ {cloud.cap_usd:g} USD: apply bài budget "
+                    f"của lab trước (C1 basic 01, C3 basic 01), kiểm bằng `uv run python -m fdecloud budget aws "
+                    f"--profile {profile} --cap {cloud.cap_usd:g}`, rồi chạy lại.")
+    return found
 
 
 def _aws_sessions(region: str) -> dict:
@@ -743,6 +965,15 @@ def _aws_load_balancers(elbv2) -> list[tuple[str, str, dict]]:
     return [("load-balancer", arn, tags.get(arn, {})) for arn in arns]
 
 
+def _aws_classic_load_balancers(elb) -> list[tuple[str, str, dict]]:
+    names = [item["LoadBalancerName"] for item in _pages(elb, "describe_load_balancers", "LoadBalancerDescriptions")]
+    tags = {}
+    for index in range(0, len(names), ELB_TAG_BATCH):
+        for item in elb.describe_tags(LoadBalancerNames=names[index:index + ELB_TAG_BATCH])["TagDescriptions"]:
+            tags[item["LoadBalancerName"]] = _tags(item.get("Tags"))
+    return [("classic-load-balancer", name, tags.get(name, {})) for name in names]
+
+
 def _aws_billable(session, region: str) -> list[tuple[str, str, dict]]:
     ec2 = session.client("ec2", region_name=region)
     found = []
@@ -763,13 +994,15 @@ def _aws_billable(session, region: str) -> list[tuple[str, str, dict]]:
     found += [("vpc-endpoint", item["VpcEndpointId"], _tags(item.get("Tags")))
               for item in _pages(ec2, "describe_vpc_endpoints", "VpcEndpoints",
                                  Filters=[{"Name": "vpc-endpoint-state", "Values": ENDPOINT_STATES}])]
-    return found + _aws_load_balancers(session.client("elbv2", region_name=region))
+    found += _aws_load_balancers(session.client("elbv2", region_name=region))
+    return found + _aws_classic_load_balancers(session.client("elb", region_name=region))
 
 
 def _aws_tagged(tagging, run_id: str | None) -> list[tuple[str, str]]:
     tag_filter = {"Key": RUN_TAG, **({"Values": [run_id]} if run_id else {})}
     return [(item["ResourceARN"], _tags(item.get("Tags")).get(RUN_TAG, ""))
-            for item in _pages(tagging, "get_resources", "ResourceTagMappingList", TagFilters=[tag_filter])]
+            for item in _pages(tagging, "get_resources", "ResourceTagMappingList", TagFilters=[tag_filter])
+            if BUDGET_ARN not in item["ResourceARN"]]
 
 
 def _aws_inventory(session, region: str, run_id: str | None):
@@ -794,9 +1027,7 @@ def _require_aws(provider: str) -> None:
 
 def _gcp_runner(args: list[str]) -> str:
     env = {name: value for name, value in os.environ.items() if not name.startswith(("AWS_", "GOOGLE_", "ARM_", "AZURE_"))}
-    credentials = os.environ.get("FDE_GCP_CREDENTIALS_FILE", "").strip()
-    if credentials:
-        env["CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE"] = credentials
+    env.update(_gcp_identity_env(os.environ))
     result = subprocess.run(["gcloud", *args], capture_output=True, text=True, timeout=GCP_TIMEOUT, env=env)
     if result.returncode != 0:
         raise ValueError(f"gcloud {' '.join(args[:3])} lỗi: {_short(result.stderr)}")
@@ -828,7 +1059,7 @@ def _gcp_leftovers(run_id: str | None, project: str | None, runner=None) -> list
                      + (f"{RUN_TAG}={labels[RUN_TAG]}" if RUN_TAG in labels else f"không có label {RUN_TAG}"))
     query = f"labels.{RUN_TAG}={run_id}" if run_id else f"labels.{RUN_TAG}:*"
     for item in _gcp_search(runner, project, query=query):
-        if item.get("name") not in seen:
+        if item.get("name") not in seen and item.get("assetType") not in GCP_NOT_LEFTOVER:
             found.append(f"[{project}] {item.get('assetType')} {item.get('name')}: "
                          f"{RUN_TAG}={(item.get('labels') or {}).get(RUN_TAG, '')}")
     return found
@@ -874,6 +1105,8 @@ def _delete(session, region: str, kind: str, ident: str) -> None:
         ec2.terminate_instances(InstanceIds=[ident])
     elif kind == "load-balancer":
         session.client("elbv2", region_name=region).delete_load_balancer(LoadBalancerArn=ident)
+    elif kind == "classic-load-balancer":
+        session.client("elb", region_name=region).delete_load_balancer(LoadBalancerName=ident)
     elif kind == "nat-gateway":
         ec2.delete_nat_gateway(NatGatewayId=ident)
     elif kind == "vpc-endpoint":
@@ -927,6 +1160,10 @@ def main(argv: list[str] | None = None) -> int:
     scan.add_argument("--run-id")
     scan.add_argument("--region")
     scan.add_argument("--project")
+    budget = commands.add_parser("budget", help="liệt kê budget COST của account (chỉ đọc); exit 1 khi không có cái nào ≤ --cap")
+    budget.add_argument("provider", choices=["aws"])
+    budget.add_argument("--profile", required=True)
+    budget.add_argument("--cap", type=float)
     clean = commands.add_parser("sweep", help="xoá tài nguyên mang đúng fde-run=<run-id>")
     clean.add_argument("provider", choices=sorted(PROFILE_VARS))
     clean.add_argument("--run-id", required=True)
@@ -938,6 +1175,15 @@ def main(argv: list[str] | None = None) -> int:
             for path in mirror():
                 print(path)
             return 0
+        if args.command == "budget":
+            if args.profile.strip().lower() == "default":
+                raise ValueError(f"--profile default bị từ chối: {DEFAULT_PROFILE_REASON}")
+            import boto3
+
+            account, found = _cost_budgets(boto3.session.Session(profile_name=args.profile), args.cap)
+            print("\n".join(f"{account} {item}" for item in found) if found else
+                  f"Account {account} chưa có budget COST" + (f" ≤ {args.cap:g} USD" if args.cap else "") + ".")
+            return 0 if found else 1
         if args.command == "leftovers":
             items = leftovers(args.provider, run_id=args.run_id, region=args.region, project=args.project)
             print("\n".join(items) if items else "Không còn tài nguyên sót.")

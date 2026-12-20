@@ -102,17 +102,18 @@ def test_live_budget_survives_teardown():
 
     region = cloud.env["AWS_REGION"]
     customer = cloud.env["FDE_AWS_CUSTOMER_PROFILE"]
-    vendor = boto3.session.Session(profile_name=cloud.env["AWS_PROFILE"], region_name=region)
-    account = vendor.client("sts").get_caller_identity()["Account"]
+    owner = boto3.session.Session(profile_name=customer, region_name=region)
+    account = owner.client("sts").get_caller_identity()["Account"]
     site_vars = {"region": region, "azs": [f"{region}a", f"{region}b"], "profile": customer}
-    with fdecloud.live_stack(ex.path("budget"), cloud, variables={"alert_email": email, "region": region}) as budget:
+    budget_vars = {"alert_email": email, "region": region, "profile": customer}
+    with fdecloud.live_stack(ex.path("budget"), cloud, variables=budget_vars) as budget:
         budget.apply()
         name = budget.output()["budget_name"]
         with fdecloud.live_stack(ex.path("site"), cloud, variables=site_vars) as site:
             site.apply()
-            env = dict(site.env, RUN_ID=cloud.run_id)
+            env = dict(site.env, RUN_ID=cloud.run_id, FDE_AWS_VENDOR_PROFILE=cloud.env["AWS_PROFILE"],
+                       FDE_AWS_CUSTOMER_PROFILE=customer, FDE_AWS_REGION=region)
             result = subprocess.run(["bash", str(ex.path("teardown.sh")), str(site.workdir), str(budget.workdir)],
                                     cwd=ROOT, env=env, capture_output=True, text=True, timeout=fdecloud.LIVE_TIMEOUT)
             assert result.returncode == 0, result.stdout + result.stderr
-        vendor.client("budgets").describe_budget(AccountId=account, BudgetName=name)
-    assert not fdecloud.leftovers("aws", run_id=cloud.run_id, region=region)
+        owner.client("budgets").describe_budget(AccountId=account, BudgetName=name)

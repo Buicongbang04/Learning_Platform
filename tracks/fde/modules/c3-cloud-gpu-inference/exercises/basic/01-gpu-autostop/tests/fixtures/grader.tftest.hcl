@@ -40,6 +40,21 @@ run "three_layers_of_autostop" {
   }
 
   assert {
+    condition     = toset(aws_instance.gpu.vpc_security_group_ids) == toset([aws_security_group.gpu.id])
+    error_message = "máy chỉ mang đúng aws_security_group.gpu"
+  }
+
+  assert {
+    condition     = length(aws_instance.gpu.root_block_device) > 0 && alltrue([for d in aws_instance.gpu.root_block_device : d.encrypted])
+    error_message = "ổ root phải mã hoá"
+  }
+
+  assert {
+    condition     = strcontains(aws_instance.gpu.user_data, "fde-deadline.timer") && strcontains(aws_instance.gpu.user_data, "OnBootSec")
+    error_message = "hạn tắt phải sống qua reboot: user-data cài systemd timer kiểm hạn mỗi phút (fde-deadline.timer)"
+  }
+
+  assert {
     condition     = aws_iam_role_policy_attachment.ssm.role == aws_iam_role.gpu.name && aws_instance.gpu.iam_instance_profile == aws_iam_instance_profile.gpu.name
     error_message = "máy mang instance profile có AmazonSSMManagedInstanceCore"
   }

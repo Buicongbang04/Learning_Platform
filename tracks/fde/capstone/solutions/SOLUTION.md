@@ -718,7 +718,9 @@ Ngoài `project/`: `m15-controls/tradeoffs-vague.md` và `updates-vague.md` (hai
 
 `docs/design-m15.md`: bank và insure `local` (residency), ba site còn lại `hub`, nên `tenancy: hybrid`. Số node theo công
 thức của đề với `tokens_per_s` 47 của `reports/sizing.md` và tải 0,6: hub 0,25 câu/giây ra 3 node, bank 0,25 ra 3, insure 0,12
-ra 2, tổng 8 node, `capex` 1,44 tỷ đồng. Canary là `logistics` (15 người, ít nhất). Hai phần judge viết mỗi ý một đoạn có nhãn.
+ra 2, tổng 8 node, `capex` 1,44 tỷ đồng; `opex_per_year` = (60 + 180 triệu của M13) × 3 cụm = 720 triệu đồng. Bài mẫu
+không dùng `gpu_source`: repo chưa có số đo GPU thật nào (C3 chưa chạy live). Canary là `logistics` (15 người, ít nhất). Quay lui
+nói rõ tài liệu nạp trong canary phải được connector nạp lại. Hai phần judge viết mỗi ý một đoạn có nhãn.
 
 Đo ngày 21/12/2026, Ollama trên GPU, `qwen2.5:3b`, 3 lần mỗi phần: Trade-off **6/6, 6/6, 6/6**, Cập nhật air-gapped **6/6, 6/6,
 6/6**; hai bản đối chứng 2/6, 1/6, 1/6 và 2/6, 2/6, 2/6 (ngưỡng 3).

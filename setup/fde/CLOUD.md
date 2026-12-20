@@ -106,7 +106,7 @@ Số đọc theo USD, dấu thập phân `.` hoặc `,` (không dùng dấu phâ
 1. `FDE_CLOUD_LIVE=1`;
 2. biến profile/project của lab:
    - AWS: `FDE_AWS_VENDOR_PROFILE`, `FDE_AWS_REGION` (C1 thêm `FDE_AWS_CUSTOMER_PROFILE`);
-   - GCP: `FDE_GCP_PROJECT`, `FDE_GCP_CREDENTIALS_FILE`;
+   - GCP: `FDE_GCP_PROJECT` và một trong `FDE_GCP_IMPERSONATE_SA` (nên dùng) hay `FDE_GCP_CREDENTIALS_FILE`;
    - Azure: `FDE_AZURE_SUBSCRIPTION`;
 3. `FDE_CLOUD_BUDGET_USD` là số dương ≤ trần của lab.
 
@@ -121,9 +121,14 @@ trường** (vd. `AWS_ACCESS_KEY_ID`) không lọt vào. `HOME` vẫn là home t
 - AWS: env có `AWS_PROFILE=<profile đã khai>`, region, `AWS_EC2_METADATA_DISABLED=true`. SDK chỉ đọc đúng profile
   đó trong `~/.aws/config` và `~/.aws/credentials`, không rơi về profile `default`. Dùng profile SSO (IAM Identity
   Center), không dùng access key dài hạn.
-- GCP: env có `GOOGLE_APPLICATION_CREDENTIALS=<FDE_GCP_CREDENTIALS_FILE>` và project; ADC dùng tệp đó trước cấu hình
-  `gcloud` trong `~/.config/gcloud`. `CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE` trỏ cùng tệp, nên lệnh `gcloud` trong test live
-  cũng dùng đúng danh tính đó.
+- GCP, cách nên dùng: `FDE_GCP_IMPERSONATE_SA=<email SA của lab>`. Env có `GOOGLE_IMPERSONATE_SERVICE_ACCOUNT` (OpenTofu)
+  và `CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT` (`gcloud`): cả hai mượn SA đó bằng đăng nhập của chính bạn
+  (`gcloud auth login`, `gcloud auth application-default login`), không có key JSON. Tài khoản của bạn cần
+  `roles/iam.serviceAccountTokenCreator` trên SA đó.
+- GCP, cách thay thế: `FDE_GCP_CREDENTIALS_FILE`. Env có `GOOGLE_APPLICATION_CREDENTIALS=<tệp>` (ADC cho OpenTofu). Chỉ khi
+  tệp là key service account (`"type": "service_account"`) env mới có `CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE` cho `gcloud`:
+  tài liệu của gcloud mô tả thuộc tính đó cho key service account, chưa kiểm với tệp ADC người dùng (`authorized_user`); với
+  tệp đó, `gcloud` dùng phiên `gcloud auth login` của bạn.
 - Azure: fdecloud chỉ đặt `ARM_SUBSCRIPTION_ID`. Danh tính lấy từ phiên `az login` lưu trong `~/.azure` (provider
   `azurerm` mặc định dùng Azure CLI). Đăng nhập đúng tenant của lab trước khi chạy; fdecloud không kiểm phiên đó là ai.
 
@@ -131,10 +136,19 @@ trường** (vd. `AWS_ACCESS_KEY_ID`) không lọt vào. `HOME` vẫn là home t
 
 Mỗi lần chạy live có `run_id` riêng. Mọi tài nguyên mang tag/label `fde-run=<run_id>` và `fde-expires=<YYYY-MM-DD>`
 (ngày mai). Thứ tự của một lab:
-1. dựng budget trước tiên;
+1. dựng budget trước tiên, trong **account nơi chi tiêu xảy ra** (C1: account customer; C3: account của lab GPU), rồi kiểm:
+   `uv run python -m fdecloud budget aws --profile <profile> --cap <trần>` (exit 1 khi chưa có budget COST ≤ trần). Test live
+   AWS gọi `fdecloud.require_budget` và skip khi chưa có;
 2. apply;
 3. `tofu destroy` trong `finally`;
 4. `leftovers` phải rỗng.
+
+**Budget chỉ cảnh báo.** Budget của AWS và GCP không gắn action chỉ gửi email (hay thông báo) khi vượt ngưỡng; số chi tiêu
+trễ nhiều giờ, có khi tới một ngày; không dừng, không xoá tài nguyên nào. Budget là lưới cuối, không phải phanh. Chặn cứng
+duy nhất là teardown (`tofu destroy`, rồi `leftovers` rỗng) và các lớp tự tắt trên chính máy (C3).
+
+`FDE_CLOUD_LIVE=1` chỉ được nhận từ môi trường của shell: `setup/.env` có dòng `FDE_CLOUD_LIVE=` đang bật thì `require_cloud`
+skip, vì cờ có phí phải bật cho từng lần chạy, không nằm sẵn trong tệp.
 
 ```bash
 uv run python -m fdecloud leftovers aws --run-id <run_id>
@@ -151,15 +165,22 @@ uv run python -m fdecloud sweep aws --run-id <run_id> --yes
   ở cả hai account, theo thứ tự spot request (huỷ trước để spot không dựng lại instance), instance, load balancer, NAT,
   endpoint, EIP, volume, snapshot. Tài nguyên khác cùng tag được báo "xoá tay". Thiếu `--yes` thì chỉ liệt kê.
 - **`leftovers gcp`** (`--project`, mặc định `FDE_GCP_PROJECT`) dùng `gcloud asset search-all-resources` (cần bật API
-  `cloudasset.googleapis.com` và quyền `cloudasset.assets.searchAllResources`): mọi VM, disk, snapshot, IP tĩnh, Cloud
-  Router, forwarding rule và bucket không mang label `fde-run` hay mang đúng `run_id`, cộng mọi tài nguyên khác mang label
-  khớp. `gcloud` chạy với env bỏ `AWS_*`, `GOOGLE_*`, `ARM_*`, `AZURE_*`; có `FDE_GCP_CREDENTIALS_FILE` thì dùng tệp đó.
+  `cloudasset.googleapis.com` và quyền `cloudasset.assets.searchAllResources`): mọi VM, disk, snapshot, image, machine image,
+  IP tĩnh (vùng và toàn cầu), Cloud Router, forwarding rule (vùng và toàn cầu) và bucket không mang label `fde-run` hay mang
+  đúng `run_id`, cộng mọi tài nguyên khác mang label khớp (trừ notification channel của budget). `gcloud` chạy với env bỏ
+  `AWS_*`, `GOOGLE_*`, `ARM_*`, `AZURE_*` và danh tính của lab (mục "Biến của test live"). Cloud Asset Inventory trễ vài
+  phút: `live_stack` chạy lại `leftovers gcp` tới khi rỗng hay hết 600 s.
+- `leftovers aws` quét thêm Classic ELB. Budget mang tag `fde-run` **không** tính là sót: budget được gỡ có chủ đích sau
+  cùng.
 - `sweep` chỉ có cho `aws`. Trên GCP, dọn bằng `tofu destroy` rồi xoá tay theo danh sách của `leftovers gcp`. Azure chưa có
   `leftovers` (C2 mặc định GCP).
 
 Test live apply bằng `fdecloud.live_stack(src, cloud, variables=...)`: chép cấu hình vào thư mục tạm, `init` bằng provider
-trong mirror offline, đặt `TF_VAR_tags` (hai tag ở trên), `TF_VAR_run_id` và biến của bài, rồi luôn chạy `destroy` khi thoát
-khối `with`, kể cả khi lỗi hay Ctrl-C. Destroy lỗi thì test fail kèm lệnh `leftovers` và `sweep`. Sau khối `with`, test đòi
-`leftovers` rỗng.
+trong mirror offline, đặt `TF_VAR_tags` (hai tag ở trên), `TF_VAR_run_id` và biến của bài. `tofu` chạy trong process group
+riêng: Ctrl-C, SIGTERM hay SIGHUP gửi SIGINT cho nó, chờ nó tự thoát (nhả state lock, ghi state), rồi khối `finally` vẫn chạy:
+1. `destroy` (lỗi hay quá giờ đều được bắt, không che lỗi gốc của test);
+2. destroy lỗi thì **giữ** thư mục tạm chứa state và in đường dẫn `destroy.sh` để chạy lại; thành công thì xoá;
+3. `leftovers` của `run_id` (GCP: chờ Cloud Asset Inventory);
+4. destroy lỗi hay còn sót: test fail kèm lệnh `leftovers`/`sweep`; nếu test đã lỗi trước đó thì in ra stderr.
 
 Trần mỗi lần chạy, cách dựng budget và chi phí ước tính nằm trong README và `COST.md` của từng lab.

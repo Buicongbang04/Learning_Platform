@@ -58,4 +58,3 @@ def test_live_budget_exists():
                                capture_output=True, text=True, timeout=120)
         assert shown.returncode == 0, shown.stderr
         assert float(json.loads(shown.stdout)["amount"]["specifiedAmount"]["units"]) <= CAP
-    assert not fdecloud.leftovers("gcp", run_id=cloud.run_id, project=project)

@@ -24,11 +24,17 @@ Sau lab này bạn sẽ:
 - Quyền: trên project, role đủ cho Compute, Storage, IAM service account, IAP; trên billing account, `Billing Account Costs
   Manager` (cần `billing.budgets.create`). Trong nhiều công ty billing account do người khác giữ: xin trước.
 - Bật API: `compute`, `iap`, `cloudbilling`, `billingbudgets`, `monitoring`, `cloudasset`, `iamcredentials`.
-- Danh tính chạy lab: tốt nhất là đăng nhập người dùng bằng `gcloud auth application-default login` rồi trỏ
-  `FDE_GCP_CREDENTIALS_FILE` vào tệp ADC đó (credential người dùng, có thể thu hồi). Nếu dùng key JSON của service account: chỉ
-  cho lab, để ngoài repo, xoá key sau lab; `fdecloud.secret_problems` bắt `"private_key"` nếu lỡ chép vào repo.
-- `setup/.env` (không commit): `FDE_GCP_PROJECT`, `FDE_GCP_CREDENTIALS_FILE`, `FDE_GCP_BILLING_ACCOUNT`,
-  `FDE_GCP_VENDOR_SA` (basic 03), `FDE_CLOUD_BUDGET_USD=5`, `FDE_CLOUD_ALERT_EMAIL`. Bật `FDE_CLOUD_LIVE=1` chỉ trong terminal
+- Danh tính chạy lab, cách nên dùng: **impersonate**. Tạo một service account cho lab (ví dụ `fde-lab@<project>.iam...`),
+  cấp cho tài khoản người của bạn `roles/iam.serviceAccountTokenCreator` trên đúng service account đó, đăng nhập
+  `gcloud auth login` và `gcloud auth application-default login`, rồi đặt `FDE_GCP_IMPERSONATE_SA=<email SA lab>`. OpenTofu
+  (`GOOGLE_IMPERSONATE_SERVICE_ACCOUNT`) và `gcloud` (`CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT`) đều mượn service account đó,
+  không có key JSON nào trên máy.
+- Cách thay thế: `FDE_GCP_CREDENTIALS_FILE` trỏ một key JSON của service account (`"type": "service_account"`): chỉ cho lab,
+  để ngoài repo, xoá key sau lab. Trỏ tệp ADC người dùng (`authorized_user`) thì OpenTofu dùng được, còn `gcloud` dùng phiên
+  `gcloud auth login` của bạn: tài liệu của gcloud mô tả `auth/credential_file_override` cho key service account, builder chưa
+  kiểm nó với tệp `authorized_user`, nên `fdecloud` không đặt override cho loại tệp đó.
+- `setup/.env` (không commit): `FDE_GCP_PROJECT`, `FDE_GCP_IMPERSONATE_SA` (hay `FDE_GCP_CREDENTIALS_FILE`),
+  `FDE_GCP_BILLING_ACCOUNT`, `FDE_GCP_VENDOR_SA` (basic 03, mặc định là SA lab), `FDE_CLOUD_BUDGET_USD=5`, `FDE_CLOUD_ALERT_EMAIL`. Bật `FDE_CLOUD_LIVE=1` chỉ trong terminal
   của lần chạy.
 
 Biến `GOOGLE_*` có sẵn trong shell bị bỏ khỏi env của test live ([setup/fde/CLOUD.md](../../../../setup/fde/CLOUD.md)).
@@ -82,8 +88,14 @@ Debian. Bundle vì vậy mang theo gói Docker trong `debs/`, như cài air-gapp
 
 1. `teardown.sh` (intermediate 02): `tofu destroy` cho site (thử lại một lần), rồi
    `uv run python -m fdecloud leftovers gcp --run-id <run_id>` (Cloud Asset Inventory, trễ vài phút sau khi xoá).
-2. Còn sót: `fdecloud` không có `sweep` cho GCP; xoá tay theo danh sách (`gcloud compute instances delete`, `gcloud compute
-   disks delete`, `gcloud storage rm -r`), rồi chạy lại `leftovers`.
+2. Còn sót: `fdecloud` không có `sweep` cho GCP; xoá tay theo danh sách rồi chạy lại `leftovers`. Thứ hay sót và lệnh xoá:
+   - VM và disk gắn thêm (disk không `auto_delete`): `gcloud compute instances delete`, `gcloud compute disks delete`;
+   - IP tĩnh (tính phí khi không gắn máy), vùng và toàn cầu: `gcloud compute addresses delete [--global]`;
+   - snapshot, image, machine image: `gcloud compute snapshots delete`, `gcloud compute images delete`,
+     `gcloud compute machine-images delete`;
+   - Cloud Router và Cloud NAT (NAT tính theo giờ): `gcloud compute routers nats delete`, rồi `gcloud compute routers delete`;
+   - forwarding rule (load balancer, Private Service Connect): `gcloud compute forwarding-rules delete [--global]`;
+   - bucket: `gcloud storage rm -r gs://<bucket>`.
 3. Destroy lỗi: đọc lỗi. Hay gặp: bucket còn đối tượng khi thiếu `force_destroy`, service account vừa xoá chưa kịp lan (chạy
    lại), API chưa bật.
 4. Sạch rồi mới gỡ budget: `teardown.sh ... --with-budget`.

@@ -6,7 +6,7 @@ files:
   - path: starter/report.py
     note: Hai hàm dựng và ghi báo cáo bạn viết
   - path: starter/gpu
-    note: Máy GPU ba lớp tự tắt (lời giải basic 01) và bucket chứa model (đã có)
+    note: Máy GPU tự tắt (lời giải basic 01) và bucket chứa model (đã có)
   - path: starter/COST.md
     note: Chi phí của bài này (đã có)
   - path: tests/fixtures/llama-bench-sample.json

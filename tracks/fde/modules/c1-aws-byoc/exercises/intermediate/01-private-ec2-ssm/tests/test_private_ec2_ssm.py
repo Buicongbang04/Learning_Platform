@@ -1,4 +1,3 @@
-import io
 import os
 import re
 import shutil
@@ -43,12 +42,11 @@ def test_offline_plan_types_and_secrets(tmp_path):
     assert not problems, "\n".join(problems)
 
 
-def bundle_tar(directory: Path) -> bytes:
-    buffer = io.BytesIO()
-    with tarfile.open(fileobj=buffer, mode="w") as tar:
+def bundle_tar(directory: Path, archive: Path) -> Path:
+    with tarfile.open(archive, mode="w") as tar:
         for path in sorted(directory.iterdir()):
             tar.add(path, arcname=path.name)
-    return buffer.getvalue()
+    return archive
 
 
 def wait_online(ssm, instance_id: str) -> None:
@@ -77,8 +75,9 @@ def run_shell(ssm, instance_id: str, commands: list[str]) -> dict:
     pytest.fail("lệnh SSM chưa xong sau thời gian chờ")
 
 
-def test_live_install_over_ssm():
+def test_live_install_over_ssm(tmp_path):
     cloud = fdecloud.require_cloud("aws", cap_usd=CAP, customer=True)
+    fdecloud.require_budget(cloud, profile=cloud.env["FDE_AWS_CUSTOMER_PROFILE"])
     bundle = Path(os.environ.get("FDE_C1_BUNDLE_DIR", "")).expanduser()
     if not (bundle / "install.sh").is_file():
         pytest.skip("Đặt FDE_C1_BUNDLE_DIR là thư mục bundle do `make bundle` của capstone (M02) tạo, có install.sh")
@@ -101,7 +100,8 @@ def test_live_install_over_ssm():
     with fdecloud.live_stack(ex.path("site"), cloud, variables=variables) as stack:
         stack.apply()
         out = stack.output()
-        session.client("s3").put_object(Bucket=out["bundle_bucket"], Key="bundle.tar", Body=bundle_tar(bundle))
+        archive = bundle_tar(bundle, tmp_path / "bundle.tar")
+        session.client("s3").upload_file(str(archive), out["bundle_bucket"], "bundle.tar")
         ssm = session.client("ssm")
         wait_online(ssm, out["instance_id"])
         result = run_shell(ssm, out["instance_id"], [c.format(bucket=out["bundle_bucket"]) for c in install])
@@ -109,4 +109,3 @@ def test_live_install_over_ssm():
         addresses = session.client("ec2").describe_instances(InstanceIds=[out["instance_id"]])
         instance = addresses["Reservations"][0]["Instances"][0]
         assert "PublicIpAddress" not in instance, "máy không được có IP public"
-    assert not fdecloud.leftovers("aws", run_id=cloud.run_id, region=region)

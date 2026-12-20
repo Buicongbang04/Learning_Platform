@@ -6,7 +6,7 @@ files:
   - path: starter/audit.py
     note: Hàm kiểm toán bạn viết
   - path: starter/gpu
-    note: Máy GPU ba lớp tự tắt (lời giải basic 01, đã có)
+    note: Máy GPU tự tắt (lời giải basic 01, đã có)
   - path: starter/COST.md
     note: Chi phí của bài này (đã có)
   - path: tests/test_ttl_terminate.py
@@ -17,7 +17,7 @@ run:
 
 ## Mục tiêu
 
-Ba lớp tự tắt ở basic 01 mới là cấu hình. Bài này chứng minh lớp thời gian chạy thật (máy TTL 10 phút tự `terminated`) và viết
+Các lớp tự tắt ở basic 01 mới là cấu hình. Bài này chứng minh lớp thời gian chạy thật (máy TTL 10 phút tự `terminated`) và viết
 một kiểm toán đọc danh sách máy của tài khoản, chỉ ra máy GPU nào đang chạy mà thiếu một lớp. Kiểm toán đó chạy được hằng ngày
 trên account của khách, không chỉ trong lab.
 
