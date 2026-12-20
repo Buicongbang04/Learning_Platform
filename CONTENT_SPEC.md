@@ -1040,6 +1040,11 @@ Quy ước Cloud lab (C1–C3) và module 19:
 - Mỗi bài nộp chạy `secret_problems`; `.gitignore` của bài chặn `*.tfstate*` và `*.tfvars` (trừ `*.tfvars.example`).
 - Mỗi Cloud lab có `COST.md` qua `cost_problems` với trần của lab; phần live chưa chạy thì `SOLUTION.md` ghi "chưa kiểm
   trên cloud thật".
+- Module 19 chấm offline trước: bộ chấm chép cấu hình của người học sang thư mục tạm, thêm tệp
+  `tests/fixtures/grader.tftest.hcl` (mock provider, kể cả `mock_provider "aws" { alias = … }` cho hai account) rồi gọi
+  `fdecloud.static_check`; lỗi assertion của `tofu test` là thông báo cho người học. Bảng ca must-allow/must-deny chấm bằng
+  `fdecloud.allowed` (có `boundary=`). Test apply thật qua `testkit.TofuLab` trên `localstack-devops` skip khi không có
+  LocalStack; account giả chọn bằng access key 12 chữ số.
 - Validator (`check_cloud_lab`, test `test_cloud_lab_live_tests_gated`, áp cho module `c*` trên đĩa) kiểm ✓ README
   module có một `## ` chứa "Chi phí" và một `## ` chứa "Dọn dẹp"; ✓ đọc AST từng **hàm** (và phần thân module): hàm
   nào gọi cloud (`.apply(`, `boto3.client`/`resource`/`Session`, đối số `"apply"`/`"ssm"`/`"gcloud"`/`"az"`/`"aws"`,

@@ -599,3 +599,13 @@ m15–m16) khác hoặc cụ thể hơn thiết kế ở trên. Khi mâu thuẫn
   phần, con số hay một điều kiện trích được nguyên văn.
 - Token bucket: test nhiều luồng không bắt được bản thiếu khoá trên CPython có GIL (đoạn kiểm rồi trừ không có điểm chuyển
   luồng); README bài nói rõ giới hạn này thay vì hứa.
+
+### Module 19 (Cloud và IaC)
+
+- Phần chấm chính offline: lint IAM, bảng ca `fdecloud.allowed`, `fdecloud.static_check` với tệp test của bộ chấm chép vào
+  cấu hình người học (mock provider, sandbox không mạng), quét secret. Phần apply thật qua `TofuLab` trên `localstack-devops`.
+- Lúc dựng (21/12/2026), máy builder có VPN chiếm route `172.16.0.0/12` của Docker (`ip route get 172.17.0.2` ra `cscotun0`):
+  cổng publish nhận kết nối TCP nhưng không chuyển tới container, nên mọi test LocalStack của module 19 chưa chạy thật
+  (SKIP); `SOLUTION.md` từng bài ghi điều này.
+- Module 19 I1: giá trị theo khách nằm trong `main.tf` của root khách, không trong `.tfvars` (bị `.gitignore` chặn theo luật
+  quét secret của Phase 4).

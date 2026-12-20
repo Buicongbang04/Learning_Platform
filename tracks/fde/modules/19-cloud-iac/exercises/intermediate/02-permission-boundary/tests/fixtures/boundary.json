@@ -1,0 +1,29 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "VendorDataPlane",
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket", "s3:GetObject", "s3:PutObject"],
+      "Resource": ["arn:aws:s3:::acme-*", "arn:aws:s3:::acme-*/*"]
+    },
+    {
+      "Sid": "VendorKeys",
+      "Effect": "Allow",
+      "Action": ["kms:Decrypt", "kms:GenerateDataKey"],
+      "Resource": "arn:aws:kms:ap-southeast-1:222222222222:key/*"
+    },
+    {
+      "Sid": "VendorParameters",
+      "Effect": "Allow",
+      "Action": ["ssm:GetParameter", "ssm:GetParametersByPath"],
+      "Resource": "arn:aws:ssm:ap-southeast-1:222222222222:parameter/vnd/*"
+    },
+    {
+      "Sid": "NeverIam",
+      "Effect": "Deny",
+      "Action": ["iam:*", "organizations:*", "kms:ScheduleKeyDeletion", "kms:PutKeyPolicy"],
+      "Resource": "*"
+    }
+  ]
+}
