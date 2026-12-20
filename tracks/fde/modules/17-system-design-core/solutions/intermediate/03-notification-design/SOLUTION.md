@@ -24,10 +24,12 @@ partition và dọn bằng drop partition.
 
 ## Rubric (đăng ở README)
 
-Sáu mục, ngưỡng 3. Bài mẫu đạt 5–6/6 ở các lần chấm với `qwen2.5:3b`; bản đối chứng 0–2/6 sau khi các tiêu chí `storage`,
+Sáu mục, ngưỡng 3. Bài mẫu đạt 6/6 ở các lần chấm với `qwen2.5:3b` (số đo bên dưới); bản đối chứng 0–2/6 sau khi các tiêu chí `storage`,
 `failure`, `tradeoff` được viết lại cho đòi tên và con số cụ thể (bản rubric đầu cho bản đối chứng 3/6 vì câu "dữ liệu được
 dọn dẹp định kỳ" đủ để judge cho đạt).
 
+
+Đo ngày 21/12/2026, Ollama trên GPU, `qwen2.5:3b`, `fdesoft.judge` (cùng prompt và kiểm bằng chứng như `advise`), 3 lần chấm độc lập mỗi bản: bài mẫu **6/6, 6/6, 6/6**; bản đối chứng 1/6, 1/6, 1/6.
 ## Lỗi hay gặp
 
 - Tính `peak_qps` chỉ trên phần ghi.

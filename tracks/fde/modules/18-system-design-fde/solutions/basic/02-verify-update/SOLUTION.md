@@ -17,7 +17,7 @@ Lời giải: `verify_update.py`.
 | Chữ ký ngưỡng k/n | Lộ một khoá ký (máy build bị chiếm): kẻ tấn công vẫn thiếu khoá thứ hai |
 | Chữ ký trên đúng byte manifest | Sửa manifest sau khi ký; ghép chữ ký của bản khác (mix-and-match) |
 | Phiên bản tăng hẳn | Rollback về bản cũ có lỗ hổng đã biết, dù bản cũ có chữ ký thật |
-| Hạn dùng | Freeze: giữ khách mãi ở một bản cũ hợp lệ bằng cách không đưa bản mới |
+| Hạn dùng | Cài một gói cũ đã quá hạn. Freeze (không ai đưa gói mới vào) installer không thấy; cần hệ thống đang chạy báo động khi manifest đã cài quá hạn |
 | sha256 và size từng tệp | Thay image hay model trong bundle |
 | Tệp thừa, tên lạ | Lén thêm tệp mà installer có thể nạp (plugin, script), thoát khỏi thư mục bundle |
 

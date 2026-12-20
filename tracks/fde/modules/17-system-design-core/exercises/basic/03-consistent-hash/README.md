@@ -17,6 +17,12 @@ Cụm cache của sản phẩm ở site khách chia dữ liệu theo tenant ra n
 `hash(key) % n` đổi chủ cho gần như **mọi** khoá và cả cụm lạnh cùng lúc. Bài này viết vòng consistent hashing có virtual
 node: thêm hay bớt một node chỉ di chuyển phần khoá cần di chuyển, và tải chia đều.
 
+**Khác bài DE 01 advanced 01** (`consistent-hashing-quorum`): bài đó cho sẵn hàm băm và chấm theo đúng vị trí trên vòng;
+bài này để bạn chọn hàm băm và chấm bằng **tính chất** (khoá chỉ chuyển sang node mới, tỉ lệ di chuyển, độ lệch tải, không
+phụ thuộc thứ tự thêm node), cộng một lỗi hiện trường mà bài DE không có: vòng phải giống nhau ở mọi tiến trình
+(`PYTHONHASHSEED` khác nhau). Đã làm bài DE thì bài này chỉ mất vài phút; phần đáng làm là tự chọn hàm băm và chạy test ba
+tiến trình.
+
 ## Đề bài
 
 Viết lớp `HashRing(vnodes=200)` trong `starter/consistent_hash.py`:

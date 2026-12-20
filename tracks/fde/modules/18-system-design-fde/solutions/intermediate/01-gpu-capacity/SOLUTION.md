@@ -6,12 +6,13 @@ Lời giải: `gpu_plan.py`, tờ kế hoạch mẫu `capacity.md`, bản đối
 
 | Tenant | Giây GPU / yêu cầu | Yêu cầu / giờ | Giây GPU / giờ | Tỉ lệ |
 | --- | --- | --- | --- | --- |
-| Pháp chế | 3.000/6.000 + 400/900 = 0,944 | 1.200 | 1.133 | 21% |
-| Tín dụng | 1.500/6.000 + 250/900 = 0,528 | 3.000 | 1.583 | 29% |
-| Tổng đài | 800/6.000 + 150/900 = 0,300 | 9.000 | 2.700 | 50% |
+| Pháp chế | 3.000/6.000 + 400/900 = 0,944 | 1.200 | 1.133 | 18% |
+| Tín dụng | 1.500/6.000 + 250/900 = 0,528 | 3.000 | 1.583 | 25% |
+| Tổng đài | 800/6.000 + 150/900 = 0,300 | 12.000 | 3.600 | 57% |
 
-Tổng 5.417 giây GPU mỗi giờ: 1,50 GPU bận liên tục. Trần 60%: ⌈1,50 / 0,6⌉ = ⌈2,51⌉ = 3 GPU phục vụ, mức dùng 50%; cộng 1
-dự phòng = **4 GPU**.
+Tổng 6.317 giây GPU mỗi giờ: 1,75 GPU bận liên tục. Trần 60%: ⌈1,75 / 0,6⌉ = ⌈2,92⌉ = 3 GPU phục vụ, mức dùng 58%; cộng 1
+dự phòng = **4 GPU**. Tỉ lệ của tenant nặng nhất (57%) và mức dùng lúc cao điểm (58%) khác nhau, nên bộ chấm phân biệt được
+hai con số trong phần thân.
 
 ## Điều tờ kế hoạch cần nói
 
@@ -24,8 +25,10 @@ dự phòng = **4 GPU**.
 
 ## Rubric (đăng ở README)
 
-Sáu mục, ngưỡng 3. Bài mẫu 5–6/6 với `qwen2.5:3b`, bản đối chứng dưới 3.
+Sáu mục, ngưỡng 3. Bài mẫu 6/6 với `qwen2.5:3b` (số đo bên dưới), bản đối chứng dưới 3.
 
+
+Đo ngày 21/12/2026, Ollama trên GPU, `qwen2.5:3b`, `fdesoft.judge` (cùng prompt và kiểm bằng chứng như `advise`), 3 lần chấm độc lập mỗi bản: bài mẫu **6/6, 6/6, 6/6**; bản đối chứng 0/6, 0/6, 0/6.
 ## Lỗi hay gặp
 
 - Chỉ tính decode, quên prefill (prompt dài của Pháp chế).

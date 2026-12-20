@@ -17,6 +17,11 @@ Khách hỏi: "chúng tôi có 3 site, mỗi site một bản sao cấu hình; n
 mới nhất không?". Câu trả lời nằm ở quorum. Bài này viết mô phỏng nhỏ theo luật Dynamo-style rồi để bộ chấm kiểm tính chất:
 R + W > N thì đọc luôn thấy lần ghi thành công gần nhất, R + W ≤ N thì có thể đọc cũ.
 
+**Khác bài DE 01 advanced 01** (`consistent-hashing-quorum`): bài đó có read repair và chọn replica theo vòng; bài này
+không có read repair, cho người gọi chọn thứ tự replica, và tập trung vào chuyện xảy ra ở site khách khi replica hỏng: ghi
+thiếu quorum vẫn để lại dữ liệu, replica sống lại giữ dữ liệu cũ, và bộ chấm kiểm **tính chất** R + W > N trên chuỗi thao tác
+có hỏng hóc ngẫu nhiên.
+
 ## Đề bài
 
 Viết lớp `Cluster(n)` trong `starter/quorum.py` (replica đánh số `0 … n-1`, `n` nguyên ≥ 1):

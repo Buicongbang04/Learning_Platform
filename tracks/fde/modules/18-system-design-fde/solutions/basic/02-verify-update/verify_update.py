@@ -26,7 +26,7 @@ def _version(text, where: str) -> tuple[int, ...]:
 
 def _valid_signers(raw: bytes, signatures, trusted: dict[str, bytes]) -> set[str]:
     signers = set()
-    for entry in signatures if isinstance(signatures, list) else []:
+    for entry in signatures:
         if not isinstance(entry, dict) or entry.get("key_id") not in trusted:
             continue
         try:
@@ -48,6 +48,8 @@ def verify_update(bundle: Path, trusted: dict[str, bytes], threshold: int, insta
         signatures = json.loads((bundle / "signatures.json").read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
         raise UpdateRejected("format", f"không đọc được manifest hay chữ ký ({error})") from None
+    if not isinstance(signatures, list):
+        raise UpdateRejected("format", "signatures.json phải là list")
     signers = _valid_signers(raw, signatures, trusted)
     if len(signers) < threshold:
         raise UpdateRejected("signature", f"{len(signers)} chữ ký hợp lệ từ khoá tin cậy khác nhau, cần {threshold}")

@@ -95,7 +95,7 @@ def grouped(value: float) -> set[str]:
 
 def missing_in_body(text: str, data: dict) -> list[str]:
     flat = " ".join(fdesoft.normalize_document(text).split())
-    found = set(re.findall(r"\d[\d.]*", flat))
+    found = set(re.findall(r"\d+(?:\.\d{3})*", flat))
     want = recompute(BRIEF["inputs"])
     missing = []
     if not grouped(want["peak_qps"]) & found:
@@ -116,6 +116,15 @@ def test_body_states_key_facts():
     data = doc()
     missing = missing_in_body(fdesoft.body(ex.path("design.md")), data)
     assert not missing, "Phần thân chưa nêu: " + "; ".join(missing)
+
+
+def test_body_check_reads_numbers_at_sentence_end():
+    if not use_solution():
+        pytest.skip("Kiểm của bộ chấm, chỉ chạy với SOLUTION=1")
+    names = " ".join(n for n in component_names(fdesoft.frontmatter(SOLUTION / "design.md")))
+    text = (f"Thành phần: {names}. Lưu trữ khoảng 6,5 TB. Push nhận 2.000 tin mỗi giây, SMS chỉ 200. "
+            "Cao điểm là 4.630.")
+    assert missing_in_body(text, fdesoft.frontmatter(SOLUTION / "design.md")) == []
 
 
 def test_body_check_rejects_vague_control():

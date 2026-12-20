@@ -10,11 +10,17 @@ ex = Exercise(__file__)
 HERE = Path(__file__).resolve().parent
 CUSTOMERS = yaml.safe_load((HERE / "fixtures" / "customers.yaml").read_text(encoding="utf-8"))["customers"]
 SOLUTION = HERE.parents[3] / "solutions" / "basic" / "01-deployment-models"
-ACCEPTED = yaml.safe_load((SOLUTION / "key.yaml").read_text(encoding="utf-8"))["accepted"]
 CONTROL = SOLUTION / "controls" / "deployment-vague.md"
 RUBRIC = HERE.parent / "rubric.yaml"
 MODELS = {"saas", "single-tenant-hosted", "byoc", "on-prem", "air-gapped"}
 MIN_BODY = 600
+
+
+def accepted() -> dict:
+    key = SOLUTION / "key.yaml"
+    if not key.is_file():
+        pytest.fail(f"Thiếu {key}: bộ chấm cần tập chấp nhận trong solutions/")
+    return yaml.safe_load(key.read_text(encoding="utf-8"))["accepted"]
 
 
 def choices() -> dict:
@@ -33,7 +39,7 @@ def test_every_customer_has_one_model():
 @pytest.mark.parametrize("customer", [c["id"] for c in CUSTOMERS])
 def test_model_defensible(customer):
     model = choices().get(customer)
-    assert model in ACCEPTED[customer], f"{customer}: `{model}` vi phạm một ràng buộc trong hồ sơ khách"
+    assert model in accepted()[customer], f"{customer}: `{model}` vi phạm một ràng buộc trong hồ sơ khách"
 
 
 def test_body_names_every_customer():

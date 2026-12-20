@@ -7,7 +7,7 @@ import pytest
 from testkit import Exercise, use_solution
 
 ex = Exercise(__file__)
-CONTROL = ex.dir.parents[2] / "solutions" / "basic" / "03-acl-retrieval" / "controls" / "post_filter.py"
+CONTROLS = ex.dir.parents[2] / "solutions" / "basic" / "03-acl-retrieval" / "controls"
 
 
 def reference(docs, query, groups, k):
@@ -32,10 +32,10 @@ def corpus(rng, n, dims=8):
              "acl": set(rng.sample(groups, rng.randint(1, 2)))} for i in range(n)]
 
 
-def poisoned(dims=8):
+def poisoned(dims=8, forbidden=250):
     target = [1.0] + [0.0] * (dims - 1)
-    near = [{"id": f"secret-{i:02d}", "vector": [1.0, 0.001 * (i + 1)] + [0.0] * (dims - 2), "acl": {"board"}}
-            for i in range(40)]
+    near = [{"id": f"secret-{i:03d}", "vector": [1.0, 0.0001 * (i + 1)] + [0.0] * (dims - 2), "acl": {"board"}}
+            for i in range(forbidden)]
     far = [{"id": f"public-{i:02d}", "vector": [0.5, 0.5 + 0.01 * i] + [0.0] * (dims - 2), "acl": {"staff"}}
            for i in range(10)]
     return near + far, target
@@ -51,9 +51,15 @@ def test_simple_search():
 def test_recall_when_nearest_are_forbidden():
     docs, query = poisoned()
     got = ex.module("acl_retrieval.py").Index(docs).search(query, {"staff"}, 5)
-    assert len(got) == 5, "40 tài liệu gần nhất bị cấm, vẫn phải trả đủ 5 tài liệu được phép"
+    assert len(got) == 5, "250 tài liệu gần nhất bị cấm, vẫn phải trả đủ 5 tài liệu được phép"
     assert all(d.startswith("public-") for d, _s in got), "lộ tài liệu bị cấm"
     check(got, reference(docs, query, {"staff"}, 5))
+
+
+def test_single_result_behind_many_forbidden():
+    docs, query = poisoned(forbidden=500)
+    got = ex.module("acl_retrieval.py").Index(docs).search(query, {"staff"}, 1)
+    check(got, reference(docs, query, {"staff"}, 1))
 
 
 def test_no_forbidden_citation():
@@ -99,11 +105,12 @@ def test_invalid_input():
         index.search([0, 0], {"g"}, 1)
 
 
-def test_post_filter_control_is_caught():
+@pytest.mark.parametrize("name", ["post_filter", "over_fetch"])
+def test_filter_after_fetch_controls_are_caught(name):
     if not use_solution():
         pytest.skip("Đối chứng của bộ chấm, chỉ chạy với SOLUTION=1")
-    spec = importlib.util.spec_from_file_location("post_filter_control", CONTROL)
+    spec = importlib.util.spec_from_file_location(f"{name}_control", CONTROLS / f"{name}.py")
     control = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(control)
     docs, query = poisoned()
-    assert len(control.Index(docs).search(query, {"staff"}, 5)) < 5, "bản lọc sau top-k phải bị test recall bắt"
+    assert len(control.Index(docs).search(query, {"staff"}, 5)) < 5, f"bản {name} phải bị test recall bắt"

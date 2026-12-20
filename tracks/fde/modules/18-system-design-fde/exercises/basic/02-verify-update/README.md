@@ -14,8 +14,8 @@ run:
 ## Mục tiêu
 
 Site air-gapped nhận bản cập nhật qua USB hay ổ chia sẻ nội bộ. Ai cầm được USB đều có thể thay tệp, chép manifest cũ
-(hạ bản về bản có lỗ hổng), giữ manifest hết hạn để chặn cập nhật (freeze), hay ghép chữ ký của bản này với manifest của bản
-khác. Bài này viết bước kiểm của installer theo tinh thần TUF (The Update Framework): chữ ký **ngưỡng** k trên n khoá, phiên
+(hạ bản về bản có lỗ hổng), đưa vào một gói cũ đã quá hạn, hay ghép chữ ký của bản này với manifest của bản khác. Module 02
+bài basic 01 đã kiểm sha256 của bundle sản phẩm; bài này thêm phần chữ ký ngưỡng, phiên bản đơn điệu và hạn dùng. Bài này viết bước kiểm của installer theo tinh thần TUF (The Update Framework): chữ ký **ngưỡng** k trên n khoá, phiên
 bản đơn điệu, hạn dùng, sha256 của từng tệp.
 
 ## Đề bài
@@ -29,6 +29,8 @@ Viết `verify_update(bundle, trusted, threshold, installed, now, product="quill
 - `manifest.json`: object `{"product", "version": "X.Y.Z", "expires": "<ISO 8601 có múi giờ>", "artifacts": {"<đường dẫn
   tương đối>": {"sha256", "size"}}}`. `signatures.json`: list `{"key_id", "sig": <base64 của chữ ký Ed25519 trên **đúng
   các byte** của manifest.json>}`.
+- Hạn dùng ở đây chặn việc **cài** một gói đã quá hạn. Nó không tự phát hiện "freeze" (khách bị giữ mãi ở một bản vì không
+  ai đưa gói mới vào): việc đó cần hệ thống đang chạy tự báo động khi manifest của bản **đang cài** quá `expires`.
 - Kiểm **theo đúng thứ tự** dưới đây; bước đầu tiên hỏng thì raise `UpdateRejected(reason, detail)` (có sẵn, lớp con của
   `ValueError`, giữ `reason`), không làm các bước sau:
   1. `signature`: số **khoá tin cậy khác nhau** có chữ ký hợp lệ < `threshold`. Khoá lạ, chữ ký hỏng, chữ ký không phải
@@ -38,8 +40,9 @@ Viết `verify_update(bundle, trusted, threshold, installed, now, product="quill
   4. `rollback`: `version` **không lớn hơn hẳn** `installed` (so theo số: `1.10.0 > 1.9.9`).
   5. `artifact`: tên tệp lạ (phải là các đoạn `[A-Za-z0-9._-]+` nối bằng `/`, không có `..`), tệp thiếu, là symlink, sai
      `size` hay `sha256`, hoặc thư mục có tệp không nằm trong manifest (ngoài `manifest.json`, `signatures.json`).
-  - `format`: manifest hay chữ ký không đọc được, `version`/`installed` không đúng dạng `X.Y.Z`, `expires` sai hay thiếu
-     múi giờ.
+  - `format` (ở bước nào gặp thì raise ở bước đó): `manifest.json` hay `signatures.json` không đọc được, `signatures.json`
+     không phải list (vd. object `{key_id: sig}`), `version`/`installed` không đúng dạng `X.Y.Z` (vd. `"1.4"`), `expires`
+     sai hay thiếu múi giờ.
 - Hợp lệ thì trả manifest (dict).
 
 Kiểm chữ ký **trước** khi tin bất cứ thứ gì trong manifest: một manifest chưa xác thực có thể nói dối về hạn dùng hay
@@ -52,8 +55,10 @@ phiên bản.
 - Hợp lệ: 2/3 và 3/3 chữ ký; so phiên bản theo số.
 - `signature`: dưới ngưỡng, một khoá ký hai lần, khoá lạ, chữ ký rác, manifest sửa sau khi ký, ghép chữ ký của manifest
   1.4.1 với manifest 1.4.2, và bundle vừa thiếu chữ ký vừa hết hạn (chữ ký được kiểm trước).
-- `product`, `expired` (đúng lúc hết hạn và sau đó), `rollback` (bằng, lớn hơn theo số, lớn hơn bậc major).
-- `artifact`: tệp bị sửa, thiếu, tệp thừa, tên `../outside.txt`.
+- `product` (kể cả manifest vừa sai sản phẩm vừa hết hạn: sản phẩm được kiểm trước), `expired` (đúng lúc hết hạn và sau
+  đó), `rollback` (bằng, lớn hơn theo số, lớn hơn bậc major).
+- `artifact`: tệp bị sửa, thiếu, tệp thừa, tên `../outside.txt`, đường dẫn tuyệt đối `/etc/hostname`, tệp là symlink.
+- `format`: `signatures.json` là object, phiên bản `"1.4"`, `expires` không có múi giờ.
 - `threshold` 0, 4, `True` là `ValueError`.
 
 ## Gợi ý

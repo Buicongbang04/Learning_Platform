@@ -3,15 +3,15 @@ inputs:
   tenants:
     - {name: phap-che, peak_requests_per_hour: 1200, prompt_tokens: 3000, output_tokens: 400}
     - {name: tin-dung, peak_requests_per_hour: 3000, prompt_tokens: 1500, output_tokens: 250}
-    - {name: tong-dai, peak_requests_per_hour: 9000, prompt_tokens: 800, output_tokens: 150}
+    - {name: tong-dai, peak_requests_per_hour: 12000, prompt_tokens: 800, output_tokens: 150}
   gpu: {prefill_tokens_per_second: 6000, decode_tokens_per_second: 900}
   utilization_cap: 0.6
   spare_gpus: 1
 outputs:
-  busy_gpus: 1.5046
+  busy_gpus: 1.7546
   gpus: 4
-  peak_utilization: 0.5015
-  shares: {phap-che: 0.2092, tin-dung: 0.2923, tong-dai: 0.4985}
+  peak_utilization: 0.5849
+  shares: {phap-che: 0.1794, tin-dung: 0.2507, tong-dai: 0.5699}
 ---
 
 # Kế hoạch GPU cho cụm inference dùng chung
@@ -21,11 +21,11 @@ outputs:
 Thông lượng đo: một L40S xử lý 6.000 token prompt mỗi giây và sinh 900 token mỗi giây, đo ngày 15/12/2026 với model 8B
 Q4_K_M trên llama.cpp, batch động.
 
-Tải lúc cao điểm: Tổng đài chiếm 50% thời gian GPU với 9.000 yêu cầu mỗi giờ, Tín dụng 29%, Pháp chế 21%. Tổng cộng cần
-khoảng 1,5 GPU chạy liên tục.
+Tải lúc cao điểm: Tổng đài chiếm 57% thời gian GPU với 12.000 yêu cầu mỗi giờ, Tín dụng 25%, Pháp chế 18%. Tổng cộng cần
+khoảng 1,75 GPU chạy liên tục.
 
 Trần sử dụng: chúng tôi đặt 60% vì độ trễ hàng đợi tăng vọt khi GPU gần đầy và đỉnh thật thường cao hơn đỉnh đo. Với 3 GPU
-phục vụ, mức dùng lúc cao điểm khoảng 50%.
+phục vụ, mức dùng lúc cao điểm khoảng 58%.
 
 Dự phòng: 1 GPU đứng chờ. Nếu một GPU hỏng giữa giờ cao điểm, GPU dự phòng nhận tải trong vài phút và người dùng chỉ thấy
 câu trả lời chậm hơn một nhịp.

@@ -1,4 +1,5 @@
 import random
+from types import MappingProxyType
 
 import pytest
 
@@ -82,6 +83,10 @@ def test_invalid_input(data, key):
     assert isinstance(excinfo.value, ValueError)
     if key:
         assert key in str(excinfo.value), f"thông báo lỗi phải nêu khoá {key}"
+
+
+def test_accepts_any_mapping():
+    assert same(mod().estimate(MappingProxyType(dict(BASE))), reference(BASE))
 
 
 def test_does_not_mutate_inputs():

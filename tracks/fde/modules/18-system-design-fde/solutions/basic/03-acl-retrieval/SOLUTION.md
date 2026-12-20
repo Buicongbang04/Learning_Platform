@@ -5,7 +5,8 @@
 Chuẩn hoá vector tài liệu một lần lúc dựng index (cosine thành tích vô hướng); khi tìm, **bỏ** tài liệu không có nhóm chung
 với người hỏi ngay trong lúc chấm điểm, rồi lấy k phần tử tốt nhất bằng `heapq.nsmallest` với khoá `(−điểm, id)`.
 
-Lời giải: `acl_retrieval.py`. Bản "top-k rồi lọc" để bộ chấm tự kiểm: `controls/post_filter.py`.
+Lời giải: `acl_retrieval.py`. Hai bản sai để bộ chấm tự kiểm: `controls/post_filter.py` (top-k rồi lọc) và
+`controls/over_fetch.py` (lấy dư 10 × k rồi lọc: "vá" phổ biến, vẫn hỏng khi hàng trăm tài liệu gần nhất thuộc nhóm khác).
 
 ## Ở hệ thống thật
 

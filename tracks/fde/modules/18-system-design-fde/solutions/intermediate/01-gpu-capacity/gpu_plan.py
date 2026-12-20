@@ -1,4 +1,5 @@
 import math
+from collections.abc import Mapping
 
 TOLERANCE = 1e-9
 
@@ -15,10 +16,10 @@ def _number(value, where: str, *, positive: bool = False) -> float:
 
 
 def plan(inputs: dict) -> dict:
-    if not isinstance(inputs, dict):
+    if not isinstance(inputs, Mapping):
         raise PlanError("đầu vào phải là mapping")
     gpu = inputs.get("gpu")
-    if not isinstance(gpu, dict):
+    if not isinstance(gpu, Mapping):
         raise PlanError("thiếu gpu")
     prefill = _number(gpu.get("prefill_tokens_per_second"), "gpu.prefill_tokens_per_second", positive=True)
     decode = _number(gpu.get("decode_tokens_per_second"), "gpu.decode_tokens_per_second", positive=True)
@@ -33,7 +34,7 @@ def plan(inputs: dict) -> dict:
         raise PlanError("tenants phải là list khác rỗng")
     seconds = {}
     for tenant in tenants:
-        name = tenant.get("name") if isinstance(tenant, dict) else None
+        name = tenant.get("name") if isinstance(tenant, Mapping) else None
         if not isinstance(name, str) or not name or name in seconds:
             raise PlanError(f"tên tenant rỗng hay trùng: {name!r}")
         rph = _number(tenant.get("peak_requests_per_hour"), f"{name}.peak_requests_per_hour")

@@ -25,10 +25,11 @@ không phải tin installer của chúng tôi.
 
 ## Vì sao manifest cập nhật cần hạn dùng? Không phải chữ ký là đủ sao?
 
-Chữ ký chứng minh manifest là thật, không chứng minh nó còn mới. Kẻ tấn công giữ một manifest cũ có chữ ký thật có thể chặn
-khách nhận bản vá mãi (freeze attack), hoặc đưa lại bản cũ có lỗ hổng (rollback, chặn bằng phiên bản tăng hẳn). Hạn dùng
-buộc phải có manifest mới định kỳ. Với site air-gapped, hạn dùng dài hơn chu kỳ chuyển gói của khách, ví dụ 60 ngày, và hết
-hạn thì installer báo rõ chứ không âm thầm chạy tiếp ở chế độ không kiểm.
+Chữ ký chứng minh manifest là thật, không chứng minh nó còn mới. Hạn dùng làm installer từ chối một gói cũ có chữ ký thật
+nhưng đã quá hạn; hạ về bản cũ có lỗ hổng thì chặn bằng phiên bản tăng hẳn. Còn freeze (kẻ tấn công hay đơn giản là quy
+trình chậm giữ khách mãi ở một bản cũ vì không ai đưa gói mới vào) thì installer không thấy được, vì không có gì được cài.
+Phát hiện freeze cần hệ thống đang chạy đọc `expires` của manifest đã cài và báo động khi quá hạn. Với site air-gapped, hạn
+dùng dài hơn chu kỳ chuyển gói của khách, ví dụ 60 ngày.
 
 ## Người dùng phàn nàn "trợ lý trả lời 'không tìm thấy' dù tài liệu phòng tôi có". Bạn nghi gì?
 
@@ -69,8 +70,9 @@ hiện tại.
 ## Tập đoàn có công ty con ở ba nước, mỗi nước có quy định lưu trữ. Embedding có bị ràng buộc không?
 
 Có. Embedding của một tài liệu khôi phục được một phần nội dung và thường bị coi là dữ liệu suy ra từ dữ liệu cá nhân; log
-câu hỏi chứa tên khách hàng; cache câu trả lời chứa nội dung. Tất cả nằm cùng vùng với tài liệu gốc. Model và metric số đã
-tổng hợp thường không bị ràng buộc. Kiến trúc là cell theo vùng, định tuyến theo vùng của dữ liệu, chỉ danh mục định tuyến
+câu hỏi chứa tên khách hàng; cache câu trả lời chứa nội dung. Tất cả nằm cùng vùng với tài liệu gốc. Model nền và metric số đã
+tổng hợp thường không bị ràng buộc; model fine-tune trên dữ liệu của khách thì có, vì nó có thể làm lộ dữ liệu
+huấn luyện. Kiến trúc là cell theo vùng, định tuyến theo vùng của dữ liệu, chỉ danh mục định tuyến
 và số tổng hợp là toàn cục. Tôi luôn đưa phần này cho bộ phận pháp chế của khách xác nhận, không tự kết luận thay họ.
 
 ## Khách chỉ có 4G chập chờn ở nhà máy. On-prem hay air-gapped?

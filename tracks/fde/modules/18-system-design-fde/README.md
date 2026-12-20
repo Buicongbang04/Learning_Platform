@@ -79,13 +79,15 @@ ai cầm USB đều có thể sửa nó. Bài basic 02 hiện thực phần lõi
 | Sửa tệp trong gói | sha256 và kích thước của từng tệp trong manifest đã ký |
 | Lộ một khoá ký | Chữ ký ngưỡng k trên n khoá, khoá giữ ở người và máy khác nhau |
 | Hạ về bản cũ có lỗ hổng (rollback) | Phiên bản phải tăng hẳn so với bản đang cài |
-| Giữ khách ở bản cũ mãi (freeze) | Manifest có hạn dùng |
+| Cài một gói cũ đã quá hạn | Manifest có hạn dùng; installer từ chối gói quá hạn |
+| Giữ khách ở bản cũ mãi (freeze) | Hệ thống **đang chạy** tự báo động khi manifest của bản đang cài quá hạn; hạn dùng một mình không phát hiện được |
 | Ghép chữ ký của bản này vào manifest bản khác (mix-and-match) | Chữ ký trên đúng các byte của manifest |
 | Thêm tệp lạ vào gói | Từ chối tệp không có trong manifest, tên đi ra ngoài thư mục |
 
 TUF đầy đủ tách vai trò (root, targets, snapshot, timestamp) với khoá và ngưỡng riêng, và có quy trình xoay khoá root; với
-site air-gapped, hạn dùng của manifest phải đủ dài cho chu kỳ chuyển gói của khách (vài tuần), đổi lại cửa sổ freeze dài
-hơn. Ngoài kỹ thuật, kênh cập nhật còn là **quy trình** của khách: ai mang gói vào, ai quét mã độc, hội đồng thay đổi nào
+site air-gapped, hạn dùng của manifest phải đủ dài cho chu kỳ chuyển gói của khách (vài tuần). Hạn dùng chỉ chặn việc cài gói
+cũ; muốn phát hiện freeze, sản phẩm đang chạy phải đọc `expires` của manifest đã cài và báo động (dashboard, email cho người
+vận hành) khi quá hạn mà chưa có gói mới. Ngoài kỹ thuật, kênh cập nhật còn là **quy trình** của khách: ai mang gói vào, ai quét mã độc, hội đồng thay đổi nào
 duyệt.
 
 ## 4. RAG có phân quyền
@@ -117,21 +119,27 @@ flowchart LR
     Q -.khi một GPU hỏng.-> S4[GPU dự phòng]
 ```
 
-Kế hoạch GPU bắt đầu từ **thông lượng đo được**, không từ datasheet: prefill (đọc prompt) và decode (sinh token) có thông
-lượng khác nhau vài lần, và phụ thuộc model, lượng tử hoá, độ dài ngữ cảnh, batch. Từ đó (bài intermediate 01):
+Giải phẫu độ trễ (prefill, decode, TTFT), vì sao cần headroom (hàng đợi) và cách cộng GPU dự phòng N+1 đã có ở
+[AE 21 mục 4: Ước lượng capacity và độ trễ](../../../ai-engineer/modules/21-ai-system-design/README.md). Bài intermediate 01
+dùng đúng công thức đó (thông lượng prefill và decode **đo được**, trần sử dụng, dự phòng) và thêm phần riêng của FDE: **nhiều
+tenant của cùng một khách dùng chung cụm GPU**.
 
-- giây GPU mỗi giờ của mỗi tenant = yêu cầu mỗi giờ × (token prompt / thông lượng prefill + token sinh / thông lượng decode);
-- số GPU bận liên tục = tổng / 3600; chia cho **trần sử dụng** (60–70%) vì độ trễ hàng đợi tăng rất nhanh khi gần đầy;
-- cộng **dự phòng** N+1 cho lúc một GPU hỏng giữa cao điểm.
+Cô lập tenant là phần khách sẽ hỏi:
 
-Cô lập tenant: hạn mức token theo tenant ở gateway, hàng đợi có ưu tiên, giới hạn độ dài ngữ cảnh theo tenant (một prompt
-100k token chiếm GPU rất lâu). Không có những thứ đó, tenant lớn nhất quyết định độ trễ của mọi tenant.
+- Hạn mức token theo tenant ở gateway, để tenant lớn vượt hạn mức thì chính nó xếp hàng.
+- Hàng đợi có ưu tiên (OTP, giao dịch trước; tác vụ nền sau) và giới hạn độ dài ngữ cảnh theo tenant (một prompt 100k token
+  chiếm GPU rất lâu).
+- Số liệu theo tenant (giây GPU, p95 độ trễ) để chia chi phí và để có con số khi hai phòng ban tranh cãi.
+- Khi nào tách hẳn: tenant có quy định cô lập riêng, hay tải lớn tới mức hạn mức làm nó luôn chậm.
+
+Không có những thứ đó, tenant lớn nhất quyết định độ trễ của mọi tenant.
 
 ## 6. Data residency
 
 Quy định lưu trữ dữ liệu theo vùng áp lên **mọi thứ suy ra từ dữ liệu**, không chỉ tài liệu gốc: chunk, embedding (khôi phục
-được một phần nội dung), log câu hỏi (thường chứa tên khách hàng), bộ nhớ đệm câu trả lời, bản sao lưu. Model (trọng số) và
-metric số đã tổng hợp thường không bị ràng buộc.
+được một phần nội dung), log câu hỏi (thường chứa tên khách hàng), bộ nhớ đệm câu trả lời, bản sao lưu. Model nền (trọng số tải về từ nhà phát hành) và metric số đã tổng hợp thường không bị
+ràng buộc; nhưng trọng số **fine-tune trên dữ liệu của khách** (kể cả adapter LoRA) là dữ liệu suy ra, có thể làm lộ dữ liệu
+huấn luyện, và theo quy định của dữ liệu gốc.
 
 Kiến trúc chuẩn là **cell theo vùng**: mỗi vùng một bản đầy đủ, không gọi chéo khi phục vụ; phần toàn cục chỉ là danh mục
 định tuyến (tenant nào ở vùng nào) và chỉ số tổng hợp. Định tuyến theo vùng của **dữ liệu**, không theo vị trí người dùng.

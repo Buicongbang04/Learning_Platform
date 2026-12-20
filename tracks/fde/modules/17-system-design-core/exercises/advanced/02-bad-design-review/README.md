@@ -27,10 +27,17 @@ FDE hay được gọi tới để cứu một hệ thống người khác dựn
 
 ## Tiêu chí đạt
 
-Bài advanced không có test. Tự chấm theo rubric trong `SOLUTION.md` của bài (6 mục, đạt khi ≥ 4): bắt được ít nhất 6
-trong 7 vấn đề của bản thiết kế; ước lượng tải của bước 1 bằng con số; xếp mức độ có lý do; thiết kế thay thế giải quyết
-các vấn đề nghiêm trọng; lộ trình không dừng cửa hàng và có cách quay lui; giọng văn dành cho khách, không công kích nhà
-thầu cũ.
+Bài advanced không có test. Tự chấm (hoặc nhờ người khác chấm) theo rubric dưới đây, chép nguyên văn từ `SOLUTION.md` của
+bài: 6 mục, đạt khi ≥ 4.
+
+| Mục | Đạt khi |
+| --- | --- |
+| Bắt vấn đề | Nêu ít nhất 6/7 vấn đề trên |
+| Ước lượng | Ước lượng tải của bước 1 và 2 bằng con số (dòng/phút cuối ngày) |
+| Mức độ | Xếp mức có lý do, nghiêm trọng là những gì gây mất dữ liệu hay sập |
+| Thay thế | Thiết kế mới giải quyết mọi vấn đề nghiêm trọng, có idempotency và retry có backoff |
+| Lộ trình | Chạy song song, thí điểm, có cách quay lui ở mỗi bước |
+| Giọng văn | Viết cho khách, không công kích nhà thầu cũ, mở đầu bằng điều cần làm |
 
 ## Gợi ý
 

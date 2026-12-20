@@ -8,7 +8,7 @@ replication, sharding, quorum). Module 18 áp chúng vào ràng buộc riêng c�
 
 Ba bài basic và hai bài intermediate là code có test (ước lượng, token bucket, consistent hashing, idempotency, quorum).
 Bài intermediate 03 là design doc: phần có cấu trúc chấm xác định (ước lượng tính lại bằng công thức của bài basic 01),
-phần lập luận chấm bằng LLM-judge local để tham khảo, như module 11–13. Hai bài advanced là design doc tự chấm theo rubric.
+phần lập luận chấm bằng LLM-judge local để tham khảo, như module 11–14. Hai bài advanced là design doc tự chấm theo rubric.
 
 Sau module này bạn sẽ:
 
@@ -122,38 +122,49 @@ sequenceDiagram
   chính xác hơn nhưng tốn bộ nhớ. Ở site khách, rate limit **phía client** để không vượt hạn mức của hệ thống lõi của khách
   quan trọng không kém rate limit phía server.
 
-## 5. Database: index, replication, sharding
+## 5. Dữ liệu ở site khách: RPO, RTO và nói chuyện với khách
 
-**Index** là quyết định đầu tiên và rẻ nhất. Truy vấn chính dùng khoá nào thì có index trên khoá đó; index ghép theo thứ tự
-cột lọc bằng trước, cột khoảng sau. Mỗi index làm ghi chậm hơn và tốn chỗ. Trước khi nói "cần sharding", hỏi "đã có index
-đúng chưa".
+Lý thuyết replication, partitioning và sharding đã có ở [DE 01 mục 6: Distributed systems căn bản](../../../data-engineer/modules/01-foundations/README.md)
+(leader–follower, đồng bộ và không đồng bộ, replication lag, partition theo khoá và theo khoảng). Phần này chỉ nói chỗ FDE
+khác: **khách** quyết định các con số, và bạn phải dịch thiết kế thành hậu quả cho họ.
 
-**Replication:**
+Hai con số phải chốt với khách trước khi chọn replication:
 
-- Leader–follower: ghi vào leader, đọc từ follower. Follower trễ (replication lag) nên "đọc lại ngay sau khi ghi" phải đọc từ
-  leader hoặc chờ.
-- Đồng bộ hay không đồng bộ: đồng bộ thì không mất dữ liệu khi leader chết nhưng mỗi lần ghi chờ follower (qua 1.000 km là
-  +10–15 ms); không đồng bộ thì nhanh nhưng mất vài giây dữ liệu khi chuyển leader. Đây là con số **RPO** bạn hứa với khách.
-- Failover tự động cần cơ chế chống hai leader (fencing, quorum); failover tay đơn giản hơn và hợp với đội vận hành nhỏ.
+| Con số | Câu hỏi cho khách | Quyết định kéo theo |
+| --- | --- | --- |
+| RPO (mất tối đa bao nhiêu dữ liệu) | "Nếu trung tâm dữ liệu chính cháy, anh chị chấp nhận mất bao nhiêu phút giao dịch?" | 0 → nhân bản đồng bộ sang site thứ hai (mỗi lần ghi chờ thêm một vòng đi về: ~10–15 ms qua 1.000 km); vài phút → không đồng bộ và backup WAL liên tục |
+| RTO (bao lâu chạy lại) | "Hệ thống dừng bao lâu thì nghiệp vụ dừng theo?" | Vài phút → failover tự động, cần chống hai leader; vài giờ → failover tay theo runbook, hợp đội vận hành nhỏ |
 
-**Sharding** chia dữ liệu theo khoá: theo tenant (cô lập tốt, tenant lớn thành shard nóng), theo hash (đều, nhưng truy vấn
-ngang nhiều shard đắt), theo khoảng thời gian (dọn dữ liệu cũ dễ, shard mới nhất nóng). Chuyển shard khi thêm node là phần
-khó; consistent hashing giảm lượng dữ liệu phải chuyển. Partition theo thời gian **trong một** Postgres (drop partition cũ)
-giải quyết được nhiều bài "dữ liệu lớn dần" mà không cần sharding.
+Ba thói quen:
 
-## 6. Consistency: quorum, CAP và PACELC
+- **Hỏi theo loại dữ liệu, không theo hệ thống.** Giao dịch có RPO 0, log truy cập chịu mất vài phút, cache không cần backup.
+- **Biến con số thành bài diễn tập.** RPO và RTO chỉ có thật khi đã khôi phục thử và đo; ghi biên bản cho khách (module 09 có
+  bài restore thật).
+- **Hỏi trước khi nói "cần sharding".** Ở site khách, thứ thường thiếu là index đúng, partition theo thời gian và drop
+  partition cũ, replica đọc cho báo cáo. Sharding thêm một hệ thống phân tán mà đội vận hành của khách phải trực đêm.
 
-**Quorum** (bài intermediate 02): N bản sao, ghi chờ W, đọc hỏi R. `R + W > N` thì mọi tập đọc giao mọi tập ghi, nên đọc
-thấy lần ghi thành công gần nhất. `W = N` làm ghi dừng khi một bản sao hỏng; `R = 1, W = 1` nhanh nhất và có thể đọc cũ.
-Giới hạn thật: phiên bản cần đồng hồ hay vector clock, ghi thất bại có thể để lại dữ liệu "nửa vời", sloppy quorum phá đảm
-bảo giao nhau.
+Câu nói với khách nên ở dạng hậu quả: "Nếu máy chủ chính ở Hà Nội hỏng, hệ thống chuyển sang TP.HCM trong khoảng 5 phút; giao
+dịch của tối đa 10 giây cuối có thể phải nhập lại." Không phải "chúng tôi dùng async streaming replication".
 
-**CAP** chỉ nói về lúc mạng phân vùng: chọn trả lời (có thể cũ) hay từ chối. **PACELC** thêm phần đời thường: **khi không
-phân vùng**, chọn giữa độ trễ và nhất quán. Với khách, nói bằng hậu quả: "nếu đường truyền giữa hai trung tâm đứt, chi nhánh
-B vẫn đọc được số dư nhưng có thể chậm vài giây so với chi nhánh A; ghi chuyển khoản ở B bị từ chối cho tới khi nối lại".
+## 6. Nhất quán: dịch quorum và PACELC thành hậu quả cho khách
 
-Mức nhất quán cần chọn theo dữ liệu, không theo hệ thống: số dư và tồn kho cần nhất quán mạnh; số lượt xem, gợi ý, thông báo
-khuyến mãi chịu được nhất quán cuối cùng.
+CAP, PACELC, các mức nhất quán và quorum đã có ở [DE 03 mục 2: CAP, PACELC và consistency models](../../../data-engineer/modules/03-nosql/README.md);
+bài [DE 01 advanced 01](../../../data-engineer/modules/01-foundations/exercises/advanced/01-consistent-hashing-quorum/README.md)
+cài HashRing và QuorumStore có read repair. Bài basic 03 và intermediate 02 của module này **không** lặp lại bài đó: chúng
+chấm bằng **tính chất** (không cố định hàm băm hay cách chọn replica), thêm tính ổn định giữa các tiến trình, ghi thiếu quorum
+để lại dữ liệu nửa vời và replica hỏng rồi sống lại với dữ liệu cũ, những thứ bạn sẽ phải giải thích ở site khách.
+
+Phần của FDE là chọn mức nhất quán **theo dữ liệu** cùng khách và nói được cái giá:
+
+| Dữ liệu | Câu hỏi cho khách | Thường chọn |
+| --- | --- | --- |
+| Số dư, tồn kho, hạn mức | "Hai chi nhánh cùng thấy số dư khác nhau trong 5 giây có được không?" | Nhất quán mạnh; chấp nhận từ chối ghi khi mất kết nối giữa hai site |
+| Hộp thư thông báo, lịch sử | "Tin mới hiện chậm vài giây có sao không?" | Nhất quán cuối cùng; luôn trả lời được |
+| Số liệu báo cáo | "Báo cáo trễ 15 phút có được không?" | Replica hay kho riêng, cập nhật định kỳ |
+
+PACELC dịch thành hai câu cho khách: khi đường truyền giữa hai site **đứt**, hệ thống từ chối ghi hay cho ghi rồi giải xung
+đột sau; khi mọi thứ **bình thường**, mỗi giao dịch chờ thêm 12 ms để hai site cùng có dữ liệu hay trả lời ngay. Để khách chọn
+theo từng loại dữ liệu trong bảng trên, và ghi lựa chọn vào tài liệu bàn giao.
 
 ## 7. Ôn nhanh: các module hạ tầng liên quan
 

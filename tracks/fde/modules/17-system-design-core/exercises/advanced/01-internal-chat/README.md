@@ -28,10 +28,17 @@ trúc (có sơ đồ), đào sâu (đường đi của một tin tới thiết b
 
 ## Tiêu chí đạt
 
-Bài advanced không có test. Tự chấm (hoặc nhờ người khác chấm) theo rubric trong `SOLUTION.md` của bài; rubric chấm 6 mục,
-đạt khi ≥ 4. Các mục: ước lượng có con số và dẫn tới quyết định; thứ tự tin trong một cuộc trò chuyện được bảo đảm bằng cơ
-chế cụ thể; fan-out nhóm lớn có cách riêng; thiết bị tắt nhận đủ tin không trùng; mất một trung tâm dữ liệu có kế hoạch
-và con số RPO/RTO; ít nhất hai đánh đổi có lý do gắn với khách này.
+Bài advanced không có test. Tự chấm (hoặc nhờ người khác chấm) theo rubric dưới đây, chép nguyên văn từ `SOLUTION.md` của
+bài: 6 mục, đạt khi ≥ 4.
+
+| Mục | Đạt khi |
+| --- | --- |
+| Ước lượng dẫn tới quyết định | Có số tin/giây và dung lượng 7 năm, và ít nhất một quyết định được biện minh bằng con số đó |
+| Thứ tự tin | Nêu cơ chế số thứ tự theo cuộc trò chuyện (không phải đồng hồ máy) |
+| Fan-out nhóm lớn | Có cách riêng cho nhóm hàng nghìn người, với ngưỡng cụ thể |
+| Thiết bị tắt | Kéo lại theo mốc đã nhận, khử trùng ở thiết bị; không mất, không trùng |
+| Mất một trung tâm | Nêu RPO, RTO bằng con số và chọn đồng bộ hay không đồng bộ có lý do |
+| Đánh đổi | Ít nhất hai đánh đổi gắn với khách này (tự vận hành, đội vận hành, quy định 7 năm) |
 
 ## Gợi ý
 

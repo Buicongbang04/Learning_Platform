@@ -34,12 +34,12 @@ Viết lớp `Index(docs)` trong `starter/acl_retrieval.py`, với `search(query
 `tests/test_acl_retrieval.py`:
 
 - `test_simple_search`, `test_ties_broken_by_id`, `test_invalid_input`.
-- `test_recall_when_nearest_are_forbidden`: 40 tài liệu gần nhất thuộc nhóm `board`, người hỏi thuộc `staff`: vẫn đủ 5
-  kết quả, đúng 5 tài liệu `staff` gần nhất.
+- `test_recall_when_nearest_are_forbidden`: 250 tài liệu gần nhất thuộc nhóm `board`, người hỏi thuộc `staff`: vẫn đủ 5
+  kết quả, đúng 5 tài liệu `staff` gần nhất. `test_single_result_behind_many_forbidden`: 500 tài liệu cấm, `k = 1`.
 - `test_no_forbidden_citation`, `test_fewer_allowed_than_k`.
 - `test_random_against_reference`: 30 kho ngẫu nhiên × 5 truy vấn (seed cố định), so với lọc rồi xếp hạng vét cạn.
-- Với `SOLUTION=1`, `test_post_filter_control_is_caught` chạy bản "top-k rồi lọc" trong `solutions/` và đòi nó trượt
-  test recall (bộ chấm tự kiểm rằng nó bắt được lỗi này).
+- Với `SOLUTION=1`, `test_filter_after_fetch_controls_are_caught` chạy hai bản sai trong `solutions/`: "top-k rồi lọc" và
+  "lấy dư 10 × k rồi lọc", và đòi cả hai trượt test recall (bộ chấm tự kiểm rằng nó bắt được hai lỗi này).
 
 ## Gợi ý
 

@@ -10,7 +10,6 @@ ex = Exercise(__file__)
 HERE = Path(__file__).resolve().parent
 BRIEF = yaml.safe_load((HERE / "fixtures" / "brief.yaml").read_text(encoding="utf-8"))
 SOLUTION = HERE.parents[3] / "solutions" / "intermediate" / "02-bank-rag-design"
-KEY = yaml.safe_load((SOLUTION / "key.yaml").read_text(encoding="utf-8"))["accepted"]
 CONTROL = SOLUTION / "controls" / "rag-design-vague.md"
 RUBRIC = HERE.parent / "rubric.yaml"
 CHOICES = {
@@ -22,6 +21,13 @@ CHOICES = {
 MIN_BODY = 600
 
 
+def key() -> dict:
+    path = SOLUTION / "key.yaml"
+    if not path.is_file():
+        pytest.fail(f"Thiếu {path}: bộ chấm cần tập chấp nhận trong solutions/")
+    return yaml.safe_load(path.read_text(encoding="utf-8"))["accepted"]
+
+
 def doc() -> dict:
     return fdesoft.frontmatter(ex.path("rag-design.md"))
 
@@ -30,19 +36,20 @@ def doc() -> dict:
 def test_choice_defensible(field):
     value = doc().get(field)
     assert value in CHOICES[field], f"`{field}` phải là một trong {sorted(CHOICES[field])}"
-    assert value in KEY[field], f"`{field}: {value}` vi phạm một ràng buộc trong brief"
+    assert value in key()[field], f"`{field}: {value}` vi phạm một ràng buộc trong brief"
 
 
 def test_residency():
     residency = doc().get("residency")
     assert isinstance(residency, dict), "`residency` phải là mapping {data_center, leaves_site}"
     assert residency.get("data_center") in BRIEF["facts"]["data_centers"], "`residency.data_center` là một trung tâm của ngân hàng"
-    assert residency.get("leaves_site") is False, "`residency.leaves_site`: theo brief dữ liệu không được rời trung tâm dữ liệu"
+    assert residency.get("leaves_site") in key()["leaves_site"] and isinstance(residency.get("leaves_site"), bool), \
+        "`residency.leaves_site`: theo brief dữ liệu không được rời trung tâm dữ liệu"
 
 
 def test_audit_retention():
     value = doc().get("audit_retention_years")
-    assert isinstance(value, int) and not isinstance(value, bool) and value >= KEY["audit_retention_years"], \
+    assert isinstance(value, int) and not isinstance(value, bool) and value >= key()["audit_retention_years"], \
         "`audit_retention_years` phải là số nguyên, không ít hơn quy định trong brief"
 
 

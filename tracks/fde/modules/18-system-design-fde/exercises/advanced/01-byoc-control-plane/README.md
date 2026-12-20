@@ -31,10 +31,17 @@ Có sơ đồ (mermaid hoặc tương đương). Tối đa khoảng 4 trang.
 
 ## Tiêu chí đạt
 
-Bài advanced không có test. Tự chấm theo rubric trong `SOLUTION.md` của bài (6 mục, đạt khi ≥ 4): ranh giới dữ liệu rõ;
-kênh điều khiển kéo ra từ data plane, không cần cổng vào; quyền tối thiểu với ExternalId và permission boundary; data plane
-chạy tiếp khi mất control plane; mọi hành động của nhà cung cấp có vết trong tài khoản khách; cập nhật có canary và quay
-lui theo khách.
+Bài advanced không có test. Tự chấm (hoặc nhờ người khác chấm) theo rubric dưới đây, chép nguyên văn từ `SOLUTION.md` của
+bài: 6 mục, đạt khi ≥ 4.
+
+| Mục | Đạt khi |
+| --- | --- |
+| Ranh giới dữ liệu | Liệt kê rõ dữ liệu được ra và không bao giờ ra |
+| Kênh kéo | Data plane gọi ra, không cổng vào; lệnh có chữ ký |
+| Quyền tối thiểu | ExternalId mỗi khách, permission boundary của khách, phiên ngắn, break-glass có duyệt |
+| Độc lập khi mất kết nối | Data plane chạy tiếp, nêu người dùng thấy gì |
+| Kiểm toán | Hành động của nhà cung cấp có vết trong tài khoản khách (CloudTrail, log của agent) |
+| Phát hành | Canary qua nhiều khách, tự dừng, quay lui theo khách, khách hoãn được |
 
 ## Gợi ý
 

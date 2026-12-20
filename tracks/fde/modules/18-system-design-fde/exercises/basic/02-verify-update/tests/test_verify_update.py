@@ -144,6 +144,39 @@ def test_path_traversal_name(tmp_path):
     rejected(build(bundle, raw), "artifact")
 
 
+def test_symlink_artifact(tmp_path):
+    (tmp_path / "bundle").mkdir()
+    bundle = build(tmp_path / "bundle")
+    real = tmp_path / "real.yaml"
+    real.write_bytes(FILES["compose.yaml"])
+    (bundle / "compose.yaml").unlink()
+    (bundle / "compose.yaml").symlink_to(real)
+    rejected(bundle, "artifact")
+
+
+def test_absolute_path_name(tmp_path):
+    raw = manifest(extra={"/etc/hostname": {"sha256": "0" * 64, "size": 1}})
+    rejected(build(tmp_path, raw), "artifact")
+
+
+def test_short_version_is_format(tmp_path):
+    rejected(build(tmp_path, manifest(version="1.4")), "format")
+
+
+def test_expires_without_timezone_is_format(tmp_path):
+    rejected(build(tmp_path, manifest(expires="2027-03-31T00:00:00")), "format")
+
+
+def test_product_checked_before_expiry(tmp_path):
+    rejected(build(tmp_path, manifest(product="other", expires="2020-01-01T00:00:00+00:00")), "product")
+
+
+def test_signatures_object_is_format(tmp_path):
+    raw = manifest()
+    by_key = {kid: sig["sig"] for kid, sig in zip(("release-0", "release-1"), sign(raw, [(k, KEYS[k]) for k in ("release-0", "release-1")]))}
+    rejected(build(tmp_path, raw, signatures=by_key), "format")
+
+
 @pytest.mark.parametrize("threshold", [0, 4, True])
 def test_bad_threshold(tmp_path, threshold):
     with pytest.raises(ValueError):

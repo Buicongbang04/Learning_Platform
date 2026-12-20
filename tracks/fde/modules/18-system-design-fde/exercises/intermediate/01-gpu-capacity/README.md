@@ -23,6 +23,9 @@ Ba phòng ban của ngân hàng (hư cấu) dùng chung một cụm GPU on-prem 
 Tổng đài có làm chậm Pháp chế lúc cao điểm không. Bài này viết công cụ tính số GPU theo công thức công bố, rồi viết tờ kế
 hoạch mà bộ chấm tính lại được.
 
+Lý thuyết prefill, decode, headroom và N+1: [AE 21 mục 4](../../../../../../ai-engineer/modules/21-ai-system-design/README.md).
+Bài này dùng công thức đó cho trường hợp nhiều tenant của một khách dùng chung cụm.
+
 ## Đề bài
 
 **Phần 1: `starter/gpu_plan.py`.** Viết `plan(inputs)`:

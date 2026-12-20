@@ -1,4 +1,5 @@
 import math
+from collections.abc import Mapping
 
 SECONDS_PER_DAY = 86_400
 NUMBERS = ("daily_users", "writes_per_user", "reads_per_user", "peak_factor", "bytes_per_write", "bytes_per_read")
@@ -11,7 +12,7 @@ class InputError(ValueError):
 
 
 def _validate(inputs) -> dict:
-    if not isinstance(inputs, dict):
+    if not isinstance(inputs, Mapping):
         raise InputError("đầu vào phải là mapping")
     missing = [k for k in KEYS if k not in inputs]
     extra = [k for k in inputs if k not in KEYS]

@@ -28,10 +28,17 @@ Viết `starter/residency-design.md`:
 
 ## Tiêu chí đạt
 
-Bài advanced không có test. Tự chấm theo rubric trong `SOLUTION.md` của bài (6 mục, đạt khi ≥ 4): bản đồ dữ liệu đủ và đúng
-(kể cả embedding và log); cell theo vùng không phụ thuộc chéo khi phục vụ; định tuyến theo vùng của **dữ liệu**, không theo
-vị trí người dùng; chỉ dữ liệu tổng hợp đi qua biên giới; backup trong vùng hay vùng được phép; có bằng chứng kiểm toán cụ
-thể.
+Bài advanced không có test. Tự chấm (hoặc nhờ người khác chấm) theo rubric dưới đây, chép nguyên văn từ `SOLUTION.md` của
+bài: 6 mục, đạt khi ≥ 4.
+
+| Mục | Đạt khi |
+| --- | --- |
+| Bản đồ dữ liệu | Có cả embedding và log câu hỏi, giải thích vì sao chúng bị ràng buộc |
+| Cell theo vùng | Không phụ thuộc chéo vùng khi phục vụ; nêu rõ phần toàn cục |
+| Định tuyến | Theo vùng của dữ liệu; có cách xử lý câu hỏi chạm nhiều vùng |
+| Dữ liệu qua biên giới | Chỉ tổng hợp, có ngưỡng chống suy ra cá nhân |
+| Backup | Trong vùng hay vùng được phép, có khôi phục thử |
+| Bằng chứng | Ít nhất ba loại bằng chứng cụ thể cho kiểm toán |
 
 ## Gợi ý
 

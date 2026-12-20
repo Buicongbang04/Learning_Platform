@@ -21,7 +21,7 @@ rõ từng bước**, vì bài intermediate 03 tính lại con số trong design
 
 Viết `estimate(inputs)` trong `starter/estimate.py` (Python 3.12, chỉ thư viện chuẩn).
 
-**Đầu vào** là mapping có **đúng** 8 khoá:
+**Đầu vào** là mapping (bất kỳ `collections.abc.Mapping`, không chỉ `dict`) có **đúng** 8 khoá:
 
 | Khoá | Kiểu | Ý nghĩa |
 | --- | --- | --- |
@@ -59,7 +59,7 @@ Ví dụ: 1 triệu DAU, 10 ghi và 50 đọc mỗi người, cao điểm ×3, 1
 - `test_formula`: 6 ca biên (không user, chỉ đọc, chỉ ghi, không có đỉnh, một ngày một bản sao, số thực lớn).
 - `test_scaling_properties`: 20 bộ ngẫu nhiên (seed cố định) khớp công thức; gấp đôi user thì mọi con số gấp đôi.
 - `test_invalid_input`: 10 dạng đầu vào sai đều `InputError`, thông báo nêu khoá.
-- `test_does_not_mutate_inputs`.
+- `test_accepts_any_mapping` (`MappingProxyType`), `test_does_not_mutate_inputs`.
 
 ## Gợi ý
 

@@ -4,7 +4,8 @@
 
 - **Bản đồ dữ liệu:** tài liệu, chunk, embedding, log câu hỏi và câu trả lời, phản hồi người dùng đều là dữ liệu của vùng
   (embedding và log chứa hay suy ra được nội dung). Danh tính có thể ở IdP toàn cục nếu chỉ chứa thông tin nhân viên được
-  phép; model (trọng số) không phải dữ liệu khách, dùng chung được; metric số tổng hợp không chứa nội dung, đi ra được.
+  phép; model nền (trọng số tải từ nhà phát hành) không phải dữ liệu khách, dùng chung được, nhưng trọng số hay adapter fine-tune trên
+  dữ liệu của một vùng là dữ liệu suy ra và ở lại vùng đó; metric số tổng hợp không chứa nội dung, đi ra được.
 - **Cell theo vùng:** mỗi nước một cell đầy đủ (ứng dụng, kho, chỉ mục, GPU hay endpoint model trong vùng), không gọi chéo
   khi phục vụ. Thành phần toàn cục duy nhất: danh mục định tuyến (tenant/công ty con → vùng) và kho metric tổng hợp.
 - **Định tuyến:** theo vùng của dữ liệu được hỏi, không theo vị trí người hỏi. Nhân viên Việt Nam ở Đức vẫn đi vào cell Việt
