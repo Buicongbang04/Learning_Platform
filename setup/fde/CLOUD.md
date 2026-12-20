@@ -149,6 +149,16 @@ uv run python -m fdecloud sweep aws --run-id <run_id> --yes
 - **`sweep`** bắt buộc `--run-id` (không wildcard). Nó chỉ xoá tài nguyên tính phí mang **đúng** `fde-run=<run_id>`,
   ở cả hai account, theo thứ tự spot request (huỷ trước để spot không dựng lại instance), instance, load balancer, NAT,
   endpoint, EIP, volume, snapshot. Tài nguyên khác cùng tag được báo "xoá tay". Thiếu `--yes` thì chỉ liệt kê.
-- `leftovers`/`sweep` hiện có cho `aws`. GCP và Azure làm cùng Cloud lab C2, khi đã chọn cloud.
+- **`leftovers gcp`** (`--project`, mặc định `FDE_GCP_PROJECT`) dùng `gcloud asset search-all-resources` (cần bật API
+  `cloudasset.googleapis.com` và quyền `cloudasset.assets.searchAllResources`): mọi VM, disk, snapshot, IP tĩnh, Cloud
+  Router, forwarding rule và bucket không mang label `fde-run` hay mang đúng `run_id`, cộng mọi tài nguyên khác mang label
+  khớp. `gcloud` chạy với env bỏ `AWS_*`, `GOOGLE_*`, `ARM_*`, `AZURE_*`; có `FDE_GCP_CREDENTIALS_FILE` thì dùng tệp đó.
+- `sweep` chỉ có cho `aws`. Trên GCP, dọn bằng `tofu destroy` rồi xoá tay theo danh sách của `leftovers gcp`. Azure chưa có
+  `leftovers` (C2 mặc định GCP).
+
+Test live apply bằng `fdecloud.live_stack(src, cloud, variables=...)`: chép cấu hình vào thư mục tạm, `init` bằng provider
+trong mirror offline, đặt `TF_VAR_tags` (hai tag ở trên), `TF_VAR_run_id` và biến của bài, rồi luôn chạy `destroy` khi thoát
+khối `with`, kể cả khi lỗi hay Ctrl-C. Destroy lỗi thì test fail kèm lệnh `leftovers` và `sweep`. Sau khối `with`, test đòi
+`leftovers` rỗng.
 
 Trần mỗi lần chạy, cách dựng budget và chi phí ước tính nằm trong README và `COST.md` của từng lab.

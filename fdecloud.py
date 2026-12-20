@@ -6,6 +6,7 @@ Test live chỉ chạy khi `require_cloud` thấy đủ ba điều kiện (`FDE_
 
     uv run python -m fdecloud mirror
     uv run python -m fdecloud leftovers aws [--run-id ID] [--region R]
+    uv run python -m fdecloud leftovers gcp [--run-id ID] [--project P]
     uv run python -m fdecloud sweep aws --run-id ID [--region R] [--yes]
 """
 
@@ -23,6 +24,8 @@ import subprocess
 import sys
 import tempfile
 import uuid
+import warnings
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
@@ -117,6 +120,11 @@ ENDPOINT_STATES = ["pendingAcceptance", "pending", "available"]
 SPOT_STATES = ["open", "active"]
 ELB_TAG_BATCH = 20
 SWEEP_ORDER = ("spot-request", "instance", "load-balancer", "nat-gateway", "vpc-endpoint", "elastic-ip", "volume", "snapshot")
+GCP_BILLABLE = ("compute.googleapis.com/Instance", "compute.googleapis.com/Disk", "compute.googleapis.com/Snapshot",
+                "compute.googleapis.com/Address", "compute.googleapis.com/Router", "compute.googleapis.com/ForwardingRule",
+                "storage.googleapis.com/Bucket")
+GCP_TIMEOUT = 120
+LIVE_TIMEOUT = 3600
 AWS_PROFILES = (("vendor", "FDE_AWS_VENDOR_PROFILE"), ("customer", "FDE_AWS_CUSTOMER_PROFILE"))
 DEFAULT_PROFILE_REASON = ("profile `default` thường mang credential dài hạn hay credential chung của máy; dùng profile "
                           "SSO riêng của lab để chi phí và quyền chỉ rơi vào đúng tài khoản lab")
@@ -644,6 +652,65 @@ def require_cloud(provider: str, *, cap_usd: float, customer: bool = False) -> C
     return CloudEnv(provider, env, run_id, tags, cap_usd)
 
 
+class LiveStack:
+    """Một cấu hình OpenTofu apply thật bằng credential của `CloudEnv`. Chỉ dùng qua `live_stack`."""
+
+    def __init__(self, workdir: Path, env: dict[str, str], timeout: float):
+        self.workdir, self.env, self.timeout = workdir, env, timeout
+
+    def run(self, *args: str, check: bool = True) -> subprocess.CompletedProcess:
+        result = subprocess.run(["tofu", *args], cwd=self.workdir, env=self.env, capture_output=True, text=True,
+                                timeout=self.timeout)
+        if check and result.returncode != 0:
+            pytest.fail(f"`tofu {' '.join(args)}` lỗi:\n{_short(result.stderr or result.stdout)}")
+        return result
+
+    def apply(self) -> None:
+        self.run("apply", "-auto-approve", "-input=false", "-no-color")
+
+    def output(self) -> dict:
+        data = json.loads(self.run("output", "-json").stdout or "{}")
+        return {name: item.get("value") for name, item in data.items()}
+
+
+@contextmanager
+def live_stack(src: Path, cloud: CloudEnv, *, variables: dict | None = None, timeout: float = LIVE_TIMEOUT):
+    """Chép `src` vào thư mục tạm, `init` bằng provider trong mirror offline, rồi trả `LiveStack` để test `apply`.
+    Env là `cloud.env` cộng `TF_VAR_tags` (tag/label `fde-run`, `fde-expires`), `TF_VAR_run_id` và `variables`
+    (`TF_VAR_<tên>`; giá trị không phải chuỗi được mã hoá JSON). Khi thoát, kể cả khi lỗi hay Ctrl-C, luôn chạy
+    `destroy -auto-approve`; destroy lỗi thì fail kèm lệnh `leftovers` và `sweep` của `run_id`. Test tự kiểm
+    `leftovers` sau khối `with`."""
+    root = Path(tempfile.mkdtemp(prefix=f"fde-live-{cloud.run_id}-"))
+    workdir = root / "work"
+    shutil.copytree(src, workdir, ignore=shutil.ignore_patterns(*COPY_IGNORE))
+    env = dict(cloud.env)
+    env["TF_CLI_CONFIG_FILE"] = str(_static_config(root))
+    env["TF_IN_AUTOMATION"] = "1"
+    env["TF_VAR_tags"] = json.dumps(cloud.tags)
+    env["TF_VAR_run_id"] = cloud.run_id
+    for name, value in (variables or {}).items():
+        env[f"TF_VAR_{name}"] = value if isinstance(value, str) else json.dumps(value)
+    stack = LiveStack(workdir, env, timeout)
+    failed = False
+    try:
+        stack.run("init", "-input=false", "-no-color")
+        yield stack
+    except BaseException:
+        failed = True
+        raise
+    finally:
+        result = stack.run("destroy", "-auto-approve", "-input=false", "-no-color", check=False)
+        shutil.rmtree(root, ignore_errors=True)
+        if result.returncode != 0:
+            message = (f"`tofu destroy` lỗi, tài nguyên có thể còn chạy và tính phí:\n{_short(result.stderr)}\n"
+                       f"Kiểm: uv run python -m fdecloud leftovers {cloud.provider} --run-id {cloud.run_id}\n"
+                       f"Xoá (AWS): uv run python -m fdecloud sweep aws --run-id {cloud.run_id} --yes")
+            if failed:
+                warnings.warn(message, stacklevel=2)
+            else:
+                pytest.fail(message)
+
+
 def _aws_sessions(region: str) -> dict:
     import boto3
 
@@ -721,20 +788,72 @@ def _region(region: str | None) -> str:
 
 def _require_aws(provider: str) -> None:
     if provider != "aws":
-        raise NotImplementedError(f"{provider}: leftovers/sweep mới có cho aws; GCP/Azure làm cùng Cloud lab C2")
+        raise NotImplementedError(f"{provider}: sweep chỉ có cho aws; leftovers có cho aws và gcp")
+
+
+def _gcp_runner(args: list[str]) -> str:
+    env = {name: value for name, value in os.environ.items() if not name.startswith(("AWS_", "GOOGLE_", "ARM_", "AZURE_"))}
+    credentials = os.environ.get("FDE_GCP_CREDENTIALS_FILE", "").strip()
+    if credentials:
+        env["CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE"] = credentials
+    result = subprocess.run(["gcloud", *args], capture_output=True, text=True, timeout=GCP_TIMEOUT, env=env)
+    if result.returncode != 0:
+        raise ValueError(f"gcloud {' '.join(args[:3])} lỗi: {_short(result.stderr)}")
+    return result.stdout
+
+
+def _gcp_search(runner, project: str, **flags: str) -> list[dict]:
+    args = ["asset", "search-all-resources", f"--scope=projects/{project}", "--format=json"]
+    args += [f"--{name.replace('_', '-')}={value}" for name, value in flags.items()]
+    try:
+        data = json.loads(runner(args) or "[]")
+    except ValueError as error:
+        raise ValueError(f"gcloud asset search-all-resources trả về không phải JSON: {error}") from None
+    return data if isinstance(data, list) else []
+
+
+def _gcp_leftovers(run_id: str | None, project: str | None, runner=None) -> list[str]:
+    project = (project or os.environ.get("FDE_GCP_PROJECT", "")).strip()
+    if not project:
+        raise ValueError("Cần project: truyền --project hoặc đặt FDE_GCP_PROJECT")
+    runner = runner or _gcp_runner
+    found, seen = [], set()
+    for item in _gcp_search(runner, project, asset_types=",".join(GCP_BILLABLE)):
+        labels = item.get("labels") or {}
+        if RUN_TAG in labels and run_id is not None and labels[RUN_TAG] != run_id:
+            continue
+        seen.add(item.get("name"))
+        found.append(f"[{project}] {item.get('assetType')} {item.get('name')}: "
+                     + (f"{RUN_TAG}={labels[RUN_TAG]}" if RUN_TAG in labels else f"không có label {RUN_TAG}"))
+    query = f"labels.{RUN_TAG}={run_id}" if run_id else f"labels.{RUN_TAG}:*"
+    for item in _gcp_search(runner, project, query=query):
+        if item.get("name") not in seen:
+            found.append(f"[{project}] {item.get('assetType')} {item.get('name')}: "
+                         f"{RUN_TAG}={(item.get('labels') or {}).get(RUN_TAG, '')}")
+    return found
 
 
 def _run_id(run_id: str | None) -> str | None:
     return (run_id or "").strip() or None
 
 
-def leftovers(provider: str, *, run_id: str | None, region: str | None = None, sessions: dict | None = None) -> list[str]:
-    """Tài nguyên còn sót trong region của lab, quét account vendor và (nếu đặt `FDE_AWS_CUSTOMER_PROFILE`) customer:
-    (1) mọi tài nguyên tính phí (instance, spot request, volume, snapshot, Elastic IP, NAT gateway, VPC endpoint, load
-    balancer ELBv2) không mang tag `fde-run` hoặc mang đúng `run_id` (hay mọi `fde-run` khi `run_id` rỗng); (2) mọi tài
-    nguyên khác mang tag `fde-run` khớp (qua Resource Groups Tagging API). Rỗng nghĩa là sạch."""
-    _require_aws(provider)
+def leftovers(provider: str, *, run_id: str | None, region: str | None = None, sessions: dict | None = None,
+              project: str | None = None, runner=None) -> list[str]:
+    """Tài nguyên còn sót. Rỗng nghĩa là sạch.
+
+    AWS: quét region của lab, account vendor và (nếu đặt `FDE_AWS_CUSTOMER_PROFILE`) customer: (1) mọi tài nguyên tính
+    phí (instance, spot request, volume, snapshot, Elastic IP, NAT gateway, VPC endpoint, load balancer ELBv2) không mang
+    tag `fde-run` hoặc mang đúng `run_id` (hay mọi `fde-run` khi `run_id` rỗng); (2) mọi tài nguyên khác mang tag
+    `fde-run` khớp (qua Resource Groups Tagging API).
+
+    GCP: quét project (`project` hay `FDE_GCP_PROJECT`) bằng `gcloud asset search-all-resources` (Cloud Asset Inventory,
+    cần API `cloudasset.googleapis.com`): (1) mọi tài nguyên tính phí trong `GCP_BILLABLE` (VM, disk, snapshot, IP tĩnh,
+    Cloud Router, forwarding rule, bucket) không mang label `fde-run` hoặc mang đúng `run_id`; (2) mọi tài nguyên khác
+    mang label `fde-run` khớp. `runner(args) -> stdout` thay `gcloud` trong test."""
     run_id = _run_id(run_id)
+    if provider == "gcp":
+        return _gcp_leftovers(run_id, project, runner)
+    _require_aws(provider)
     region = _region(region)
     found = []
     for label, session in (sessions or _aws_sessions(region)).items():
@@ -806,6 +925,7 @@ def main(argv: list[str] | None = None) -> int:
     scan.add_argument("provider", choices=sorted(PROFILE_VARS))
     scan.add_argument("--run-id")
     scan.add_argument("--region")
+    scan.add_argument("--project")
     clean = commands.add_parser("sweep", help="xoá tài nguyên mang đúng fde-run=<run-id>")
     clean.add_argument("provider", choices=sorted(PROFILE_VARS))
     clean.add_argument("--run-id", required=True)
@@ -818,7 +938,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(path)
             return 0
         if args.command == "leftovers":
-            items = leftovers(args.provider, run_id=args.run_id, region=args.region)
+            items = leftovers(args.provider, run_id=args.run_id, region=args.region, project=args.project)
             print("\n".join(items) if items else "Không còn tài nguyên sót.")
             return 1 if items else 0
         items = sweep(args.provider, args.run_id, yes=args.yes, region=args.region)

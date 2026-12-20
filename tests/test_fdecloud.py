@@ -1,6 +1,7 @@
 """Test cho fdecloud: mọi test chạy offline, không bao giờ gọi cloud thật (AWS giả bằng botocore.stub.Stubber)."""
 
 import json
+import os
 import secrets
 import shutil
 import string
@@ -555,3 +556,95 @@ def test_static_check_pinned_providers(tmp_path, name, version, body):
     (tmp_path / "lab.tftest.hcl").write_text(f'mock_provider "{name}" {{}}\n\nrun "plan" {{\n  command = apply\n}}\n',
                                              encoding="utf-8")
     assert fdecloud.static_check(tmp_path) == []
+
+
+GCP_ASSETS = [
+    {"name": "//compute.googleapis.com/projects/p/zones/a/instances/vm1", "assetType": "compute.googleapis.com/Instance",
+     "labels": {"fde-run": "run1"}},
+    {"name": "//compute.googleapis.com/projects/p/zones/a/disks/old", "assetType": "compute.googleapis.com/Disk", "labels": {}},
+    {"name": "//compute.googleapis.com/projects/p/zones/a/instances/vm2", "assetType": "compute.googleapis.com/Instance",
+     "labels": {"fde-run": "run2"}},
+]
+GCP_LABELLED = [
+    {"name": "//iam.googleapis.com/projects/p/serviceAccounts/sa", "assetType": "iam.googleapis.com/ServiceAccount",
+     "labels": {"fde-run": "run1"}},
+    GCP_ASSETS[0],
+]
+
+
+def gcp_runner(calls):
+    def run(args):
+        calls.append(args)
+        return json.dumps(GCP_LABELLED if any(a.startswith("--query=") for a in args) else GCP_ASSETS)
+    return run
+
+
+def test_leftovers_gcp_by_run_id():
+    calls = []
+    found = fdecloud.leftovers("gcp", run_id="run1", project="p", runner=gcp_runner(calls))
+    assert any("instances/vm1" in f and "fde-run=run1" in f for f in found)
+    assert any("disks/old" in f and "không có label" in f for f in found)
+    assert not any("vm2" in f for f in found)
+    assert any("serviceAccounts/sa" in f for f in found)
+    assert len([f for f in found if "vm1" in f]) == 1
+    assert ["--scope=projects/p" in c for c in calls] == [True, True]
+    assert any("--query=labels.fde-run=run1" in c for c in calls)
+
+
+def test_leftovers_gcp_needs_project(monkeypatch):
+    monkeypatch.delenv("FDE_GCP_PROJECT", raising=False)
+    with pytest.raises(ValueError, match="FDE_GCP_PROJECT"):
+        fdecloud.leftovers("gcp", run_id=None, runner=gcp_runner([]))
+
+
+def test_leftovers_gcp_all_runs_when_blank():
+    calls = []
+    found = fdecloud.leftovers("gcp", run_id=" ", project="p", runner=gcp_runner(calls))
+    assert any("vm2" in f for f in found)
+    assert any("--query=labels.fde-run:*" in c for c in calls)
+
+
+LIVE_TF = '''variable "tags" {
+  type = map(string)
+}
+
+variable "run_id" {
+  type = string
+}
+
+variable "marker" {
+  type = string
+}
+
+resource "terraform_data" "probe" {
+  input = "${var.marker}/${var.run_id}-${var.tags["fde-run"]}"
+
+  provisioner "local-exec" {
+    when    = destroy
+    command = "touch ${self.input}"
+  }
+}
+
+output "value" {
+  value = terraform_data.probe.output
+}
+'''
+
+
+def test_live_stack_destroys_even_on_failure(tmp_path, monkeypatch):
+    if not shutil.which("tofu"):
+        pytest.skip("Chưa cài tofu")
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "AKIAIOSFODNN7EXAMPLE")
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "main.tf").write_text(LIVE_TF, encoding="utf-8")
+    marks = tmp_path / "marks"
+    marks.mkdir()
+    cloud = fdecloud.CloudEnv("aws", {"PATH": os.environ["PATH"], "HOME": str(tmp_path)}, "run123abc", {"fde-run": "run123abc"}, 5)
+    with pytest.raises(RuntimeError):
+        with fdecloud.live_stack(src, cloud, variables={"marker": str(marks)}) as stack:
+            stack.apply()
+            assert stack.output()["value"] == f"{marks}/run123abc-run123abc"
+            assert "AWS_ACCESS_KEY_ID" not in stack.env
+            raise RuntimeError("test lỗi giữa chừng")
+    assert (marks / "run123abc-run123abc").is_file(), "destroy phải chạy khi thân with lỗi"

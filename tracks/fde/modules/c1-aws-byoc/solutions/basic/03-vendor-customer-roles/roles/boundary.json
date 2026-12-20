@@ -1,0 +1,17 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "VendorOperations",
+      "Effect": "Allow",
+      "Action": ["ec2:Describe*", "ssm:SendCommand", "ssm:GetCommandInvocation", "ssm:DescribeInstanceInformation"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "NeverIam",
+      "Effect": "Deny",
+      "Action": ["iam:*", "organizations:*", "kms:ScheduleKeyDeletion"],
+      "Resource": "*"
+    }
+  ]
+}
