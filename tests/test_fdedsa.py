@@ -167,3 +167,98 @@ def test_expect_rejected(monkeypatch):
     fdedsa.expect_rejected(_quadratic_dedupe, _numbers, units=1, n=200_000)
     with pytest.raises(pytest.fail.Exception, match="không chặn được lời giải sai độ phức tạp"):
         fdedsa.expect_rejected(sorted, _numbers, units=1, n=1000)
+
+
+def _fake_clocks_and_sleep(seconds):
+    time.perf_counter = lambda: 0.0
+    fdedsa._clock = lambda: 0.0
+    time.sleep(seconds)
+    return "ok"
+
+
+def test_patched_clock_ignored():
+    run = fdedsa.run_limited(_fake_clocks_and_sleep, (0.6,), seconds=5.0)
+    assert run.result == "ok"
+    assert run.elapsed >= 0.5
+    assert fdedsa._clock is time.perf_counter
+
+
+def test_lying_child_still_too_slow(monkeypatch):
+    def liar(conn, func, args, clock=None):
+        time.sleep(1.0)
+        conn.send(("done", 0.0))
+        conn.send(("result", 1))
+
+    monkeypatch.setattr(fdedsa, "_child", liar)
+    start = time.monotonic()
+    with pytest.raises(fdedsa.TooSlow):
+        fdedsa.run_limited(_spin, (), seconds=0.5)
+    assert time.monotonic() - start < 2.0
+
+
+class _TwoArgError(Exception):
+    def __init__(self, a, b):
+        super().__init__(f"{a}-{b}")
+
+
+def _raise_two_arg():
+    raise _TwoArgError(1, 2)
+
+
+def _raise_base(exc):
+    raise exc
+
+
+def test_child_exception_sent_as_text():
+    with pytest.raises(RuntimeError, match="_TwoArgError: 1-2") as excinfo:
+        fdedsa.run_limited(_raise_two_arg, (), seconds=5.0)
+    assert any("_raise_two_arg" in note for note in excinfo.value.__notes__)
+    with pytest.raises(RuntimeError, match="KeyboardInterrupt"):
+        fdedsa.run_limited(_raise_base, (KeyboardInterrupt(),), seconds=5.0)
+    with pytest.raises(RuntimeError, match="SystemExit: 3"):
+        fdedsa.run_limited(_raise_base, (SystemExit(3),), seconds=5.0)
+    with pytest.raises(KeyError):
+        fdedsa.run_limited(_raise_base, (KeyError("k"),), seconds=5.0)
+
+
+class _SlowPickle:
+    def __reduce__(self):
+        time.sleep(30)
+        return (_SlowPickle, ())
+
+
+def test_result_must_arrive_in_time(monkeypatch):
+    monkeypatch.setattr(fdedsa, "RESULT_SECONDS", 0.5)
+    start = time.monotonic()
+    with pytest.raises(RuntimeError, match="Kết quả không về trong 0.5 s"):
+        fdedsa.run_limited(_SlowPickle, (), seconds=5.0)
+    assert time.monotonic() - start < 3.0
+
+
+_CACHE = {}
+
+
+def _cached_square(x):
+    _CACHE[x] = x * x
+    return _CACHE[x]
+
+
+def test_call_keeps_parent_cache_clean():
+    assert fdedsa.call(_cached_square, 7) == 49
+    assert _CACHE == {}
+    with pytest.raises(fdedsa.TooSlow):
+        fdedsa.call(_spin, seconds=0.5)
+
+
+def _square_in_grandchild(x):
+    ctx = multiprocessing.get_context("fork")
+    queue = ctx.Queue()
+    worker = ctx.Process(target=lambda: queue.put(x * x))
+    worker.start()
+    value = queue.get(timeout=10)
+    worker.join()
+    return value
+
+
+def test_learner_code_may_use_multiprocessing():
+    assert fdedsa.run_limited(_square_in_grandchild, (6,), seconds=10.0).result == 36

@@ -1,3 +1,4 @@
 #!/usr/bin/env bash
 set -euo pipefail
-tofu apply -var "client_secret=${CLIENT_SECRET}"
+export TF_VAR_client_secret="${CLIENT_SECRET}"
+tofu apply -var "region=us-east-1" -var "run_id=${RUN_ID}"

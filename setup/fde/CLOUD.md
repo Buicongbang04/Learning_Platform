@@ -30,13 +30,17 @@ provider từ hai mirror này (`filesystem_mirror`, không registry). Bài chỉ
 
 ## Kiểm tĩnh (`fdecloud.static_check`)
 
-Bản chép của thư mục bài chạy qua `testkit.run_sandboxed`. Env dựng bởi `testkit.tofu_env` với endpoint chết và proxy
-hố đen, nên mọi request ra ngoài bị từ chối ngay. Các bước:
+Thư mục bài có symlink trỏ ra ngoài thì bị từ chối. Bản chép (giữ symlink nguyên dạng, không đi theo) chạy trong sandbox
+bwrap của `testkit`, env `testkit.tofu_env` với endpoint chết và proxy hố đen. Khi `unshare -rn` dùng được (user
+namespace không cần root, có sẵn trên Debian/Ubuntu đời mới; `fdecloud.network_namespace_ready()`), sandbox còn nằm
+trong network namespace riêng không có card mạng nào, nên kể cả mã bỏ qua proxy cũng không ra được mạng. Máy không có
+`unshare -rn` thì chỉ còn lớp proxy hố đen. Các bước:
 
 1. `tofu fmt -check -recursive`;
 2. `tofu init -backend=false` từ mirror;
 3. `tofu validate`;
-4. `tofu test` khi có `*.tftest.hcl`. Mọi tệp test phải khai `mock_provider`, không thì báo lỗi mà không chạy.
+4. `tofu test` khi có `*.tftest.hcl`. Mỗi tệp test phải khai `mock_provider` cho **từng** provider bài dùng, không thì
+   báo lỗi mà không chạy.
 
 Cấu hình có `no_proxy`, `http_proxy`, `https_proxy`, `custom_ca_bundle` bị từ chối như ở track DevOps
 (`testkit.tofu_config_problems`).
@@ -47,33 +51,36 @@ Mỗi lỗi nêu statement (số thứ tự và `Sid`) và mã luật:
 
 | Mã | Luật |
 | --- | --- |
-| `star-star` | Không Allow `"Action": "*"` cùng `"Resource": "*"` |
+| `action-star` | Không Allow `"Action": "*"` hay `"*:*"`, dù Resource là gì |
 | `no-not` | Không dùng `NotAction` hay `NotPrincipal` |
-| `passrole-star` | Không có `iam:PassRole` (kể cả qua wildcard như `iam:Pass*`) trên `"Resource": "*"` |
+| `passrole-star` | Không có `iam:PassRole` (kể cả qua wildcard như `iam:Pass*`) trên `"Resource": "*"`, trên ARN kết thúc bằng `/*` (vd. `role/*`) hay với `NotResource` |
 | `kms-star` | Không dùng `kms:*` |
 | `principal-specific` | Trust policy: `Principal.AWS` là ARN account/role/user cụ thể hoặc số account 12 chữ số, không `*`, không wildcard |
-| `external-id` | Trust policy cho `Principal.AWS`: có `Condition.StringEquals."sts:ExternalId"` khác rỗng (principal `Service` không cần) |
+| `external-id` | Trust policy cho `Principal.AWS`: có `Condition.StringEquals."sts:ExternalId"` khác rỗng (khoá so không phân biệt hoa thường; principal `Service` không cần) |
 
 LocalStack không thực thi IAM, nên quyền được chấm bằng `fdecloud.allowed(policies, action, resource, boundary=None)`.
 Đây là bộ đánh giá tập con:
 - cần một Allow khớp; Deny khớp ở bất kỳ policy nào cũng thắng;
 - có permission boundary thì boundary cũng phải cho phép (lấy giao);
 - Action không phân biệt hoa thường, Resource có; wildcard `*` và `?`;
-- hỗ trợ `NotAction`, `NotResource`; statement có `Condition` thì báo lỗi (không đoán).
+- hỗ trợ `NotAction`, `NotResource`; statement có `Condition` hay biến policy `${...}` thì báo lỗi (không đoán).
 
 ## Luật secret (`fdecloud.secret_problems`)
 
 Quét `.tf`, `.tofu`, `.hcl`, `.tfvars`, `.tfvars.example`, `.json`, `.sh`, `.md`, `.yaml`, `.yml`, bỏ `.git`,
-`.terraform`. Mỗi lỗi dạng `tệp:dòng: [loại] gợi ý`, **không bao giờ in giá trị secret**.
+`.terraform` và symlink. Mỗi lỗi dạng `tệp:dòng: [loại] gợi ý`, **không bao giờ in giá trị secret**.
 
 | Loại | Bắt |
 | --- | --- |
 | `aws-access-key`, `aws-session-key` | `AKIA…`, `ASIA…` (20 ký tự) |
 | `aws-secret-key` | `aws_secret_access_key` gán chuỗi 40 ký tự |
-| `private-key-block` | `-----BEGIN … PRIVATE KEY-----` |
+| `private-key-block` | `-----BEGIN … PRIVATE KEY-----`, kể cả `-----BEGIN PGP PRIVATE KEY BLOCK-----` |
 | `gcp-private-key` | `"private_key": "…"` của key JSON service account |
-| `client-secret` | `client_secret` gán giá trị thật (≥16 ký tự; `var.…`, `local.…`, `${…}` không tính) |
-| `unsensitive-output` | `output` có tên hoặc thuộc tính cuối của `value` chứa password/secret/private_key/token/access_key mà thiếu `sensitive = true` |
+| `client-secret` | `client_secret` gán giá trị thật, kể cả `ARM_CLIENT_SECRET=…` (≥16 ký tự; `var.…`, `local.…`, `${…}` không tính) |
+| `secret-key` | `secret_key` gán giá trị thật (cùng luật như trên) |
+| `secret-argv` | Script `.sh` truyền `-var "<tên chứa secret/password/passwd/token/key>=…"`: secret trên dòng lệnh lộ trong `ps`; dùng `TF_VAR_<tên>` |
+| `secret-file` | Có tệp `.env`, `.env.*` (trừ `.env.example`), `*.pem`, `*.key` hay `credentials` |
+| `unsensitive-output` | `output` có tên hoặc thuộc tính cuối của `value` chứa password/secret/private_key/token/access_key mà thiếu `sensitive = true`; output có thuộc tính cuối `arn`, `id`, `name` hay tên kết thúc `_arn`, `_id`, `_name` không tính |
 | `tfstate` | Có tệp tên chứa `.tfstate` |
 | `gitignore` | `.gitignore` thiếu hoặc không chặn `terraform.tfstate`, `terraform.tfstate.backup`, `prod.tfvars` (vd. `*.tfstate*` và `*.tfvars`; `!*.tfvars.example` được) |
 
@@ -101,13 +108,21 @@ Số đọc theo USD, dấu thập phân `.` hoặc `,` (không dùng dấu phâ
    - Azure: `FDE_AZURE_SUBSCRIPTION`;
 3. `FDE_CLOUD_BUDGET_USD` là số dương ≤ trần của lab.
 
-Thiếu một điều kiện thì test skip, nêu tên biến còn thiếu và trỏ về mục dưới. `FDE_CLOUD_ALERT_EMAIL` là email nhận
-cảnh báo budget.
+Thiếu một điều kiện thì test skip, nêu tên biến còn thiếu và trỏ về mục dưới. Profile AWS tên `default` (vendor hay
+customer) cũng bị từ chối: profile đó thường mang credential dài hạn hay credential chung của máy, còn lab cần profile
+SSO riêng để chi phí và quyền chỉ rơi vào tài khoản lab. `FDE_CLOUD_ALERT_EMAIL` là email nhận cảnh báo budget.
 
-`fdecloud.require_cloud` dựng env của tiến trình con **từ đầu**: chỉ `PATH`, `HOME`, `LANG` và đúng profile/project đã
-khai. AWS có `AWS_PROFILE`, region, `AWS_EC2_METADATA_DISABLED=true`. Mọi `AWS_*`, `GOOGLE_*`, `ARM_*`, `AZURE_*` sẵn
-có trong môi trường bị bỏ, nên `AWS_ACCESS_KEY_ID` hay profile `default` trong `~/.aws/credentials` không bao giờ được
-dùng. Dùng profile SSO (IAM Identity Center), không dùng access key dài hạn.
+`fdecloud.require_cloud` dựng env của tiến trình con từ đầu: `PATH`, `HOME`, `LANG` và đúng profile/project đã khai.
+Mọi biến `AWS_*`, `GOOGLE_*`, `ARM_*`, `AZURE_*` sẵn có trong môi trường bị bỏ, nên credential nằm trong **biến môi
+trường** (vd. `AWS_ACCESS_KEY_ID`) không lọt vào. `HOME` vẫn là home thật, vì công cụ cloud cần đọc cấu hình đăng nhập ở
+đó. Mỗi cloud cụ thể:
+- AWS: env có `AWS_PROFILE=<profile đã khai>`, region, `AWS_EC2_METADATA_DISABLED=true`. SDK chỉ đọc đúng profile
+  đó trong `~/.aws/config` và `~/.aws/credentials`, không rơi về profile `default`. Dùng profile SSO (IAM Identity
+  Center), không dùng access key dài hạn.
+- GCP: env có `GOOGLE_APPLICATION_CREDENTIALS=<FDE_GCP_CREDENTIALS_FILE>` và project; ADC dùng tệp đó trước cấu hình
+  `gcloud` trong `~/.config/gcloud`.
+- Azure: fdecloud chỉ đặt `ARM_SUBSCRIPTION_ID`. Danh tính lấy từ phiên `az login` lưu trong `~/.azure` (provider
+  `azurerm` mặc định dùng Azure CLI). Đăng nhập đúng tenant của lab trước khi chạy; fdecloud không kiểm phiên đó là ai.
 
 ## Chi phí và dọn dẹp
 
@@ -124,13 +139,14 @@ uv run python -m fdecloud sweep aws --run-id <run_id>
 uv run python -m fdecloud sweep aws --run-id <run_id> --yes
 ```
 
-- **`leftovers`** (exit 1 khi còn sót) quét region của lab theo hai cách:
-  - mọi tài nguyên **tính phí** (EC2 instance, EBS volume, Elastic IP, NAT gateway, VPC endpoint) không mang
-    `fde-run` hoặc mang đúng `run_id`;
+- **`leftovers`** (exit 1 khi còn sót) quét region của lab, ở account vendor và (khi đặt `FDE_AWS_CUSTOMER_PROFILE`)
+  customer, theo hai cách:
+  - mọi tài nguyên **tính phí** (EC2 instance, spot instance request, EBS volume, EBS snapshot của account, Elastic
+    IP, NAT gateway, VPC endpoint, load balancer ELBv2) không mang `fde-run` hoặc mang đúng `run_id`;
   - mọi tài nguyên khác mang `fde-run` khớp (Resource Groups Tagging API).
 - **`sweep`** bắt buộc `--run-id` (không wildcard). Nó chỉ xoá tài nguyên tính phí mang **đúng** `fde-run=<run_id>`,
-  theo thứ tự instance, NAT, endpoint, EIP, volume. Tài nguyên khác cùng tag được báo "xoá tay". Thiếu `--yes` thì chỉ
-  liệt kê.
+  ở cả hai account, theo thứ tự spot request (huỷ trước để spot không dựng lại instance), instance, load balancer, NAT,
+  endpoint, EIP, volume, snapshot. Tài nguyên khác cùng tag được báo "xoá tay". Thiếu `--yes` thì chỉ liệt kê.
 - `leftovers`/`sweep` hiện có cho `aws`. GCP và Azure làm cùng Cloud lab C2, khi đã chọn cloud.
 
 Trần mỗi lần chạy, cách dựng budget và chi phí ước tính nằm trong README và `COST.md` của từng lab.

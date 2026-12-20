@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import fnmatch
+import functools
 import json
 import math
 import os
@@ -49,11 +50,11 @@ TOFU_SUFFIXES = (".tf", ".tofu", *TOFU_TEST_SUFFIXES)
 COPY_IGNORE = (".terraform", "*.tfstate", "*.tfstate.*", ".terraform.tfstate.lock.info")
 
 IAM_RULES = {
-    "star-star": 'Allow có `"Action": "*"` cùng `"Resource": "*"` là quyền admin toàn account',
+    "action-star": 'Allow có `"Action": "*"` hay `"*:*"` là mọi hành động (admin), dù Resource là gì',
     "no-not": "không dùng `NotAction` hay `NotPrincipal`: chúng cấp mọi thứ trừ phần liệt kê",
     "principal-specific": "`Principal.AWS` phải là ARN account/role/user cụ thể (hoặc số account 12 chữ số), không `*`",
     "external-id": 'trust cho `Principal.AWS` phải có `Condition.StringEquals."sts:ExternalId"` khác rỗng',
-    "passrole-star": "`iam:PassRole` không được trên `Resource: \"*\"`: liệt kê đúng ARN role được chuyển",
+    "passrole-star": "`iam:PassRole` không được trên `Resource: \"*\"`, ARN kết thúc `/*` hay `NotResource`: liệt kê đúng ARN role được chuyển",
     "kms-star": "không dùng `kms:*`: liệt kê đúng hành động KMS cần (vd. `kms:Decrypt`)",
 }
 PRINCIPAL_ARN = re.compile(r"\d{12}|arn:aws:iam::\d{12}:(root|(role|user)/[\w+=,.@/-]+)")
@@ -63,22 +64,31 @@ SECRET_PATTERNS = {
     "aws-access-key": re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
     "aws-session-key": re.compile(r"\bASIA[0-9A-Z]{16}\b"),
     "aws-secret-key": re.compile(r"(?i)aws_secret_access_key[\"']?\s*[:=]\s*[\"']?([A-Za-z0-9/+=]{40})(?![A-Za-z0-9/+=])"),
-    "private-key-block": re.compile(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----"),
+    "private-key-block": re.compile(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----"),
     "gcp-private-key": re.compile(r"\"private_key\"\s*:\s*\"([^\"]{16,})\""),
-    "client-secret": re.compile(r"(?i)\bclient_secret[\"']?\s*[:=]\s*[\"']?([A-Za-z0-9~._\-+/=]{16,})"),
+    "client-secret": re.compile(r"(?i)(?<![A-Za-z0-9])client_secret[\"']?\s*[:=]\s*[\"']?([A-Za-z0-9~._\-+/=]{16,})"),
+    "secret-key": re.compile(r"(?i)(?<![A-Za-z0-9])secret_key[\"']?\s*[:=]\s*[\"']?([A-Za-z0-9~._\-+/=]{16,})"),
 }
 SECRET_HINTS = {
     "aws-access-key": "access key AWS dài hạn (AKIA…): dùng profile SSO, không ghi key vào tệp",
     "aws-session-key": "access key AWS tạm (ASIA…): credential phiên không được nằm trong tệp",
     "aws-secret-key": "`aws_secret_access_key` có giá trị thật: dùng profile, không ghi key vào tệp",
-    "private-key-block": "khối private key (`-----BEGIN … PRIVATE KEY-----`)",
+    "private-key-block": "khối private key (`-----BEGIN … PRIVATE KEY-----`, kể cả PGP)",
     "gcp-private-key": '`"private_key"` của key JSON service account: dùng ADC hoặc impersonation, không commit key',
-    "client-secret": "`client_secret` có giá trị thật: lấy từ biến môi trường hay secret manager",
+    "client-secret": "`client_secret` (kể cả `ARM_CLIENT_SECRET`) có giá trị thật: lấy từ biến môi trường hay secret manager",
+    "secret-key": "`secret_key` có giá trị thật: lấy từ biến môi trường hay secret manager",
+    "secret-argv": "secret truyền qua `-var` trên dòng lệnh lộ trong `ps` và lịch sử shell: dùng `TF_VAR_<tên>`",
+    "secret-file": "tệp chứa credential (`.env`, `*.pem`, `*.key`, `credentials`) không được nằm trong cây bài",
     "unsensitive-output": "output mang secret (password/secret/token/private key) thiếu `sensitive = true`",
     "tfstate": "tệp state OpenTofu/Terraform chứa secret dạng rõ: không để trong cây bài, chặn bằng .gitignore",
     "gitignore": ".gitignore phải chặn `*.tfstate*` và `*.tfvars` (cho phép `*.tfvars.example`)",
 }
 REFERENCE = re.compile(r"(var|local|data|module|each|self)\.")
+SECRET_ARGV = re.compile(r"(?i)-var(?:\s+|=)[\"']?[A-Za-z0-9_]*(?:secret|password|passwd|token|key)[A-Za-z0-9_]*\s*=")
+SECRET_FILE_SUFFIXES = (".pem", ".key")
+SECRET_FILE_NAMES = frozenset({".env", "credentials"})
+PLAIN_ATTRIBUTES = frozenset({"arn", "id", "name"})
+PLAIN_SUFFIXES = ("_arn", "_id", "_name")
 OUTPUT_BLOCK = re.compile(r'^output\s+"([^"]+)"\s*\{(.*?)^\}', re.M | re.S)
 OUTPUT_VALUE = re.compile(r"^\s*value\s*=\s*([^\n]+)", re.M)
 SECRET_WORD = re.compile(r"(?i)password|secret|private_key|token|access_key")
@@ -101,7 +111,12 @@ INSTANCE_STATES = ["pending", "running", "stopping", "stopped", "shutting-down"]
 VOLUME_STATES = ["creating", "available", "in-use", "error"]
 NAT_STATES = ["pending", "available"]
 ENDPOINT_STATES = ["pendingAcceptance", "pending", "available"]
-SWEEP_ORDER = ("instance", "nat-gateway", "vpc-endpoint", "elastic-ip", "volume")
+SPOT_STATES = ["open", "active"]
+ELB_TAG_BATCH = 20
+SWEEP_ORDER = ("spot-request", "instance", "load-balancer", "nat-gateway", "vpc-endpoint", "elastic-ip", "volume", "snapshot")
+AWS_PROFILES = (("vendor", "FDE_AWS_VENDOR_PROFILE"), ("customer", "FDE_AWS_CUSTOMER_PROFILE"))
+DEFAULT_PROFILE_REASON = ("profile `default` thường mang credential dài hạn hay credential chung của máy; dùng profile "
+                          "SSO riêng của lab để chi phí và quyền chỉ rơi vào đúng tài khoản lab")
 
 
 def mirror_dir() -> Path:
@@ -155,9 +170,41 @@ def _short(output: str) -> str:
 
 
 def _walk(root: Path):
-    for path in sorted(root.rglob("*")):
-        if path.is_file() and not SKIP_DIRS.intersection(path.relative_to(root).parts):
-            yield path
+    for folder, dirs, files in os.walk(root):
+        dirs[:] = sorted(name for name in dirs if name not in SKIP_DIRS)
+        for name in sorted(files):
+            path = Path(folder) / name
+            if path.is_file() and not path.is_symlink():
+                yield path
+
+
+def _symlink_problems(src: Path) -> list[str]:
+    root = src.resolve()
+    problems = []
+    for folder, dirs, files in os.walk(src):
+        for name in sorted(dirs + files):
+            path = Path(folder) / name
+            if path.is_symlink():
+                target = path.resolve()
+                if target != root and root not in target.parents:
+                    problems.append(f"{path.relative_to(src)}: symlink trỏ ra ngoài thư mục bài ({os.readlink(path)}) bị "
+                                    "từ chối: kiểm tĩnh chỉ đọc tệp nằm trong bài")
+    return problems
+
+
+@functools.cache
+def network_namespace_ready() -> bool:
+    """`unshare -rn` (user + network namespace, không cần root) chạy được quanh sandbox bwrap trên máy này không."""
+    if not shutil.which("unshare"):
+        return False
+    probe = Path(tempfile.mkdtemp(prefix="fde-netns-"))
+    try:
+        argv = ["unshare", "-rn", *testkit.sandbox_command(["true"], writable=[probe], cwd=probe, env={})]
+        return subprocess.run(argv, capture_output=True, timeout=30, env={}).returncode == 0
+    except (subprocess.TimeoutExpired, OSError):
+        return False
+    finally:
+        shutil.rmtree(probe, ignore_errors=True)
 
 
 def _needed_providers(src: Path) -> list[str]:
@@ -201,20 +248,24 @@ def _validate_problems(output: str) -> list[str]:
 
 def static_check(src: Path, *, tests: bool = True) -> list[str]:
     """Kiểm tĩnh cấu hình OpenTofu ở `src`, offline: `fmt -check -recursive`, `init -backend=false` từ mirror,
-    `validate`, rồi `tofu test` khi có `*.tftest.hcl` (mọi tệp test phải có `mock_provider`). Trả danh sách lỗi rút gọn.
+    `validate`, rồi `tofu test` khi có `*.tftest.hcl` (mọi tệp test phải có `mock_provider` cho từng provider bài dùng).
+    Trả danh sách lỗi rút gọn.
 
-    Chạy trên bản chép ở thư mục tạm, qua `testkit.run_sandboxed` (skip khi không có sandbox), env `testkit.tofu_env`
-    với endpoint chết và proxy hố đen nên không request nào ra mạng. Thiếu `tofu` thì skip kèm link cài; thiếu provider
-    trong mirror thì skip kèm lệnh `uv run python -m fdecloud mirror`.
+    Symlink trỏ ra ngoài `src` bị từ chối; bản chép ở thư mục tạm giữ symlink nguyên dạng (không đi theo). Mọi lệnh chạy
+    trong sandbox bwrap của testkit, env `testkit.tofu_env` với endpoint chết và proxy hố đen; khi `unshare -rn` dùng
+    được (`network_namespace_ready()`), sandbox còn nằm trong network namespace riêng không có mạng. Thiếu `tofu` thì
+    skip kèm link cài; thiếu sandbox thì skip; thiếu provider trong mirror thì skip kèm lệnh
+    `uv run python -m fdecloud mirror`.
     """
     src = Path(src)
     if not shutil.which("tofu"):
         pytest.skip(f"Chưa cài tofu: cài theo {TOFU_INSTALL} (xem {GUIDE})")
     testkit.Exercise.require_tool("tofu", testkit.TOFU_MIN_VERSION)
-    problems = testkit.tofu_config_problems(src)
+    problems = _symlink_problems(src) or testkit.tofu_config_problems(src)
     if problems:
         return problems
-    missing = [source for source in _needed_providers(src) if not provider_present(source)]
+    needed = _needed_providers(src)
+    missing = [source for source in needed if not provider_present(source)]
     if missing:
         pytest.skip(f"Provider {', '.join(missing)} chưa có trong mirror: chạy `{MIRROR_COMMAND}` một lần (cần mạng), "
                     "sau đó kiểm tĩnh chạy offline")
@@ -222,16 +273,17 @@ def static_check(src: Path, *, tests: bool = True) -> list[str]:
     root = Path(tempfile.mkdtemp(prefix="fde-static-"))
     try:
         work, home = root / "work", root / "home"
-        shutil.copytree(src, work, ignore=shutil.ignore_patterns(*COPY_IGNORE))
+        shutil.copytree(src, work, symlinks=True, ignore=shutil.ignore_patterns(*COPY_IGNORE))
         home.mkdir()
         env = testkit.tofu_env(home, prefix="fde-static", endpoint=DEAD_ENDPOINT)
         env["TF_CLI_CONFIG_FILE"] = str(_static_config(home))
         readonly = [path for path in (testkit.tofu_plugin_dir(), mirror_dir()) if path.is_dir()]
+        isolate = ["unshare", "-rn"] if network_namespace_ready() else []
 
         def tofu(*args: str) -> subprocess.CompletedProcess | None:
+            argv = testkit.sandbox_command(["tofu", *args], writable=[work, home], readonly=readonly, cwd=work, env=env)
             try:
-                return testkit.run_sandboxed(["tofu", *args], writable=[work, home], readonly=readonly, cwd=work, env=env,
-                                             timeout=STATIC_TIMEOUT)
+                return subprocess.run([*isolate, *argv], capture_output=True, text=True, timeout=STATIC_TIMEOUT, env={})
             except subprocess.TimeoutExpired:
                 problems.append(f"{args[0]}: `tofu {' '.join(args)}` chạy quá {STATIC_TIMEOUT} s")
                 return None
@@ -252,11 +304,14 @@ def static_check(src: Path, *, tests: bool = True) -> list[str]:
             problems.extend(_validate_problems(result.stdout) or [f"validate:\n{_short(result.stdout + result.stderr)}"])
             return problems
         if tests and test_files:
-            unmocked = [path for path in test_files
-                        if not re.search(r'^\s*mock_provider\s+"', path.read_text(encoding="utf-8"), re.M)]
+            names = [source.split("/")[1] for source in needed]
+            unmocked = {path: [name for name in names if not re.search(rf'^\s*mock_provider\s+"{name}"',
+                                                                      path.read_text(encoding="utf-8"), re.M)]
+                        for path in test_files}
+            unmocked = {path: names for path, names in unmocked.items() if names}
             if unmocked:
-                problems.extend(f"test: {path.relative_to(src)} không có `mock_provider`: test offline không được gọi "
-                                "provider thật" for path in unmocked)
+                problems.extend(f"test: {path.relative_to(src)} thiếu `mock_provider` cho {', '.join(names)}: test offline "
+                                "không được gọi provider thật" for path, names in unmocked.items())
             else:
                 result = tofu("test", "-no-color")
                 if result is not None and result.returncode != 0:
@@ -285,8 +340,8 @@ def _matches(patterns: list[str], value: str, *, fold: bool) -> bool:
 
 
 def _external_id(statement: dict) -> bool:
-    value = (statement.get("Condition") or {}).get("StringEquals", {}).get("sts:ExternalId")
-    values = _list(value)
+    equals = (statement.get("Condition") or {}).get("StringEquals") or {}
+    values = [item for key, value in equals.items() if key.lower() == "sts:externalid" for item in _list(value)]
     return bool(values) and all(isinstance(item, str) and item.strip() for item in values)
 
 
@@ -308,9 +363,10 @@ def iam_problems(policy: dict, *, kind: str) -> list[str]:
             continue
         actions = [str(action).lower() for action in _list(statement.get("Action"))]
         resources = _list(statement.get("Resource"))
-        if "*" in actions and "*" in resources:
-            add("star-star")
-        elif "*" in resources and any(_pattern(action, fold=True).fullmatch("iam:passrole") for action in actions):
+        broad = "NotResource" in statement or any(resource == "*" or str(resource).endswith("/*") for resource in resources)
+        if {"*", "*:*"} & set(actions):
+            add("action-star")
+        elif broad and any(_pattern(action, fold=True).fullmatch("iam:passrole") for action in actions):
             add("passrole-star")
         if "kms:*" in actions:
             add("kms-star")
@@ -332,6 +388,8 @@ def iam_problems(policy: dict, *, kind: str) -> list[str]:
 def _applies(statement: dict, action: str, resource: str) -> bool:
     if "Condition" in statement:
         raise ValueError("allowed() là bộ đánh giá tập con: không hỗ trợ Condition (xem luật trong setup/fde/CLOUD.md)")
+    if any("${" in str(item) for key in ("Action", "NotAction", "Resource", "NotResource") for item in _list(statement.get(key))):
+        raise ValueError("allowed() là bộ đánh giá tập con: không hỗ trợ biến policy `${...}` (xem luật trong setup/fde/CLOUD.md)")
     if "NotAction" in statement:
         action_ok = not _matches(_list(statement["NotAction"]), action, fold=True)
     else:
@@ -357,7 +415,7 @@ def _decide(policies: list[dict], action: str, resource: str) -> bool:
 def allowed(policies: list[dict], action: str, resource: str, *, boundary: dict | None = None) -> bool:
     """Bộ đánh giá tập con của IAM: cần một Allow khớp, Deny khớp ở đâu cũng thắng; có `boundary` thì boundary cũng
     phải cho phép (giao). Action không phân biệt hoa thường, Resource có; wildcard `*` và `?`; hỗ trợ `NotAction`,
-    `NotResource`; statement có `Condition` thì ValueError."""
+    `NotResource`; statement có `Condition` hay biến policy `${...}` thì ValueError."""
     return _decide(policies, action, resource) and (boundary is None or _decide([boundary], action, resource))
 
 
@@ -390,12 +448,19 @@ def _secret_hits(text: str) -> list[tuple[int, str]]:
     return hits
 
 
+def _secret_file(name: str) -> bool:
+    return (name in SECRET_FILE_NAMES or name.endswith(SECRET_FILE_SUFFIXES)
+            or (name.startswith(".env.") and not name.endswith(".example")))
+
+
 def _output_hits(text: str) -> list[tuple[int, str]]:
     hits = []
     for match in OUTPUT_BLOCK.finditer(text):
         name, body = match.group(1), match.group(2)
         value = OUTPUT_VALUE.search(body)
         attribute = value.group(1).strip().rsplit(".", 1)[-1] if value else ""
+        if attribute in PLAIN_ATTRIBUTES or name.endswith(PLAIN_SUFFIXES):
+            continue
         if SECRET_WORD.search(f"{name} {attribute}") and not SENSITIVE.search(body):
             hits.append((_line(text, match.start()), "unsensitive-output"))
     return hits
@@ -412,10 +477,15 @@ def secret_problems(tree: Path) -> list[str]:
         if ".tfstate" in path.name:
             problems.append(f"{rel}: [tfstate] {SECRET_HINTS['tfstate']}")
             continue
+        if _secret_file(path.name):
+            problems.append(f"{rel}: [secret-file] {SECRET_HINTS['secret-file']}")
+            continue
         if not path.name.endswith(SCAN_SUFFIXES):
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
         hits = _secret_hits(text) + (_output_hits(text) if path.name.endswith((".tf", ".tofu")) else [])
+        if path.name.endswith(".sh"):
+            hits += [(_line(text, match.start()), "secret-argv") for match in SECRET_ARGV.finditer(text)]
         problems.extend(f"{rel}:{line}: [{kind}] {SECRET_HINTS[kind]}" for line, kind in sorted(hits))
     gitignore = tree / ".gitignore"
     if not gitignore.is_file():
@@ -529,6 +599,9 @@ def require_cloud(provider: str, *, cap_usd: float) -> CloudEnv:
         raise ValueError(f"provider phải là một trong {sorted(PROFILE_VARS)}, không phải {provider!r}")
     missing = [] if os.environ.get("FDE_CLOUD_LIVE") == "1" else ["FDE_CLOUD_LIVE=1"]
     missing += [name for name in PROFILE_VARS[provider] if not os.environ.get(name, "").strip()]
+    if provider == "aws":
+        missing += [f"{name} khác `default` ({DEFAULT_PROFILE_REASON})" for _label, name in AWS_PROFILES
+                    if os.environ.get(name, "").strip().lower() == "default"]
     budget = _budget()
     if budget is None or budget > cap_usd:
         missing.append(f"FDE_CLOUD_BUDGET_USD (số USD dương ≤ {cap_usd:g} USD, trần của lab)")
@@ -556,57 +629,76 @@ def require_cloud(provider: str, *, cap_usd: float) -> CloudEnv:
     return CloudEnv(provider, env, run_id, tags, cap_usd)
 
 
-def _aws_session(region: str):
+def _aws_sessions(region: str) -> dict:
     import boto3
 
-    profile = os.environ.get("FDE_AWS_VENDOR_PROFILE", "").strip()
-    if not profile:
+    profiles = {label: os.environ.get(name, "").strip() for label, name in AWS_PROFILES}
+    for label, name in AWS_PROFILES:
+        if profiles[label].lower() == "default":
+            raise ValueError(f"{name}=default bị từ chối: {DEFAULT_PROFILE_REASON}")
+    if not profiles["vendor"]:
         raise ValueError("Cần FDE_AWS_VENDOR_PROFILE (profile SSO của lab) để quét tài khoản; không dùng credential mặc định")
-    return boto3.session.Session(profile_name=profile, region_name=region)
+    return {label: boto3.session.Session(profile_name=profile, region_name=region)
+            for label, profile in profiles.items() if profile}
 
 
 def _tags(items) -> dict[str, str]:
     return {item["Key"]: item["Value"] for item in items or []}
 
 
-def _aws_billable(ec2) -> list[tuple[str, str, dict]]:
+def _pages(client, operation: str, key: str, **params):
+    for page in client.get_paginator(operation).paginate(**params):
+        yield from page[key]
+
+
+def _aws_load_balancers(elbv2) -> list[tuple[str, str, dict]]:
+    arns = [item["LoadBalancerArn"] for item in _pages(elbv2, "describe_load_balancers", "LoadBalancers")]
+    tags = {}
+    for index in range(0, len(arns), ELB_TAG_BATCH):
+        for item in elbv2.describe_tags(ResourceArns=arns[index:index + ELB_TAG_BATCH])["TagDescriptions"]:
+            tags[item["ResourceArn"]] = _tags(item.get("Tags"))
+    return [("load-balancer", arn, tags.get(arn, {})) for arn in arns]
+
+
+def _aws_billable(session, region: str) -> list[tuple[str, str, dict]]:
+    ec2 = session.client("ec2", region_name=region)
     found = []
-    pages = ec2.get_paginator("describe_instances").paginate(
-        Filters=[{"Name": "instance-state-name", "Values": INSTANCE_STATES}])
-    for page in pages:
-        for reservation in page["Reservations"]:
-            found += [("instance", item["InstanceId"], _tags(item.get("Tags"))) for item in reservation["Instances"]]
-    for page in ec2.get_paginator("describe_volumes").paginate(Filters=[{"Name": "status", "Values": VOLUME_STATES}]):
-        found += [("volume", item["VolumeId"], _tags(item.get("Tags"))) for item in page["Volumes"]]
+    for reservation in _pages(ec2, "describe_instances", "Reservations",
+                              Filters=[{"Name": "instance-state-name", "Values": INSTANCE_STATES}]):
+        found += [("instance", item["InstanceId"], _tags(item.get("Tags"))) for item in reservation["Instances"]]
+    found += [("spot-request", item["SpotInstanceRequestId"], _tags(item.get("Tags")))
+              for item in _pages(ec2, "describe_spot_instance_requests", "SpotInstanceRequests",
+                                 Filters=[{"Name": "state", "Values": SPOT_STATES}])]
+    found += [("volume", item["VolumeId"], _tags(item.get("Tags")))
+              for item in _pages(ec2, "describe_volumes", "Volumes", Filters=[{"Name": "status", "Values": VOLUME_STATES}])]
+    found += [("snapshot", item["SnapshotId"], _tags(item.get("Tags")))
+              for item in _pages(ec2, "describe_snapshots", "Snapshots", OwnerIds=["self"])]
     found += [("elastic-ip", item.get("AllocationId") or item.get("PublicIp"), _tags(item.get("Tags")))
               for item in ec2.describe_addresses()["Addresses"]]
-    for page in ec2.get_paginator("describe_nat_gateways").paginate(Filters=[{"Name": "state", "Values": NAT_STATES}]):
-        found += [("nat-gateway", item["NatGatewayId"], _tags(item.get("Tags"))) for item in page["NatGateways"]]
-    pages = ec2.get_paginator("describe_vpc_endpoints").paginate(
-        Filters=[{"Name": "vpc-endpoint-state", "Values": ENDPOINT_STATES}])
-    for page in pages:
-        found += [("vpc-endpoint", item["VpcEndpointId"], _tags(item.get("Tags"))) for item in page["VpcEndpoints"]]
-    return found
+    found += [("nat-gateway", item["NatGatewayId"], _tags(item.get("Tags")))
+              for item in _pages(ec2, "describe_nat_gateways", "NatGateways", Filters=[{"Name": "state", "Values": NAT_STATES}])]
+    found += [("vpc-endpoint", item["VpcEndpointId"], _tags(item.get("Tags")))
+              for item in _pages(ec2, "describe_vpc_endpoints", "VpcEndpoints",
+                                 Filters=[{"Name": "vpc-endpoint-state", "Values": ENDPOINT_STATES}])]
+    return found + _aws_load_balancers(session.client("elbv2", region_name=region))
 
 
 def _aws_tagged(tagging, run_id: str | None) -> list[tuple[str, str]]:
     tag_filter = {"Key": RUN_TAG, **({"Values": [run_id]} if run_id else {})}
-    found = []
-    for page in tagging.get_paginator("get_resources").paginate(TagFilters=[tag_filter]):
-        found += [(item["ResourceARN"], _tags(item.get("Tags")).get(RUN_TAG, "")) for item in page["ResourceTagMappingList"]]
-    return found
+    return [(item["ResourceARN"], _tags(item.get("Tags")).get(RUN_TAG, ""))
+            for item in _pages(tagging, "get_resources", "ResourceTagMappingList", TagFilters=[tag_filter])]
 
 
 def _aws_inventory(session, region: str, run_id: str | None):
-    billable = _aws_billable(session.client("ec2", region_name=region))
+    billable = _aws_billable(session, region)
     tagged = _aws_tagged(session.client("resourcegroupstaggingapi", region_name=region), run_id)
     ids = {ident for _kind, ident, _tags in billable}
-    other = [(arn, run) for arn, run in tagged if not any(arn.endswith(f"/{ident}") for ident in ids)]
+    other = [(arn, run) for arn, run in tagged if arn not in ids and not any(arn.endswith(f"/{ident}") for ident in ids)]
     return billable, other
 
 
 def _region(region: str | None) -> str:
-    region = region or os.environ.get("FDE_AWS_REGION", "").strip()
+    region = (region or os.environ.get("FDE_AWS_REGION", "")).strip()
     if not region:
         raise ValueError("Cần region: truyền --region hoặc đặt FDE_AWS_REGION")
     return region
@@ -617,56 +709,78 @@ def _require_aws(provider: str) -> None:
         raise NotImplementedError(f"{provider}: leftovers/sweep mới có cho aws; GCP/Azure làm cùng Cloud lab C2")
 
 
-def leftovers(provider: str, *, run_id: str | None, region: str | None = None, session=None) -> list[str]:
-    """Tài nguyên còn sót trong region của lab: (1) mọi tài nguyên tính phí (instance, volume, Elastic IP, NAT gateway,
-    VPC endpoint) không mang tag `fde-run` hoặc mang đúng `run_id` (hay mọi `fde-run` khi `run_id` là None); (2) mọi
-    tài nguyên khác mang tag `fde-run` khớp (qua Resource Groups Tagging API). Rỗng nghĩa là sạch."""
+def _run_id(run_id: str | None) -> str | None:
+    return (run_id or "").strip() or None
+
+
+def leftovers(provider: str, *, run_id: str | None, region: str | None = None, sessions: dict | None = None) -> list[str]:
+    """Tài nguyên còn sót trong region của lab, quét account vendor và (nếu đặt `FDE_AWS_CUSTOMER_PROFILE`) customer:
+    (1) mọi tài nguyên tính phí (instance, spot request, volume, snapshot, Elastic IP, NAT gateway, VPC endpoint, load
+    balancer ELBv2) không mang tag `fde-run` hoặc mang đúng `run_id` (hay mọi `fde-run` khi `run_id` rỗng); (2) mọi tài
+    nguyên khác mang tag `fde-run` khớp (qua Resource Groups Tagging API). Rỗng nghĩa là sạch."""
     _require_aws(provider)
+    run_id = _run_id(run_id)
     region = _region(region)
-    billable, other = _aws_inventory(session or _aws_session(region), region, run_id)
-    found = [f"{kind} {ident} ({region}): " + (f"{RUN_TAG}={tags[RUN_TAG]}" if RUN_TAG in tags else f"không có tag {RUN_TAG}")
-             for kind, ident, tags in billable if RUN_TAG not in tags or run_id is None or tags[RUN_TAG] == run_id]
-    return found + [f"{arn}: {RUN_TAG}={run}" for arn, run in other]
+    found = []
+    for label, session in (sessions or _aws_sessions(region)).items():
+        billable, other = _aws_inventory(session, region, run_id)
+        found += [f"[{label}] {kind} {ident} ({region}): "
+                  + (f"{RUN_TAG}={tags[RUN_TAG]}" if RUN_TAG in tags else f"không có tag {RUN_TAG}")
+                  for kind, ident, tags in billable if RUN_TAG not in tags or run_id is None or tags[RUN_TAG] == run_id]
+        found += [f"[{label}] {arn}: {RUN_TAG}={run}" for arn, run in other]
+    return found
 
 
-def _delete(ec2, kind: str, ident: str) -> None:
-    if kind == "instance":
+def _delete(session, region: str, kind: str, ident: str) -> None:
+    ec2 = session.client("ec2", region_name=region)
+    if kind == "spot-request":
+        ec2.cancel_spot_instance_requests(SpotInstanceRequestIds=[ident])
+    elif kind == "instance":
         ec2.terminate_instances(InstanceIds=[ident])
+    elif kind == "load-balancer":
+        session.client("elbv2", region_name=region).delete_load_balancer(LoadBalancerArn=ident)
     elif kind == "nat-gateway":
         ec2.delete_nat_gateway(NatGatewayId=ident)
     elif kind == "vpc-endpoint":
         ec2.delete_vpc_endpoints(VpcEndpointIds=[ident])
     elif kind == "elastic-ip":
         ec2.release_address(AllocationId=ident)
-    else:
+    elif kind == "volume":
         ec2.delete_volume(VolumeId=ident)
+    else:
+        ec2.delete_snapshot(SnapshotId=ident)
 
 
-def sweep(provider: str, run_id: str | None, *, yes: bool = False, region: str | None = None, session=None) -> list[str]:
-    """Xoá tài nguyên tính phí mang đúng `fde-run=<run_id>` (không bao giờ đụng tài nguyên thiếu tag hay của run khác).
+def sweep(provider: str, run_id: str | None, *, yes: bool = False, region: str | None = None,
+          sessions: dict | None = None) -> list[str]:
+    """Xoá tài nguyên tính phí mang đúng `fde-run=<run_id>` ở account vendor và customer (không bao giờ đụng tài nguyên
+    thiếu tag hay của run khác). Spot request bị huỷ trước khi terminate instance, để spot không dựng lại instance.
     `yes=False` chỉ liệt kê ("sẽ xoá …"). Tài nguyên khác mang tag đó được báo "xoá tay". Thiếu `run_id` thì ValueError."""
-    if not run_id or not RUN_ID.fullmatch(run_id.strip()):
+    run_id = _run_id(run_id)
+    if run_id is None or not RUN_ID.fullmatch(run_id):
         raise ValueError("sweep cần run_id cụ thể (`--run-id`, chữ số/chữ cái, không wildcard) để chỉ xoá tài nguyên của đúng một lần chạy")
     _require_aws(provider)
     region = _region(region)
-    session = session or _aws_session(region)
-    billable, other = _aws_inventory(session, region, run_id)
-    targets = sorted(((kind, ident) for kind, ident, tags in billable if tags.get(RUN_TAG) == run_id),
-                     key=lambda item: SWEEP_ORDER.index(item[0]))
-    manual = [f"xoá tay {arn} ({RUN_TAG}={run})" for arn, run in other if run == run_id]
-    if not yes:
-        return [f"sẽ xoá {kind} {ident} ({region})" for kind, ident in targets] + manual
     from botocore.exceptions import ClientError
 
-    ec2 = session.client("ec2", region_name=region)
-    done = []
-    for kind, ident in targets:
-        try:
-            _delete(ec2, kind, ident)
-            done.append(f"đã xoá {kind} {ident} ({region})")
-        except ClientError as error:
-            done.append(f"chưa xoá được {kind} {ident} ({region}): {error.response['Error'].get('Code')}; chạy lại sweep sau")
-    return done + manual
+    report = []
+    for label, session in (sessions or _aws_sessions(region)).items():
+        billable, other = _aws_inventory(session, region, run_id)
+        targets = sorted(((kind, ident) for kind, ident, tags in billable if tags.get(RUN_TAG) == run_id),
+                         key=lambda item: SWEEP_ORDER.index(item[0]))
+        manual = [f"xoá tay [{label}] {arn} ({RUN_TAG}={run})" for arn, run in other if run == run_id]
+        if not yes:
+            report += [f"sẽ xoá [{label}] {kind} {ident} ({region})" for kind, ident in targets] + manual
+            continue
+        for kind, ident in targets:
+            try:
+                _delete(session, region, kind, ident)
+                report.append(f"đã xoá [{label}] {kind} {ident} ({region})")
+            except ClientError as error:
+                report.append(f"chưa xoá được [{label}] {kind} {ident} ({region}): "
+                              f"{error.response['Error'].get('Code')}; chạy lại sweep sau")
+        report += manual
+    return report
 
 
 def main(argv: list[str] | None = None) -> int:

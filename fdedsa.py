@@ -9,6 +9,7 @@ và tiến trình cháu không sống sót.
 
 from __future__ import annotations
 
+import builtins
 import functools
 import multiprocessing
 import os
@@ -29,6 +30,9 @@ CALIBRATION_SIZE = 200_000
 CALIBRATION_LOOP = 1_000_000
 CALIBRATION_SEED = 2026
 MAX_SLOW_RUNS = 2
+RESULT_SECONDS = 10.0
+CALL_SECONDS = 60.0
+_clock = time.perf_counter
 
 
 class TooSlow(Exception):
@@ -56,13 +60,13 @@ class CallCounter:
 
 
 def _workload(data: list[int]) -> float:
-    start = time.perf_counter()
+    start = _clock()
     sorted(data)
     {key: key for key in data}
     total = 0
     for i in range(CALIBRATION_LOOP):
         total += i
-    return time.perf_counter() - start
+    return _clock() - start
 
 
 @functools.cache
@@ -76,27 +80,35 @@ def limit(units: float) -> float:
     return min(CEILING, max(FLOOR, units * calibrate()))
 
 
-def _send_error(conn, exc: BaseException, tb: str) -> None:
-    try:
-        conn.send(("error", exc, tb))
-    except Exception:
-        conn.send(("error", RuntimeError(f"{type(exc).__name__}: {exc}"), tb))
+def _send_error(conn, exc: BaseException) -> None:
+    kind = "exception" if isinstance(exc, Exception) else "base"
+    conn.send(("error", kind, type(exc).__module__, type(exc).__qualname__, str(exc), traceback.format_exc()))
 
 
-def _child(conn, func: Callable, args: tuple) -> None:
+def _child(conn, func: Callable, args: tuple, clock: Callable[[], float] = _clock) -> None:
     os.setsid()
     try:
-        start = time.perf_counter()
+        start = clock()
         result = func(*args)
-        elapsed = time.perf_counter() - start
+        elapsed = clock() - start
     except BaseException as exc:
-        _send_error(conn, exc, traceback.format_exc())
+        _send_error(conn, exc)
         return
     conn.send(("done", elapsed))
     try:
         conn.send(("result", result))
     except Exception as exc:
-        _send_error(conn, RuntimeError(f"Kết quả không chuyển về được: {exc!r}"), traceback.format_exc())
+        _send_error(conn, RuntimeError(f"Kết quả không chuyển về được: {type(exc).__name__}: {exc}"))
+
+
+def _rebuild(kind: str, module: str, name: str, message: str) -> Exception:
+    builtin = getattr(builtins, name, None) if module == "builtins" else None
+    if kind == "exception" and isinstance(builtin, type) and issubclass(builtin, Exception):
+        try:
+            return builtin(message)
+        except Exception:
+            pass
+    return RuntimeError(f"{name}: {message}" if message else name)
 
 
 def _receive(conn, proc) -> tuple:
@@ -105,32 +117,44 @@ def _receive(conn, proc) -> tuple:
     except EOFError:
         proc.join()
         raise RuntimeError(f"Tiến trình con thoát mã {proc.exitcode} mà không trả kết quả") from None
+    except Exception as exc:
+        raise RuntimeError(f"Kết quả không chuyển về được: {type(exc).__name__}: {exc}") from None
     if message[0] == "error":
-        exc, tb = message[1], message[2]
-        exc.add_note(f"Traceback trong tiến trình con:\n{tb}")
-        raise exc
+        _tag, kind, module, name, text, tb = message
+        error = _rebuild(kind, module, name, text)
+        error.add_note(f"Traceback trong tiến trình con:\n{tb}")
+        raise error
     return message
 
 
 def run_limited(func: Callable, args: tuple, *, seconds: float) -> Run:
     """Chạy `func(*args)` trong tiến trình con `fork`, chỉ đo lời gọi; quá `seconds` thì SIGKILL và raise `TooSlow`.
 
-    Con mở phiên riêng (`setsid`); khi xong hay quá hạn, cha `killpg` cả nhóm nên tiến trình cháu cũng bị giết.
+    Con mở phiên riêng (`setsid`); khi xong hay quá hạn, cha `killpg` cả nhóm nên tiến trình cháu cũng bị giết. Con
+    không phải daemon, nên hàm của người học dùng được `multiprocessing`.
+
+    Đồng hồ là `time.perf_counter` gắn lúc import fdedsa (hàm của người học sửa `time.perf_counter` không ảnh hưởng);
+    cha đo thêm thời gian thực từ lúc fork, quá `seconds + GRACE` cũng là `TooSlow`. Kết quả phải về trong
+    `RESULT_SECONDS` sau khi lời gọi xong.
 
     `args` dựng ở tiến trình cha trước khi fork, nên con sửa input cũng không ảnh hưởng lần chạy sau. Ngoại lệ trong
-    con được raise lại ở cha, traceback của con nằm trong `__notes__`.
+    con chuyển về cha dạng chuỗi: lớp `Exception` có sẵn của Python được dựng lại đúng lớp, lớp khác (kể cả
+    `KeyboardInterrupt`, `SystemExit`) thành `RuntimeError` nêu tên lớp; traceback của con nằm trong `__notes__`.
     """
     ctx = multiprocessing.get_context("fork")
     reader, writer = ctx.Pipe(duplex=False)
-    proc = ctx.Process(target=_child, args=(writer, func, args), daemon=True)
+    proc = ctx.Process(target=_child, args=(writer, func, args), daemon=False)
     proc.start()
+    started = _clock()
     writer.close()
     try:
         if not reader.poll(seconds + GRACE):
             raise TooSlow(seconds)
         elapsed = _receive(reader, proc)[1]
-        if elapsed > seconds:
+        if elapsed > seconds or _clock() - started > seconds + GRACE:
             raise TooSlow(seconds)
+        if not reader.poll(RESULT_SECONDS):
+            raise RuntimeError(f"Kết quả không về trong {RESULT_SECONDS:g} s sau khi lời gọi xong")
         return Run(elapsed, _receive(reader, proc)[1])
     finally:
         try:
@@ -140,6 +164,12 @@ def run_limited(func: Callable, args: tuple, *, seconds: float) -> Run:
         proc.kill()
         proc.join()
         reader.close()
+
+
+def call(func: Callable, *args, seconds: float = CALL_SECONDS) -> Any:
+    """Gọi `func(*args)` trong tiến trình con và trả kết quả. Test đúng sai của bài DSA gọi hàm người học qua đây, không
+    gọi thẳng trong tiến trình pytest, để cache toàn cục mà lời gọi tạo ra không lọt vào các lần đo `check_perf` sau."""
+    return run_limited(func, args, seconds=seconds).result
 
 
 def _too_slow_message(seconds: float, n: int, complexity: str) -> str:

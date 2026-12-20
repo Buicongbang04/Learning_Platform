@@ -39,6 +39,7 @@ def test_iam_problems_trust():
     assert fdecloud.iam_problems(_policy("trust-good.json"), kind="trust") == []
     assert fdecloud.iam_problems(_trust(Principal={"AWS": "111122223333"}), kind="trust") == []
     assert fdecloud.iam_problems(_trust(Principal={"Service": "ec2.amazonaws.com"}, Condition=None), kind="trust") == []
+    assert fdecloud.iam_problems(_trust(Condition={"StringEquals": {"STS:ExternalID": "fde-c1"}}), kind="trust") == []
     cases = {
         "principal-specific": [_trust(Principal="*"), _trust(Principal={"AWS": "*"}),
                                _trust(Principal={"AWS": ["arn:aws:iam::111122223333:role/a", "arn:aws:iam::*:root"]})],
@@ -57,10 +58,18 @@ def test_iam_problems_permission():
     assert fdecloud.iam_problems(_policy("permission-good.json"), kind="permission") == []
     problems = fdecloud.iam_problems(_policy("permission-bad.json"), kind="permission")
     text = "\n".join(problems)
-    for rule, sid in [("star-star", "Admin"), ("no-not", "AllButIam"), ("passrole-star", "PassAny"), ("kms-star", "AllKms")]:
+    for rule, sid in [("action-star", "Admin"), ("no-not", "AllButIam"), ("passrole-star", "PassAny"), ("kms-star", "AllKms")]:
         assert any(f"[{rule}]" in p and sid in p for p in problems), (rule, text)
     single = {"Version": "2012-10-17", "Statement": {"Effect": "Allow", "Action": ["iam:Pass*"], "Resource": ["*"]}}
     assert any("[passrole-star]" in p for p in fdecloud.iam_problems(single, kind="permission"))
+    narrow = [
+        ("action-star", {"Effect": "Allow", "Action": "*:*", "Resource": "arn:aws:s3:::fde-bundle"}),
+        ("action-star", {"Effect": "Allow", "Action": ["s3:GetObject", "*"], "Resource": "arn:aws:s3:::fde-bundle/*"}),
+        ("passrole-star", {"Effect": "Allow", "Action": "iam:PassRole", "Resource": "arn:aws:iam::444455556666:role/*"}),
+        ("passrole-star", {"Effect": "Allow", "Action": "iam:PassRole", "NotResource": "arn:aws:iam::444455556666:role/admin"}),
+    ]
+    for rule, statement in narrow:
+        assert [p for p in fdecloud.iam_problems({"Statement": [statement]}, kind="permission") if f"[{rule}]" in p], rule
     deny = {"Statement": [{"Effect": "Deny", "Action": "*", "Resource": "*"}]}
     assert fdecloud.iam_problems(deny, kind="permission") == []
     with pytest.raises(ValueError, match="kind"):
@@ -100,6 +109,9 @@ def test_allowed_deny_wins_and_boundary():
         assert fdecloud.allowed(policies, action, resource, boundary=limit) is expected, (action, resource, limit)
     with pytest.raises(ValueError, match="Condition"):
         fdecloud.allowed([_policy("trust-good.json")], "sts:AssumeRole", "*")
+    variable = {"Statement": [{"Effect": "Allow", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::b/${aws:username}/*"}]}
+    with pytest.raises(ValueError, match="biến policy"):
+        fdecloud.allowed([variable], "s3:GetObject", "arn:aws:s3:::b/alice/x")
 
 
 def _random(alphabet, n):
@@ -115,6 +127,8 @@ def _plant(tmp_path):
         "private-key-block": _random(upper, 64),
         "gcp-private-key": _random(upper, 48),
         "client-secret": _random(string.ascii_letters + string.digits, 34),
+        "secret-key": _random(string.ascii_letters + string.digits, 32),
+        "secret-argv": _random(string.ascii_letters + string.digits, 24),
     }
     planted = {
         "aws-access-key": ("main.tf", f'access_key = "{values["aws-access-key"]}"\n'),
@@ -123,6 +137,8 @@ def _plant(tmp_path):
         "private-key-block": ("notes.md", "-----BEGIN RSA " + f"PRIVATE KEY-----\n{values['private-key-block']}\n"),
         "gcp-private-key": ("sa.json", '{"type": "service_account", "private_key": "' + values["gcp-private-key"] + '"}\n'),
         "client-secret": ("azure.yaml", f"client_secret: {values['client-secret']}\n"),
+        "secret-key": ("minio.tf", f'secret_key = "{values["secret-key"]}"\n'),
+        "secret-argv": ("deploy.sh", f'tofu apply -var "db_password={values["secret-argv"]}"\n'),
         "unsensitive-output": ("outputs.tf", 'output "db_password" {\n  value = random_password.db.result\n}\n'),
     }
     for name, text in planted.values():
@@ -144,6 +160,23 @@ def test_secret_problems_catch_planted(tmp_path):
     report = "\n".join(problems)
     for value in values.values():
         assert value[4:20] not in report
+
+
+def test_secret_problems_extra_forms(tmp_path):
+    upper = string.ascii_uppercase + string.digits
+    (tmp_path / ".gitignore").write_text("*.tfstate*\n*.tfvars\n", encoding="utf-8")
+    (tmp_path / "azure.sh").write_text(f"export ARM_CLIENT_SECRET={_random(upper, 30)}\n", encoding="utf-8")
+    (tmp_path / "release.md").write_text("-----BEGIN PGP " + "PRIVATE KEY BLOCK-----\n" + _random(upper, 40) + "\n",
+                                         encoding="utf-8")
+    for name in (".env", ".env.local", "tls.pem", "server.key", "credentials"):
+        (tmp_path / name).write_text("x\n", encoding="utf-8")
+    (tmp_path / ".env.example").write_text("ARM_CLIENT_SECRET=\n", encoding="utf-8")
+    problems = fdecloud.secret_problems(tmp_path)
+    assert any(p.startswith("azure.sh:1:") and "[client-secret]" in p for p in problems), problems
+    assert any(p.startswith("release.md:1:") and "[private-key-block]" in p for p in problems), problems
+    flagged = sorted(p.split(":")[0] for p in problems if "[secret-file]" in p)
+    assert flagged == sorted([".env", ".env.local", "tls.pem", "server.key", "credentials"]), problems
+    assert len(problems) == 7, problems
 
 
 def test_secret_problems_gitignore(tmp_path):
@@ -230,6 +263,21 @@ def test_require_cloud_ignores_default_credentials(no_live_env, monkeypatch):
     assert "AWS_PROFILE" not in gcp.env and "ARM_CLIENT_SECRET" not in gcp.env
 
 
+def test_require_cloud_rejects_default_profile(no_live_env, monkeypatch):
+    monkeypatch.setenv("FDE_CLOUD_LIVE", "1")
+    monkeypatch.setenv("FDE_CLOUD_BUDGET_USD", "5")
+    monkeypatch.setenv("FDE_AWS_REGION", "us-east-1")
+    monkeypatch.setenv("FDE_AWS_VENDOR_PROFILE", "default")
+    with pytest.raises(pytest.skip.Exception, match="FDE_AWS_VENDOR_PROFILE khác `default`.*SSO"):
+        fdecloud.require_cloud("aws", cap_usd=5)
+    monkeypatch.setenv("FDE_AWS_VENDOR_PROFILE", "fde-vendor")
+    monkeypatch.setenv("FDE_AWS_CUSTOMER_PROFILE", "Default")
+    with pytest.raises(pytest.skip.Exception, match="FDE_AWS_CUSTOMER_PROFILE khác `default`"):
+        fdecloud.require_cloud("aws", cap_usd=5)
+    with pytest.raises(ValueError, match="FDE_AWS_CUSTOMER_PROFILE=default"):
+        fdecloud.leftovers("aws", run_id=None)
+
+
 def test_require_cloud_budget_cap(no_live_env, monkeypatch):
     monkeypatch.setenv("FDE_CLOUD_LIVE", "1")
     monkeypatch.setenv("FDE_AWS_VENDOR_PROFILE", "fde-vendor")
@@ -264,6 +312,47 @@ def test_static_check_rejects_unmocked_test(tmp_path):
     assert any("mock_provider" in p and "main.tftest.hcl" in p for p in problems), problems
 
 
+def test_static_check_rejects_outside_symlink(tmp_path):
+    src = tmp_path / "lab"
+    shutil.copytree(FIXTURES / "tofu-aws", src)
+    (tmp_path / "outside.tf").write_text('output "x" {\n  value = 1\n}\n', encoding="utf-8")
+    (src / "inside.tf").symlink_to(src / "main.tf")
+    problems = fdecloud.static_check(src)
+    assert not any("symlink" in p for p in problems), problems
+    (src / "inside.tf").unlink()
+    (src / "leak.tf").symlink_to(tmp_path / "outside.tf")
+    problems = fdecloud.static_check(src)
+    assert any(p.startswith("leak.tf: symlink") for p in problems), problems
+
+
+def test_static_check_needs_mock_for_every_provider(tmp_path):
+    src = tmp_path / "lab"
+    shutil.copytree(FIXTURES / "tofu-aws", src)
+    (src / "google.tf").write_text('provider "google" {\n  project = "fde-lab"\n}\n', encoding="utf-8")
+    problems = fdecloud.static_check(src)
+    assert any("main.tftest.hcl" in p and "mock_provider" in p and "google" in p and "aws" not in p.split("cho ")[1]
+               for p in problems), problems
+
+
+def test_static_check_runs_in_network_namespace(tmp_path, monkeypatch):
+    if not fdecloud.network_namespace_ready():
+        pytest.skip("Máy này không chạy được `unshare -rn`; static_check dùng proxy hố đen (setup/fde/CLOUD.md)")
+    calls = []
+    real = subprocess.run
+
+    def spy(argv, *args, **kwargs):
+        calls.append(list(argv))
+        return real(argv, *args, **kwargs)
+
+    monkeypatch.setattr(fdecloud.subprocess, "run", spy)
+    src = tmp_path / "lab"
+    shutil.copytree(FIXTURES / "tofu-aws", src)
+    assert fdecloud.static_check(src) == []
+    tofu_calls = [argv for argv in calls if "tofu" in argv and argv[:2] != ["tofu", "version"]]
+    assert len(tofu_calls) == 4
+    assert all(argv[:2] == ["unshare", "-rn"] for argv in tofu_calls)
+
+
 class _Session:
     def __init__(self, **clients):
         self.clients = clients
@@ -272,58 +361,106 @@ class _Session:
         return self.clients[name]
 
 
-def _clients():
-    ec2 = boto3.client("ec2", region_name="us-east-1", aws_access_key_id="x", aws_secret_access_key="x")
-    tagging = boto3.client("resourcegroupstaggingapi", region_name="us-east-1", aws_access_key_id="x",
-                           aws_secret_access_key="x")
-    return ec2, tagging
+def _client(name):
+    return boto3.client(name, region_name="us-east-1", aws_access_key_id="x", aws_secret_access_key="x")
 
 
-def _stub_inventory(ec2_stub, tagging_stub, *, instances=(), volumes=(), addresses=(), nats=(), endpoints=(), tagged=()):
-    ec2_stub.add_response("describe_instances", {"Reservations": [{"Instances": list(instances)}]})
-    ec2_stub.add_response("describe_volumes", {"Volumes": list(volumes)})
-    ec2_stub.add_response("describe_addresses", {"Addresses": list(addresses)})
-    ec2_stub.add_response("describe_nat_gateways", {"NatGateways": list(nats)})
-    ec2_stub.add_response("describe_vpc_endpoints", {"VpcEndpoints": list(endpoints)})
-    tagging_stub.add_response("get_resources", {"ResourceTagMappingList": list(tagged)})
+class _Account:
+    def __init__(self):
+        self.ec2, self.elbv2, self.tagging = _client("ec2"), _client("elbv2"), _client("resourcegroupstaggingapi")
+        self.stubs = [Stubber(self.ec2), Stubber(self.elbv2), Stubber(self.tagging)]
+        self.session = _Session(ec2=self.ec2, elbv2=self.elbv2, resourcegroupstaggingapi=self.tagging)
+
+    def __enter__(self):
+        for stub in self.stubs:
+            stub.activate()
+        return self
+
+    def __exit__(self, *exc):
+        for stub in self.stubs:
+            stub.deactivate()
+
+    def inventory(self, *, instances=(), spots=(), volumes=(), snapshots=(), addresses=(), nats=(), endpoints=(),
+                  balancers=(), tagged=()):
+        ec2, elbv2, tagging = self.stubs
+        ec2.add_response("describe_instances", {"Reservations": [{"Instances": list(instances)}]})
+        ec2.add_response("describe_spot_instance_requests", {"SpotInstanceRequests": list(spots)})
+        ec2.add_response("describe_volumes", {"Volumes": list(volumes)})
+        ec2.add_response("describe_snapshots", {"Snapshots": list(snapshots)}, {"OwnerIds": ["self"]})
+        ec2.add_response("describe_addresses", {"Addresses": list(addresses)})
+        ec2.add_response("describe_nat_gateways", {"NatGateways": list(nats)})
+        ec2.add_response("describe_vpc_endpoints", {"VpcEndpoints": list(endpoints)})
+        elbv2.add_response("describe_load_balancers", {"LoadBalancers": [{"LoadBalancerArn": arn} for arn, _tags in balancers]})
+        if balancers:
+            elbv2.add_response("describe_tags", {"TagDescriptions": [{"ResourceArn": arn, "Tags": tags} for arn, tags in balancers]},
+                               {"ResourceArns": [arn for arn, _tags in balancers]})
+        tagging.add_response("get_resources", {"ResourceTagMappingList": list(tagged)})
+
+    def done(self):
+        for stub in self.stubs:
+            stub.assert_no_pending_responses()
+
+
+MINE = [{"Key": "fde-run", "Value": "run1"}]
+OTHER = [{"Key": "fde-run", "Value": "run2"}]
+LB = "arn:aws:elasticloadbalancing:us-east-1:444455556666:loadbalancer/app/fde/abc"
 
 
 def test_leftovers_finds_untagged_billable():
-    ec2, tagging = _clients()
-    with Stubber(ec2) as ec2_stub, Stubber(tagging) as tagging_stub:
-        _stub_inventory(ec2_stub, tagging_stub, instances=[{"InstanceId": "i-0abc", "State": {"Name": "running"}}],
-                        addresses=[{"AllocationId": "eipalloc-1", "PublicIp": "203.0.113.7"}])
-        found = fdecloud.leftovers("aws", run_id=None, region="us-east-1", session=_Session(ec2=ec2, resourcegroupstaggingapi=tagging))
-        ec2_stub.assert_no_pending_responses()
+    with _Account() as account:
+        account.inventory(instances=[{"InstanceId": "i-0abc", "State": {"Name": "running"}}],
+                          addresses=[{"AllocationId": "eipalloc-1", "PublicIp": "203.0.113.7"}])
+        found = fdecloud.leftovers("aws", run_id=None, region="us-east-1", sessions={"vendor": account.session})
+        account.done()
     assert len(found) == 2
     assert any("i-0abc" in item and "không có tag fde-run" in item for item in found)
     assert any("eipalloc-1" in item for item in found)
 
 
+def test_leftovers_new_billable_types_and_customer_account():
+    with _Account() as vendor, _Account() as customer:
+        vendor.inventory()
+        customer.inventory(spots=[{"SpotInstanceRequestId": "sir-1", "Tags": MINE}],
+                           snapshots=[{"SnapshotId": "snap-1"}],
+                           balancers=[(LB, MINE)],
+                           tagged=[{"ResourceARN": LB, "Tags": MINE}])
+        found = fdecloud.leftovers("aws", run_id="  run1 ", region="us-east-1",
+                                   sessions={"vendor": vendor.session, "customer": customer.session})
+        vendor.done()
+        customer.done()
+    assert len(found) == 3, found
+    assert all(item.startswith("[customer] ") for item in found)
+    assert any("spot-request sir-1" in item for item in found)
+    assert any("snapshot snap-1" in item and "không có tag" in item for item in found)
+    assert sum(LB in item for item in found) == 1
+
+
 def test_leftovers_filters_by_run_id():
-    ec2, tagging = _clients()
-    mine = [{"Key": "fde-run", "Value": "run1"}]
-    other = [{"Key": "fde-run", "Value": "run2"}]
-    with Stubber(ec2) as ec2_stub, Stubber(tagging) as tagging_stub:
-        _stub_inventory(
-            ec2_stub, tagging_stub,
-            instances=[{"InstanceId": "i-mine", "State": {"Name": "running"}, "Tags": mine},
-                       {"InstanceId": "i-other", "State": {"Name": "stopped"}, "Tags": other}],
-            volumes=[{"VolumeId": "vol-1", "State": "available", "Tags": mine}],
-            tagged=[{"ResourceARN": "arn:aws:ec2:us-east-1:444455556666:instance/i-mine", "Tags": mine},
-                    {"ResourceARN": "arn:aws:s3:::fde-bundle-run1", "Tags": mine}])
-        found = fdecloud.leftovers("aws", run_id="run1", region="us-east-1",
-                                   session=_Session(ec2=ec2, resourcegroupstaggingapi=tagging))
+    with _Account() as account:
+        account.inventory(
+            instances=[{"InstanceId": "i-mine", "State": {"Name": "running"}, "Tags": MINE},
+                       {"InstanceId": "i-other", "State": {"Name": "stopped"}, "Tags": OTHER}],
+            volumes=[{"VolumeId": "vol-1", "State": "available", "Tags": MINE}],
+            tagged=[{"ResourceARN": "arn:aws:ec2:us-east-1:444455556666:instance/i-mine", "Tags": MINE},
+                    {"ResourceARN": "arn:aws:s3:::fde-bundle-run1", "Tags": MINE}])
+        found = fdecloud.leftovers("aws", run_id="run1", region="us-east-1", sessions={"vendor": account.session})
     assert len(found) == 3
     assert not any("i-other" in item for item in found)
     assert sum("i-mine" in item for item in found) == 1
     assert any("arn:aws:s3:::fde-bundle-run1" in item for item in found)
 
 
+def test_leftovers_blank_run_id_means_all():
+    with _Account() as account:
+        account.inventory(instances=[{"InstanceId": "i-other", "State": {"Name": "running"}, "Tags": OTHER}])
+        found = fdecloud.leftovers("aws", run_id="   ", region="us-east-1", sessions={"vendor": account.session})
+    assert len(found) == 1 and "i-other" in found[0]
+
+
 def test_sweep_refuses_without_run_id():
     for run_id in (None, "", "  ", "*"):
         with pytest.raises(ValueError, match="run_id"):
-            fdecloud.sweep("aws", run_id, yes=True, region="us-east-1", session=_Session())
+            fdecloud.sweep("aws", run_id, yes=True, region="us-east-1", sessions={"vendor": _Session()})
     result = subprocess.run([sys.executable, "-m", "fdecloud", "sweep", "aws"], capture_output=True, text=True,
                             cwd=Path(fdecloud.__file__).parent)
     assert result.returncode == 2
@@ -331,30 +468,33 @@ def test_sweep_refuses_without_run_id():
 
 
 def test_sweep_deletes_only_tagged_run_and_needs_yes():
-    mine = [{"Key": "fde-run", "Value": "run1"}]
-    ec2, tagging = _clients()
-    with Stubber(ec2) as ec2_stub, Stubber(tagging) as tagging_stub:
-        _stub_inventory(ec2_stub, tagging_stub, instances=[{"InstanceId": "i-mine", "State": {"Name": "running"}, "Tags": mine}],
-                        addresses=[{"AllocationId": "eipalloc-9", "Tags": mine}])
-        planned = fdecloud.sweep("aws", "run1", yes=False, region="us-east-1",
-                                 session=_Session(ec2=ec2, resourcegroupstaggingapi=tagging))
-        ec2_stub.assert_no_pending_responses()
+    with _Account() as account:
+        account.inventory(instances=[{"InstanceId": "i-mine", "State": {"Name": "running"}, "Tags": MINE}],
+                          addresses=[{"AllocationId": "eipalloc-9", "Tags": MINE}])
+        planned = fdecloud.sweep("aws", "run1", yes=False, region="us-east-1", sessions={"vendor": account.session})
+        account.done()
     assert len(planned) == 2 and all(item.startswith("sẽ xoá") for item in planned)
-    ec2, tagging = _clients()
-    with Stubber(ec2) as ec2_stub, Stubber(tagging) as tagging_stub:
-        _stub_inventory(ec2_stub, tagging_stub,
-                        instances=[{"InstanceId": "i-mine", "State": {"Name": "running"}, "Tags": mine},
-                                   {"InstanceId": "i-untagged", "State": {"Name": "running"}}],
-                        addresses=[{"AllocationId": "eipalloc-9", "Tags": mine}],
-                        tagged=[{"ResourceARN": "arn:aws:s3:::fde-bundle-run1", "Tags": mine}])
-        ec2_stub.add_response("terminate_instances", {}, {"InstanceIds": ["i-mine"]})
-        ec2_stub.add_response("release_address", {}, {"AllocationId": "eipalloc-9"})
-        done = fdecloud.sweep("aws", "run1", yes=True, region="us-east-1",
-                              session=_Session(ec2=ec2, resourcegroupstaggingapi=tagging))
-        ec2_stub.assert_no_pending_responses()
-    assert any(item.startswith("đã xoá") and "i-mine" in item for item in done)
+    with _Account() as account:
+        account.inventory(instances=[{"InstanceId": "i-mine", "State": {"Name": "running"}, "Tags": MINE},
+                                     {"InstanceId": "i-untagged", "State": {"Name": "running"}}],
+                          spots=[{"SpotInstanceRequestId": "sir-mine", "Tags": MINE},
+                                 {"SpotInstanceRequestId": "sir-other", "Tags": OTHER}],
+                          snapshots=[{"SnapshotId": "snap-mine", "Tags": MINE}],
+                          addresses=[{"AllocationId": "eipalloc-9", "Tags": MINE}],
+                          balancers=[(LB, MINE)],
+                          tagged=[{"ResourceARN": "arn:aws:s3:::fde-bundle-run1", "Tags": MINE}])
+        ec2, elbv2, _tagging = account.stubs
+        ec2.add_response("cancel_spot_instance_requests", {}, {"SpotInstanceRequestIds": ["sir-mine"]})
+        ec2.add_response("terminate_instances", {}, {"InstanceIds": ["i-mine"]})
+        elbv2.add_response("delete_load_balancer", {}, {"LoadBalancerArn": LB})
+        ec2.add_response("release_address", {}, {"AllocationId": "eipalloc-9"})
+        ec2.add_response("delete_snapshot", {}, {"SnapshotId": "snap-mine"})
+        done = fdecloud.sweep("aws", " run1 ", yes=True, region="us-east-1", sessions={"vendor": account.session})
+        account.done()
+    deleted = [item for item in done if item.startswith("đã xoá")]
+    assert [item.split()[3] for item in deleted] == ["spot-request", "instance", "load-balancer", "elastic-ip", "snapshot"]
     assert any("xoá tay" in item and "fde-bundle-run1" in item for item in done)
-    assert not any("i-untagged" in item for item in done)
+    assert not any("i-untagged" in item or "sir-other" in item for item in done)
 
 
 def test_providers_pinned():

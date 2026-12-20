@@ -21,3 +21,19 @@ output "deploy_private_key" {
   value     = tls_private_key.deploy.private_key_pem
   sensitive = true
 }
+
+resource "aws_secretsmanager_secret" "db" {
+  name = "fde/db-password"
+}
+
+output "db_secret_arn" {
+  value = aws_secretsmanager_secret.db.arn
+}
+
+output "db_password_secret" {
+  value = aws_secretsmanager_secret.db.name
+}
+
+output "client_secret_name" {
+  value = local.vendor_role
+}
