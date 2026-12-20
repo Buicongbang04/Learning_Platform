@@ -1,8 +1,10 @@
 import datetime
 import json
+import os
 import random
 import re
 import sys
+import time
 
 import pytest
 import yaml
@@ -19,13 +21,30 @@ def sol():
     return ex.module("solution.py")
 
 
+def refuse_recursion_limit(limit):
+    raise RuntimeError("Bộ chấm khoá giới hạn đệ quy ở 1.000 tầng; không đổi được trong lúc chấm")
+
+
+def lock_recursion():
+    if sys.setrecursionlimit is not refuse_recursion_limit:
+        sys.setrecursionlimit(RECURSION_LIMIT)
+        sys.setrecursionlimit = refuse_recursion_limit
+
+
+def in_hanoi():
+    os.environ["TZ"] = "Asia/Ho_Chi_Minh"
+    time.tzset()
+
+
 def runner(func, *args):
-    sys.setrecursionlimit(RECURSION_LIMIT)
+    in_hanoi()
+    lock_recursion()
     return func(*args)
 
 
 def each(func, cases):
-    sys.setrecursionlimit(RECURSION_LIMIT)
+    in_hanoi()
+    lock_recursion()
     return [func(*case) for case in cases]
 FUNC = "sessions"
 BASE = 1_766_188_800
@@ -92,7 +111,9 @@ SAMPLE = [kv(BASE, "alice", "login"), js(BASE + 100, "alice"), kv(BASE + 1000, "
     pytest.param([kv(BASE, "a"), kv(BASE + 601, "a")], 600, id="khoang-lang-qua-gap"),
     pytest.param([kv(BASE + 9, "a"), kv(BASE, "a"), kv(BASE + 9, "a")], 0, id="khong-theo-thu-tu-va-trung"),
     pytest.param(["2026-13-40T99:00:00Z user=a", "2026-12-20T10:00:00Z action=x", '{"ts": true, "user": "a"}',
-                  '{"ts": 5, "user": ""}', "[1, 2]", "   "], 60, id="dong-hong"),
+                  '{"ts": 5, "user": ""}', "[1, 2]", "   ", "2026-12-20 user=a", "20261220T100000Z user=a",
+                  "2026-12-20T10:00:00+07:00 user=a", "2026-12-20T10:00:00 user=a", "2026-12-20T10:00:00Z user=",
+                  kv(BASE, "ok")], 60, id="dong-hong"),
     pytest.param([kv(BASE, "người-dùng-ă"), js(BASE + 5, "người-dùng-ă")], 60, id="unicode"),
 ])
 def test_cases(lines, gap):

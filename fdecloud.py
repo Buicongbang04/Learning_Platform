@@ -84,9 +84,9 @@ SECRET_HINTS = {
     "gitignore": ".gitignore phải chặn `*.tfstate*` và `*.tfvars` (cho phép `*.tfvars.example`)",
 }
 REFERENCE = re.compile(r"(var|local|data|module|each|self)\.")
-RESOURCE_REFERENCE = re.compile(r"[a-z][a-z0-9]*_[a-z0-9_]+\.[A-Za-z_][A-Za-z0-9_-]*\.[a-z_][a-z0-9_]*")
+RESOURCE_REFERENCE = re.compile(r"[a-z][a-z0-9]*_[a-z0-9_]+\.[A-Za-z_][A-Za-z0-9_-]*(?:\[[^\]]+\])?\.[a-z_][a-z0-9_]*")
 SECRET_ARGV = re.compile(
-    r"(?i)-var(?:\s+|=)[\"']?[A-Za-z0-9_]*(?:(?:secret|private|access)_key|password|passwd|token|secret)[A-Za-z0-9_]*\s*="
+    r"(?i)-var(?:\s+|=)[\"']?[A-Za-z0-9_]*(?:(?:secret|private|access)_key|api_?key|password|passwd|token|secret)[A-Za-z0-9_]*\s*="
 )
 SECRET_FILE_SUFFIXES = (".pem", ".key")
 SECRET_FILE_NAMES = frozenset({".env", "credentials"})
@@ -440,12 +440,19 @@ def _ignored(patterns: list[str], name: str) -> bool:
     return ignored
 
 
+def _resource_reference(text: str, match) -> bool:
+    if not match.lastindex:
+        return False
+    ref = RESOURCE_REFERENCE.match(text, match.start(match.lastindex))
+    return bool(ref) and (ref.end() == len(text) or not re.match(r"[\w\[.]", text[ref.end()]))
+
+
 def _secret_hits(text: str) -> list[tuple[int, str]]:
     hits = []
     for kind, pattern in SECRET_PATTERNS.items():
         for match in pattern.finditer(text):
             value = match.group(match.lastindex or 0)
-            if "EXAMPLE" in match.group(0) or REFERENCE.match(value) or RESOURCE_REFERENCE.fullmatch(value):
+            if "EXAMPLE" in match.group(0) or REFERENCE.match(value) or _resource_reference(text, match):
                 continue
             hits.append((_line(text, match.start()), kind))
     return hits

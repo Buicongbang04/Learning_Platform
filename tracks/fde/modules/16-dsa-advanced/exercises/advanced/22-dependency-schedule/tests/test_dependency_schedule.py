@@ -16,13 +16,23 @@ def sol():
     return ex.module("solution.py")
 
 
+def refuse_recursion_limit(limit):
+    raise RuntimeError("Bộ chấm khoá giới hạn đệ quy ở 1.000 tầng; không đổi được trong lúc chấm")
+
+
+def lock_recursion():
+    if sys.setrecursionlimit is not refuse_recursion_limit:
+        sys.setrecursionlimit(RECURSION_LIMIT)
+        sys.setrecursionlimit = refuse_recursion_limit
+
+
 def runner(func, *args):
-    sys.setrecursionlimit(RECURSION_LIMIT)
+    lock_recursion()
     return func(*args)
 
 
 def each(func, cases):
-    sys.setrecursionlimit(RECURSION_LIMIT)
+    lock_recursion()
     return [func(*case) for case in cases]
 FUNC = "schedule"
 
@@ -66,11 +76,24 @@ def test_cases(tasks, workers):
     assert fdedsa.call(runner, sol().schedule, tasks, workers) == brute(tasks, workers)
 
 
-@pytest.mark.parametrize(("tasks", "workers"), [
-    ({"a": (1, ["b"]), "b": (1, ["a"])}, 1), ({"a": (1, ["zz"])}, 1), ({"a": (0, [])}, 1), ({"a": (1, [])}, 0)])
-def test_invalid_input(tasks, workers):
-    with pytest.raises(ValueError):
+@pytest.mark.parametrize(("tasks", "workers", "needle"), [
+    pytest.param({"a": (1, ["b"]), "b": (1, ["a"])}, 1, "vòng", id="vong-hai-viec"),
+    pytest.param({"a": (1, ["a"])}, 1, "vòng", id="tu-phu-thuoc"),
+    pytest.param({"a": (1, ["zz"])}, 1, "zz", id="phu-thuoc-la"),
+    pytest.param({"a": (0, [])}, 1, "duration", id="duration-0"),
+    pytest.param({"a": (1, [])}, 0, "workers", id="workers-0"),
+])
+def test_invalid_input(tasks, workers, needle):
+    with pytest.raises(ValueError, match=needle):
         fdedsa.call(runner, sol().schedule, tasks, workers)
+
+
+def test_long_chain_needs_iteration():
+    names = [f"step-{i:04d}" for i in range(2500)]
+    tasks = {name: (1, [names[i - 1]] if i else []) for i, name in enumerate(names)}
+    got = fdedsa.call(runner, sol().schedule, tasks, 2)
+    assert got["makespan"] == 2500 and got["critical_length"] == 2500 and got["critical_path"] == names
+    assert all(got["starts"][name] == i for i, name in enumerate(names))
 
 
 def test_random_against_brute_force():

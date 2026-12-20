@@ -16,13 +16,23 @@ def sol():
     return ex.module("solution.py")
 
 
+def refuse_recursion_limit(limit):
+    raise RuntimeError("Bộ chấm khoá giới hạn đệ quy ở 1.000 tầng; không đổi được trong lúc chấm")
+
+
+def lock_recursion():
+    if sys.setrecursionlimit is not refuse_recursion_limit:
+        sys.setrecursionlimit(RECURSION_LIMIT)
+        sys.setrecursionlimit = refuse_recursion_limit
+
+
 def runner(func, *args):
-    sys.setrecursionlimit(RECURSION_LIMIT)
+    lock_recursion()
     return func(*args)
 
 
 def each(func, cases):
-    sys.setrecursionlimit(RECURSION_LIMIT)
+    lock_recursion()
     return [func(*case) for case in cases]
 FUNC = "top_codes"
 

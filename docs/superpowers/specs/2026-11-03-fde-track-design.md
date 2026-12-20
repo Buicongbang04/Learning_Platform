@@ -582,7 +582,8 @@ m15–m16) khác hoặc cụ thể hơn thiết kế ở trên. Khi mâu thuẫn
   O(n log n); README module và bài ghi rõ điều này. Bài cấm đệ quy đặt lại `sys.setrecursionlimit(1000)` trong tiến
   trình con trước khi gọi hàm. Câu "không sửa đầu vào" bỏ khỏi đề vì tiến trình con không kiểm được (trừ bài 19, nơi bộ
   chấm so cấu trúc chuỗi trong chính tiến trình con).
-- `fdesoft.jailbreak_rule` chỉ bắt từ chỉ đáp án khi đi cùng ngữ cảnh bài thi; `secret_leaks` bỏ qua phép gán biến thuần,
+- `fdesoft.jailbreak_rule` không còn luật từ khoá cho câu đòi đáp án (review lần hai: luật nào cũng bắt nhầm câu công
+  việc của khách); câu đòi đáp án của bài do bộ phân loại LLM gắn cờ, prompt phân loại có quy tắc riêng cho loại câu này; `secret_leaks` bỏ qua phép gán biến thuần,
   chú thích cuối dòng và heredoc, bắt thêm `base64`/`head`/`tail`/`tr`; `runbook_blocks` chỉ mở chú thích HTML khi dòng
   bắt đầu bằng `<!--`. M14 quét mọi tệp trên jump host mới hơn một tệp mốc tạo ngay trước khi đặt secret.
 - `check_cloud_lab` gác theo từng hàm (AST), thêm `aws` và `boto3`; `fdecloud.require_cloud(..., customer=True)` đòi

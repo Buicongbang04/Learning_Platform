@@ -111,7 +111,7 @@ def test_unpicklable_result_and_exception_reported():
     def raise_local():
         raise Local("y")
 
-    with pytest.raises(RuntimeError, match="Local: y"):
+    with pytest.raises(RuntimeError, match="^Local: y\n"):
         fdedsa.run_limited(raise_local, (), seconds=5.0)
 
 
@@ -278,7 +278,7 @@ class _CustomKey(KeyError):
 
 
 def test_exception_subclass_rebuilt_as_nearest_builtin():
-    with pytest.raises(ValueError, match="_Deeper: sai đầu vào") as excinfo:
+    with pytest.raises(ValueError, match="^_Deeper: sai đầu vào\n") as excinfo:
         fdedsa.run_limited(_raise_base, (_Deeper("sai đầu vào"),), seconds=5.0)
     assert type(excinfo.value) is ValueError
     assert any("_raise_base" in note for note in excinfo.value.__notes__)
@@ -289,3 +289,14 @@ def test_exception_subclass_rebuilt_as_nearest_builtin():
     with pytest.raises(Exception, match="boom") as excinfo:
         fdedsa.run_limited(_raise_base, (Exception("boom"),), seconds=5.0)
     assert type(excinfo.value) is Exception
+
+
+def test_rebuilt_message_uses_plain_class_name():
+    class Inner(ValueError):
+        pass
+
+    def boom():
+        raise Inner("z")
+
+    with pytest.raises(ValueError, match="^Inner: z\n"):
+        fdedsa.run_limited(boom, (), seconds=5.0)

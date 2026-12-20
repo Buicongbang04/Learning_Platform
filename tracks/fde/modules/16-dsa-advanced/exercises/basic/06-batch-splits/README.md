@@ -39,8 +39,8 @@ Ví dụ: `count_splits(4, [1, 2])` trả `5` (`1+1+1+1`, `1+1+2`, `1+2+1`, `2+1
 
 `tests/test_batch_splits.py`:
 
-- `test_cases`: 8 ca (`n = 0`, không có kích thước nào, không chia được, đúng một cách, ba kích thước, `n = 5.000` cần
-  modulo).
+- `test_cases`: 8 ca (`n = 0` có và không có kích thước, `n > 0` không có kích thước nào, ví dụ đề bài, không chia
+  được, đúng một cách, ba kích thước, `n = 5.000` cần modulo và vỡ đệ quy).
 - `test_random_against_brute_force`: 300 bộ nhỏ (seed cố định) so với liệt kê vét cạn.
 - `test_perf`: `count_splits` ở n = 300.000 với 5 kích thước xong trong 15 đơn vị máy, cần O(n·k) với k là số kích thước.
   Test này chặn mọi cách liệt kê từng cách chia (số cách tăng theo hàm mũ).

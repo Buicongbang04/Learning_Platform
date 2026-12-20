@@ -11,8 +11,9 @@ Lời giải: `solution.py`; lời giải bị chặn: `naive.py`.
 
 - 1 đơn vị máy ≈ 0,06 s; giới hạn = 10 đơn vị ≈ 0,61 s.
 - Lời giải tham chiếu ở n = 200.000 thiết bị, khoảng 150.000 link: 0,05 s, tức 0,08 × giới hạn.
-- `naive.py` (quick-union: không nén, không hợp theo kích thước): 0,26 s ở n = 10.000. Chuỗi link `(0, i)` làm cây thành
-  chuỗi dài dần, ngoại suy theo n²: ≈ 100 s, khoảng 170 × giới hạn.
+- `naive.py` (quick-union: không nén, không hợp theo kích thước): 0,26 s ở n = 10.000. Chuỗi link `(0, i)` (chiều ngẫu nhiên
+  `(0, i)` hay `(i, 0)` mỗi link) làm cây thành chuỗi dài dần dù gắn gốc này dưới gốc kia hay ngược lại: đo cả hai cách gắn,
+  ngoại suy theo n² đều khoảng 80–90 × giới hạn.
 
 ## Lỗi hay gặp
 

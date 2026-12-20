@@ -24,6 +24,16 @@ def sol():
     return ex.module("solution.py")
 
 
+def refuse_recursion_limit(limit):
+    raise RuntimeError("Bộ chấm khoá giới hạn đệ quy ở 1.000 tầng; không đổi được trong lúc chấm")
+
+
+def lock_recursion():
+    if sys.setrecursionlimit is not refuse_recursion_limit:
+        sys.setrecursionlimit(RECURSION_LIMIT)
+        sys.setrecursionlimit = refuse_recursion_limit
+
+
 def build(values):
     head = None
     for value in reversed(values):
@@ -40,7 +50,7 @@ def walk(head, limit):
 
 
 def runner(reverse_chain, head, n):
-    sys.setrecursionlimit(RECURSION_LIMIT)
+    lock_recursion()
     before = walk(head, n)
     after = walk(reverse_chain(head), n)
     same = len(after) == len(before) and all(x is y for x, y in zip(after, reversed(before)))
@@ -48,7 +58,7 @@ def runner(reverse_chain, head, n):
 
 
 def runner_many(reverse_chain, cases):
-    sys.setrecursionlimit(RECURSION_LIMIT)
+    lock_recursion()
     return [runner(reverse_chain, build(values), len(values)) for values in cases]
 
 
@@ -76,7 +86,7 @@ def test_random_against_brute_force():
 
 
 def runner_perf(reverse_chain, head):
-    sys.setrecursionlimit(RECURSION_LIMIT)
+    lock_recursion()
     node = reverse_chain(head)
     values = []
     while node is not None:

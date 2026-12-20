@@ -13,7 +13,7 @@ complexity: "O(n·B)"
 perf:
   - func: pick_features
     n: 200
-    units: 20
+    units: 40
     complexity: "O(n·B)"
 ---
 
@@ -43,7 +43,7 @@ Ví dụ: `sso` (5 ngày, 40), `audit-log` (3, 25), `export-pdf` (4, 30), `dark-
 - `test_cases`: 7 ca (không tính năng, ngân sách 0, ví dụ đề bài, đủ làm hết, tham lam theo tỉ lệ sai, giá trị 0, Unicode
   vừa khít); `test_invalid_input`: ngày công 0, ngân sách âm, tên trùng.
 - `test_random_against_brute_force`: 300 bộ nhỏ (seed cố định) so với giá trị tối ưu tính độc lập.
-- `test_perf`: `pick_features` ở n = 200 tính năng, ngân sách B = 10.000 ngày xong trong 20 đơn vị máy, cần O(n·B). Test
+- `test_perf`: `pick_features` ở n = 200 tính năng, ngân sách B = 10.000 ngày xong trong 40 đơn vị máy, cần O(n·B). Test
   này chặn mọi cách thử các tập con (2ⁿ).
 - Một **đơn vị máy** là thời gian `fdedsa.calibrate()` đo ngay trên máy bạn (khoảng 0,06 s trên laptop 16 luồng); xem mục
   1 của README module 15. Test chạy hàm trong tiến trình con (giới hạn đệ quy 1.000 tầng) và giết nó khi quá hạn.

@@ -42,7 +42,9 @@ Ví dụ: 4 site, đường `0–1` 5 ms, `1–3` 5 ms, `0–2` 1 ms, `2–3` 2 
   `test_invalid_input`: chỉ số ngoài phạm vi, độ trễ âm.
 - `test_random_against_brute_force`: 300 đồ thị nhỏ ngẫu nhiên (seed cố định) so với Floyd–Warshall.
 - `test_perf`: `min_latency` ở n = 50.000 site (khoảng 100.000 đường) xong trong 15 đơn vị máy, cần O((n + m) log n). Test
-  này chặn Dijkstra chọn đỉnh gần nhất bằng cách quét mảng (O(n²)) và Bellman–Ford (O(n·m)).
+  này chặn Dijkstra chọn đỉnh gần nhất bằng cách quét mảng (O(n²)) và Bellman–Ford (O(n·m), kể cả bản dừng sớm khi một
+  lượt không đổi gì: đường ngắn nhất ở đây dài 50.000 bước). SPFA (Bellman–Ford với hàng đợi) **không** bị chặn trên dữ
+  liệu này dù trường hợp xấu của nó là O(n·m).
 - Một **đơn vị máy** là thời gian `fdedsa.calibrate()` đo ngay trên máy bạn (khoảng 0,06 s trên laptop 16 luồng); xem mục
   1 của README module 15. Test chạy hàm trong tiến trình con (giới hạn đệ quy 1.000 tầng) và giết nó khi quá hạn.
 

@@ -16,13 +16,23 @@ def sol():
     return ex.module("solution.py")
 
 
+def refuse_recursion_limit(limit):
+    raise RuntimeError("Bộ chấm khoá giới hạn đệ quy ở 1.000 tầng; không đổi được trong lúc chấm")
+
+
+def lock_recursion():
+    if sys.setrecursionlimit is not refuse_recursion_limit:
+        sys.setrecursionlimit(RECURSION_LIMIT)
+        sys.setrecursionlimit = refuse_recursion_limit
+
+
 def runner(func, *args):
-    sys.setrecursionlimit(RECURSION_LIMIT)
+    lock_recursion()
     return func(*args)
 
 
 def each(func, cases):
-    sys.setrecursionlimit(RECURSION_LIMIT)
+    lock_recursion()
     return [func(*case) for case in cases]
 FUNC = "count_segments"
 
@@ -78,7 +88,7 @@ def test_random_against_brute_force():
 
 def make_input(n):
     rng = random.Random(n)
-    links = [(0, i) for i in range(1, n // 2)]
+    links = [(0, i) if rng.random() < 0.5 else (i, 0) for i in range(1, n // 2)]
     links += [(rng.randrange(n // 2, n), rng.randrange(n // 2, n)) for _ in range(n // 4)]
     return n, links
 

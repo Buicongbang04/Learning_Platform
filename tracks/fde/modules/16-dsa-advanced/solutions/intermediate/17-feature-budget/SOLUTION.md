@@ -10,8 +10,9 @@ Lời giải: `solution.py`; lời giải bị chặn: `naive.py`.
 
 ## Số đo (máy builder, 16 luồng, `nice -n 15`, 21/12/2026)
 
-- 1 đơn vị máy ≈ 0,07 s; giới hạn = 20 đơn vị ≈ 1,4 s.
-- Lời giải tham chiếu ở n = 200, B = 10.000: 0,23 s, tức 0,17 × giới hạn.
+- 1 đơn vị máy ≈ 0,07 s; giới hạn = 40 đơn vị ≈ 2,8 s. Giới hạn rộng để bản đệ quy có nhớ theo `(i, b)` (đúng bậc, hằng
+  số nặng hơn vài lần) qua: đo được 1,04 s, khoảng 0,4 × giới hạn.
+- Lời giải tham chiếu ở n = 200, B = 10.000: 0,23 s, tức 0,08 × giới hạn.
 - `naive.py` (thử mọi tập con): 0,30 s ở n = 18 và gấp đôi mỗi khi n tăng 1; ở n = 200 là 2²⁰⁰ tập.
 - Đệ quy có nhớ theo `(i, b)` sâu n = 200 tầng, qua được giới hạn đệ quy và đúng bậc.
 

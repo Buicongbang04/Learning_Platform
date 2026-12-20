@@ -21,8 +21,8 @@ Sau module này bạn sẽ:
 
 Python dừng đệ quy ở khoảng 1.000 tầng. Dữ liệu của khách không biết điều đó: một chuỗi include cấu hình sâu 50.000 tầng,
 một sơ đồ tổ chức đồng bộ sai thành một nhánh rất dài, một đường cáp ngoằn ngoèo trên sơ đồ rack. **Mọi bài trong module
-này** chạy hàm của bạn trong tiến trình con với giới hạn đệ quy đặt lại về 1.000 tầng trước khi gọi; README bài nào cấm đệ
-quy thì đều có ca đủ sâu để đệ quy hỏng.
+này** chạy hàm của bạn trong tiến trình con với giới hạn đệ quy đặt lại về 1.000 tầng trước khi gọi, rồi khoá
+`sys.setrecursionlimit` (gọi nó trong lúc chấm là lỗi); README bài nào cấm đệ quy thì đều có ca đủ sâu để đệ quy hỏng.
 
 Ba khuôn duyệt cần viết thuộc lòng:
 
@@ -150,7 +150,8 @@ lại người phỏng vấn mọi chỗ còn mơ hồ (ở hiện trường, đ
 Cách đo **đơn vị máy**, cách chạy trong tiến trình con và ý nghĩa của thông báo "Quá … s ở n=…" giống module 15 (mục 1 và 7
 của [README module 15](../15-dsa-core/README.md)). Hai điểm riêng của module này:
 
-- Mọi lời gọi hàm của bạn (cả test đúng sai) chạy với giới hạn đệ quy 1.000 tầng.
+- Mọi lời gọi hàm của bạn (cả test đúng sai) chạy với giới hạn đệ quy 1.000 tầng, và `sys.setrecursionlimit` bị khoá
+  trong tiến trình con.
 - Test hiệu năng của mỗi bài chặn **một hoặc vài lời giải sai bậc cụ thể** mà README bài nêu tên (vd. union-find không nén,
   trie duyệt hết cây con, hàng đợi `pop(0)`). Nó không phân biệt các bậc gần nhau (O(n log n) với O(n), heap với sắp toàn
   bộ ở cỡ đo); lời giải đúng bậc nhưng hằng số nặng hơn tham chiếu nhiều lần vẫn có thể trượt. Mỗi `SOLUTION.md` ghi số

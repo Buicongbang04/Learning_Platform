@@ -88,7 +88,7 @@ def _send_error(conn, exc: BaseException) -> None:
         args = pickle.loads(pickle.dumps(exc.args))
     except Exception:
         args = None
-    conn.send(("error", kind, mro, str(exc), args, traceback.format_exc()))
+    conn.send(("error", kind, mro, type(exc).__name__, str(exc), args, traceback.format_exc()))
 
 
 def _child(conn, func: Callable, args: tuple, clock: Callable[[], float] = _clock) -> None:
@@ -107,11 +107,10 @@ def _child(conn, func: Callable, args: tuple, clock: Callable[[], float] = _cloc
         _send_error(conn, RuntimeError(f"Kết quả không chuyển về được: {type(exc).__name__}: {exc}"))
 
 
-def _rebuild(kind: str, mro: list[tuple[str, str]], message: str, args: tuple | None) -> Exception:
-    name = mro[0][1]
-    for module, qualname in mro if kind == "exception" else ():
+def _rebuild(kind: str, mro: list[tuple[str, str]], name: str, message: str, args: tuple | None) -> Exception:
+    for depth, (module, qualname) in enumerate(mro if kind == "exception" else ()):
         builtin = getattr(builtins, qualname, None) if module == "builtins" else None
-        own = qualname == name
+        own = depth == 0
         if not isinstance(builtin, type) or not issubclass(builtin, Exception) or (builtin is Exception and not own):
             continue
         try:
@@ -132,8 +131,8 @@ def _receive(conn, proc) -> tuple:
     except Exception as exc:
         raise RuntimeError(f"Kết quả không chuyển về được: {type(exc).__name__}: {exc}") from None
     if message[0] == "error":
-        _tag, kind, mro, text, args, tb = message
-        error = _rebuild(kind, mro, text, args)
+        _tag, kind, mro, name, text, args, tb = message
+        error = _rebuild(kind, mro, name, text, args)
         error.add_note(f"Traceback trong tiến trình con:\n{tb}")
         raise error
     return message

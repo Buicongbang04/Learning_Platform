@@ -448,37 +448,72 @@ def own_nodes(scope: ast.AST):
             stack.extend(ast.iter_child_nodes(node))
 
 
-def live_call(node, quiet: set[int]) -> bool:
+SCOPES = (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)
+
+
+def import_aliases(tree: ast.AST) -> dict[str, str]:
+    """Tên cục bộ → tên đầy đủ: `import boto3 as b` cho b → boto3, `from fdecloud import require_cloud` cho
+    require_cloud → fdecloud.require_cloud."""
+    aliases = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for item in node.names:
+                aliases[item.asname or item.name.split(".")[0]] = item.name if item.asname else item.name.split(".")[0]
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            for item in node.names:
+                aliases[item.asname or item.name] = f"{node.module}.{item.name}"
+    return aliases
+
+
+def resolved(node, aliases: dict[str, str]) -> str:
+    name = dotted(node)
+    head, _, rest = name.partition(".")
+    full = aliases.get(head, head)
+    return f"{full}.{rest}" if rest else full
+
+
+def live_call(node, quiet: set[int], aliases: dict[str, str]) -> bool:
     if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in quiet:
         return bool(LIVE_ARG.match(node.value) or LIVE_COMMAND.search(node.value))
     if isinstance(node, ast.Call):
-        name = dotted(node.func)
+        name = resolved(node.func, aliases)
         return name.endswith(".apply") or tuple(name.rsplit(".", 1)) in LIVE_SDK
     return False
 
 
-def gated(scope: ast.AST) -> bool:
-    if isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef)):
+def gated(scope: ast.AST, aliases: dict[str, str]) -> bool:
+    if isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
         if any(arg.arg == "cloud" for arg in [*scope.args.args, *scope.args.kwonlyargs]):
             return True
-    return any(isinstance(node, ast.Call) and dotted(node.func) == "fdecloud.require_cloud" for node in own_nodes(scope))
+    return any(isinstance(node, ast.Call) and resolved(node.func, aliases) == "fdecloud.require_cloud"
+               for node in own_nodes(scope))
 
 
 def cloud_test_problems(path: Path) -> list[str]:
-    """Mỗi hàm (và phần thân module) gọi cloud phải tự gọi `fdecloud.require_cloud(` hoặc nhận tham số `cloud`
-    (CloudEnv do hàm đã qua cổng truyền vào); không chuỗi nào nhắc credential mặc định. Bỏ qua docstring và thông điệp
-    skip/fail."""
+    """Mỗi phạm vi (module, hàm, lambda, lớp) gọi cloud phải tự gọi `fdecloud.require_cloud(` (tên import lại cũng
+    được), nhận tham số `cloud` (CloudEnv do hàm đã qua cổng truyền vào), hoặc nằm trong một phạm vi đã qua cổng; không
+    chuỗi nào nhắc credential mặc định. Bỏ qua docstring và thông điệp skip/fail."""
     try:
         tree = ast.parse(path.read_text(encoding="utf-8"))
     except SyntaxError as error:
         return [f"{path}: không đọc được cú pháp ({error.msg})"]
     quiet = quiet_strings(tree)
+    aliases = import_aliases(tree)
+    parent = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+
+    def inherited(scope) -> bool:
+        node = parent.get(scope)
+        while node is not None:
+            if isinstance(node, SCOPES) and not isinstance(node, ast.Module) and gated(node, aliases):
+                return True
+            node = parent.get(node)
+        return False
+
     errors = []
-    scopes = [tree, *(n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)))]
-    for scope in scopes:
-        calls = [node for node in own_nodes(scope) if live_call(node, quiet)]
-        if calls and not gated(scope):
-            where = scope.name if isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef)) else "module"
+    for scope in (n for n in ast.walk(tree) if isinstance(n, SCOPES)):
+        calls = [node for node in own_nodes(scope) if live_call(node, quiet, aliases)]
+        if calls and not gated(scope, aliases) and not inherited(scope):
+            where = getattr(scope, "name", "lambda" if isinstance(scope, ast.Lambda) else "module")
             errors.append(f"{path}:{calls[0].lineno}: {where} gọi cloud (apply/ssm/gcloud/az/aws/boto3) mà không qua "
                           "fdecloud.require_cloud( hay tham số cloud")
     for node in ast.walk(tree):
@@ -1183,6 +1218,19 @@ def test_cloud_lab_check_gate_per_function(tmp_path):
              'def test_static():\n    """Không gọi aws s3 ls, không apply."""\n'
              '    pytest.skip("cần aws sso login; không đặt AWS_ACCESS_KEY_ID")\n')
     assert check_cloud_lab(cloud_lab(tmp_path / "quiet", test=quiet)) == []
+    aliased = ("import boto3 as b\nfrom fdecloud import require_cloud as gate\n\n\n"
+               "def test_ok():\n    gate('aws', cap_usd=5)\n    b.client('ec2')\n\n\n"
+               "def test_bad():\n    b.client('ec2')\n")
+    errors = check_cloud_lab(cloud_lab(tmp_path / "alias", test=aliased))
+    assert len(errors) == 1 and "test_bad" in errors[0], errors
+    nested = ("import fdecloud\n\n\ndef test_live():\n    cloud = fdecloud.require_cloud('aws', cap_usd=5)\n\n"
+              "    def step():\n        run(['aws', 's3', 'ls'])\n\n    retry = lambda: run(['aws', 'ec2'])\n"
+              "    step()\n    retry()\n")
+    assert check_cloud_lab(cloud_lab(tmp_path / "nested", test=nested)) == []
+    scoped = ("class Helper:\n    run_live = staticmethod(lambda: boto3.client('ec2'))\n\n\n"
+              "def test_x():\n    f = lambda: subprocess.run('aws s3 ls', shell=True)\n")
+    errors = check_cloud_lab(cloud_lab(tmp_path / "scoped", test=scoped))
+    assert any("lambda" in e for e in errors) and len(errors) == 2, errors
 
 
 def test_cloud_lab_check_default_credentials(tmp_path):

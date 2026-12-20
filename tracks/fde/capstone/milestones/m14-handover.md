@@ -112,10 +112,11 @@ tức là cả khi nằm giữa một chuỗi base64 dài hơn), trong:
   mới hay một tệp trong bundle, vẫn tính là lộ.
 
 Trước khi boot máy, bộ chấm còn đọc các khối `rotate-oidc-secret` bằng `fdesoft.secret_leaks`: dòng lệnh có
-`--from-literal`, hay dùng `$(cat|base64|head|tail|tr …$SECRETS_DIR…)` (cả dạng `` `cat …` ``) làm **đối số** của một lệnh,
-thì FAIL, vì secret nằm trong argv của tiến trình, ai trên máy cũng đọc được qua `ps` hay `/proc/<pid>/cmdline`. Không
-tính phần chú thích `#` (cả cuối dòng), nội dung heredoc, và phép gán biến thuần như `s=$(cat "$SECRETS_DIR/…")` (gán
-biến không tạo tiến trình; nhưng `"$s"` dùng làm đối số sau đó vẫn lộ qua argv, bộ chấm không đọc được điều này). Đưa secret qua tệp hay stdin
+`--from-literal`, hay dùng `$(cat|base64|head|tail|tr|sed …$SECRETS_DIR…)`, `$(< …$SECRETS_DIR…)` (cả dạng
+`` `cat …` ``) làm **đối số** của một lệnh, hay dùng `$s` / `${s}` của một biến đã gán từ phép đọc như vậy làm đối số của
+một lệnh ngoài (không phải builtin như `printf`, `echo`), thì FAIL, vì secret nằm trong argv của tiến trình, ai trên máy
+cũng đọc được qua `ps` hay `/proc/<pid>/cmdline`. Không tính phần chú thích `#` (cả cuối dòng), nội dung heredoc, phần sau
+`<<<` (đi vào stdin), và phép gán biến thuần như `s=$(cat "$SECRETS_DIR/…")` (gán biến không tạo tiến trình). Đưa secret qua tệp hay stdin
 (`--from-file=client-secret="$SECRETS_DIR/…"`).
 
 Xong test (đạt hay không), bộ chấm xoá `$SECRETS_DIR`. Hai test dùng chung một máy (`restore` chạy trước); chạy riêng

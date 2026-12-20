@@ -297,13 +297,16 @@ def test_secret_problems_resource_reference_and_argv_names(tmp_path):
     (tmp_path / ".gitignore").write_text("*.tfstate*\n*.tfvars\n", encoding="utf-8")
     (tmp_path / "azure.tf").write_text(
         'provider "azuread" {\n  client_secret = azuread_application_password.app.value\n}\n'
-        'locals {\n  secret_key = aws_iam_access_key.ci.secret\n}\n', encoding="utf-8")
+        'locals {\n  secret_key = aws_iam_access_key.ci.secret\n}\n'
+        'locals {\n  client_secret = azuread_application_password.app[0].value\n}\n'
+        'locals {\n  client_secret = azuread_application_password.app["prod"].value\n}\n', encoding="utf-8")
     (tmp_path / "plan.sh").write_text(
         'tofu plan -var "key_name=ops" -var "kms_key_id=abc" -var "ssh_key=lab"\n', encoding="utf-8")
     assert fdecloud.secret_problems(tmp_path) == []
     value = _random(string.ascii_letters + string.digits, 24)
     for line in (f'-var "api_token={value}"', f"-var=private_key={value}", f'-var "access_key={value}"',
-                 f'-var "admin_secret={value}"', f'-var "db_passwd={value}"'):
+                 f'-var "admin_secret={value}"', f'-var "db_passwd={value}"',
+                 f'-var "apikey={value}"', f'-var "datadog_api_key={value}"'):
         (tmp_path / "plan.sh").write_text(f"tofu apply {line}\n", encoding="utf-8")
         assert [p.split(" ")[1] for p in fdecloud.secret_problems(tmp_path)] == ["[secret-argv]"], line
 

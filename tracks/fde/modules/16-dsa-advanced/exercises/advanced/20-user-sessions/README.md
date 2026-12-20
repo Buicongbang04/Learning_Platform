@@ -30,7 +30,8 @@ Viết `sessions(lines, gap)` trong `starter/solution.py`:
 - `lines`: list dòng log, **không** theo thứ tự thời gian. Dòng chỉ có khoảng trắng bị bỏ qua (không tính là hỏng).
 - Hai định dạng hợp lệ:
   1. **Dòng chữ:** token đầu là thời điểm UTC đúng dạng `YYYY-MM-DDTHH:MM:SSZ` (vd. `2026-12-20T10:00:00Z`), các token sau
-     (tách theo khoảng trắng) dạng `key=value`; cần có `user=<tên>` với tên khác rỗng. Token không có `=` bị bỏ qua.
+     (tách theo khoảng trắng) dạng `key=value`; cần có `user=<tên>` với tên khác rỗng. Mọi dạng thời điểm khác (không có
+     `Z`, có `+07:00`, thiếu giờ, dạng gọn) là dòng hỏng. Token không có `=` bị bỏ qua.
   2. **JSON:** dòng (sau khi bỏ khoảng trắng đầu) bắt đầu bằng `{`, là một object JSON có `"ts"` là số nguyên (không
      phải `true`/`false`, không phải chuỗi; giây Unix) và `"user"` là chuỗi khác rỗng.
 - Mọi dòng khác (parse lỗi, thời điểm sai như tháng 13, thiếu hay rỗng `user`, JSON không phải object) là **dòng hỏng**.
@@ -48,7 +49,9 @@ Bài advanced này **có test** (khác quy ước "advanced chỉ có SOLUTION.m
 `tests/test_user_sessions.py`:
 
 - `test_cases`: 7 ca (rỗng, ví dụ đề bài, khoảng lặng đúng bằng `gap`, vượt `gap`, không theo thứ tự và trùng thời điểm,
-  sáu kiểu dòng hỏng, Unicode); `test_negative_gap`.
+  mười kiểu dòng hỏng gồm ngày không có giờ, dạng gọn không dấu gạch, múi giờ `+07:00`, giờ không có múi, `user=` rỗng,
+  Unicode); `test_negative_gap`. Mọi lời gọi chạy với múi giờ máy là `Asia/Ho_Chi_Minh` (`TZ`), nên đổi thời điểm theo giờ
+  địa phương thay vì UTC sẽ lệch 7 tiếng.
 - `test_random_against_brute_force`: 200 log ngẫu nhiên (seed cố định) so với lời giải tham chiếu.
 - `test_perf`: `sessions` ở N = n = 100.000 dòng (500 user, khoảng 30.000 phiên) xong trong 40 đơn vị máy, cần O(N log N).
   Giới hạn rộng để parse bằng `datetime.strptime` (chậm hơn `fromisoformat` vài lần) vẫn qua. Test này chặn lời giải mỗi sự

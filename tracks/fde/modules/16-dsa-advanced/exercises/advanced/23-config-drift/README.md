@@ -46,6 +46,7 @@ Bài advanced này **có test** (khác quy ước "advanced chỉ có SOLUTION.m
 `tests/test_config_drift.py` kiểm ba điều trên (không so với một chuỗi cố định):
 
 - `test_cases`: 7 ca (cả hai rỗng, chỉ thêm, chỉ xoá, ví dụ đề bài, lệch một vị trí, token lặp, Unicode).
+- `test_long_files_need_iteration`: hai tệp 1.100 dòng (n + m = 2.200), đệ quy có nhớ vỡ giới hạn đệ quy ở đây.
 - `test_random_against_brute_force`: 300 cặp ngẫu nhiên (seed cố định), chi phí so với edit distance tính độc lập.
 - `test_perf`: `drift_ops` ở n = m = 800 token (80 dòng bị sửa) xong trong 25 đơn vị máy, cần O(n·m). Test này chặn lời
   giải thử mọi cách không nhớ kết quả (số cách tăng theo hàm mũ); bản có nhớ viết bằng đệ quy vỡ giới hạn đệ quy.

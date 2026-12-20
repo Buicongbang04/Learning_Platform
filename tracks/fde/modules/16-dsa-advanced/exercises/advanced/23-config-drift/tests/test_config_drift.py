@@ -16,13 +16,23 @@ def sol():
     return ex.module("solution.py")
 
 
+def refuse_recursion_limit(limit):
+    raise RuntimeError("Bộ chấm khoá giới hạn đệ quy ở 1.000 tầng; không đổi được trong lúc chấm")
+
+
+def lock_recursion():
+    if sys.setrecursionlimit is not refuse_recursion_limit:
+        sys.setrecursionlimit(RECURSION_LIMIT)
+        sys.setrecursionlimit = refuse_recursion_limit
+
+
 def runner(func, *args):
-    sys.setrecursionlimit(RECURSION_LIMIT)
+    lock_recursion()
     return func(*args)
 
 
 def each(func, cases):
-    sys.setrecursionlimit(RECURSION_LIMIT)
+    lock_recursion()
     return [func(*case) for case in cases]
 FUNC = "drift_ops"
 
@@ -70,6 +80,12 @@ def valid(expected, actual, got, want=None):
 ])
 def test_cases(expected, actual):
     assert valid(expected, actual, fdedsa.call(runner, sol().drift_ops, expected, actual))
+
+
+def test_long_files_need_iteration():
+    expected = [f"k{i}=v" for i in range(1100)]
+    actual = [f"k{i}=changed" if i % 100 == 0 else line for i, line in enumerate(expected)]
+    assert valid(expected, actual, fdedsa.call(runner, sol().drift_ops, expected, actual), want=11)
 
 
 def test_random_against_brute_force():

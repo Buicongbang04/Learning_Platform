@@ -17,13 +17,23 @@ def sol():
     return ex.module("solution.py")
 
 
+def refuse_recursion_limit(limit):
+    raise RuntimeError("Bộ chấm khoá giới hạn đệ quy ở 1.000 tầng; không đổi được trong lúc chấm")
+
+
+def lock_recursion():
+    if sys.setrecursionlimit is not refuse_recursion_limit:
+        sys.setrecursionlimit(RECURSION_LIMIT)
+        sys.setrecursionlimit = refuse_recursion_limit
+
+
 def runner(func, *args):
-    sys.setrecursionlimit(RECURSION_LIMIT)
+    lock_recursion()
     return func(*args)
 
 
 def each(func, cases):
-    sys.setrecursionlimit(RECURSION_LIMIT)
+    lock_recursion()
     return [func(*case) for case in cases]
 FUNC = "min_latency"
 
@@ -93,8 +103,9 @@ def test_random_against_brute_force():
 
 def make_input(n):
     rng = random.Random(n)
-    links = [(i, i + 1, rng.randint(50, 100)) for i in range(n - 1)]
-    links += [(rng.randrange(n), rng.randrange(n), rng.randint(1, 10_000)) for _ in range(n)]
+    links = [(i, i + 1, 1) for i in range(n - 1)]
+    links += [(rng.randrange(n), rng.randrange(n), rng.randint(n, 10 * n)) for _ in range(n)]
+    rng.shuffle(links)
     return n, links, 0, n - 1
 
 
