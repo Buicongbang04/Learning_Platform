@@ -614,8 +614,12 @@ m15–m16) khác hoặc cụ thể hơn thiết kế ở trên. Khi mâu thuẫn
 
 - I1 (CTO khó chịu) và I2 (người phỏng vấn giả) dùng simulator phân loại rồi lộ: persona I2 chỉ giữ dữ kiện làm rõ, thiết
   kế mẫu và rubric nằm ngoài persona. `test_interviewer_persona_disjoint_from_rubric` (chạy với `SOLUTION=1`) kiểm mọi
-  persona của module: không chung cụm 6 từ với tiêu chí, không chứa quá 30% từ nội dung của một tiêu chí.
+  trường của mọi persona trong module: không chung cụm 6 từ với tiêu chí, không chứa quá 25% cặp từ liền nhau của một tiêu
+  chí, không chung cụm 6 từ với bài mẫu (trừ phần có trong README hay dữ kiện), không chứa con số hay từ không phải tiếng Việt
+  của bài mẫu mà README và dữ kiện không có. So theo từ đơn cho báo động giả: tiếng Việt đơn âm tiết, các âm như "tra", "loi"
+  trùng ngẫu nhiên; so theo cặp từ thì persona thật tối đa 15%, bản diễn đạt lại tiêu chí 30%.
 - Đo khi dựng (`qwen2.5:3b`): chấm bốn câu STAR trong một lần cho 1/6 tới 6/6 trên cùng một bài (model lẫn bằng chứng giữa
-  các câu), nên B2 chấm từng câu riêng theo rubric 4 mục. Tiêu chí phủ định ("không hứa điều...") làm model trả mục rỗng;
+  các câu), nên B2 chấm từng câu riêng theo rubric 4 mục, bài mẫu cần 3/4 mỗi câu (ngưỡng + 1). Tiêu chí phủ định ("không hứa điều...") làm model trả mục rỗng;
   tiêu chí cuối cùng viết ở dạng khẳng định.
-- I3 (take-home): bộ test ẩn nạp từ `solutions/…/hidden_cases.yaml`; README nêu phạm vi, test chỉ báo khoá sai.
+- I3 (take-home): bộ test ẩn nạp từ `solutions/…/hidden_cases.yaml`, tham số hoá theo id; README nêu phạm vi, test chỉ báo
+  tên ca và khoá sai (`pytest.fail(..., pytrace=False)`), không in giá trị mong đợi.

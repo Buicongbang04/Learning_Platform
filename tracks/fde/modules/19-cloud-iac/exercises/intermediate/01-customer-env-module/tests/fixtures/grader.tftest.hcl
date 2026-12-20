@@ -18,6 +18,11 @@ run "acme" {
   }
 
   assert {
+    condition     = jsondecode(aws_iam_role_policy.app.policy) == jsondecode(output.policy_json) && aws_iam_role_policy.app.role == aws_iam_role.app.id
+    error_message = "aws_iam_role_policy.app phải gắn vào aws_iam_role.app và mang đúng policy của output policy_json"
+  }
+
+  assert {
     condition     = !strcontains(output.policy_json, "beta")
     error_message = "policy của acme không được nhắc tới beta"
   }

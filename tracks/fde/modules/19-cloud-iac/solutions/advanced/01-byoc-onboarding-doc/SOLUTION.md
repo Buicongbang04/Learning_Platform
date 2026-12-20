@@ -4,7 +4,7 @@
 
 - **Có trong account khách:** role `vnd-access` (trust account nhà cung cấp, `sts:ExternalId` riêng, phiên tối đa 1 giờ),
   permission policy của role triển khai (chỉ tạo role `vnd-*` có boundary `vnd-boundary`, chỉ tạo VPC, endpoint, bucket,
-  khoá mang tag `fde-vendor=quillo`), role ứng dụng `vnd-quillo-app` với quyền ở bài basic 02 và boundary.
+  khoá mang tag `fde-vendor=quillo`), role ứng dụng `vnd-acme-quillo-app` với quyền ở bài basic 02 và boundary.
 - **Không bao giờ có:** `iam:*` ngoài phạm vi `vnd-*`, đọc bucket không mang tag, internet gateway hay NAT, access key dài
   hạn (mọi truy cập qua assume role, có hạn).
 - **Bước của khách:** chạy stack (CloudFormation hay OpenTofu nhà cung cấp đưa, có checksum), tạo boundary do Ban An ninh giữ,

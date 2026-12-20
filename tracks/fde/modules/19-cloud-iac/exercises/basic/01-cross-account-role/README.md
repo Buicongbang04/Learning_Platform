@@ -50,10 +50,12 @@ dùng `var.customer_account_id`. Test live dùng `111111111111` và `22222222222
 - `test_trust_policy_lint`: trust policy (thay hai biến bằng giá trị thử, ExternalId ngẫu nhiên) qua lint, Principal trong
   account nhà cung cấp, Action đúng `sts:AssumeRole`, ExternalId lấy từ biến.
 - `test_offline_plan_and_secrets`: `fdecloud.static_check` (fmt, validate, `tofu test` với `tests/fixtures/grader.tftest.hcl`
-  chạy bằng mock provider, không mạng): role tên đúng, nằm ở account khách, đòi đúng ExternalId; và `secret_problems` của
-  thư mục bằng rỗng.
+  chạy bằng mock provider, không mạng): role tên đúng, nằm ở account khách, đòi đúng ExternalId, `assume_role_policy` đúng
+  bằng `trust_policy.json` sau khi điền biến, Principal trỏ `111111111111`, Action chỉ `sts:AssumeRole`; và
+  `secret_problems` của thư mục bằng rỗng.
 - `test_live_role_lands_in_customer_account` (cần `localstack-devops`, không có thì SKIP): apply thật, role có trong account
-  khách và không có trong account nhà cung cấp.
+  khách và không có trong account nhà cung cấp. Tên role mang tiền tố của lần chạy; sau test, mọi role mang tiền tố đó
+  trong account `222222222222` bị xoá (dọn sẵn của testkit chỉ quét account mặc định).
 
 ## Gợi ý
 

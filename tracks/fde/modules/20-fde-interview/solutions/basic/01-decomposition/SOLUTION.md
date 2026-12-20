@@ -12,7 +12,7 @@ Mốc đầu là đọc XML: không cần AI, rủi ro thấp, và khách tự k
 hỏi tiếp "vậy AI ở đâu?": trả lời bằng câu hỏi tỉ lệ XML, vì nó quyết nhánh PDF to hay nhỏ.
 
 Đo ngày 21/12/2026, Ollama trên GPU, `qwen2.5:3b`, `fdesoft.judge`, 3 lần mỗi bản: bài mẫu **6/6, 6/6, 6/6**; bài đối chứng
-2/6, 2/6, 2/6 (judge cho đạt `scope` và `milestone` dù bài không có gì cụ thể; vẫn dưới ngưỡng 3).
+1/6 ở cả 9 lần đo (judge vẫn cho đạt `scope` với một câu quảng cáo chung chung).
 
 ## Lỗi hay gặp
 

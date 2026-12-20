@@ -9,8 +9,8 @@ run "role_fits_customer_policy" {
   }
 
   assert {
-    condition     = startswith(aws_iam_role.app.name, "vnd-")
-    error_message = "tên role nằm ngoài phạm vi role triển khai được tạo"
+    condition     = startswith(aws_iam_role.app.name, "vnd-") && strcontains(aws_iam_role.app.name, var.prefix)
+    error_message = "tên role phải nằm trong phạm vi vnd-* mà role triển khai được tạo, và mang var.prefix"
   }
 
   assert {

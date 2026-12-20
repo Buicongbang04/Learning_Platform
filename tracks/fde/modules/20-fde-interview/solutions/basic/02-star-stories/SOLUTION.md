@@ -10,7 +10,8 @@ chạy eval, nhận lỗi, đưa eval vào CI), `ambiguity` (khách nói "dự b
 một câu "tôi chọn ... vì ...", và kết thúc bằng số trước và sau.
 
 Đo ngày 21/12/2026, Ollama trên GPU, `qwen2.5:3b`, `fdesoft.judge`, 3 lần mỗi câu: bốn câu mẫu đều **4/4, 4/4, 4/4**; câu
-đối chứng đầu tiên 0/4, 0/4. Judge chấm từng câu riêng: chấm cả bốn câu trong một lần, model 3B lẫn bằng chứng giữa các câu
+đối chứng đầu tiên 0/4, 0/4, 0/4. Test đòi mỗi câu mẫu đạt 3/4 (ngưỡng + 1, không phải + 2 như các bài khác; lý do ở README).
+Judge chấm từng câu riêng: chấm cả bốn câu trong một lần, model 3B lẫn bằng chứng giữa các câu
 (đo được từ 1/6 tới 6/6 giữa các lần chấm và giữa các bản sửa nhỏ của cùng một bài).
 
 ## Lỗi hay gặp

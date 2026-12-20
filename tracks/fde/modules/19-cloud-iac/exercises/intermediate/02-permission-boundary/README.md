@@ -46,12 +46,19 @@ thêm biến nếu cần) sao cho:
 | `s3:ListBucket` | `arn:aws:s3:::acme-quillo-docs` |
 | `s3:GetObject`, `s3:PutObject` | `arn:aws:s3:::acme-quillo-docs/quillo/…` |
 | `kms:Decrypt`, `kms:GenerateDataKey` | khoá `…key/1b2c3d4e-0000-4000-8000-acme00000001` |
-| `ssm:GetParameter`, `ssm:GetParametersByPath` | `arn:aws:ssm:ap-southeast-1:222222222222:parameter/vnd/quillo/acme/…` |
+| `ssm:GetParameter` | `arn:aws:ssm:ap-southeast-1:222222222222:parameter/vnd/quillo/acme/…` |
+| `ssm:GetParametersByPath` | `arn:aws:ssm:ap-southeast-1:222222222222:parameter/vnd/quillo/acme` (ARN của chính đường dẫn) |
 
-3. Không mở thêm: không đọc `finance/` của bucket, không xoá đối tượng, không đọc tham số ngoài `/vnd/quillo/acme/`, không
-   quản trị khoá, không `iam:PassRole`; policy qua lint `fdecloud.iam_problems(kind="permission")`.
+3. Không mở thêm: không đọc `finance/` của bucket hay bucket `acme-*` khác, không xoá đối tượng, không đọc tham số ngoài
+   `/vnd/quillo/acme/` (kể cả `/vnd/quillo/beta/` và đường dẫn cha `/vnd/quillo`), không dùng khoá KMS khác, không quản trị
+   khoá, không `iam:PassRole`; policy qua lint `fdecloud.iam_problems(kind="permission")`. Boundary của khách rộng hơn nhu cầu
+   (`acme-*`, mọi khoá, `/vnd/*`), nên phần chặn này phải nằm trong policy của bạn.
 
-Giữ địa chỉ `aws_iam_role.app` và `aws_iam_role_policy.app`; policy inline vẫn đọc từ `app-policy.json`. Bộ đánh giá
+`ssm:GetParametersByPath` được xét trên ARN của chính đường dẫn (`…parameter/vnd/quillo/acme`), `ssm:GetParameter` trên ARN
+của từng tham số (`…parameter/vnd/quillo/acme/*`): policy cần cả hai.
+
+Tên role mang `var.prefix` (test live đặt tiền tố của lần chạy vào đó để dọn được). Giữ địa chỉ `aws_iam_role.app` và
+`aws_iam_role_policy.app`; policy inline vẫn đọc từ `app-policy.json`. Bộ đánh giá
 `fdecloud.allowed(..., boundary=...)` không đọc `Condition` trong `app-policy.json` (dùng thì test fail kèm lý do).
 
 ## Tiêu chí đạt
@@ -62,8 +69,10 @@ Giữ địa chỉ `aws_iam_role.app` và `aws_iam_role_policy.app`; policy inli
   policy qua lint.
 - `test_offline_plan_and_secrets`: `fdecloud.static_check` với `tests/fixtures/grader.tftest.hcl` (mock provider, không mạng)
   kiểm cấu hình role khớp chính sách của role triển khai; `secret_problems` rỗng.
-- `test_live_role_created_with_boundary` (cần `localstack-devops`, không có thì SKIP): apply thật, role mang đúng boundary.
-  LocalStack bản community không thực thi IAM, nên quyền được chấm bằng bộ đánh giá ở trên.
+- `test_live_role_created_with_boundary` (cần `localstack-devops`, không có thì SKIP): test tạo policy boundary từ
+  `boundary.json` trong account thử, truyền ARN của nó qua `var.boundary_arn`, apply thật, rồi kiểm role mang đúng boundary đó.
+  LocalStack bản community không thực thi IAM, nên quyền được chấm bằng bộ đánh giá ở trên. **Chưa kiểm trên LocalStack**:
+  lúc dựng bài, mạng Docker của máy builder hỏng.
 
 ## Gợi ý
 

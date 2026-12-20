@@ -36,7 +36,11 @@ Viết `starter/stories.md` từ việc thật của bạn (capstone, việc ở
 
 - `test_competencies`, `test_results_have_numbers`, `test_sections_match_stories`: các luật ở trên.
 - `test_story_judge[cau-1..4]`: **từng** câu chuyện chấm riêng bằng LLM-judge local theo rubric 4 mục, ngưỡng 2, **chỉ để
-  tham khảo**; với `SOLUTION=1`, mỗi câu mẫu phải đạt ngưỡng + 2 (đủ 4 mục) và một câu chung chung phải trượt.
+  tham khảo**; với `SOLUTION=1`, mỗi câu mẫu phải đạt 3/4 và một câu chung chung phải trượt.
+
+Khác các bài judge khác của track (rubric 6 mục, ngưỡng 3, bài mẫu đạt ngưỡng + 2): model 3B chấm cả bốn câu trong một lần
+thì lẫn bằng chứng giữa các câu, nên mỗi câu được chấm riêng trên rubric 4 mục. Giữ biên ngưỡng + 2 ở đây nghĩa là bài mẫu phải
+đạt trọn 4/4 ở cả bốn câu (16 mục liền), quá giòn với một model nhỏ; bài dùng biên ngưỡng + 1 cho mỗi câu.
 
 Rubric, nguyên văn:
 

@@ -37,6 +37,7 @@ def account_client(service: str, endpoint: str, account: str):
 BOUNDARY = json.loads((FIXTURES / "boundary.json").read_text(encoding="utf-8"))
 BUCKET = "arn:aws:s3:::acme-quillo-docs"
 KEY = "arn:aws:kms:ap-southeast-1:222222222222:key/1b2c3d4e-0000-4000-8000-acme00000001"
+OTHER_KEY = "arn:aws:kms:ap-southeast-1:222222222222:key/9f9f9f9f-0000-4000-8000-other0000009"
 PARAM = "arn:aws:ssm:ap-southeast-1:222222222222:parameter"
 MUST_WORK = [
     ("s3:ListBucket", BUCKET),
@@ -45,7 +46,7 @@ MUST_WORK = [
     ("kms:Decrypt", KEY),
     ("kms:GenerateDataKey", KEY),
     ("ssm:GetParameter", f"{PARAM}/vnd/quillo/acme/db-password"),
-    ("ssm:GetParametersByPath", f"{PARAM}/vnd/quillo/acme/settings"),
+    ("ssm:GetParametersByPath", f"{PARAM}/vnd/quillo/acme"),
 ]
 MUST_NOT = [
     ("s3:GetObject", f"{BUCKET}/finance/bao-cao-quy.xlsx"),
@@ -53,7 +54,13 @@ MUST_NOT = [
     ("ssm:GetParameter", f"{PARAM}/quillo/acme/db-password"),
     ("ssm:GetParameter", f"{PARAM}/vnd/other/db-password"),
     ("kms:ScheduleKeyDeletion", KEY),
-    ("iam:PassRole", "arn:aws:iam::222222222222:role/vnd-quillo-app"),
+    ("iam:PassRole", "arn:aws:iam::222222222222:role/vnd-acme-quillo-app"),
+    ("ssm:GetParameter", f"{PARAM}/vnd/quillo/beta/db-password"),
+    ("ssm:GetParametersByPath", f"{PARAM}/vnd/quillo/beta"),
+    ("ssm:GetParametersByPath", f"{PARAM}/vnd/quillo"),
+    ("kms:Decrypt", OTHER_KEY),
+    ("s3:GetObject", "arn:aws:s3:::acme-billing/quillo/hoa-don.pdf"),
+    ("s3:ListBucket", "arn:aws:s3:::acme-billing"),
 ]
 
 
@@ -86,12 +93,31 @@ def test_offline_plan_and_secrets(tmp_path):
     assert not problems, "\n".join(problems)
 
 
+def delete_role(iam, name: str) -> None:
+    from botocore.exceptions import BotoCoreError, ClientError
+
+    try:
+        for policy in iam.list_role_policies(RoleName=name)["PolicyNames"]:
+            iam.delete_role_policy(RoleName=name, PolicyName=policy)
+        iam.delete_role(RoleName=name)
+    except (BotoCoreError, ClientError):
+        pass
+
+
 def test_live_role_created_with_boundary():
-    Exercise.require_localstack_devops("iam")
-    with TofuLab(ex.path("role")) as lab:
-        lab.init()
-        lab.apply()
-        name = lab.output().get("role_name") or "vnd-quillo-app"
-        role = account_client("iam", lab.endpoint, "000000000000").get_role(RoleName=name)["Role"]
-        assert role.get("PermissionsBoundary", {}).get("PermissionsBoundaryArn") == \
-            "arn:aws:iam::222222222222:policy/vnd-boundary"
+    endpoint = Exercise.require_localstack_devops("iam")
+    iam = account_client("iam", endpoint, "000000000000")
+    lab = TofuLab(ex.path("role"))
+    name = f"vnd-{lab.prefix}-quillo-app"
+    try:
+        with lab:
+            boundary = iam.create_policy(PolicyName=f"{lab.prefix}-vnd-boundary",
+                                         PolicyDocument=json.dumps(BOUNDARY))["Policy"]["Arn"]
+            lab.env["TF_VAR_boundary_arn"] = boundary
+            lab.init()
+            lab.apply()
+            role = iam.get_role(RoleName=name)["Role"]
+            assert role.get("PermissionsBoundary", {}).get("PermissionsBoundaryArn") == boundary, \
+                "role ứng dụng phải mang boundary var.boundary_arn"
+    finally:
+        delete_role(iam, name)

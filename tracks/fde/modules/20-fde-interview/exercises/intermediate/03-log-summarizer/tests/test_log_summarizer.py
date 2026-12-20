@@ -87,20 +87,32 @@ def test_top_must_be_positive(tmp_path):
     assert run(tmp_path, EXAMPLE, "--top", "0").returncode == 2
 
 
-def hidden_cases() -> list:
+def hidden_cases() -> dict[str, dict]:
     if not HIDDEN.is_file():
-        return [pytest.param(None, marks=pytest.mark.skip(reason="không có hidden_cases.yaml"), id="khong-co")]
-    cases = yaml.safe_load(HIDDEN.read_text(encoding="utf-8"))["cases"]
-    return [pytest.param(case, id=case["id"]) for case in cases]
+        return {}
+    return {case["id"]: case for case in yaml.safe_load(HIDDEN.read_text(encoding="utf-8"))["cases"]}
 
 
-@pytest.mark.parametrize("case", hidden_cases())
-def test_hidden(case, tmp_path):
+@pytest.mark.parametrize("case_id", list(hidden_cases()) or [pytest.param("khong-co", marks=pytest.mark.skip(
+    reason="không có hidden_cases.yaml"))])
+def test_hidden(case_id, tmp_path):
+    case = hidden_cases()[case_id]
     log = base64.b64decode(case["log_base64"]) if "log_base64" in case else case["log"]
     result = run(tmp_path, log, *case["args"])
     if "exit" in case:
-        assert result.returncode == case["exit"], f"ca ẩn `{case['id']}`: cần exit {case['exit']}, đang {result.returncode}"
-    else:
-        got, want = summary(result), case["expect"]
-        wrong = sorted(key for key in set(got) | set(want) if got.get(key) != want.get(key))
-        assert not wrong, f"ca ẩn `{case['id']}` sai ở khoá {wrong}"
+        if result.returncode != case["exit"]:
+            pytest.fail(f"ca ẩn `{case_id}`: exit code sai ({result.returncode})", pytrace=False)
+        return
+    if result.returncode != 0:
+        pytest.fail(f"ca ẩn `{case_id}`: exit {result.returncode}, stderr:\n"
+                    f"{result.stderr.decode('utf-8', 'replace')[-2000:]}", pytrace=False)
+    try:
+        got = json.loads(result.stdout.decode("utf-8"))
+    except ValueError:
+        pytest.fail(f"ca ẩn `{case_id}`: stdout không phải JSON", pytrace=False)
+    if not isinstance(got, dict):
+        pytest.fail(f"ca ẩn `{case_id}`: stdout phải là một object JSON", pytrace=False)
+    want = case["expect"]
+    wrong = sorted(key for key in set(got) | set(want) if got.get(key) != want.get(key))
+    if wrong:
+        pytest.fail(f"ca ẩn `{case_id}` sai ở khoá {wrong}", pytrace=False)

@@ -67,18 +67,46 @@ def test_offline_plan_and_secrets(tmp_path):
     assert not problems, "\n".join(problems)
 
 
+def sweep_roles(endpoint: str, account: str, prefix: str) -> list[str]:
+    from botocore.exceptions import BotoCoreError, ClientError
+
+    iam = account_client("iam", endpoint, account)
+    removed = []
+    try:
+        roles = [r["RoleName"] for page in iam.get_paginator("list_roles").paginate() for r in page["Roles"]]
+    except (BotoCoreError, ClientError):
+        return removed
+    for name in roles:
+        if name != prefix and not name.startswith(f"{prefix}-"):
+            continue
+        try:
+            for policy in iam.list_role_policies(RoleName=name)["PolicyNames"]:
+                iam.delete_role_policy(RoleName=name, PolicyName=policy)
+            for policy in iam.list_attached_role_policies(RoleName=name)["AttachedPolicies"]:
+                iam.detach_role_policy(RoleName=name, PolicyArn=policy["PolicyArn"])
+            iam.delete_role(RoleName=name)
+            removed.append(name)
+        except (BotoCoreError, ClientError):
+            continue
+    return removed
+
+
 def test_live_role_lands_in_customer_account():
     endpoint = Exercise.require_localstack_devops("iam", "sts")
-    with TofuLab(ex.path("role")) as lab:
-        lab.env.update({"TF_VAR_vendor_account_id": VENDOR, "TF_VAR_customer_account_id": CUSTOMER,
-                        "TF_VAR_external_id": "ext-live"})
-        lab.init()
-        lab.apply()
-        name = f"{lab.prefix}-vendor-access"
-        role = account_client("iam", endpoint, CUSTOMER).get_role(RoleName=name)["Role"]
-        assert f":{CUSTOMER}:" in role["Arn"], "role phải nằm trong account khách"
-        vendor = account_client("iam", endpoint, VENDOR)
-        with pytest.raises(vendor.exceptions.NoSuchEntityException):
-            vendor.get_role(RoleName=name)
-        statement = role["AssumeRolePolicyDocument"]["Statement"][0]
-        assert VENDOR in json.dumps(statement["Principal"]), "trust policy phải trỏ account nhà cung cấp"
+    lab = TofuLab(ex.path("role"))
+    try:
+        with lab:
+            lab.env.update({"TF_VAR_vendor_account_id": VENDOR, "TF_VAR_customer_account_id": CUSTOMER,
+                            "TF_VAR_external_id": "ext-live"})
+            lab.init()
+            lab.apply()
+            name = f"{lab.prefix}-vendor-access"
+            role = account_client("iam", endpoint, CUSTOMER).get_role(RoleName=name)["Role"]
+            assert f":{CUSTOMER}:" in role["Arn"], "role phải nằm trong account khách"
+            vendor = account_client("iam", endpoint, VENDOR)
+            with pytest.raises(vendor.exceptions.NoSuchEntityException):
+                vendor.get_role(RoleName=name)
+            statement = role["AssumeRolePolicyDocument"]["Statement"][0]
+            assert VENDOR in json.dumps(statement["Principal"]), "trust policy phải trỏ account nhà cung cấp"
+    finally:
+        sweep_roles(endpoint, CUSTOMER, lab.prefix)

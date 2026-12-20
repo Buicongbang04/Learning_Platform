@@ -39,7 +39,7 @@ Viết `main.tf` với đúng các địa chỉ:
 - `aws_iam_role.app`, tên `"${var.customer}-quillo-app"` (trust `ec2.amazonaws.com`), với một policy inline
   `aws_iam_role_policy.app` cho phép: `s3:ListBucket` trên bucket, `s3:GetObject`/`s3:PutObject` dưới `quillo/*` của bucket,
   `kms:Decrypt`/`kms:GenerateDataKey` trên khoá. **Mọi** `Resource` của policy phải là ARN của chính bucket hay khoá do module
-  tạo (tham chiếu thuộc tính, không ghi tay).
+  tạo (tham chiếu thuộc tính, không ghi tay). Tên policy inline tuỳ bạn; test live đọc nó bằng `list_role_policies`.
 - Output `bucket`, `key_arn`, `role_name`, `policy_json` (chuỗi JSON của policy).
 
 **Hai cấu hình root** `starter/envs/acme/main.tf` và `starter/envs/beta/main.tf`, mỗi tệp:
@@ -58,10 +58,14 @@ thể chứa secret), và tên khách không phải secret.
 
 - `test_module_offline_for_two_customers`: `fdecloud.static_check` trên module với `tests/fixtures/grader.tftest.hcl` (mock
   provider, không mạng): chạy cho `acme` và `beta`, tên đúng, mọi `Resource` của policy là bucket hay khoá của chính module,
-  policy của acme không nhắc beta và ngược lại, không wildcard toàn phần, tên khách sai dạng bị từ chối.
+  policy của acme không nhắc beta và ngược lại, không wildcard toàn phần, tên khách sai dạng bị từ chối, policy gắn vào
+  role đúng bằng nội dung của output `policy_json`.
 - `test_env_root_uses_module[acme|beta]`, `test_state_split_per_customer`, `test_no_secrets_in_tree`.
+- `test_env_root_offline[acme|beta]`: mỗi root có `profile`, rồi `fdecloud.static_check` (fmt, `init -backend=false`,
+  validate) trên bản chép của root kèm module.
 - `test_live_two_customers_isolated` (cần `localstack-devops`, không có thì SKIP): apply module cho hai khách trên LocalStack,
-  policy thật của mỗi role không trỏ tài nguyên khách kia.
+  role mỗi khách có đúng một policy inline, và policy đó không trỏ tài nguyên khách kia. Tên khách trong test có tiền tố
+  của lần chạy (`devops-ex-<id>-a`, `-b`) để dọn được.
 
 ## Gợi ý
 

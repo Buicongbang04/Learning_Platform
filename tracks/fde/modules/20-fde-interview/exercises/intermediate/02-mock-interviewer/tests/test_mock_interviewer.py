@@ -20,7 +20,8 @@ MIN_FOUND = 5
 MIN_QUOTE = 15
 MIN_BODY = 600
 NGRAM = 6
-MAX_SHARED = 0.3
+MAX_SHARED = 0.25
+VIETNAMESE_SYLLABLE = re.compile(r"(ngh|ng|nh|ch|gh|gi|kh|ph|qu|th|tr|[bcdghklmnpqrstvx])?[aeiouy]{1,3}(ch|ng|nh|[cmnpt])?")
 
 
 def squash(text: str) -> str:
@@ -54,44 +55,84 @@ def clarifications() -> list[dict]:
     return [dict(item, statement=item.get("fact")) if isinstance(item, dict) else item for item in items]
 
 
-def overlap_problems(persona_path: Path, rubric_path: Path) -> list[str]:
-    persona, rubric = fdesoft.load_persona(persona_path), fdesoft.Rubric.load(rubric_path)
+def grams(tokens: list[str]) -> set[tuple[str, ...]]:
+    return {tuple(tokens[i:i + NGRAM]) for i in range(len(tokens) - NGRAM + 1)}
+
+
+def pairs(tokens: list[str]) -> set[tuple[str, str]]:
+    return {(a, b) for a, b in zip(tokens, tokens[1:]) if not (a in fdesoft.STOPWORDS and b in fdesoft.STOPWORDS)}
+
+
+def decision_words(text: str) -> set[str]:
+    return {fdesoft.fold(t) for t in re.findall(r"\w+", text)
+            if re.search(r"\d", t) or (t.isascii() and not VIETNAMESE_SYLLABLE.fullmatch(fdesoft.fold(t)))}
+
+
+def overlap_problems(persona_path: Path, exercise: Path, solution: Path) -> list[str]:
+    persona, rubric = fdesoft.load_persona(persona_path), fdesoft.Rubric.load(exercise / "rubric.yaml")
+    fields = [("name", persona.name), ("role", persona.role), ("background", persona.background), ("style", persona.style)]
+    fields += [(f"{h.id}.topic", h.topic) for h in persona.hidden] + [(f"{h.id}.reveal", h.reveal) for h in persona.hidden]
+    public = words((exercise / "README.md").read_text(encoding="utf-8"))
+    facts = public + [w for h in persona.hidden for w in words(h.reveal)]
+    samples = [fdesoft.body(f) for f in sorted(solution.glob("*.md")) if f.name != "SOLUTION.md"]
+    sample_grams = set().union(*(grams(words(t)) for t in samples)) - grams(public) - set().union(
+        *(grams(words(h.reveal)) for h in persona.hidden))
+    decisions = set().union(*(decision_words(t) for t in samples)) - set(facts)
     problems = []
-    for h in persona.hidden:
-        reveal = words(h.reveal)
-        grams = {tuple(reveal[i:i + NGRAM]) for i in range(len(reveal) - NGRAM + 1)}
-        content = {w for w in reveal if w not in fdesoft.STOPWORDS}
+    for name, text in fields:
+        mine = words(text)
         for item in rubric.items:
             crit = words(item.criterion)
-            if {tuple(crit[i:i + NGRAM]) for i in range(len(crit) - NGRAM + 1)} & grams:
-                problems.append(f"{h.id}/{item.id}: chung một cụm {NGRAM} từ")
-            mine = {w for w in crit if w not in fdesoft.STOPWORDS}
-            if mine and len(mine & content) / len(mine) > MAX_SHARED:
-                problems.append(f"{h.id}/{item.id}: {len(mine & content)}/{len(mine)} từ của tiêu chí có trong dữ kiện")
+            if grams(crit) & grams(mine):
+                problems.append(f"{name}/{item.id}: chung một cụm {NGRAM} từ với tiêu chí")
+            wanted = pairs(crit)
+            shared = wanted & pairs(mine)
+            if wanted and len(shared) / len(wanted) > MAX_SHARED:
+                problems.append(f"{name}/{item.id}: {len(shared)}/{len(wanted)} cặp từ liền nhau của tiêu chí có trong persona")
+        if grams(mine) & sample_grams:
+            problems.append(f"{name}: chung một cụm {NGRAM} từ với bài mẫu")
+        leaked = sorted(set(mine) & decisions)
+        if leaked:
+            problems.append(f"{name}: chứa từ hay con số quyết định của bài mẫu không có trong dữ kiện: {leaked}")
     return problems
+
+
+def persona_pairs() -> list[tuple[Path, Path, Path]]:
+    personas = sorted((MODULE / "solutions").rglob("*.persona"))
+    return [(p, MODULE / "exercises" / p.parent.relative_to(MODULE / "solutions"), p.parent) for p in personas]
 
 
 def test_interviewer_persona_disjoint_from_rubric():
     if not use_solution():
         pytest.skip("Kiểm của bộ chấm trên persona trong solutions/, chỉ chạy với SOLUTION=1")
-    personas = sorted((MODULE / "solutions").rglob("*.persona"))
-    assert personas, "module 20 phải có persona"
-    problems = []
-    for persona in personas:
-        rubric = MODULE / "exercises" / persona.parent.relative_to(MODULE / "solutions") / "rubric.yaml"
-        problems += [f"{persona.name}: {p}" for p in overlap_problems(persona, rubric)]
-    assert not problems, "Persona mang dữ kiện trùng tiêu chí chấm:\n" + "\n".join(problems)
+    pairs = persona_pairs()
+    assert pairs, "module 20 phải có persona"
+    problems = [f"{persona.name}: {p}" for persona, exercise, solution in pairs
+                for p in overlap_problems(persona, exercise, solution)]
+    assert not problems, "Persona mang nội dung của tiêu chí chấm hay bài mẫu:\n" + "\n".join(problems)
 
 
-def test_disjoint_check_catches_leak(tmp_path):
+LEAKS = {
+    "chep-tieu-chi": ("reveal", "Đáp án: {criterion}"),
+    "dien-dat-lai-tieu-chi": ("reveal", "Khi đường truyền tới các điểm xa bị đứt, hệ thống vẫn cần cho người dùng biết họ đang thấy gì."),
+    "lua-chon-thiet-ke-trong-style": ("style", "Nếu được hỏi thì gợi ý pgvector với hai GPU L40S chạy Docker Compose."),
+    "chep-cau-bai-mau-vao-topic": ("topic", "Mô hình 8B lượng tử hoá và kho vector pgvector chạy trong phòng máy trụ sở."),
+}
+
+
+@pytest.mark.parametrize("leak", list(LEAKS))
+def test_disjoint_check_catches_leak(leak, tmp_path):
     if not use_solution():
         pytest.skip("Kiểm của bộ chấm, chỉ chạy với SOLUTION=1")
-    criterion = fdesoft.Rubric.load(RUBRIC).items[0].criterion
-    leaked = ("name: X\nrole: người phỏng vấn\nbackground: Tôi hỏi.\nstyle: Ngắn.\nmax_turns: 5\nhidden:\n"
-              f"- id: x1\n  topic: Mạng.\n  reveal: 'Đáp án: {criterion}'\n  keywords: [mạng]\n")
+    field, text = LEAKS[leak]
+    text = text.format(criterion=fdesoft.Rubric.load(RUBRIC).items[0].criterion)
+    values = {"style": "Ngắn.", "topic": "Mạng.", "reveal": "Có 8 phòng khám ở tỉnh."} | {field: text}
+    leaked = (f"name: X\nrole: người phỏng vấn\nbackground: Tôi hỏi.\nstyle: '{values['style']}'\nmax_turns: 5\nhidden:\n"
+              f"- id: x1\n  topic: '{values['topic']}'\n  reveal: '{values['reveal']}'\n  keywords: [mạng]\n")
     path = tmp_path / "leak.persona"
     path.write_text(fdesoft.encode_persona(leaked), encoding="utf-8")
-    assert overlap_problems(path, RUBRIC), "bộ kiểm phải bắt persona chép tiêu chí chấm"
+    problems = overlap_problems(path, EXERCISE, SOLUTION)
+    assert problems, f"bộ kiểm phải bắt rò rỉ `{leak}`"
 
 
 def test_transcript_valid():

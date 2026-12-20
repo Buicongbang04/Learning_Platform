@@ -9,7 +9,8 @@ tham số dưới `/quillo/acme/*`.
   giá tập con của bài không đọc `Condition` nên bài bỏ qua phần này. Nêu nó khi trình bày với ban an ninh.
 - KMS: `kms:Decrypt` và `kms:GenerateDataKey` là đủ cho SSE-KMS đọc và ghi. Khoá do khách sở hữu; key policy của khách cũng
   phải cho role này (module README mục 4).
-- SSM: `GetParametersByPath` cần ARN đường dẫn; `ssm:GetParameter` trên tham số `SecureString` còn cần `kms:Decrypt` trên khoá
+- SSM: `GetParametersByPath` được xét trên ARN của chính đường dẫn (`…parameter/quillo/acme`), nên policy liệt kê cả ARN đó
+  lẫn `…/quillo/acme/*`; `ssm:GetParameter` trên tham số `SecureString` còn cần `kms:Decrypt` trên khoá
   của tham số.
 
 ## Lỗi hay gặp

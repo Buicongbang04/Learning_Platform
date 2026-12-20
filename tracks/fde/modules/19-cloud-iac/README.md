@@ -42,7 +42,7 @@ flowchart LR
         R[Role vnd-access<br/>trust: account nhà cung cấp<br/>+ ExternalId]
         B[Permission boundary<br/>do Ban An ninh giữ]
         subgraph VPC[VPC riêng tư, không IGW/NAT]
-            APP[Máy chạy quillo<br/>role vnd-quillo-app]
+            APP[Máy chạy quillo<br/>role vnd-acme-quillo-app]
             EP[Endpoint SSM, KMS<br/>gateway S3]
         end
         K[Khoá KMS của khách]
@@ -61,18 +61,22 @@ dựng phần hạ tầng.
 
 ## 2. Quyền chéo account: role, ExternalId, boundary, SCP
 
-- **Role chéo account** (bài basic 01): khách tạo role trong account của mình, trust policy cho account (hay một role cụ
-  thể) của nhà cung cấp. Không có access key dài hạn nào rời account khách.
-- **ExternalId** chống confused deputy: nhà cung cấp phục vụ nhiều khách bằng cùng một account; khách A không được lừa nhà
-  cung cấp assume vào account khách B. ExternalId do nhà cung cấp sinh, riêng mỗi khách, nằm trong điều kiện của trust policy.
-- **Permission boundary** (bài intermediate 02): trần quyền của một role. Quyền thật = permission policy **giao** boundary.
-  Khách thường buộc mọi role nhà cung cấp tạo phải mang boundary do họ giữ, bằng điều kiện `iam:PermissionsBoundary` trên quyền
-  `iam:CreateRole` của role triển khai. Hệ quả hay bị bỏ qua: boundary cắt quyền **im lặng**, apply thành công mà ứng dụng
-  lỗi lúc chạy.
-- **SCP** (Service Control Policy của AWS Organizations): trần quyền cho cả account, khách đặt ở cấp tổ chức (vd. cấm mọi vùng
-  ngoài `ap-southeast-1`, cấm tắt CloudTrail). Nhà cung cấp không thấy SCP, chỉ thấy `AccessDenied`; hỏi khách sớm.
-- Thứ tự đánh giá cần nhớ: Deny ở bất kỳ đâu thắng; cần Allow ở policy của role **và** không bị boundary, SCP, policy của
-  tài nguyên chặn. `fdecloud.allowed` hiện thực tập con của luật này để chấm bảng ca.
+Cách IAM đánh giá một request (identity policy, resource policy, trust policy, boundary, SCP) và cú pháp role, trust policy,
+`sts:ExternalId` đã có ở [DevOps 14 mục 2](../../../devops/modules/14-cloud-serverless/README.md). Mục này chỉ ghi phần khác
+đi khi nhà cung cấp làm việc trong account của khách:
+
+- **Hai account, hai phía phải cho phép.** AssumeRole chéo account cần Allow ở trust policy của role trong account khách
+  **và** Allow `sts:AssumeRole` trên ARN role đó trong identity policy của danh tính bên nhà cung cấp. Thiếu một phía là
+  `AccessDenied`, và mỗi phía chỉ thấy được nửa của mình.
+- **ExternalId do nhà cung cấp sinh**, riêng mỗi khách, lưu trong hồ sơ khách (bài basic 01). Khách tự chọn thì khách A có thể
+  chọn trùng của khách B.
+- **Boundary và SCP thuộc về khách.** Khách buộc mọi role nhà cung cấp tạo phải mang boundary của họ bằng điều kiện
+  `iam:PermissionsBoundary` trên `iam:CreateRole` của role triển khai (bài intermediate 02). Nhà cung cấp không thấy SCP, chỉ
+  thấy `AccessDenied`; hỏi khách sớm.
+- **Quyền thật là phần giao.** Một hành động chạy được khi có Allow ở policy của role, **và** boundary cũng Allow nó, **và** SCP
+  cũng Allow nó (SCP mặc định `FullAWSAccess`, nhưng nhiều khách thay bằng danh sách cho phép), **và** không có Deny ở đâu cả.
+  Boundary hay SCP thiếu Allow cũng chặn như một Deny, và chặn **im lặng**: apply thành công, ứng dụng lỗi lúc chạy.
+  `fdecloud.allowed` hiện thực tập con của luật này để chấm bảng ca.
 
 ## 3. Mạng riêng tư: endpoint, peering, PrivateLink
 

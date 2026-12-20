@@ -40,7 +40,10 @@ def tree_problems(tasks) -> list[str]:
     roots = [i for i, p in parent.items() if p is None]
     if len(roots) != 1:
         problems.append(f"cây phải có đúng một gốc (parent: null), đang có {len(roots)}: {roots}")
-    problems += [f"`{i}`: parent `{p}` không có trong `tasks`" for i, p in parent.items() if p is not None and p not in parent]
+    problems += [f"`{i}`: parent phải là id (chuỗi) hay null, đang là {p!r}" for i, p in parent.items()
+                 if p is not None and not isinstance(p, str)]
+    problems += [f"`{i}`: parent `{p}` không có trong `tasks`" for i, p in parent.items()
+                 if isinstance(p, str) and p not in parent]
     if problems:
         return problems
     for start in parent:
@@ -106,7 +109,7 @@ def test_first_milestone_is_leaf():
     tasks = valid_tasks()
     first = doc().get("first_milestone")
     leaf = {t["id"]: t for t in leaves(tasks)}
-    assert first in leaf, f"`first_milestone` phải là id của một việc lá, đang là {first!r}"
+    assert isinstance(first, str) and first in leaf, f"`first_milestone` phải là id của một việc lá, đang là {first!r}"
     text = " ".join(fdesoft.normalize_document(fdesoft.body(ex.path("decomposition.md"))).split())
     assert leaf[first]["title"] in text, f"phần thân phải nêu tên mốc đầu: \"{leaf[first]['title']}\""
 
@@ -119,6 +122,7 @@ def test_first_milestone_is_leaf():
                   {"id": "c", "parent": "b", "title": "C"}, {"id": "d", "parent": "c", "title": "D"}], "tầng 4", id="sau-4-tang"),
     pytest.param([{"id": "a", "parent": None, "title": "A"}, {"id": "b", "parent": "x", "title": "B"}], "không có", id="cha-thieu"),
     pytest.param([{"id": "a", "parent": None, "title": "A"}, {"id": "a", "parent": "a", "title": "B"}], "lặp", id="id-lap"),
+    pytest.param([{"id": "a", "parent": None, "title": "A"}, {"id": "b", "parent": ["a"], "title": "B"}], "chuỗi", id="cha-la-list"),
 ])
 def test_tree_checker_catches(tasks, needle):
     if not use_solution():

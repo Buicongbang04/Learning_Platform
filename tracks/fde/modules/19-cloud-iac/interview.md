@@ -5,7 +5,9 @@
 Bằng một role trong account khách mà account nhà cung cấp được assume, không bằng access key. Khách tạo role (bằng template
 nhà cung cấp đưa, có checksum), trust policy cho đúng account hay role của nhà cung cấp, điều kiện `sts:ExternalId` riêng
 cho khách, phiên tối đa một giờ, và gắn permission boundary do Ban An ninh của họ giữ. Mọi lần assume nằm trong CloudTrail của
-khách. Khách thu hồi bằng một thay đổi trust policy, không cần chúng tôi hợp tác.
+khách. Khách thu hồi mà không cần chúng tôi hợp tác: sửa trust policy chặn lần assume mới, còn phiên đã cấp thì vẫn dùng
+được tới khi hết hạn, nên khách gắn thêm policy Deny mọi hành động với điều kiện `aws:TokenIssueTime` trước thời điểm thu hồi
+(nút "Revoke active sessions" của console làm đúng việc này).
 
 ## ExternalId chống cái gì? Vì sao không để khách tự chọn?
 
@@ -78,7 +80,9 @@ không tự chuyển state của khách sang công cụ khác.
 
 ## Ban An ninh hỏi "làm sao chúng tôi cắt quyền của các anh trong 5 phút nếu cần?". Bạn trả lời gì?
 
-Sửa trust policy của role `vnd-access` để bỏ account của chúng tôi, hoặc gắn một policy deny-all vào role: hiệu lực trong vài
-phút, không cần chúng tôi làm gì. Hệ quả: ứng dụng trong account của anh chị vẫn chạy với role ứng dụng riêng, nhưng chúng tôi
+Hai bước, không cần chúng tôi làm gì. Sửa trust policy của role `vnd-access` để bỏ account của chúng tôi: chặn mọi lần assume
+mới. Nhưng phiên đã cấp vẫn chạy tới khi hết hạn (tối đa một giờ theo cấu hình), nên gắn thêm vào role một policy Deny mọi
+hành động với điều kiện `DateLessThan` trên `aws:TokenIssueTime` bằng thời điểm thu hồi: mọi phiên cũ bị chặn ngay.
+Hệ quả: ứng dụng trong account của anh chị vẫn chạy với role ứng dụng riêng, nhưng chúng tôi
 không cập nhật và không hỗ trợ từ xa được cho tới khi anh chị mở lại. Tôi ghi quy trình này trong tài liệu onboarding và đề
 nghị diễn tập một lần trong giai đoạn thí điểm.

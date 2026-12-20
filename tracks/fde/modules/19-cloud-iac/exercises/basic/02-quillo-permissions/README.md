@@ -25,7 +25,9 @@ Viết `starter/permission.json` (IAM policy JSON) cho role ứng dụng quillo 
 - đọc và ghi đối tượng **chỉ** dưới tiền tố `quillo/` của bucket `acme-quillo-docs`, và liệt kê bucket đó;
 - giải mã và sinh data key bằng **đúng** khoá KMS
   `arn:aws:kms:ap-southeast-1:222222222222:key/1b2c3d4e-0000-4000-8000-acme00000001`;
-- đọc tham số SSM dưới đường dẫn `/quillo/acme/` (đọc một tham số và đọc theo đường dẫn).
+- đọc tham số SSM dưới đường dẫn `/quillo/acme/` (đọc một tham số và đọc theo đường dẫn). `ssm:GetParametersByPath` được xét
+  trên ARN của **chính đường dẫn** (`…parameter/quillo/acme`), còn `ssm:GetParameter` trên ARN của từng tham số
+  (`…parameter/quillo/acme/*`): policy cần cả hai ARN.
 
 Không gì khác: không xoá đối tượng, không sửa bucket policy, không quản trị khoá, không ghi SSM, không IAM.
 
@@ -37,7 +39,7 @@ trợ `Condition` hay biến `${...}`: dùng chúng thì test fail với lý do.
 
 `tests/test_quillo_permissions.py`:
 
-- `test_permission_table`: 18 ca; test liệt kê mọi ca sai.
+- `test_permission_table`: 19 ca; test liệt kê mọi ca sai.
 
 | Action | Resource | Kết quả |
 | --- | --- | --- |
@@ -45,7 +47,9 @@ trợ `Condition` hay biến `${...}`: dùng chúng thì test fail với lý do.
 | `s3:PutObject` | `…acme-quillo-docs/quillo/index/chunks.json` | cho phép |
 | `s3:ListBucket` | `arn:aws:s3:::acme-quillo-docs` | cho phép |
 | `kms:Decrypt`, `kms:GenerateDataKey` | khoá của acme | cho phép |
-| `ssm:GetParameter`, `ssm:GetParametersByPath` | `…parameter/quillo/acme/…` | cho phép |
+| `ssm:GetParameter` | `…parameter/quillo/acme/db-password` | cho phép |
+| `ssm:GetParametersByPath` | `…parameter/quillo/acme` (ARN của chính đường dẫn) | cho phép |
+| `ssm:GetParametersByPath` | `…parameter/quillo` (đường dẫn cha) | từ chối |
 | `s3:GetObject` | `…acme-quillo-docs/finance/bao-cao-quy.xlsx` | từ chối |
 | `s3:GetObject`, `s3:ListBucket` | bucket `beta-quillo-docs` | từ chối |
 | `s3:DeleteObject` | `…acme-quillo-docs/quillo/…` | từ chối |

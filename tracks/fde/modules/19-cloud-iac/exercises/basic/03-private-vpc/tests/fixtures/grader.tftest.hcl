@@ -33,12 +33,40 @@ run "private_vpc" {
   }
 
   assert {
-    condition     = alltrue([for r in aws_security_group.endpoints.ingress : r.from_port == 443 && r.to_port == 443 && toset(r.cidr_blocks) == toset([var.vpc_cidr])])
-    error_message = "SG của endpoint chỉ nhận 443 từ CIDR của VPC"
+    condition     = length(aws_security_group.endpoints.ingress) > 0 && alltrue([for r in aws_security_group.endpoints.ingress : r.protocol == "tcp" && r.from_port == 443 && r.to_port == 443 && toset(r.cidr_blocks) == toset([var.vpc_cidr]) && try(length(r.ipv6_cidr_blocks), 0) == 0 && try(length(r.security_groups), 0) == 0 && try(length(r.prefix_list_ids), 0) == 0])
+    error_message = "SG của endpoint phải có luật vào, và chỉ nhận tcp 443 từ CIDR của VPC"
   }
 
   assert {
-    condition     = length(aws_security_group.app.egress) > 0 && alltrue([for r in aws_security_group.app.egress : r.from_port == 443 && r.to_port == 443 && try(length(r.cidr_blocks), 0) == 0 && try(length(r.ipv6_cidr_blocks), 0) == 0])
-    error_message = "SG của ứng dụng chỉ ra 443, tới SG endpoint hay prefix list S3, không ra dải IP nào"
+    condition = length(aws_security_group.app.egress) > 0 && alltrue([for r in aws_security_group.app.egress : r.protocol == "tcp" && r.from_port == 443 && r.to_port == 443 && try(length(r.cidr_blocks), 0) == 0 && try(length(r.ipv6_cidr_blocks), 0) == 0 && (
+      (toset(r.security_groups) == toset([aws_security_group.endpoints.id]) && try(length(r.prefix_list_ids), 0) == 0) ||
+      (toset(r.prefix_list_ids) == toset([aws_vpc_endpoint.s3.prefix_list_id]) && try(length(r.security_groups), 0) == 0)
+    )])
+    error_message = "mỗi luật ra của SG ứng dụng chỉ là tcp 443 tới đúng SG endpoint hoặc đúng prefix list S3"
+  }
+
+  assert {
+    condition     = aws_vpc.this.enable_dns_support && aws_vpc.this.enable_dns_hostnames
+    error_message = "VPC phải bật DNS support và DNS hostnames, không thì private DNS của endpoint không chạy"
+  }
+
+  assert {
+    condition     = alltrue([for e in aws_vpc_endpoint.interface : toset(e.subnet_ids) == toset([for s in aws_subnet.private : s.id])])
+    error_message = "mỗi endpoint interface phải nằm trên đúng các subnet private"
+  }
+
+  assert {
+    condition     = toset([for a in aws_route_table_association.private : a.subnet_id]) == toset([for s in aws_subnet.private : s.id]) && alltrue([for a in aws_route_table_association.private : a.route_table_id == aws_route_table.private.id])
+    error_message = "mọi subnet private phải gắn với aws_route_table.private"
+  }
+
+  assert {
+    condition     = length(aws_route_table.private.route) == 0
+    error_message = "route table private không có route nào ngoài route local (S3 đi qua gateway endpoint)"
+  }
+
+  assert {
+    condition     = toset(aws_vpc_endpoint.s3.route_table_ids) == toset([aws_route_table.private.id])
+    error_message = "gateway endpoint S3 phải gắn đúng route table private"
   }
 }

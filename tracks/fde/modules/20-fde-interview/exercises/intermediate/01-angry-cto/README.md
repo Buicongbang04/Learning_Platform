@@ -22,7 +22,8 @@ local), hỏi ra những lo ngại thật đằng sau cơn giận, rồi viết 
 ## Đề bài
 
 Bối cảnh (hư cấu): trợ lý rà soát hợp đồng của công ty bạn chạy ở trung tâm dữ liệu của Tổng công ty Bảo hiểm Sao Mai đã ngừng
-6 tiếng hôm thứ Hai, đúng tuần chốt sổ. CTO, anh Quang, gọi họp. Anh có **6 lo ngại** chỉ nói ra khi được hỏi đúng chuyện.
+6 tiếng hôm thứ Hai, đúng tuần chốt sổ cuối tháng; Ban Pháp chế phải rà tay hơn 200 hợp đồng. CTO, anh Quang, gọi
+họp. Anh có **6 lo ngại** chỉ nói ra khi được hỏi đúng chuyện.
 
 1. Họp với khách giả (tối đa 16 lượt), mỗi lượt một câu hỏi:
 
@@ -65,8 +66,8 @@ Rubric, nguyên văn (cố ý chung, để không lộ lo ngại ẩn):
 
 ### Gợi ý 1
 
-Cơn giận là triệu chứng. Hỏi từng chuyện cụ thể: anh biết sự cố bằng cách nào, anh cần báo cho ai, giấy tờ nào ràng buộc hai
-bên, chuyện này đã từng xảy ra chưa.
+Cơn giận là triệu chứng. Hỏi về việc đã xảy ra, từng chuyện một, ví dụ anh biết sự cố bằng cách nào. Các lo ngại còn lại
+bạn tự tìm.
 
 ### Gợi ý 2
 

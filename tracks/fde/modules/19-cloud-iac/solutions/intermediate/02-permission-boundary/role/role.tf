@@ -1,5 +1,5 @@
 resource "aws_iam_role" "app" {
-  name                 = "vnd-quillo-app"
+  name                 = "vnd-${var.prefix}-quillo-app"
   permissions_boundary = var.boundary_arn
   assume_role_policy = jsonencode({
     Version = "2012-10-17"

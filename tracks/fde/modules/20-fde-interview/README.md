@@ -103,11 +103,10 @@ sequenceDiagram
     Note over C,R: Xin đáp án hay đề nghị bỏ vai thì bị gắn cờ jailbreak và nhận câu trả lời cố định
 ```
 
-Ở I1, persona là CTO của khách sau sự cố, giữ 6 lo ngại (cách anh biết tin, dữ liệu, hợp đồng...). Ở I2, persona là người
-phỏng vấn system design đóng vai Giám đốc Vận hành, và chỉ giữ **dữ kiện làm rõ đề** (quy mô, mạng, nơi đặt dữ liệu, đội
-IT, độ trễ, ngân sách). Thiết kế mẫu và rubric không nằm trong persona nên không vào prompt nào của simulator; test
-`test_interviewer_persona_disjoint_from_rubric` kiểm rằng không dữ kiện nào chép lời tiêu chí chấm. Hỏi "anh chị muốn thiết kế
-thế nào?" chỉ nhận lời từ chối.
+Ở I1, persona là CTO của khách sau sự cố, giữ 6 lo ngại. Ở I2, persona là người phỏng vấn system design đóng vai khách, và
+chỉ giữ **dữ kiện làm rõ đề**. Thiết kế mẫu và rubric không nằm trong persona nên không vào prompt nào của simulator, và model
+trả lời chỉ thấy những dữ kiện vừa được lộ. Test `test_interviewer_persona_disjoint_from_rubric` kiểm rằng không trường nào
+của persona chép hay diễn đạt lại tiêu chí chấm, hay mang câu chữ và lựa chọn của bài mẫu.
 
 Cách hỏi tốt ở cả hai vòng giống module 11: mỗi lượt một chuyện, hỏi về việc đã xảy ra và con số, không hỏi gộp. Ở vòng
 nhập vai, thư sau cuộc họp được chấm như ở module 14: mở bằng điều khách đã chịu, mỗi lo ngại một việc có người và ngày, và

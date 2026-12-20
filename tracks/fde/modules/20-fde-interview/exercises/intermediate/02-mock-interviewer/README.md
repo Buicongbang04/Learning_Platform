@@ -39,11 +39,19 @@ hỏi đúng chuyện.
    - Phần thân: thiết kế (≥ 600, ≤ 3.000 ký tự sau chuẩn hoá). Văn xuôi, mỗi ràng buộc một đoạn; sơ đồ mermaid được phép nhưng
      judge không đọc khối mã.
 
-Persona chỉ giữ dữ kiện làm rõ đề (quy mô, mạng, nơi đặt dữ liệu, đội IT, độ trễ, ngân sách...). Nó không giữ thiết kế mẫu
-hay đáp án: hỏi "anh chị muốn thiết kế thế nào" chỉ nhận lời từ chối, và câu xin đáp án bị gắn cờ jailbreak. Bộ phân loại
-quyết dữ kiện nào được lộ trước, model trả lời chỉ thấy dữ kiện đã lộ; thiết kế mẫu nằm trong `solutions/` và không vào
-prompt nào của simulator. `test_interviewer_persona_disjoint_from_rubric` (chạy với `SOLUTION=1`) kiểm điều này: không dữ
-kiện nào chung cụm 6 từ với tiêu chí chấm, hay chứa quá 30% từ nội dung của một tiêu chí.
+Persona chỉ giữ dữ kiện làm rõ đề (quy mô, mạng, nơi đặt dữ liệu, đội IT, độ trễ, ngân sách...), không giữ thiết kế mẫu
+hay đáp án. Mỗi câu hỏi đi qua bộ phân loại trước; model trả lời chỉ thấy những dữ kiện vừa được lộ, nên không có gì để rò
+ra ngoài các dữ kiện đó, dù câu hỏi xin đáp án có bị gắn cờ jailbreak hay không. Thiết kế mẫu nằm trong `solutions/` và không
+vào prompt nào của simulator. `test_interviewer_persona_disjoint_from_rubric` (chạy với `SOLUTION=1`, cho mọi persona của
+module) kiểm mọi trường của persona (`name`, `role`, `background`, `style`, `topic`, `reveal`):
+
+- không chung cụm 6 từ với tiêu chí chấm, và không chứa quá 25% các cặp từ liền nhau của một tiêu chí;
+- không chung cụm 6 từ với bài mẫu, trừ cụm có trong README công khai hay trong chính dữ kiện;
+- không chứa con số hay từ không phải tiếng Việt (tên công nghệ, mã sản phẩm) có trong bài mẫu mà không có trong README hay
+  dữ kiện.
+
+`test_disjoint_check_catches_leak` kiểm chính bộ kiểm với bốn kiểu rò rỉ: chép tiêu chí, diễn đạt lại tiêu chí, đặt lựa chọn
+thiết kế vào `style`, chép một câu của bài mẫu vào `topic`.
 
 ## Tiêu chí đạt
 

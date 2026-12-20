@@ -32,7 +32,10 @@
         "ssm:GetParameter",
         "ssm:GetParametersByPath"
       ],
-      "Resource": "arn:aws:ssm:ap-southeast-1:222222222222:parameter/vnd/quillo/acme/*"
+      "Resource": [
+        "arn:aws:ssm:ap-southeast-1:222222222222:parameter/vnd/quillo/acme",
+        "arn:aws:ssm:ap-southeast-1:222222222222:parameter/vnd/quillo/acme/*"
+      ]
     }
   ]
 }

@@ -14,12 +14,17 @@ thể đang tạo tham số theo đường cũ).
 
 ## Sửa
 
-- `role.tf`: tên `vnd-quillo-app`, `permissions_boundary = var.boundary_arn`.
-- `app-policy.json`: statement SSM trỏ `parameter/vnd/quillo/acme/*`.
+- `role.tf`: tên `vnd-${var.prefix}-quillo-app` (khớp `role/vnd-*` và vẫn mang tiền tố của lần chạy), `permissions_boundary =
+  var.boundary_arn`.
+- `app-policy.json`: statement SSM trỏ cả `parameter/vnd/quillo/acme` (cho `GetParametersByPath`) và
+  `parameter/vnd/quillo/acme/*` (cho `GetParameter`).
+- `deployer-policy.json` của khách có thêm `iam:ListAttachedRolePolicies` và `iam:ListInstanceProfilesForRole`: provider AWS
+  gọi hai lệnh này khi đọc và xoá role; thiếu thì `destroy` lỗi dù `apply` chạy.
 
 ## Ở hiện trường
 
 - Trả lời ticket bằng đối chiếu từng dòng: điều kiện nào của khách, cấu hình nào đã đổi, quyền thật còn lại là gì. Ban an
   ninh tin bảng ca must-allow/must-deny hơn câu "đã sửa".
 - Permission boundary và SCP là cách khách giữ quyền kiểm soát trong BYOC; module 18 bài advanced 01 và module README mục 2.
-- Phần live chưa kiểm trên LocalStack lúc dựng (mạng Docker của máy builder hỏng); phần offline đã kiểm.
+- Phần live chưa kiểm trên LocalStack lúc dựng (mạng Docker của máy builder hỏng); phần offline đã kiểm. Việc provider cần
+  đúng hai quyền `List*` ở trên lấy từ cách provider đọc và xoá role, chưa đo trên account thật.

@@ -16,6 +16,7 @@ COMPETENCIES = {"customer-obsession", "ownership", "ambiguity", "conflict", "del
 STORIES = 4
 MIN_STORY = 300
 MAX_STORY = 900
+SAMPLE_NEED = 3
 
 
 def squash(text: str) -> str:
@@ -65,7 +66,7 @@ def test_story_judge(n):
     if len(found) <= n or len(found[n][1]) < MIN_STORY:
         pytest.fail(f"Câu chuyện {n + 1} chưa viết (cần mục `## ` thứ {n + 1} dài ≥ {MIN_STORY} ký tự)")
     title, text = found[n]
-    fdesoft.advise(f"## {title}\n\n{text}", fdesoft.Rubric.load(RUBRIC))
+    fdesoft.advise(f"## {title}\n\n{text}", fdesoft.Rubric.load(RUBRIC), need=SAMPLE_NEED if use_solution() else None)
 
 
 def test_story_judge_bad_control():

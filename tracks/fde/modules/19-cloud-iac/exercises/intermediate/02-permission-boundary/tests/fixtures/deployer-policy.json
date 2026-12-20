@@ -13,7 +13,8 @@
     {
       "Sid": "ManageVendorRoles",
       "Effect": "Allow",
-      "Action": ["iam:GetRole", "iam:DeleteRole", "iam:DeleteRolePolicy", "iam:GetRolePolicy", "iam:ListRolePolicies"],
+      "Action": ["iam:GetRole", "iam:DeleteRole", "iam:DeleteRolePolicy", "iam:GetRolePolicy", "iam:ListRolePolicies",
+                 "iam:ListAttachedRolePolicies", "iam:ListInstanceProfilesForRole"],
       "Resource": "arn:aws:iam::222222222222:role/vnd-*"
     },
     {
