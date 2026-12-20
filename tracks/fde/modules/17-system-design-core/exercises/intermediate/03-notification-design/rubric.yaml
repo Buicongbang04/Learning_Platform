@@ -1,0 +1,20 @@
+items:
+  - id: delivery
+    criterion: Nêu cách đảm bảo mỗi thông báo tới người dùng ít nhất một lần và cách tránh gửi trùng khi gửi lại.
+    weight: 1
+  - id: peak
+    criterion: Nêu con số request mỗi giây lúc cao điểm và thành phần nào hấp thụ đỉnh đó.
+    weight: 1
+  - id: push_limit
+    criterion: Nêu giới hạn của nhà cung cấp push hoặc SMS bằng con số và cách hệ thống xử lý khi chạm giới hạn.
+    weight: 1
+  - id: storage
+    criterion: Nêu con số dung lượng lưu trữ (TB) cho thời gian giữ dữ liệu và cách dọn dữ liệu cũ.
+    weight: 1
+  - id: failure
+    criterion: Nêu tên một thành phần chính, điều xảy ra khi nó hỏng và người dùng thấy gì lúc đó.
+    weight: 1
+  - id: tradeoff
+    criterion: Nêu tên hai công nghệ hoặc phương án cụ thể đã cân nhắc và lý do chọn một trong hai cho khách này.
+    weight: 1
+pass_score: 3

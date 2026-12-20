@@ -1,0 +1,14 @@
+customer: Ngân hàng Thương mại Phương Nam (hư cấu)
+product: Thông báo trong app ngân hàng di động (giao dịch, OTP, khuyến mãi)
+inputs:
+  daily_users: 5000000
+  writes_per_user: 8
+  reads_per_user: 12
+  peak_factor: 4
+  bytes_per_write: 600
+  bytes_per_read: 3000
+  retention_days: 90
+  replication: 3
+limits:
+  push_per_second: 2000
+  sms_per_second: 200
