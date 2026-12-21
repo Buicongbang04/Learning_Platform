@@ -815,8 +815,14 @@ id container `db` giữ nguyên. Máy Rocky của M04 không đổi hành vi l�
 
 | Sự cố | Cách dựng (dưới tài khoản `fde`) | `cause` | Dấu vết trực tiếp |
 | --- | --- | --- | --- |
-| `disk-full` | spool `~/.local/share/it-logship` lấp `/` (fallocate rồi ghi tới ENOSPC), restart unit | `disk-full` | `no space left on device` |
+| `disk-full` | dừng unit (IT bảo trì), spool `~/.local/share/it-logship` lấp `/` (fallocate rồi ghi tới ENOSPC), start unit | `disk-full` | `no space left on device` |
 | `home-permissions` | `chmod -R o-rwx ~/quillo/releases` (script CIS), restart unit | `permission` | `failed to open GGUF file ... (Permission denied)` |
+
+Cảnh `disk-full` từng lấp đĩa lúc container còn chạy rồi `restart`: lần dừng trong restart trả lại khoảng 200 KB (Podman
+gỡ mount, xoá thư mục `merged`), nên tuỳ thời điểm vài container vẫn khởi động được và `compose up --wait` chờ healthcheck
+tới 180 s; 1 trên 6 lần chạy cả tệp hết 90 s chờ unit `failed`. Giờ cảnh dừng unit, `podman container cleanup --all`, lấp
+đĩa rồi `start`: compose lỗi ngay ở bước đọc image (`write /var/tmp/...: no space left on device`), không container nào
+khởi động; bộ chấm chờ unit `failed` **và** journal của unit có `no space left on device`.
 
 Container rootless chạy uid phụ của `fde`, nên với tệp của `fde` nó là "người khác": gỡ quyền `o` làm llama-server không mở
 được model. Secret gieo: URL có mật khẩu và token đăng ký trong journal của unit tạm `it-logship-<seed>`, Bearer trong

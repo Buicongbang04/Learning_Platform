@@ -18,16 +18,16 @@ prevention: >-
 
 ## Tóm tắt
 
-Sau khi IT khởi động lại dịch vụ, `quillo.service` dừng các container rồi không dựng lại được: Podman không tạo được
-thư mục của container vì `/` đã hết chỗ (`no space left on device`). Thứ chiếm đĩa là spool của agent chuyển log
+IT dừng quillo trong đợt bảo trì; khi khởi động lại, `quillo.service` không dựng lại được container: Podman không ghi
+được tệp tạm khi compose đọc image vì `/` đã hết chỗ (`no space left on device`). Thứ chiếm đĩa là spool của agent chuyển log
 `it-logship` của IT, chạy dưới cùng tài khoản `fde`, không phải dữ liệu hay log của quillo.
 
 ## Bằng chứng (từ support bundle)
 
-- `system/df.txt`: `/dev/vda1` 20 GB, dùng 100%, còn vài trăm KB.
+- `system/df.txt`: `/dev/vda1` 20 GB, dùng 100%, còn gần 0 byte cho user `fde`.
 - `system/home-usage.txt`: khoảng 16 GB nằm ở `/home/fde/.local/share/it-logship`.
-- `podman/journal-user.txt`, `podman/units.txt`: lỗi `mkdir .../storage/...: no space left on device` lúc compose dựng
-  container; `quillo.service` failed sau khoảng 2 giây.
+- `podman/journal-user.txt`, `podman/units.txt`: lỗi `write /var/tmp/...: no space left on device` lúc compose đọc
+  image `quillo-api`; `quillo.service` failed chưa tới 1 giây sau khi khởi động.
 - Journal của `it-logship` cho thấy agent đang dồn spool chờ lần gửi kế tiếp.
 
 ## Nguyên nhân

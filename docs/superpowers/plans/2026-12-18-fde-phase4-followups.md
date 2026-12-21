@@ -19,13 +19,16 @@ chạy, hoặc chỉ là vệ sinh mã. Mỗi mục ghi chỗ, vấn đề và h
    image khác dưới cùng nhãn project thì cài lại vẫn giữ nguyên. Hướng sửa: so tập id image vừa nạp với
    `podman ps --filter label=com.docker.compose.project=quillo --format '{{.ImageID}}'` (rút gọn cùng độ dài) và đi
    đường chậm khi khác.
-3. **Cảnh `disk-full` của m16 có lúc không dựng được.** Trong vòng sửa cuối, 1 trên 6 lần chạy cả
-   `tracks/fde/capstone/tests/test_m16.py` với `SOLUTION=1` fail ở bước dựng cảnh: `wait(... "chờ quillo lỗi")` của
-   `tracks/fde/capstone/solutions/m16_scenarios.py:69` chờ hết 90 s mà `quillo.service` chưa `failed`. Chạy riêng
-   `test_m16_incident` với cả ba seed `disk-full` (8 lần) đều đạt, unit failed khoảng 2 s sau khi khởi động lại. Chưa có
-   output `podman ps` của lần fail nên chưa rõ nguyên nhân; giả thuyết: một container còn mount overlay nên `compose up`
-   không cần `mkdir`, rồi `--wait` chờ healthcheck tới 180 s. Hướng sửa: khi gặp lại, lưu output của `Scene.broken`; nếu
-   đúng giả thuyết, cảnh dừng hẳn container (`podman stop` + `podman unmount`) trước khi lấp đĩa.
+3. **Đã sửa (21/12/2026): cảnh `disk-full` của m16 có lúc không dựng được.** Trước đây 1 trên 6 lần chạy cả
+   `tracks/fde/capstone/tests/test_m16.py` với `SOLUTION=1` chờ hết 90 s mà `quillo.service` chưa `failed`. Nguyên nhân:
+   cảnh lấp đĩa lúc container còn chạy rồi `restart`; lần dừng trong restart trả lại khoảng 200 KB (đo được: còn 0 byte
+   lúc `deactivating`, 204800 byte lúc `failed`), nên tuỳ thời điểm `mkdir .../overlay/<id>/merged` của vài container
+   vẫn thành công. Ở lần đo, `db` và `embed` khởi động được, `llm` mới gặp ENOSPC; khi cả lượt đầu khởi động được thì
+   `compose up --wait` chờ healthcheck tới 180 s. Sửa: cảnh dừng unit, `podman container cleanup --all`, lấp đĩa rồi mới
+   `start --no-block`; compose lỗi ngay ở bước đọc image (`write /var/tmp/...: no space left on device`), không container
+   nào khởi động. Bộ chấm chờ unit `failed` và journal của unit có `no space left on device`; khi hết giờ, `Scene.broken`
+   in `podman ps -a`, `df` và `systemctl --user status`. Kiểm: cả tệp 5/5 lần (3 lần chạy kèm 2 tiến trình `yes` chiếm
+   CPU), dựng cảnh 19,1–19,3 s mỗi lần.
 
 ## Bảo mật
 

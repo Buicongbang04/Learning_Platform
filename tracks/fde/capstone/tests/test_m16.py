@@ -266,8 +266,8 @@ class Scene:
             self.broken(f"ghi {path}: {done.stderr.strip()[-300:]}")
 
     def broken(self, what: str) -> None:
-        state = vm_sh(self.site.vm, "podman ps -a --format '{{.Names}} {{.Status}}'; systemctl --user is-active "
-                                    "quillo.service", 30).stdout
+        state = vm_sh(self.site.vm, "podman ps -a --format '{{.Names}} {{.Status}}'; df -h / /tmp /var/tmp; "
+                                    "systemctl --user status --no-pager -n 30 quillo.service 2>&1", 30).stdout
         pytest.fail(f"Không dựng được cảnh của seed {self.seed} (bước {what}); chạy lại, lặp lại thì báo lỗi bộ chấm\n"
                     f"{state}")
 
