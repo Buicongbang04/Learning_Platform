@@ -90,13 +90,13 @@ chỗ `SOLUTION.md` ghi "chưa kiểm trên cloud thật":
 
 ## Câu hỏi người học chưa trả lời (plan Phase 4, cuối tệp)
 
-Phần live của C1–C3 chờ các câu trả lời này:
+Người học quyết ngày 21/12/2026: **để sau, chưa chạy phần live**; track coi là xong ở mức offline, test live vẫn skip cho tới khi có account và ngân sách. C2 dùng **GCP** (đã trả lời câu 18 về chọn cloud). Phần live của C1–C3 còn chờ các câu trả lời dưới đây:
 
 16. **Tài khoản AWS cho C1:** hai account (vendor + customer) qua AWS Organizations, hay hai account free tier riêng? Có IAM
     Identity Center để cấp credential ngắn hạn không?
 17. **Trần ngân sách:** đồng ý 5 USD (C1), 5 USD (C2), 10 USD (C3) mỗi lần chạy không, budget tháng bao nhiêu, email nhận
     cảnh báo là gì (đặt trong `setup/.env`, không commit)?
-18. **C2 chọn GCP hay Azure** (hay cả hai)? Có billing account ID và quyền `billing.budgets.create` không?
+18. **C2: GCP** (đã chọn ngày 21/12/2026). Còn hỏi: có billing account ID và quyền `billing.budgets.create` không?
 19. **C3 GPU:** xin quota vCPU spot cho G-instance (1–3 ngày) hay chuyển sang GCP T4 spot? Region nào (`us-east-1` hay
     `ap-southeast-1`)?
 20. **LocalStack:** dùng chung `localstack-devops` của track DevOps cho module 19 có ổn không (đang dùng chung; module 19
