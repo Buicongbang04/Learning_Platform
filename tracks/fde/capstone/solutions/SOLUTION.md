@@ -672,8 +672,9 @@ trong Keycloak (`Host`, `X-Forwarded-Proto`; quillo dựng `redirect_uri` từ h
 nên bộ chấm gửi tay header `Cookie` (cổng host là http).
 
 **Lộ secret.** Kiểm output runbook, log pod api, event, `get deploy,rs,pod,cm,job,cronjob,sts,ds,svc,ing,sa -o json` (Secret thì được) và
-`grep -rlsF -f -` (mẫu qua stdin, không lên argv) trên `/home/fde`, `/tmp`, `/var/tmp`, `/dev/shm`, bỏ tệp trong
-`$SECRETS_DIR` theo đường dẫn đầy đủ (và `*.tar`, `*.gguf`, `*.dump`); dạng thô và base64 ở cả ba cách căn lề (phần
+`grep -lsF -f <tệp mẫu>` (mẫu qua tệp 0600 trong `$SECRETS_DIR`, không lên argv) trên mọi tệp dưới `/home/fde`, `/tmp`,
+`/var/tmp`, `/dev/shm` được ghi sau một tệp mốc bộ chấm tạo ngay trước khi đặt secret (`find -newer`, không loại trừ
+đuôi nào: tệp cũ như bundle hay backup trước đó không thể chứa secret mới), chỉ bỏ `$SECRETS_DIR`; dạng thô và base64 ở cả ba cách căn lề (phần
 giữa không phụ thuộc byte kề bên). Khối lỗi thì secret bị che `<secret>` trong thông báo. Finalizer xoá `$SECRETS_DIR`.
 
 **Sau review (18/12/2026).** Restore so thêm dấu vân tay `md5(string_agg(id@created_at))`: chạy lại connector với
@@ -710,7 +711,9 @@ nhưng thêm `kubectl create configmap leak --from-file` (FAIL lộ trong Config
 Ollama trên GPU): restore 65,8 s (boot 24,4, sẵn sàng 12,1, cảnh 2,9, backup 0,8, restore 14,3), rotate 22,9 s
 (runbook 12,6). Judge ba lần: bài mẫu exec 6/6, 6/6, 6/6; feedback 6/6, 6/6, 6/6; đối chứng exec 0/6 hai lần, feedback
 0/6 hai lần (trượt), ở cả ba lần. Cả file 257 s. Sau review (judge chưa đo lại, chờ thay đổi của `fdesoft.judge`):
-restore 73,8 s, rotate 22,6 s.
+restore 73,8 s, rotate 22,6 s. Đo lại ngày 21/12/2026 sau khi quét tệp chuyển sang tệp mốc + `-newer`: restore 63,1 s,
+rotate 22,7 s (runbook 12,1), cả file 242 s; ba runbook sai (restore bằng chạy lại connector, backup trong database,
+`create configmap --from-file` khi xoay) vẫn FAIL đúng thông báo.
 
 ## M15: design doc 5 công ty con (chỉ ghi ở đây)
 

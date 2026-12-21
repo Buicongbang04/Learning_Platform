@@ -71,8 +71,7 @@ Tên role mang `var.prefix` (test live đặt tiền tố của lần chạy và
   kiểm cấu hình role khớp chính sách của role triển khai; `secret_problems` rỗng.
 - `test_live_role_created_with_boundary` (cần `localstack-devops`, không có thì SKIP): test tạo policy boundary từ
   `boundary.json` trong account thử, truyền ARN của nó qua `var.boundary_arn`, apply thật, rồi kiểm role mang đúng boundary đó.
-  LocalStack bản community không thực thi IAM, nên quyền được chấm bằng bộ đánh giá ở trên. **Chưa kiểm trên LocalStack**:
-  lúc dựng bài, mạng Docker của máy builder hỏng.
+  LocalStack bản community không thực thi IAM, nên quyền được chấm bằng bộ đánh giá ở trên.
 
 ## Gợi ý
 

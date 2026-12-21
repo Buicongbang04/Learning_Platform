@@ -20,4 +20,4 @@ mỗi khách, do nhà cung cấp sinh và không cho khách tự chọn, chặn 
 - Principal `"*"` với điều kiện ExternalId: bất kỳ account AWS nào biết ExternalId cũng assume được.
 - Ghi cứng ExternalId trong tệp: lộ qua Git, không đổi theo khách.
 - Tạo role ở account mặc định (quên alias).
-- Phần live chưa kiểm trên LocalStack thật lúc dựng (mạng Docker của máy builder hỏng); phần offline đã kiểm.
+- Đã kiểm trên `localstack-devops` ngày 21/12/2026: `test_live_role_lands_in_customer_account` 8,1 s.

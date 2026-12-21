@@ -23,4 +23,4 @@ Lời giải: `vpc/main.tf`.
 - Thêm NAT "để cài gói": phá cam kết với ban an ninh.
 - SG ứng dụng egress `0.0.0.0/0` 443: không có đường ra nhưng ban an ninh đọc policy sẽ từ chối.
 - Quên private DNS: SDK gọi tên công khai của dịch vụ và timeout.
-- Phần live (plan trên LocalStack) chưa kiểm lúc dựng vì mạng Docker của máy builder hỏng; phần offline đã kiểm.
+- Đã kiểm trên `localstack-devops` ngày 21/12/2026: `test_live_plan_has_no_public_resources` 4,4 s.

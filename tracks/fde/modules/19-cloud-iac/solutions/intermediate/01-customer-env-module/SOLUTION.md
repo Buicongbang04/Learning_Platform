@@ -22,4 +22,4 @@ Lời giải: `modules/customer-env/main.tf`, `envs/acme/main.tf`, `envs/beta/ma
 - Chép thư mục khách cũ, quên đổi một chỗ: policy beta trỏ bucket acme.
 - Cùng `key` state cho hai khách: `apply` của khách sau xoá tài nguyên của khách trước.
 - Ghi `access_key` trong provider.
-- Phần live chưa kiểm trên LocalStack lúc dựng (mạng Docker của máy builder hỏng); phần offline đã kiểm.
+- Đã kiểm trên `localstack-devops` ngày 21/12/2026: `test_live_two_customers_isolated` 14,9 s.

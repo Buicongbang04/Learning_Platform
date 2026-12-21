@@ -26,5 +26,9 @@ thể đang tạo tham số theo đường cũ).
 - Trả lời ticket bằng đối chiếu từng dòng: điều kiện nào của khách, cấu hình nào đã đổi, quyền thật còn lại là gì. Ban an
   ninh tin bảng ca must-allow/must-deny hơn câu "đã sửa".
 - Permission boundary và SCP là cách khách giữ quyền kiểm soát trong BYOC; module 18 bài advanced 01 và module README mục 2.
-- Phần live chưa kiểm trên LocalStack lúc dựng (mạng Docker của máy builder hỏng); phần offline đã kiểm. Việc provider cần
-  đúng hai quyền `List*` ở trên lấy từ cách provider đọc và xoá role, chưa đo trên account thật.
+- Đã kiểm trên `localstack-devops` ngày 21/12/2026 (4,6 s). Chạy apply, apply lại, destroy với `TF_LOG=DEBUG` rồi đọc
+  `rpc.method` của provider 6.12.0: `CreateRole`, `PutRolePolicy`, `GetRole`, `GetRolePolicy`, `ListRolePolicies`,
+  `ListAttachedRolePolicies` (khi đọc lại role), thêm `DeleteRolePolicy`, `DeleteRole`, `ListInstanceProfilesForRole` khi
+  destroy. `deployer-policy.json` cho phép đủ chín lệnh này trên `role/vnd-*`; `TagRole` không được gọi vì role không có
+  tag. LocalStack không thực thi IAM, nên việc AWS thật áp `iam:PermissionsBoundary` lên `PutRolePolicy` (theo tài liệu
+  IAM) vẫn chưa đo trên account thật.
