@@ -72,7 +72,7 @@ Chưa đặt `FDE_CAPSTONE_DIR` thì mọi test capstone **skip** kèm thông b�
 
 ```bash
 uv run pytest tracks/fde/capstone -k m01 -q          # chấm một milestone trên repo của bạn
-uv run pytest tracks/fde/capstone -q                 # chấm tất cả milestone đã có
+uv run pytest tracks/fde/capstone -q                 # chấm tất cả milestone
 SOLUTION=1 uv run pytest tracks/fde/capstone -q      # chấm lời giải tham chiếu (tracks/fde/capstone/solutions/project/)
 ```
 

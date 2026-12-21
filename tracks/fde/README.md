@@ -101,9 +101,6 @@ Capstone làm trong **repo Git riêng của bạn**, ngoài repo học; đặt �
 | 19 | [`19-cloud-iac`](modules/19-cloud-iac/README.md) Cloud & IaC cho FDE (miễn phí) | BYOC, cross-account IAM, Terraform với LocalStack |
 | 20 | [`20-fde-interview`](modules/20-fde-interview/README.md) Vòng phỏng vấn FDE | Decomposition interview, nhập vai khách, take-home, portfolio |
 
-Module được phát hành theo giai đoạn (00–03 trước, rồi 04–10, 11–14, cuối cùng 15–20 và Cloud lab). Link tới module
-chưa có sẽ hoạt động khi module đó được thêm.
-
 **DSA học song song từ đầu.** Module 15–16 không phụ thuộc module nào trước nó. Vòng phỏng vấn FDE thường mở bằng DSA,
 nên đừng để dành tới cuối: mỗi tuần làm vài bài DSA song song với trụ 1.
 

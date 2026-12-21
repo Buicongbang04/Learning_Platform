@@ -128,7 +128,7 @@ Trong repo capstone: `sites/insurer.conf` (và phần installer bạn sửa), `r
 `reports/m16-timeline.md`, phần `## Case study M16` trong `README.md`.
 
 ```bash
-uv run pytest tracks/fde/capstone/tests/test_m16.py -q -rs     # mỗi test ≤300 s; cả file khoảng 5–7 phút
+uv run pytest tracks/fde/capstone/tests/test_m16.py -q -rs     # mỗi test ≤300 s; cả file khoảng 4 phút trên máy của repo
 ```
 
 ## Tiêu chí đạt
