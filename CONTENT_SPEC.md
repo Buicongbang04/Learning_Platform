@@ -1091,6 +1091,8 @@ nhận, cách gỡ. Không bao giờ `... | sudo bash` hay `... | sudo sh` (vali
   và chấm báo cáo trên bundle mới. Cách dựng sự cố, tập nguyên nhân chấp nhận và mẫu dấu vết trực tiếp nằm trong
   `capstone/solutions/m08_scenarios.py` (bộ chấm nạp theo đường dẫn), không nằm trong tệp người học đọc. Dưới
   `SOLUTION=1` test chấm `reports/incident-m08-<sự cố>.md` của repo tham chiếu theo sự cố seed chọn.
+  m16 dùng cùng cách (`FDE_M16_SEED`, `.fde-lab/capstone-m16/`, `capstone/solutions/m16_scenarios.py`) trên snapshot
+  `capstone-m16`; survey và cài của m16 luôn bắt đầu từ golden `insurer` sạch.
 - m09–m10 dùng chung `capstonekit.Production`: snapshot `capstone-m07` cộng trạng thái production của lần chạy (Secret
   mang client secret/mật khẩu mới, IT áp lại `idp-request.json`, hai tài khoản nghiệm thu mật khẩu ngẫu nhiên trong
   `SECRETS_DIR/acceptance-users.json`, agent backup của IT trong namespace). Eval đầy đủ của m09 (≥40 câu, ~3 phút hỏi

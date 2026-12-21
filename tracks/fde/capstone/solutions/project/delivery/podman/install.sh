@@ -303,15 +303,25 @@ systemctl --user enable "$unit" >/dev/null 2>&1 || die "không enable được $
 ln -sfn "$release" "$prefix/current.tmp"
 mv -T "$prefix/current.tmp" "$prefix/current"
 
-say "10/10 compose up qua $unit và /healthz"
-if systemctl --user is-active --quiet "$unit"; then
-    DOCKER_HOST=unix://$socket "${compose[@]}" up -d --wait --wait-timeout 180 --pull never --remove-orphans \
-        || die "compose up không khoẻ; xem: podman ps -a, podman logs <container>"
-elif ! systemctl --user start "$unit"; then
-    podman ps -a --format '{{.Names}} {{.Status}}' >&2 || true
-    die "$unit không lên; xem: journalctl --user -u $unit, podman logs <container>"
+applied=$site/.applied
+images=$(awk '{print $2}' "$work/images" | xargs podman image inspect --format '{{.Id}}') || die "không đọc được id image"
+want=$(printf '%s\n' "$images" | cat - "$site/compose.site.yaml" "$units/$unit" "$config" | sha256sum | cut -c1-64)
+if systemctl --user is-active --quiet "$unit" && [ "$(cat "$applied" 2>/dev/null)" = "$want" ] \
+    && curl -q -fsS --noproxy '*' -m 10 -o /dev/null "http://127.0.0.1:$port/healthz"; then
+    say "10/10 cấu hình, image và unit như lần cài trước, quillo đang khoẻ: giữ nguyên container"
+else
+    say "10/10 compose up qua $unit và /healthz"
+    rm -f "$applied"
+    if systemctl --user is-active --quiet "$unit"; then
+        DOCKER_HOST=unix://$socket "${compose[@]}" up -d --wait --wait-timeout 180 --pull never --remove-orphans \
+            || die "compose up không khoẻ; xem: podman ps -a, podman logs <container>"
+    elif ! systemctl --user start "$unit"; then
+        podman ps -a --format '{{.Names}} {{.Status}}' >&2 || true
+        die "$unit không lên; xem: journalctl --user -u $unit, podman logs <container>"
+    fi
 fi
 body=$(curl -q -fsS --noproxy '*' -m 10 "http://127.0.0.1:$port/healthz") || die "/healthz không trả 200"
 say "healthz: $body"
+printf '%s\n' "$want" > "$applied"
 record installed
 say "xong: quillo $version chạy rootless dưới $(id -un)${registry:+, image từ $registry}; unit: systemctl --user status $unit"

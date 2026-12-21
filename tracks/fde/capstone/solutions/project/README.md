@@ -79,6 +79,8 @@ make acceptance SITE=lawfirm-prod SSH="ssh fde@jump" SECRETS_DIR=~/.config/quill
 make bundle SITE=lawfirm-prod VERSION=1.1.0 QUILLO_RELEASE_DIR=~/releases                      # bundle bản mới
 make upgrade SITE=lawfirm-prod SSH="ssh fde@jump" VERSION=1.1.0 SECRETS_DIR=~/.config/quillo-lawfirm   # backup → helm → acceptance
 make rollback SITE=lawfirm-prod SSH="ssh fde@jump" SECRETS_DIR=~/.config/quillo-lawfirm        # helm rollback, giữ dữ liệu
+make install SITE=insurer SSH="ssh fde@insurer"              # công ty bảo hiểm: Podman rootless, không registry
+make support-bundle SITE=insurer SSH="ssh fde@insurer" OUT=insurer-support.tar.gz   # nhánh Podman: unit, journal, log container
 make test                                                    # test của repo (preflight)
 ```
 
@@ -108,13 +110,14 @@ Cần: GNU make, `sh`, `tar`, `sha256sum`, `curl`; Python 3.10+ với PyYAML cho
 
 ```text
 survey/      site_survey.sh (POSIX sh, không cần root, che user:pass trong proxy), preflight.py, REQUIREMENTS.yaml
-reports/     site-survey.md (báo cáo khoảng cách gửi IT), survey-*.json, preflight-*.json, incident-m08*.md
+reports/     site-survey*.md (báo cáo khoảng cách gửi IT), survey-*.json, preflight-*.json, incident-m08*.md, incident-m16-*.md
 sites/       cấu hình theo site: registry, địa chỉ bind, cổng
 delivery/    release.lock, fetch_release.sh, fetch_compose.sh, build_bundle.sh, install.sh, verify.sh
 deploy/      values-lawfirm.yaml, values-sso.yaml, networkpolicy*.yaml, connector.yaml (CronJob) cho cluster k3s
 connector/   sync_share.py (share SMB → inbox, gỡ tài liệu đã xoá), run_once.sh, wheelhouse/ + wheels.sha256
 integration/ idp-request.json (yêu cầu gửi IT cho Keycloak)
 support/     support_bundle.sh (POSIX sh, chỉ đọc, không root, che secret; IT chạy khi mở ticket)
+docs/        runbook.md (production k3s), m16/ (runbook và bàn giao ở công ty bảo hiểm), các tài liệu khác
 eval/        questions.json (47 câu trên 6 hợp đồng), run_eval.py, ask_remote.py (job trên jump host), metrics.py, attacks.py
 acceptance/  acceptance.json (câu chuẩn, ngưỡng p95), acceptance.py (job 4 mục), run.sh
 extensions/  clause_review/ (bảng rà soát điều khoản rủi ro, rules.yaml, PyYAML vendor trong _vendor/)
@@ -157,6 +160,34 @@ tests/       test của repo
 - **Tuỳ biến bằng extension, không fork:** `extensions/clause_review` nạp từ ConfigMap, image quillo giữ nguyên bản phát
   hành; phụ thuộc (PyYAML) vendor kèm vì cluster không có mạng. ACL nằm trong câu SQL vì `db_query` không áp ACL; đề xuất
   `ExtensionContext.allowed_prefixes` cho team product.
+
+## Case study M16
+
+Khách thứ hai, làm độc lập từ đầu: công ty bảo hiểm muốn trợ lý rà soát hợp đồng tái bảo hiểm, IT tự quản máy Debian 12.
+Bốn pha trong chín ngày ([dòng thời gian](reports/m16-timeline.md)):
+
+1. **Survey:** [báo cáo khoảng cách](reports/site-survey-insurer.md). Không sudo, `podman.socket` chưa bật, proxy có TLS
+   inspection, `/tmp` noexec, `nofile` 2048; không blocker.
+2. **Cài:** `sites/insurer.conf` dùng lại installer Podman rootless của công ty luật, không registry nên nạp image tại
+   chỗ. Cài khoảng 45 giây; cài lại khi cấu hình, image và unit không đổi thì giữ nguyên container (Podman 4.3 của Debian
+   làm compose dựng lại container mỗi lần nếu không chặn).
+3. **Sự cố sau bảo trì:** chẩn đoán qua support bundle (nhánh Podman của `support/support_bundle.sh`): [đĩa đầy vì spool
+   của agent log](reports/incident-m16-disk-full.md) hay [script CIS gỡ quyền đọc model](reports/incident-m16-home-permissions.md).
+4. **Bàn giao:** [runbook backup/restore](docs/m16/runbook.md) chạy được từ cron, [tài liệu bàn giao](docs/m16/handover.md).
+
+Mọi báo cáo của dự án, theo milestone:
+
+| Milestone | Báo cáo |
+| --- | --- |
+| M01 | [Khảo sát staging](reports/site-survey.md) |
+| M04 | [Máy siết bảo mật](reports/lawfirm-hardened.md) |
+| M05 | [Định cỡ](reports/sizing.md) |
+| M06–M07 | [Production k3s](reports/lawfirm-prod.md) |
+| M08 | [Sự cố](reports/incident-m08.md), [quota](reports/incident-m08-quota-exhausted.md), [quyền share](reports/incident-m08-share-permission.md), [mật khẩu SMB](reports/incident-m08-smb-password-rotated.md) |
+| M09 | [Eval](reports/eval-m09.md), [runbook nâng cấp](reports/upgrade-runbook.md) |
+| M10 | [Rà soát điều khoản](reports/clause-review.md) |
+| M13 | [ROI](reports/roi.md) |
+| M16 | [Survey](reports/site-survey-insurer.md), [dòng thời gian](reports/m16-timeline.md), [đĩa đầy](reports/incident-m16-disk-full.md), [quyền home](reports/incident-m16-home-permissions.md) |
 
 ## Giấy phép
 

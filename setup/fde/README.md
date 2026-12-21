@@ -274,8 +274,9 @@ image quillo đã nạp và model.
 | `10-rapid-prototyping-lawfirm` | 3,1 GB |
 | `capstone-m06` | 5,5 GB |
 | `capstone-m07` | 5,5 GB |
+| `capstone-m16` | 2,7 GB |
 | `selftest` | 0,02 GB |
-| **Tổng `data/raw/fde-images/`** | **~47 GB** (+ tối đa 5,5 GB tạm khi dựng lại một snapshot) |
+| **Tổng `data/raw/fde-images/`** | **~51 GB** (+ tối đa 5,5 GB tạm khi dựng lại một snapshot) |
 
 ## Snapshot dẫn xuất
 
@@ -320,6 +321,10 @@ trong ngân sách 300 s: nó boot từ một **snapshot dẫn xuất** dựng m�
   như snapshot 08, `QUILLO_BIND=0.0.0.0`), 12 hợp đồng CUAD đã nạp vào `vat-tu/` qua inbox (362 chunk). Dựng bằng
   `setup/fde/derived/09-production-trust-hospital.sh` (đầu vào của khoá: bundle, script, sha256 binary compose,
   `CUAD_v1.json`, danh sách hợp đồng); ~265 s.
+- `capstone-m16` (capstone M16): `insurer` (5120 MB) chạy quillo 1.0.0 bằng Podman rootless dưới `fde`, cài bằng `make bundle`
+  + `make install SITE=insurer` của lời giải tham chiếu (image nạp tại chỗ, unit `quillo.service` enabled), 4 hợp đồng CUAD
+  ngắn nạp qua `POST /api/documents`, bundle đã xoá. Dựng bằng `setup/fde/derived/capstone-m16.py` (đầu vào của khoá:
+  `Makefile`, `delivery/`, `sites/insurer.conf` của lời giải, bundle, CUAD, sha256 binary compose); ~70–90 s, 2,7 GiB.
 
 ## PC GPU
 

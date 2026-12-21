@@ -1,4 +1,4 @@
-# Lời giải tham chiếu capstone: M00–M15
+# Lời giải tham chiếu capstone: M00–M16
 
 `project/` là repo riêng mẫu của người học (không phải repo git lồng: test M00 chép nó vào thư mục tạm rồi
 `git init` + `git add -A` khi `SOLUTION=1`). Nó tự chứa: không import `testkit`/`fdekit`, không trỏ vào repo học; mọi
@@ -36,6 +36,7 @@ uv run pytest tracks/fde/capstone/solutions/project/tests -q        # test riên
 | `reports/roi.md` | M13 | Báo cáo ROI: 11 đầu vào thô có nguồn, số M05/M09 chép đúng, kết quả và bảng độ nhạy tính lại được |
 | `docs/runbook.md`, `README-ops.md`, `docs/exec-summary.md`, `docs/product-feedback.md` | M14 | Runbook backup/restore/xoay secret OIDC chạy được trên production, README vận hành, exec summary khớp ROI, 4 phản hồi sản phẩm có bằng chứng |
 | `docs/design-m15.md` | M15 | Design doc 5 công ty con: site khớp brief, 8 node tính lại được, residency, hybrid, phát hành ký số theo thứ tự, 6 failure mode, chi phí |
+| `sites/insurer.conf`, `reports/site-survey-insurer.md`, nhánh Podman của `support/support_bundle.sh`, `reports/incident-m16-<sự cố>.md`, `docs/m16/runbook.md`, `docs/m16/handover.md`, `reports/m16-timeline.md`, `## Case study M16` trong `README.md`, bước 10 của `delivery/podman/install.sh` | M16 | Khách mới `insurer`: báo cáo khoảng cách, cài rootless không registry, cài lại giữ container, support bundle Podman, runbook chạy từ env rỗng, bàn giao, portfolio |
 
 ## M00
 
@@ -788,3 +789,48 @@ cũ nên đã dựng lại (89 s và 167 s, 5,12 GiB mỗi bản); M06–M08 ch�
 - M10: lọc ACL sau khi lấy `db_query` (hay quên lọc): người phòng tài chính thấy trích đoạn hợp đồng của pháp chế.
 - M10: `kubectl create configmap --from-file=extensions/clause_review`: khoá ConfigMap không có thư mục con, package
   `_vendor/yaml` biến mất trong pod.
+
+## M16: đánh giá senior trên khách insurer (chỉ ghi ở đây)
+
+Ngoài `project/`: `m16_scenarios.py` (hai sự cố) và `m16-controls/handover-vague.md` (bản bàn giao chung chung, không số,
+không người, không ngày). Snapshot `capstone-m16` đăng ký ở `setup/fde/derived/capstone-m16.py`: golden `insurer` +
+`make bundle` + `make install SITE=insurer` của lời giải này + 4 hợp đồng CUAD ngắn nạp qua `POST /api/documents`, rồi
+dừng `quillo.service` cho database tắt sạch (linger dựng lại khi boot).
+
+**Survey.** `site_survey.sh` của M01 chạy nguyên trên Debian 12 (proxy đọc từ `/etc/environment`, egress `proxy` vì HTTP
+thường đi được qua proxy). Báo cáo nêu 7 điểm: `sudo`, `podman-socket`, `tls-inspection`, `proxy`, `tmp-noexec`, `nofile`,
+`disk`; bộ chấm chỉ bắt buộc năm điểm đầu trừ `proxy` (tên trong bảng của đề).
+
+**Cài.** `sites/insurer.conf` là site Podman không registry: installer M04 nạp image bằng `podman load` và giữ tên gốc. Cài
+44 s trên máy sạch. Podman 4.3 của Debian làm docker-compose dựng lại mọi container ở mỗi `compose up` (so id image qua API
+tương thích không khớp), nên lần cài lại đầu tiên đã dựng lại cả database. Bước 10 của installer giờ ghi
+`~/quillo/site/<bản>/.applied` (sha256 của id image, `compose.site.yaml`, unit và `quillo.env`); unit đang active, dấu khớp
+và `/healthz` 200 thì giữ nguyên container. Cài lại 8,9 s, id container `db` giữ nguyên. Máy Rocky của M04 không đổi hành
+vi lần cài đầu.
+
+**Sự cố** (cùng triệu chứng: quillo không lên lại sau khi IT khởi động lại dịch vụ):
+
+| Sự cố | Cách dựng (dưới tài khoản `fde`) | `cause` | Dấu vết trực tiếp |
+| --- | --- | --- | --- |
+| `disk-full` | spool `~/.local/share/it-logship` lấp `/` (fallocate rồi ghi tới ENOSPC), restart unit | `disk-full` | `no space left on device` |
+| `home-permissions` | `chmod -R o-rwx ~/quillo/releases` (script CIS), restart unit | `permission` | `failed to open GGUF file ... (Permission denied)` |
+
+Container rootless chạy uid phụ của `fde`, nên với tệp của `fde` nó là "người khác": gỡ quyền `o` làm llama-server không mở
+được model. Secret gieo: URL có mật khẩu và token đăng ký trong journal của unit tạm `it-logship-<seed>`, Bearer trong
+`~/.bash_history`, cộng hai giá trị của `quillo.env`. Nhánh Podman của support bundle thu `podman ps`, `podman info`,
+`podman system df`, trạng thái từng container (định dạng chọn lọc, không env), log container, `systemctl --user status`,
+journal của unit và của user (2.000 dòng trong 2 giờ), cây `~/quillo/releases`, `du -xh -d 3 ~`, `ulimit`, `findmnt /tmp`;
+mọi output qua cùng bộ lọc che như M08. Lúc đĩa đầy, Podman để lại tệp tạm tên số trong `/var/tmp` khi đọc image; bộ chấm
+không tính tệp đó.
+
+**Runbook.** Khối tự đặt `XDG_RUNTIME_DIR` (không có thì Podman rootless dùng thư mục runtime khác và không thấy container),
+tìm container `db` theo nhãn compose, gọi `ops/backup.sh`/`restore.sh --exec "podman exec -i <db>"` của bản đang chạy,
+dừng api và worker trong lúc restore rồi chờ `/healthz` tới 120 s.
+
+**Khác plan.** Đĩa `insurer` 20 GB thay 16 GB (installer cần `min_disk_free_gb` 10 cộng 3 lần bản release, 16 GB còn
+13,1 GB). Golden cài Podman kèm gói recommends (thiếu `netavark`/`aardvark-dns` thì tên dịch vụ compose không phân giải)
+và IT đặt storage `overlay` (mặc định rootless của Debian là `vfs`, snapshot 12,8 GiB). Survey chạy `site_survey.sh` trực
+tiếp như M01 thay vì `make survey` (target đó ghi vào `reports/` của repo đang chấm). Test incident gộp kiểm bundle và báo
+cáo trong một test như plan; bundle chỉ đọc kiểm theo tệp còn lại, không theo trạng thái container (sự cố đang làm container
+khởi động lại liên tục).
+

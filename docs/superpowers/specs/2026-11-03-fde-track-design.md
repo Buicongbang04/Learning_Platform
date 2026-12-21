@@ -604,9 +604,10 @@ m15–m16) khác hoặc cụ thể hơn thiết kế ở trên. Khi mâu thuẫn
 
 - Phần chấm chính offline: lint IAM, bảng ca `fdecloud.allowed`, `fdecloud.static_check` với tệp test của bộ chấm chép vào
   cấu hình người học (mock provider, sandbox không mạng), quét secret. Phần apply thật qua `TofuLab` trên `localstack-devops`.
-- Lúc dựng (21/12/2026), máy builder có VPN chiếm route của các mạng bridge Docker (`172.17.0.0/16`, `172.25.0.0/16`: `ip route get 172.17.0.2` ra `cscotun0`):
-  cổng publish nhận kết nối TCP nhưng không chuyển tới container, nên mọi test LocalStack của module 19 chưa chạy thật
-  (SKIP); `SOLUTION.md` từng bài ghi điều này.
+- Lúc dựng, VPN của máy builder chiếm route của các mạng bridge Docker nên test LocalStack chưa chạy được. Sau khi mạng
+  Docker chạy lại (21/12/2026), 21 test module 19 PASS với `SOLUTION=1`, gồm 4 test apply thật trên `localstack-devops`.
+  Lệnh IAM mà provider `aws` 6.12.0 gọi khi apply, đọc lại và destroy role của I2 (đo bằng `TF_LOG`) đều nằm trong
+  `deployer-policy.json`; việc AWS thật áp `iam:PermissionsBoundary` lên `PutRolePolicy` vẫn chưa đo trên account thật.
 - Module 19 I1: giá trị theo khách nằm trong `main.tf` của root khách, không trong `.tfvars` (bị `.gitignore` chặn theo luật
   quét secret của Phase 4).
 
@@ -623,3 +624,22 @@ m15–m16) khác hoặc cụ thể hơn thiết kế ở trên. Khi mâu thuẫn
   tiêu chí cuối cùng viết ở dạng khẳng định.
 - I3 (take-home): bộ test ẩn nạp từ `solutions/…/hidden_cases.yaml`, tham số hoá theo id; README nêu phạm vi, test chỉ báo
   tên ca và khoá sai (`pytest.fail(..., pytrace=False)`), không in giá trị mong đợi.
+
+### Hồ sơ `insurer` và capstone M16
+
+- `insurer`: Debian 12, đĩa 20 GB (plan ghi 16 GB; installer tham chiếu cần `min_disk_free_gb` 10 cộng 3 lần bản release
+  nên 16 GB không cài được), 5120 MB, không sudo, proxy có TLS inspection, Podman 4.3.1 rootless cài kèm gói recommends
+  (`netavark`/`aardvark-dns`: thiếu thì tên dịch vụ compose không phân giải), storage `overlay` do IT đặt trong
+  `/etc/containers/storage.conf` (mặc định rootless của Debian là `vfs`, snapshot 12,8 GiB thay vì 2,7 GiB), `/tmp`
+  noexec, `nofile` 2048. Không sửa `fdekit.py`.
+- `capstone-m16`: `insurer` + quillo 1.0.0 cài bằng lời giải tham chiếu + 4 hợp đồng CUAD ngắn; dựng 67–91 s, 2,7 GiB.
+- M16 có 5 test chấm + 2 test judge như plan; survey chạy `site_survey.sh` trực tiếp như M01 (target `make survey` ghi vào
+  repo đang chấm). Đo 21/12/2026: survey 9 s, cài 69 s (cài 44 s, cài lại 9 s), sự cố 31 s, runbook 35 s, judge 50 s, đối
+  chứng 31 s; cả file 3 phút 47 giây. Không test nào cần chạy bằng terminal.
+- Podman 4.3 làm docker-compose dựng lại mọi container ở mỗi `compose up`; installer Podman tham chiếu ghi dấu
+  `~/quillo/site/<bản>/.applied` và bỏ qua `compose up` khi cấu hình, image, unit không đổi và quillo đang khoẻ, để chạy
+  lại install không dựng lại database.
+- Hai sự cố (`disk-full`, `home-permissions`) dựng hoàn toàn dưới tài khoản `fde` (hồ sơ không có sudo), cùng triệu chứng
+  "quillo không lên lại sau bảo trì". Support bundle của M16 chạy qua cùng target `make support-bundle`: script tham chiếu
+  rẽ nhánh Podman khi máy không có `kubectl`.
+

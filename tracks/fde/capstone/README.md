@@ -83,7 +83,7 @@ SOLUTION=1 uv run pytest tracks/fde/capstone -q      # chấm lời giải tham 
 - Mỗi test nhắm ≤300 s kể cả boot VM (golden image chuẩn bị trước bằng `uv run python -m fdekit prepare <hồ sơ>`,
   không tính); capstone dùng tối đa 3 VM cùng lúc. Test nào vượt thì đề milestone ghi rõ chạy bằng terminal.
 - Từ M07, máy khách khởi động từ **snapshot dẫn xuất** dựng sẵn bằng lời giải tham chiếu của milestone trước (M07 từ
-  `capstone-m06`; M08, M09, M10, M14 từ `capstone-m07`; dựng bằng `uv run python -m fdekit derive <tên>`, không tính vào
+  `capstone-m06`; M08, M09, M10, M14 từ `capstone-m07`; sự cố và runbook của M16 từ `capstone-m16`; dựng bằng `uv run python -m fdekit derive <tên>`, không tính vào
   300 s), rồi chạy `make` của **bạn** lên trên trạng thái đó. Snapshot chỉ chứa đĩa VM: registry, Keycloak, file share luôn mới; secret của chúng sinh mới mỗi lần chạy.
 - Thiếu KVM, golden image, snapshot, dữ liệu hay `FDE_CAPSTONE_DIR` thì test skip kèm lệnh cần chạy. Skip **không** tính là đạt.
 - M08 (sự cố hiện trường) chấm **hai bước**: lần đầu bộ chấm dựng một sự cố theo seed ngẫu nhiên, chạy support bundle
@@ -94,7 +94,7 @@ SOLUTION=1 uv run pytest tracks/fde/capstone -q      # chấm lời giải tham 
   thu do IT cấp, workload của IT trong namespace).
 - Lời giải tham chiếu ở `capstone/solutions/` để kiểm bộ chấm và để bạn tham khảo khi bí; đừng chép nó sang repo riêng.
 
-## Chuẩn bị M04–M10
+## Chuẩn bị M04–M16
 
 Làm một lần trước khi vào trụ hiện trường (máy có mạng; các lệnh chạy ở gốc repo này, không phải repo capstone). Bảng
 dưới là thứ mỗi milestone cần; thiếu thứ gì thì test skip kèm đúng lệnh còn thiếu.
@@ -109,6 +109,7 @@ dưới là thứ mỗi milestone cần; thiếu thứ gì thì test skip kèm �
 | M09 | `lawfirm-prod` | `capstone-m07` | registry, Keycloak, Samba | bundle 1.0.0 **và 1.1.0**, CUAD |
 | M10 | `lawfirm-prod` | `capstone-m07` | registry, Keycloak, Samba | bundle 1.0.0, CUAD |
 | M14 | `lawfirm-prod` | `capstone-m07` | registry, Keycloak, Samba | bundle 1.0.0, CUAD (chạy runbook trên production) |
+| M16 | `insurer` | `capstone-m16` | mitmproxy | bundle 1.0.0, CUAD (survey và cài trên máy sạch) |
 
 ```bash
 nice -n 15 uv run python -m fdekit prepare lawfirm-hardened
@@ -124,6 +125,8 @@ docker pull ghcr.io/servercontainers/samba:smbd-only-a3.24.3-s4.23.8-r0@sha256:0
 docker pull pgvector/pgvector:0.8.6-pg16@sha256:ccc6e83d6e35e931dc7c5def2022729d5a6c370318d099181995567ff1fb4d6b
 nice -n 15 uv run python -m fdekit derive capstone-m06
 nice -n 15 uv run python -m fdekit derive capstone-m07
+nice -n 15 uv run python -m fdekit prepare insurer
+nice -n 15 uv run python -m fdekit derive capstone-m16
 uv run python -m fdekit derive --list
 ```
 
