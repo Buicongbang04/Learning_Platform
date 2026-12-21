@@ -803,10 +803,13 @@ thường đi được qua proxy). Báo cáo nêu 7 điểm: `sudo`, `podman-soc
 
 **Cài.** `sites/insurer.conf` là site Podman không registry: installer M04 nạp image bằng `podman load` và giữ tên gốc. Cài
 44 s trên máy sạch. Podman 4.3 của Debian làm docker-compose dựng lại mọi container ở mỗi `compose up` (so id image qua API
-tương thích không khớp), nên lần cài lại đầu tiên đã dựng lại cả database. Bước 10 của installer giờ ghi
-`~/quillo/site/<bản>/.applied` (sha256 của id image, `compose.site.yaml`, unit và `quillo.env`); unit đang active, dấu khớp
-và `/healthz` 200 thì giữ nguyên container. Cài lại 8,9 s, id container `db` giữ nguyên. Máy Rocky của M04 không đổi hành
-vi lần cài đầu.
+tương thích không khớp), nên lần cài lại đầu tiên đã dựng lại cả database. Bước 10 của installer giờ ghi một dấu chung
+`~/quillo/.applied` (sha256 của id image, `compose.site.yaml`, unit và `quillo.env`), nên cài lại bản cũ hơn khi bản mới
+đang chạy không khớp dấu và đi đường chậm. Giữ nguyên container chỉ khi unit đang active, dấu khớp, số container đang chạy
+mang nhãn project `quillo` bằng số dịch vụ trong compose (worker chết thì đi đường chậm để dựng lại) và `/healthz` 200
+trong 20 s. Sau `compose up`, installer gọi lại `/healthz` mỗi 2 s (mỗi lần tối đa 5 s) tới 60 s thay một lần 10 s: lúc
+máy chủ VM quá tải, một lần gọi không về kịp trong 10 s dù container `api` đã khoẻ, làm `make install` fail. Cài lại 8,9 s,
+id container `db` giữ nguyên. Máy Rocky của M04 không đổi hành vi lần cài đầu.
 
 **Sự cố** (cùng triệu chứng: quillo không lên lại sau khi IT khởi động lại dịch vụ):
 
@@ -817,9 +820,11 @@ vi lần cài đầu.
 
 Container rootless chạy uid phụ của `fde`, nên với tệp của `fde` nó là "người khác": gỡ quyền `o` làm llama-server không mở
 được model. Secret gieo: URL có mật khẩu và token đăng ký trong journal của unit tạm `it-logship-<seed>`, Bearer trong
-`~/.bash_history`, cộng hai giá trị của `quillo.env`. Nhánh Podman của support bundle thu `podman ps`, `podman info`,
-`podman system df`, trạng thái từng container (định dạng chọn lọc, không env), log container, `systemctl --user status`,
-journal của unit và của user (2.000 dòng trong 2 giờ), cây `~/quillo/releases`, `du -xh -d 3 ~`, `ulimit`, `findmnt /tmp`;
+`~/.bash_history`, cộng hai giá trị của `quillo.env`. Support bundle chọn nhánh chỉ theo `command -v kubectl` và ghi lý
+do vào `meta.txt` (`runtime: k3s (...)` kèm `namespace:`/`release:`, hay `runtime: podman (...)` kèm `project:`); có
+kubectl mà thiếu kubeconfig thì các lệnh kubectl trong bundle báo lỗi đó, không lặng lẽ chuyển sang Podman. Nhánh Podman
+thu `podman ps`, `podman info`, `podman system df`, trạng thái từng container (định dạng chọn lọc, không env), log
+container, `systemctl --user status`, journal của unit và của user (2.000 dòng trong 2 giờ), cây `~/quillo/releases`, `du -xh -d 3 ~`, `ulimit`, `findmnt /tmp`;
 mọi output qua cùng bộ lọc che như M08. Lúc đĩa đầy, Podman để lại tệp tạm tên số trong `/var/tmp` khi đọc image; bộ chấm
 không tính tệp đó.
 

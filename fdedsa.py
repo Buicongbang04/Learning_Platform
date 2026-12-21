@@ -15,6 +15,7 @@ import multiprocessing
 import os
 import pickle
 import random
+import resource
 import signal
 import time
 import traceback
@@ -33,6 +34,7 @@ CALIBRATION_SEED = 2026
 MAX_SLOW_RUNS = 2
 RESULT_SECONDS = 10.0
 CALL_SECONDS = 60.0
+MEMORY_GB = 4
 _clock = time.perf_counter
 
 
@@ -91,12 +93,27 @@ def _send_error(conn, exc: BaseException) -> None:
     conn.send(("error", kind, mro, type(exc).__name__, str(exc), args, traceback.format_exc()))
 
 
+def _limit_memory() -> None:
+    with open("/proc/self/statm") as statm:
+        mapped = int(statm.read().split()[0]) * resource.getpagesize()
+    cap = mapped + MEMORY_GB * 2**30
+    hard = resource.getrlimit(resource.RLIMIT_AS)[1]
+    if hard != resource.RLIM_INFINITY:
+        cap = min(cap, hard)
+    resource.setrlimit(resource.RLIMIT_AS, (cap, hard))
+
+
 def _child(conn, func: Callable, args: tuple, clock: Callable[[], float] = _clock) -> None:
     os.setsid()
+    _limit_memory()
     try:
         start = clock()
         result = func(*args)
         elapsed = clock() - start
+    except MemoryError:
+        _send_error(conn, MemoryError(f"Hết bộ nhớ: lời gọi cấp phát quá {MEMORY_GB} GB (fdedsa.MEMORY_GB); "
+                                      "kiểm lại cấu trúc dữ liệu hoặc độ phức tạp bộ nhớ mà README yêu cầu"))
+        return
     except BaseException as exc:
         _send_error(conn, exc)
         return
@@ -146,7 +163,8 @@ def run_limited(func: Callable, args: tuple, *, seconds: float) -> Run:
 
     Đồng hồ là `time.perf_counter` gắn lúc import fdedsa (hàm của người học sửa `time.perf_counter` không ảnh hưởng);
     cha đo thêm thời gian thực từ lúc fork, quá `seconds + GRACE` cũng là `TooSlow`. Kết quả phải về trong
-    `RESULT_SECONDS` sau khi lời gọi xong.
+    `RESULT_SECONDS` sau khi lời gọi xong. Con bị giới hạn `RLIMIT_AS` ở vùng nhớ đã có lúc fork cộng `MEMORY_GB` GB;
+    cấp phát vượt mức thành `MemoryError` nêu giới hạn đó.
 
     `args` dựng ở tiến trình cha trước khi fork, nên con sửa input cũng không ảnh hưởng lần chạy sau. Ngoại lệ trong
     con chuyển về cha (tên các lớp trong MRO, thông điệp, `args` nếu pickle được): lớp `Exception` có sẵn của Python

@@ -300,3 +300,14 @@ def test_rebuilt_message_uses_plain_class_name():
 
     with pytest.raises(ValueError, match="^Inner: z\n"):
         fdedsa.run_limited(boom, (), seconds=5.0)
+
+
+def _allocate(gigabytes):
+    return len(bytearray(gigabytes * 2**30))
+
+
+def test_memory_limit_turns_into_clear_failure(monkeypatch):
+    monkeypatch.setattr(fdedsa, "MEMORY_GB", 1)
+    with pytest.raises(MemoryError, match="quá 1 GB"):
+        fdedsa.run_limited(_allocate, (2,), seconds=10.0)
+    assert fdedsa.run_limited(_allocate, (0,), seconds=10.0).result == 0

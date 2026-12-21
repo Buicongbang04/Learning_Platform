@@ -47,9 +47,21 @@ k="kubectl -n $ns --request-timeout=20s"
     echo "collected_at: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo "host: $(hostname)"
     echo "user: $(id -un)"
-    echo "namespace: $ns"
-    echo "release: $release"
 } > "$root/meta.txt"
+
+runtime=podman
+if command -v kubectl >/dev/null 2>&1; then
+    runtime=k3s
+    {
+        echo "runtime: k3s (có lệnh kubectl: $(command -v kubectl))"
+        echo "namespace: $ns"
+        echo "release: $release"
+    } >> "$root/meta.txt"
+else
+    echo "runtime: podman (không có lệnh kubectl trong PATH)" >> "$root/meta.txt"
+    project=$ns
+    echo "project: $project" >> "$root/meta.txt"
+fi
 
 run system/os-release.txt cat /etc/os-release
 run system/uname.txt uname -a
@@ -63,7 +75,7 @@ run system/ulimit.txt sh -c 'ulimit -n; ulimit -Hn'
 run system/tmp-mount.txt findmnt /tmp
 run system/home-usage.txt du -xh -d 3 "$HOME"
 
-if command -v kubectl >/dev/null 2>&1 && [ -r "$HOME/.kube/config" ]; then
+if [ "$runtime" = k3s ]; then
     mkdir -p "$root/k8s" "$root/helm"
     run k8s/version.txt kubectl --request-timeout=20s version
     run k8s/can-i.txt $k auth can-i --list
@@ -110,7 +122,7 @@ else
     run podman/journal-user.txt journalctl --user --no-pager -n 2000 --since -2h
     run quillo/tree.txt ls -lR "$HOME/quillo/releases" "$HOME/quillo/site"
     run quillo/install-log.txt tail -n 100 "$HOME/quillo/install.log"
-    podman ps -a --filter "label=com.docker.compose.project=$ns" --format '{{.Names}}' 2>/dev/null > "$work/containers"
+    podman ps -a --filter "label=com.docker.compose.project=$project" --format '{{.Names}}' 2>/dev/null > "$work/containers"
     while read -r c; do
         case $c in *[!A-Za-z0-9_.-]*|"") continue ;; esac
         run "podman/state-$c.txt" podman inspect --format \
