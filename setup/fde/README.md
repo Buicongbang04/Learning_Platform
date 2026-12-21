@@ -49,6 +49,7 @@ Mỗi hồ sơ là một tệp `setup/fde/profiles/<hồ sơ>.yaml`, nạp vào 
 | `factory` | Debian 12 | 12 GB | 3072 MB | có | `proxy` (không TLS inspection), netem | Docker CE + plugin `docker compose` | mitmproxy |
 | `lawfirm-hardened` | Rocky Linux 8.10, SELinux enforcing | 20 GB | 5120 MB | **không** | `none` | Podman rootless (linger bật) | registry nội bộ |
 | `lawfirm-prod` | Ubuntu 22.04 | 30 GB | 5120 MB | **không** | `none` | k3s air-gapped (namespace `quillo`) | registry nội bộ |
+| `insurer` | Debian 12 | 20 GB | 5120 MB | **không** | `proxy` (TLS inspection) | Podman rootless (linger bật) | mitmproxy |
 
 Trường tuỳ chọn của YAML (bỏ trống thì giữ hành vi Phase 1): `memory_mb` (RAM `customer_site()`/`vm(profile)` boot
 mặc định, cũng là `facts.mem_mb`; mặc định 2048), `tmp_noexec`, `nofile`, `netem` (tham số `tc netem`), `k8s`
@@ -80,6 +81,7 @@ nice -n 15 uv run python -m fdekit prepare lawfirm-staging
 nice -n 15 uv run python -m fdekit prepare factory
 nice -n 15 uv run python -m fdekit prepare lawfirm-hardened
 nice -n 15 uv run python -m fdekit prepare lawfirm-prod
+nice -n 15 uv run python -m fdekit prepare insurer
 ```
 
 Lệnh chỉ cần chạy một lần mỗi hồ sơ (khoảng 1–6 phút mỗi hồ sơ: đo được 64–93 s khi dựng riêng từng hồ sơ, 89–323 s khi
@@ -131,6 +133,12 @@ Ba hồ sơ Phase 2, đo ngày 2026-11-10 (cùng laptop; `factory` và `lawfirm-
 | `factory` | 31 s (99 s lần đầu, gồm tải cloud image Debian ~350 MB) | 1,29 GiB | `.deb` chính thức download.docker.com ghim sha256: `docker-ce`/`docker-ce-cli 5:29.9.2-1~debian.12~bookworm`, `containerd.io 2.4.2-3~debian.12~bookworm`, `docker-buildx-plugin 0.38.1-1~debian.12~bookworm`, `docker-compose-plugin 5.6.1-1~debian.12~bookworm` |
 | `lawfirm-hardened` | 95 s | 1,53 GiB | `podman 4.9.4-38.module+el8.10.0+40397+5e4f25d4`, linger bật cho `fde` |
 | `lawfirm-prod` | 91 s | 2,53 GiB | k3s `v1.37.1+k3s1` (binary + `k3s-airgap-images-amd64.tar.zst` + `install.sh` của đúng tag, ghim sha256; image air-gap import lúc dựng rồi xoá tarball), `kubectl v1.37.1` (dl.k8s.io), `helm v3.22.1` (get.helm.sh) |
+
+Hồ sơ Phase 4, đo ngày 2026-12-21: `insurer` dựng trong 82 s, golden 1,08 GiB; `podman 4.3.1+ds1-8+deb12u1+b3` cài từ
+kho Debian 12 **kèm gói recommends** như IT thường làm (`netavark`/`aardvark-dns` 1.4.0 nên tên dịch vụ compose phân giải
+được, `crun`, `buildah`, `fuse-overlayfs`), linger bật cho `fde`. Đo trong VM: `/` 20 GB còn trống 18 GB, MemTotal
+4929 MB, `nofile` 2048, `/tmp` tmpfs 512 MB `noexec`. IT đặt `driver = "overlay"` trong `/etc/containers/storage.conf` (không có tệp này thì Podman
+rootless của Debian 12 dùng `vfs`: snapshot `capstone-m16` lên 12,8 GiB thay vì 2,7 GiB).
 
 k3s trên `lawfirm-prod` (VM 5120 MB, đã tắt traefik và servicelb, còn CoreDNS, local-path-provisioner,
 metrics-server): API server trả `/readyz` khoảng 10–35 s sau khi SSH lên; lúc nghỉ dùng ~670 MB RAM trong VM (`free`;
@@ -217,6 +225,11 @@ không bật thêm được). Hồ sơ cũng có thể khai báo chúng trong `s
 - `lawfirm-hardened`: như `bank` (Rocky 8.10, SELinux enforcing, không sudo, không mạng, Podman rootless) nhưng IT đã
   bật linger cho `fde` (`loginctl enable-linger`, user manager chạy từ lúc boot) mà **chưa** bật `podman.socket` của
   user; có registry nội bộ HTTP ở `10.0.2.101:5000`, Podman chưa khai báo nó là insecure.
+- `insurer`: công ty bảo hiểm (capstone M16). Debian 12, `fde` **không** sudo, Podman rootless 4.3.1, linger đã bật nhưng
+  `podman.socket` của user chưa bật. Ra internet chỉ qua proxy có TLS inspection (CA riêng mỗi lần chạy, chưa được
+  trust); `http_proxy`/`https_proxy`/`no_proxy=localhost,127.0.0.1` nằm trong `/etc/environment`, nên cả phiên SSH lẫn
+  user manager của systemd (`systemctl --user show-environment`) đều mang proxy. `/tmp` là tmpfs 512 MB `noexec`,
+  `nofile` mềm và cứng 2048. Không registry nội bộ.
 - `lawfirm-prod`: k3s air-gapped do IT khách cài và quản, `fde` không có sudo và không đọc được
   `/etc/rancher/k3s/k3s.yaml`; chỉ có `~/.kube/config` (token ServiceAccount `quillo/fde`, server
   `https://127.0.0.1:6443`, API server chỉ với tới từ trong VM). Quyền: Role `fde-deployer` (pods, services, configmaps,
@@ -252,7 +265,7 @@ image quillo đã nạp và model.
 | Thứ | Dung lượng |
 | --- | --- |
 | 4 cloud image (`ubuntu-22.04`, `ubuntu-20.04`, `rocky-8`, `debian-12`) | 3,8 GB |
-| 7 golden (`bank` 1,6; `factory` 1,4; `hospital` 1,7; `lab-open` 1,9; `lawfirm-hardened` 1,6; `lawfirm-prod` 2,7; `lawfirm-staging` 1,9) | 12,9 GB |
+| 8 golden (`bank` 1,6; `factory` 1,4; `hospital` 1,7; `insurer` 1,1; `lab-open` 1,9; `lawfirm-hardened` 1,6; `lawfirm-prod` 2,7; `lawfirm-staging` 1,9) | 14,0 GB |
 | `05-gpu-field-factory` | 4,0 GB |
 | `05-gpu-field-lab` | 4,1 GB |
 | `07-customer-integration-quillo` | 3,0 GB |

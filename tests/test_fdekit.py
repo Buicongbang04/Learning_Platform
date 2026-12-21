@@ -718,7 +718,7 @@ echo "proxy=$(grep -h '^https_proxy=' /etc/environment 2>/dev/null | cut -d= -f2
 
 
 @pytest.mark.parametrize("name", ["lab-open", "hospital", "bank", "lawfirm-staging", "factory", "lawfirm-hardened",
-                                  "lawfirm-prod"])
+                                  "lawfirm-prod", "insurer"])
 def test_facts_match_vm(name):
     profile = fdekit.PROFILES[name]
     facts = profile.facts
@@ -1108,6 +1108,31 @@ def test_lawfirm_hardened_quirks():
         assert out.stdout.strip() == "200", out.stderr
         _fails(s.vm, "curl -sS --max-time 10 https://example.com")
 
+
+
+def test_profile_insurer():
+    insurer = fdekit.PROFILES["insurer"]
+    assert (insurer.image, insurer.disk_gb, insurer.sudo, insurer.egress, insurer.tls_inspection, insurer.runtime) == (
+        "debian-12", 20, False, "proxy", True, "podman")
+    assert (insurer.memory_mb, insurer.tmp_noexec, insurer.nofile, insurer.netem, insurer.k8s) == (
+        5120, True, 2048, None, None)
+    assert insurer.services == ["proxy"] and insurer.selinux == "n/a" and insurer.facts["gpu"] is None
+    with fdekit.customer_site("insurer") as s:
+        _fails(s.vm, "sudo -n true")
+        assert "noexec" in s.vm.ssh("findmnt -no OPTIONS /tmp").stdout
+        assert s.vm.ssh("ulimit -n").stdout.strip() == "2048"
+        assert s.vm.ssh("loginctl show-user fde -p Linger").stdout.strip() == "Linger=yes"
+        assert s.vm.ssh("systemctl --user is-active podman.socket").stdout.strip() != "active"
+        info = s.vm.ssh("podman info --format '{{.Host.Security.Rootless}}'", timeout=120)
+        assert info.stdout.strip() == "true", info.stderr
+        _fails(s.vm, "curl -sS --noproxy '*' --max-time 10 https://pypi.org")
+        assert s.proxy_ca is not None and "BEGIN CERTIFICATE" in s.proxy_ca.read_text()
+        untrusted = s.vm.ssh("curl -sS --max-time 30 -o /dev/null https://pypi.org", timeout=90)
+        assert untrusted.returncode == 60, "CA của proxy không được trust sẵn trong VM"
+        s.vm.put(s.proxy_ca, "/home/fde/proxy-ca.pem")
+        trusted = s.vm.ssh("curl -sS --max-time 30 --cacert /home/fde/proxy-ca.pem -o /dev/null -w '%{http_code}' "
+                           "https://pypi.org/simple/pip/", timeout=90)
+        assert trusted.stdout.strip() == "200", trusted.stderr
 
 ALLOW_POLICY = """apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

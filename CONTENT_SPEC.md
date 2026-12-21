@@ -811,6 +811,7 @@ Mỗi hồ sơ là `setup/fde/profiles/<hồ sơ>.yaml`, nạp vào `fdekit.PROF
 | `factory` | Debian 12, 12 GB, 3072 MB RAM | có | `proxy` (không TLS inspection) | Docker CE + plugin compose | mitmproxy | Đường truyền xấu (`netem`), `/tmp` noexec, `nofile` 1024 |
 | `lawfirm-hardened` | Rocky Linux 8.10, 20 GB, 5120 MB RAM | **không** | `none` | Podman rootless (linger bật, chưa bật `podman.socket`) | registry nội bộ HTTP | SELinux enforcing, Podman chưa khai registry là insecure |
 | `lawfirm-prod` | Ubuntu 22.04, 30 GB, 5120 MB RAM | **không** | `none` | k3s air-gapped (namespace `quillo`) | registry nội bộ HTTP | `fde` chỉ có kubeconfig ServiceAccount trong namespace; PSA `restricted`, ResourceQuota, LimitRange, NetworkPolicy `default-deny` |
+| `insurer` | Debian 12, 20 GB, 5120 MB RAM | **không** | `proxy` (TLS inspection) | Podman rootless (linger bật, chưa bật `podman.socket`) | mitmproxy | Proxy trong `/etc/environment` lan vào user manager systemd, CA chưa trust, `/tmp` noexec, `nofile` 2048 (capstone M16) |
 
 Trường tuỳ chọn của YAML (Phase 2, bỏ trống thì giữ hành vi Phase 1): `memory_mb` (RAM boot mặc định, cũng là
 `facts.mem_mb`), `tmp_noexec`, `nofile`, `netem`, `k8s` (`namespace`, `kubeconfig`; bắt buộc khi và chỉ khi runtime

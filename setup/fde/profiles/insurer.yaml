@@ -1,0 +1,17 @@
+description: Công ty bảo hiểm — Debian 12, fde không có sudo, ra internet chỉ qua proxy có TLS inspection (CA riêng chưa được trust); Podman rootless, linger đã bật nhưng podman.socket của user chưa bật; /tmp noexec, nofile 2048.
+image: debian-12
+disk_gb: 20
+sudo: false
+egress: proxy
+tls_inspection: true
+selinux: n/a
+runtime: podman
+services: [proxy]
+memory_mb: 5120
+tmp_noexec: true
+nofile: 2048
+facts:
+  kernel_major: "6.1"
+  glibc: "2.36"
+  disk_free_gb_max: 18
+  gpu: null
