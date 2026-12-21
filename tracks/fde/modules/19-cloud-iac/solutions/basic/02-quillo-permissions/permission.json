@@ -1,0 +1,41 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ListOwnPrefix",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::acme-quillo-docs"
+    },
+    {
+      "Sid": "ReadWriteOwnPrefix",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "Resource": "arn:aws:s3:::acme-quillo-docs/quillo/*"
+    },
+    {
+      "Sid": "UseCustomerKey",
+      "Effect": "Allow",
+      "Action": [
+        "kms:Decrypt",
+        "kms:GenerateDataKey"
+      ],
+      "Resource": "arn:aws:kms:ap-southeast-1:222222222222:key/1b2c3d4e-0000-4000-8000-acme00000001"
+    },
+    {
+      "Sid": "ReadOwnParameters",
+      "Effect": "Allow",
+      "Action": [
+        "ssm:GetParameter",
+        "ssm:GetParametersByPath"
+      ],
+      "Resource": [
+        "arn:aws:ssm:ap-southeast-1:222222222222:parameter/quillo/acme",
+        "arn:aws:ssm:ap-southeast-1:222222222222:parameter/quillo/acme/*"
+      ]
+    }
+  ]
+}

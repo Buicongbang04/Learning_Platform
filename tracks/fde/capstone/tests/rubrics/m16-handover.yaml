@@ -1,0 +1,20 @@
+items:
+  - id: running_state
+    criterion: Nêu quillo đang chạy ở máy nào, bản nào, dưới tài khoản và cơ chế nào, kèm ít nhất một con số đo được (thời gian cài, số tài liệu hoặc thời gian khôi phục).
+    weight: 1
+  - id: site_quirks
+    criterion: Nêu ít nhất hai điểm khác thường của máy khách đã ảnh hưởng việc cài hay vận hành, và cách đã xử lý từng điểm.
+    weight: 1
+  - id: incident_lesson
+    criterion: Nêu sự cố đã gặp sau bàn giao thử, nguyên nhân gốc nằm ở môi trường của khách, và việc IT khách cần làm để không lặp lại.
+    weight: 1
+  - id: recovery
+    criterion: Nêu thủ tục backup và restore, tần suất, thời gian chạy và ai chạy.
+    weight: 1
+  - id: risk_owner
+    criterion: Nêu một rủi ro còn mở kèm người theo dõi và hạn xử lý.
+    weight: 1
+  - id: next_step
+    criterion: Nêu bước tiếp theo cụ thể có mốc ngày và người nhận việc.
+    weight: 1
+pass_score: 3

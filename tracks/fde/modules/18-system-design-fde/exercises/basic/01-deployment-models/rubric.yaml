@@ -1,0 +1,20 @@
+items:
+  - id: anh-duong
+    criterion: Với Văn phòng luật Ánh Dương, nêu một điều kiện trong hồ sơ và một mô hình bị loại vì điều kiện đó.
+    weight: 1
+  - id: phuong-nam
+    criterion: Với Ngân hàng Phương Nam, nêu một điều kiện trong hồ sơ và một mô hình bị loại vì điều kiện đó.
+    weight: 1
+  - id: vien-nghien-cuu
+    criterion: Với Viện nghiên cứu kỹ thuật đặc biệt, nêu một điều kiện trong hồ sơ và một mô hình bị loại vì điều kiện đó.
+    weight: 1
+  - id: sao-viet
+    criterion: Với Chuỗi bán lẻ Sao Việt, nêu một điều kiện trong hồ sơ và một mô hình bị loại vì điều kiện đó.
+    weight: 1
+  - id: an-phuoc
+    criterion: Với Tập đoàn y tế An Phước, nêu một điều kiện trong hồ sơ và một mô hình bị loại vì điều kiện đó.
+    weight: 1
+  - id: thep-bac-bo
+    criterion: Với Nhà máy Thép Bắc Bộ, nêu một điều kiện trong hồ sơ và một mô hình bị loại vì điều kiện đó.
+    weight: 1
+pass_score: 3

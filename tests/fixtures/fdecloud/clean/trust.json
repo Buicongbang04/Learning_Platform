@@ -1,0 +1,5 @@
+{
+  "Principal": {"AWS": "arn:aws:iam::111122223333:role/fde-vendor-deployer"},
+  "client_secret_name": "fde/c2/sp",
+  "private_key_id_ref": "projects/fde-lab/secrets/sa-key"
+}

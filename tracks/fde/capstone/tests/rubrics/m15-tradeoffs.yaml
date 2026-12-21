@@ -1,0 +1,20 @@
+items:
+  - id: residency
+    criterion: Giải thích vì sao các site có ràng buộc lưu trú chạy cục bộ, nêu tên site và quy định đứng sau.
+    weight: 1
+  - id: hub
+    criterion: Nêu lợi ích của việc gom các site còn lại về một trung tâm bằng số node hoặc số tiền.
+    weight: 1
+  - id: isolation
+    criterion: Nêu cách cô lập dữ liệu giữa các công ty con trên phần dùng chung và cách kiểm điều đó.
+    weight: 1
+  - id: capacity
+    criterion: Nêu số node tính ra và giả định tải đứng sau, kèm điều xảy ra khi tải vượt giả định.
+    weight: 1
+  - id: rejected
+    criterion: Nêu một phương án đã cân nhắc và bỏ, kèm lý do bằng chi phí hay vận hành.
+    weight: 1
+  - id: owner
+    criterion: Nêu một rủi ro của thiết kế đã chọn và người hoặc bộ phận theo dõi nó.
+    weight: 1
+pass_score: 3

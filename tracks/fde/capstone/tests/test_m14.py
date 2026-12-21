@@ -46,14 +46,10 @@ CAPSTONE = ROOT / "tracks" / "fde" / "capstone"
 RUBRICS = CAPSTONE / "tests" / "rubrics"
 CONTROLS = CAPSTONE / "solutions" / "m14-controls"
 PROCEDURES = ("backup", "restore", "rotate-oidc-secret")
-FENCE = re.compile(r"^( {0,3})(`{3,}|~{3,})(.*)$")
-EXACT = re.compile(r"sh runbook:([a-z0-9-]+)[ \t]*")
-COMMENT = re.compile(r"<!--.*?-->")
 NEED = (RUNBOOK, README_OPS, IDP_REQUEST)
 PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 RUNBOOK_LIMIT = 150
-HEALTH_WAIT = 30
-ROLLOUT_WAIT = 90
+HEALTH_WAIT = 20
 TOLERANCE = 0.005
 MONEY_FLOOR = 0.5
 FLOOR = 0.01
@@ -78,44 +74,14 @@ def text(value) -> bool:
 
 
 def procedures(capstone) -> dict[str, list[str]]:
-    """Khối ```sh runbook:<thủ tục>``` của docs/runbook.md theo thứ tự, đọc rào theo kiểu CommonMark: khối nằm trong
-    một khối mã khác hay trong chú thích HTML không chạy. Rào có chữ `runbook` mà sai dạng, khối chưa đóng, thiếu thủ
-    tục hay khối rỗng thì FAIL (trước khi boot máy)."""
+    """Khối ```sh runbook:<thủ tục>``` của docs/runbook.md theo thứ tự, đọc bằng `fdesoft.runbook_blocks` (rào theo
+    CommonMark: khối nằm trong một khối mã khác hay trong chú thích HTML không chạy). Rào có chữ `runbook` mà sai dạng,
+    khối chưa đóng, khối rỗng, khối không tên hay thủ tục lạ, thiếu thủ tục thì FAIL (trước khi boot máy)."""
     need_files(capstone, RUNBOOK)
-    content = fdesoft._read(capstone / RUNBOOK)
-    blocks: dict[str, list[str]] = {name: [] for name in PROCEDURES}
-    fence, comment = None, False
-    for n, line in enumerate(content.split("\n"), 1):
-        if fence:
-            char, length, name, start, body = fence
-            close = FENCE.match(line)
-            if close and close.group(2)[0] == char and len(close.group(2)) >= length and not close.group(3).strip():
-                if name:
-                    assert "".join(body).strip(), f"{RUNBOOK}: khối runbook:{name} ở dòng {start} rỗng"
-                    blocks[name].append("\n".join(body) + "\n")
-                fence = None
-            else:
-                body.append(line)
-            continue
-        if comment:
-            if "-->" in line:
-                comment = "<!--" in COMMENT.sub("", line.split("-->", 1)[1])
-            continue
-        opened = FENCE.match(line)
-        if opened and not (opened.group(2)[0] == "`" and "`" in opened.group(3)):
-            indent, marks, info = opened.groups()
-            name = None
-            if "runbook" in info:
-                exact = EXACT.fullmatch(info)
-                assert not indent and marks == "```" and exact and exact.group(1) in PROCEDURES, (
-                    f"{RUNBOOK} dòng {n}: rào {show(line.strip())} phải đúng dạng ```sh runbook:<thủ tục> (ba dấu `, "
-                    f"không thụt lề, một dấu cách), thủ tục thuộc {list(PROCEDURES)}")
-                name = exact.group(1)
-            fence = (marks[0], len(marks), name, n, [])
-            continue
-        comment = "<!--" in COMMENT.sub("", line)
-    assert not (fence and fence[2]), f"{RUNBOOK}: khối runbook:{fence[2]} mở ở dòng {fence[3]} chưa đóng bằng dòng ```"
-    missing = [name for name, items in blocks.items() if not items]
+    blocks = fdesoft.runbook_blocks(fdesoft._read(capstone / RUNBOOK), RUNBOOK)
+    unknown = sorted(f"runbook:{name}" if name else "runbook (không tên)" for name in blocks if name not in PROCEDURES)
+    assert not unknown, f"{RUNBOOK}: khối {unknown} không thuộc thủ tục nào của M14 ({list(PROCEDURES)})"
+    missing = [name for name in PROCEDURES if name not in blocks]
     assert not missing, f"{RUNBOOK} thiếu khối ```sh runbook:<thủ tục> cho: {missing}"
     return blocks
 
@@ -196,10 +162,9 @@ def counts(env: Production, budget: Budget) -> tuple[int, int, str]:
 
 
 def health(env: Production, budget: Budget, step: str) -> int:
-    """Chờ api rollout xong, rồi trong HEALTH_WAIT giây dựng lại port-forward và gọi /healthz tới khi được 200."""
-    wait = int(budget.cap(ROLLOUT_WAIT, f"rollout api sau {step}"))
-    kubectl(env.site.vm, f"rollout status deployment/quillo-api --timeout={wait}s", wait + 15)
-    deadline = time.monotonic() + budget.cap(HEALTH_WAIT, "/healthz")
+    """Ngay sau khối cuối của `step`, trong HEALTH_WAIT giây dựng lại port-forward và gọi /healthz tới khi được 200.
+    Bộ chấm không chờ rollout hộ: runbook phải tự chờ (`kubectl rollout status`) trước khi báo xong."""
+    deadline = time.monotonic() + budget.cap(HEALTH_WAIT, f"/healthz sau {step}")
     status = 0
     while time.monotonic() < deadline:
         try:
@@ -214,8 +179,9 @@ def health(env: Production, budget: Budget, step: str) -> int:
 
 
 def backup_file_made(env: Production, budget: Budget, mark: str) -> None:
-    found = vm_sh(env.site.vm, f"find /home/fde -type f -newer {mark} -size +0 -print -quit; rm -f {mark}",
-                  budget.cap(30, "tìm tệp backup")).stdout.strip()
+    """Có tệp mới (không rỗng) dưới /home/fde sau runbook:backup."""
+    found = vm_sh(env.site.vm, f"find /home/fde -type f -newer {mark} -size +0 -print; rm -f {mark}",
+                  budget.cap(30, "tìm tệp backup")).stdout.split()
     assert found, "runbook:backup không tạo tệp mới (không rỗng) nào dưới /home/fde: bản backup phải nằm ngoài database"
 
 
@@ -238,7 +204,8 @@ def test_m14_runbook_restore_works(capstone, prod):
     assert counts(env, budget)[0] == before[0] - 1, "Bộ chấm không xoá được tài liệu để dựng sự cố"
     run_procedure(env, budget, "restore", blocks["restore"])
     status = health(env, budget, "runbook:restore")
-    assert status == 200, f"/healthz trả {status} sau runbook:restore (chờ rollout và {HEALTH_WAIT} s)"
+    assert status == 200, (f"/healthz trả {status} trong {HEALTH_WAIT} s sau khối cuối của runbook:restore: runbook phải "
+                           "tự chờ quillo chạy lại (vd. `kubectl rollout status`) trước khi báo xong")
     after = counts(env, budget)
     assert after[:2] == before[:2], f"Sau runbook:restore (tài liệu, chunk) = {after[:2]}, lúc backup là {before[:2]}"
     assert after[2] == before[2], ("Sau runbook:restore, id hay created_at của tài liệu khác lúc backup: dữ liệu được "
@@ -288,26 +255,32 @@ def oidc_login(env: Production, user: dict, uri: str) -> int:
     return back.status_code
 
 
-def leaks(env: Production, budget: Budget, forms: list[str], outputs: str, drop: str) -> list[str]:
-    """Nơi secret mới (thô hoặc base64) xuất hiện: output của runbook, log pod api, event, Deployment, ReplicaSet, Pod,
-    ConfigMap, Job, CronJob, StatefulSet, DaemonSet, Service, Ingress, ServiceAccount của namespace (Secret thì được), tệp trên jump host ngoài `$SECRETS_DIR`."""
-    found = ["output của runbook"] if any(form in outputs for form in forms) else []
+def leaks(env: Production, budget: Budget, forms: list[str], outputs: str, drop: str, mark: str) -> list[str]:
+    """Nơi secret mới (thô hoặc base64) xuất hiện: output của runbook (`fdesoft.secret_leaks`), log pod api, event,
+    Deployment, ReplicaSet, Pod, ConfigMap, Job, CronJob, StatefulSet, DaemonSet, Service, Ingress, ServiceAccount của
+    namespace (Secret thì được), và mọi tệp trên jump host được ghi sau tệp mốc `mark` (bộ chấm tạo mốc ngay trước khi
+    đặt secret, nên tệp cũ như bundle hay backup trước đó không thể chứa secret). Chỉ bỏ qua `$SECRETS_DIR`."""
+    found = ["output của runbook"] if fdesoft.secret_leaks(outputs, forms, argv_rules=False) else []
     for where, args in (("log pod api", "logs deploy/quillo-api -c api --tail=-1"), ("event", "get events -o json"),
                         ("workload, ConfigMap, Service, Ingress, ServiceAccount",
                          "get deploy,rs,pod,cm,job,cronjob,sts,ds,svc,ing,sa -o json")):
         done = kubectl(env.site.vm, args, budget.cap(60, f"đọc {where}"))
         assert done.returncode == 0, f"Bộ chấm không đọc được {where} (kubectl {args}): {done.stderr[-300:]}"
-        if any(form in done.stdout for form in forms):
+        if fdesoft.secret_leaks(done.stdout, forms, argv_rules=False):
             found.append(where)
-    done = vm_stdin(env.site.vm, "grep -rlsF -f - /home/fde /tmp /var/tmp /dev/shm --exclude='*.tar' --exclude='*.gguf' "
-                                 "--exclude='*.dump' 2>/dev/null; true", "\n".join(forms) + "\n",
-                    budget.cap(120, "tìm secret trên jump host"))
+    patterns = f"{drop}/.grader-forms"
+    done = vm_stdin(env.site.vm, f"umask 077 && cat > {patterns} && find /home/fde /tmp /var/tmp /dev/shm "
+                                 f"-path {drop} -prune -o -type f -newer {mark} -print0 "
+                                 f"| xargs -0 -r grep -lsF -f {patterns}; rm -f {patterns}; true",
+                    "\n".join(forms) + "\n", budget.cap(120, "tìm secret trên jump host"))
     files = [path for path in done.stdout.splitlines() if path and not path.startswith(drop + "/")]
     return found + [f"tệp {path}" for path in files[:20]]
 
 
 def test_m14_runbook_rotate_secret(capstone, prod, request):
     blocks = procedures(capstone)
+    argv = fdesoft.secret_leaks("".join(blocks["rotate-oidc-secret"]), [])
+    assert not argv, f"runbook:rotate-oidc-secret đưa secret vào argv của tiến trình (lộ qua ps, audit log): {argv}"
     need_files(capstone, *NEED)
     budget = Budget()
     env = prod.ready(budget, NEED)
@@ -318,15 +291,18 @@ def test_m14_runbook_rotate_secret(capstone, prod, request):
     secret = secrets.token_urlsafe(32)
     forms = secret_forms(secret)
     drop = drop_dir(env, budget)
+    mark = f"/dev/shm/.grader-mark-{secrets.token_hex(4)}"
 
     def cleanup() -> None:
         env.stage.pop("drop", None)
         try:
-            vm_sh(env.site.vm, f"rm -rf {drop}", 30)
+            vm_sh(env.site.vm, f"rm -rf {drop} {mark}", 30)
         except (pytest.fail.Exception, OSError):
             pass
 
     request.addfinalizer(cleanup)
+    marked = vm_sh(env.site.vm, f"touch {mark}", budget.cap(30, "tạo tệp mốc"))
+    assert marked.returncode == 0, f"Không tạo được tệp mốc {mark}: {marked.stderr}"
     written = vm_stdin(env.site.vm, f"umask 077 && cat > {drop}/oidc-client-secret", secret, budget.cap(30, "IT đặt secret"))
     assert written.returncode == 0, f"Không ghi được secret mới vào {drop}: {written.stderr}"
     set_client_secret(env.site, secret)
@@ -334,11 +310,13 @@ def test_m14_runbook_rotate_secret(capstone, prod, request):
     assert status == 401, "Keycloak đã đổi secret mà quillo vẫn đăng nhập SSO được: bộ chấm sai"
     outputs = run_procedure(env, budget, "rotate-oidc-secret", blocks["rotate-oidc-secret"], forms)
     status = health(env, budget, "runbook:rotate-oidc-secret")
-    assert status == 200, f"/healthz trả {status} sau runbook:rotate-oidc-secret"
+    assert status == 200, (f"/healthz trả {status} trong {HEALTH_WAIT} s sau khối cuối của runbook:rotate-oidc-secret: "
+                           "runbook phải tự chờ pod api mới chạy (vd. `kubectl rollout status`)")
     status = oidc_login(env, user, uri)
     assert status == 200, (f"Sau runbook:rotate-oidc-secret, đăng nhập SSO của {user['user']} vẫn bị quillo từ chối "
-                           f"({status}): pod api chưa dùng client secret mới")
-    found = leaks(env, budget, forms, outputs, drop)
+                           f"({status}): pod api đang phục vụ chưa dùng client secret mới (runbook phải khởi động lại "
+                           "pod api và chờ rollout xong trước khi báo xong)")
+    found = leaks(env, budget, forms, outputs, drop, mark)
     assert not found, f"Secret mới lộ ở: {found}"
 
 

@@ -4,7 +4,7 @@
   "icon": "plane-takeoff",
   "status": "active",
   "order": 8,
-  "description": "21 module (00–20) theo bốn trụ học sâu ngang nhau: triển khai tại hiện trường trên VM \"máy khách\" (khảo sát, đóng gói, air-gapped, proxy, máy bị khoá, GPU, K8s của khách, tích hợp, xử lý sự cố, chứng minh hệ thống không bịa), làm việc với khách (discovery, scoping, ROI, giao tiếp), DSA và System Design mức phỏng vấn senior, Cloud & IaC; cộng mục Cloud lab có phí tuỳ chọn. Capstone triển khai trợ lý hợp đồng (CUAD) cho một công ty luật, làm trong repo riêng của bạn.",
+  "description": "21 module (00–20) theo bốn trụ học sâu ngang nhau: triển khai tại hiện trường trên VM \"máy khách\" (khảo sát, đóng gói, air-gapped, proxy, máy bị khoá, GPU, K8s của khách, tích hợp, xử lý sự cố, chứng minh hệ thống không bịa), làm việc với khách (discovery, scoping, ROI, giao tiếp), DSA và System Design mức phỏng vấn senior, Cloud & IaC; cộng mục Cloud lab có phí tuỳ chọn. Capstone triển khai trợ lý hợp đồng (CUAD) cho một công ty luật, rồi mở rộng sang 5 công ty con và một khách mới, làm trong repo riêng của bạn.",
   "source": "https://roadmap.sh/forward-deployed-engineer",
   "modules": [
     {

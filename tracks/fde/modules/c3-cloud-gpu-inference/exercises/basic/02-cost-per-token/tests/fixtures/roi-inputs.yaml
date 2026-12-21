@@ -1,0 +1,4 @@
+hardware_cost: 250000000
+hardware_life_years: 5
+operations_per_year: 60000000
+tokens_per_s: 47.0

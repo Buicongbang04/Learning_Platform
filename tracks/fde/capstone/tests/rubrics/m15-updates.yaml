@@ -1,0 +1,20 @@
+items:
+  - id: signing
+    criterion: Nêu cách bản phát hành được ký và cách site kiểm chữ ký trước khi cài.
+    weight: 1
+  - id: channel
+    criterion: Mô tả đường đi của bản phát hành tới các site không có internet.
+    weight: 1
+  - id: canary
+    criterion: Nêu site nhận bản mới đầu tiên, lý do chọn site đó và thời gian theo dõi trước khi đi tiếp.
+    weight: 1
+  - id: gate
+    criterion: Nêu điều kiện bằng con số để đi tiếp từ site này sang site sau.
+    weight: 1
+  - id: rollback
+    criterion: Nêu cách quay lui một site mà không mất dữ liệu và thời gian quay lui.
+    weight: 1
+  - id: deferral
+    criterion: Nêu cách xử lý site xin hoãn cập nhật và giới hạn của việc hoãn.
+    weight: 1
+pass_score: 3

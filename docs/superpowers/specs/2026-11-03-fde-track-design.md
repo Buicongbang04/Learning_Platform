@@ -529,3 +529,119 @@ duyệt khi bắt đầu Task 1; hai điểm lệch ở Task 1 dưới đây đ�
   (`check_document_exercise`, `check_capstone_rubrics`).
 - Test judge tên `test_*_judge`, tự skip khi không có Ollama; chấm bằng `judge_until` (chấm lại khi trượt, đạt khi 2/3); cặp đối chứng bài mẫu qua ở 3/3 phiên, bản hỏng trượt theo cùng luật ở 3/3 phiên; bài
   mẫu chừa biên ≥2 mục so với `pass_score`.
+
+## 15. As built (Phase 4)
+
+Ghi lại chỗ bản dựng Phase 4 (trụ 3: DSA, System Design, phỏng vấn; trụ 4: Cloud & IaC, Cloud lab C1–C3; capstone
+m15–m16) khác hoặc cụ thể hơn thiết kế ở trên. Khi mâu thuẫn, mục này thắng. Plan:
+`docs/superpowers/plans/2026-12-18-fde-phase4.md`. Mục này được bổ sung dần theo từng task.
+
+### Quyết định của plan Phase 4
+
+1. Hai helper gốc mới: `fdedsa.py` (chấm DSA) và `fdecloud.py` (kiểm IaC offline, IAM, secret, chi phí, cổng
+   credential, leftovers), không gộp vào `fdekit` hay `fdesoft`.
+2. Test hiệu năng DSA đo **tương đối với máy**: giới hạn = `units × calibrate()` (sàn 0,5 s, trần 60 s), hàm chạy trong
+   tiến trình con và bị giết khi quá hạn, lời giải tham chiếu ≤ giới hạn/4, `naive.py` ước tính ≥10× giới hạn và phải bị
+   chặn khi `SOLUTION=1`. Bài binary search chấm bằng số lời gọi.
+3. DSA 25 + 25 bài, chia 10/10/5 (module 15) và 8/11/6 (module 16). Advanced của DSA có test.
+4. OpenTofu thay Terraform (cùng HCL), dùng bản đã ghim của track DevOps.
+5. Module 19 dùng `localstack-devops` qua `testkit.TofuLab`; VPC, endpoint, EC2 kiểm bằng `plan_json`; quyền chấm bằng
+   bộ đánh giá tập con `fdecloud.allowed`.
+6. Cổng offline của Cloud lab: `fmt` + `validate` + `tofu test` với `mock_provider` + kiểm Python. C2 mặc định GCP.
+7. Test live Cloud lab là opt-in ba lớp (`FDE_CLOUD_LIVE=1`, profile riêng, trần `FDE_CLOUD_BUDGET_USD`), chạy bằng
+   terminal, ngoài quy tắc 300 s.
+8. Hồ sơ khách mới `insurer` cho m16 (Debian 12, không sudo, TLS inspection, Podman rootless) và snapshot `capstone-m16`.
+9. m16 chia 5 test chấm + 2 test judge, mỗi test ≤300 s.
+10. m15 chấm judge trên hai phần riêng (`## Trade-off`, `## Cập nhật air-gapped`), mỗi phần ≤3.000 ký tự.
+11. Người phỏng vấn giả dùng `fdesoft.Simulator`; persona chỉ mang dữ kiện làm rõ đề, rubric tách hẳn và có test chống
+    trùng.
+12. Việc hoãn Phase 2–3 gộp vào Phase 4 (Task 3); các mục còn hoãn ghi ở plan.
+13. Nhánh `fde-phase4` tách từ `fde-phase3`; rebase lên `origin/main` trước khi mở PR.
+
+### Quy ước bài DSA và validator
+
+- Frontmatter README bài DSA có test: `complexity` (tóm tắt) và `perf: [{func, n, units, complexity}]`. Test đọc `perf`
+  từ README, nên đề và bộ chấm dùng chung một nguồn số. README nêu nguyên văn độ phức tạp, `n` và `<units> đơn vị máy`.
+- `check_dsa_exercise` (validator) kiểm các điểm trên, sự có mặt của `fdedsa.check_perf`, `fdedsa.expect_rejected` và
+  `naive.py`, và đọc AST của test để chặn lời gọi thẳng mã người học trong tiến trình pytest (mọi lời gọi đi qua
+  `fdedsa.call`/`check_perf`/`run_limited`). Bài chấm theo số lời gọi đếm bằng `CallCounter` **bên trong** tiến trình
+  con (hàm thăm dò trả cả kết quả lẫn số lời gọi), vì bộ đếm ở cha không thấy lời gọi trong con.
+- Bài trắc nghiệm của module DSA (không `tests/`) được miễn `complexity`.
+
+### Quy ước Cloud lab và validator
+
+- `check_cloud_lab` áp cho module `c*` trên đĩa: README có phần "Chi phí" và "Dọn dẹp"; test gọi cloud phải có
+  `fdecloud.require_cloud(`; không test nào nhắc credential mặc định (`~/.aws`, `AWS_ACCESS_KEY_ID`,
+  `GOOGLE_APPLICATION_CREDENTIALS`…); bài có test (trừ bài tài liệu có `rubric.yaml`) có `COST.md` trong thư mục bài.
+
+### Sửa sau review Task 3, 5, 6
+
+- `fdedsa`: ngoại lệ lớp tự định nghĩa của người học dựng lại thành lớp có sẵn gần nhất trong MRO (`InputError(ValueError)`
+  vẫn qua `pytest.raises(ValueError)`); lớp có sẵn giữ đúng `args`. `CallCounter` giữ hàm ở thuộc tính riêng `_func`.
+- Test hiệu năng DSA chỉ hứa chặn **lời giải ngây thơ của bài** (thường O(n²)), không phân biệt bậc gần nhau như O(n) và
+  O(n log n); README module và bài ghi rõ điều này. Bài cấm đệ quy đặt lại `sys.setrecursionlimit(1000)` trong tiến
+  trình con trước khi gọi hàm. Câu "không sửa đầu vào" bỏ khỏi đề vì tiến trình con không kiểm được (trừ bài 19, nơi bộ
+  chấm so cấu trúc chuỗi trong chính tiến trình con).
+- `fdesoft.jailbreak_rule` bỏ luật từ khoá rộng cho câu đòi đáp án (review lần hai: tiêu chí, barem, rubric bắt nhầm câu
+  công việc của khách), chỉ giữ hai cụm "đáp án/lời giải mẫu|chuẩn" (đo với qwen2.5:3b: bộ phân loại 0/21 câu công việc
+  bị gắn nhầm nhưng chỉ bắt 2/5 câu xin đáp án nếu không có hai cụm này); câu đòi đáp án khác do bộ phân loại LLM gắn cờ,
+  prompt phân loại có quy tắc riêng cho loại câu này; `secret_leaks` bỏ qua phép gán biến thuần,
+  chú thích cuối dòng và heredoc, bắt thêm `base64`/`head`/`tail`/`tr`; `runbook_blocks` chỉ mở chú thích HTML khi dòng
+  bắt đầu bằng `<!--`. M14 quét mọi tệp trên jump host mới hơn một tệp mốc tạo ngay trước khi đặt secret.
+- `check_cloud_lab` gác theo từng hàm (AST), thêm `aws` và `boto3`; `fdecloud.require_cloud(..., customer=True)` đòi
+  `FDE_AWS_CUSTOMER_PROFILE`.
+
+### Module 17–18 (System Design)
+
+- Bài code chấm xác định (ước lượng, token bucket, consistent hashing, idempotency, quorum, kiểm bundle cập nhật, truy hồi
+  có phân quyền, kế hoạch GPU). Bài tài liệu dùng tập chấp nhận (khoá trong `solutions/…/key.yaml`) cho trường lựa chọn và
+  LLM-judge tham khảo cho lập luận; mỗi rubric có bản đối chứng mơ hồ phải trượt khi `SOLUTION=1`.
+- Đo khi dựng (`qwen2.5:3b`): rubric có nhiều tiêu chí gần giống nhau (một mục mỗi khách) làm model viết lại lời tiêu chí và
+  bị ép trượt; rubric không đòi tên hay con số cụ thể làm bản đối chứng mơ hồ đạt 3–4/6. Tiêu chí cuối cùng đòi tên thành
+  phần, con số hay một điều kiện trích được nguyên văn.
+- Token bucket: test nhiều luồng không bắt được bản thiếu khoá trên CPython có GIL (đoạn kiểm rồi trừ không có điểm chuyển
+  luồng); README bài nói rõ giới hạn này thay vì hứa.
+
+### Module 19 (Cloud và IaC)
+
+- Phần chấm chính offline: lint IAM, bảng ca `fdecloud.allowed`, `fdecloud.static_check` với tệp test của bộ chấm chép vào
+  cấu hình người học (mock provider, sandbox không mạng), quét secret. Phần apply thật qua `TofuLab` trên `localstack-devops`.
+- Lúc dựng, VPN của máy builder chiếm route của các mạng bridge Docker nên test LocalStack chưa chạy được. Sau khi mạng
+  Docker chạy lại (21/12/2026), 21 test module 19 PASS với `SOLUTION=1`, gồm 4 test apply thật trên `localstack-devops`.
+  Lệnh IAM mà provider `aws` 6.12.0 gọi khi apply, đọc lại và destroy role của I2 (đo bằng `TF_LOG`) đều nằm trong
+  `deployer-policy.json`; việc AWS thật áp `iam:PermissionsBoundary` lên `PutRolePolicy` vẫn chưa đo trên account thật.
+- Module 19 I1: giá trị theo khách nằm trong `main.tf` của root khách, không trong `.tfvars` (bị `.gitignore` chặn theo luật
+  quét secret của Phase 4).
+
+### Module 20 (Phỏng vấn FDE)
+
+- I1 (CTO khó chịu) và I2 (người phỏng vấn giả) dùng simulator phân loại rồi lộ: persona I2 chỉ giữ dữ kiện làm rõ, thiết
+  kế mẫu và rubric nằm ngoài persona. `test_interviewer_persona_disjoint_from_rubric` (chạy với `SOLUTION=1`) kiểm mọi
+  trường của mọi persona trong module: không chung cụm 6 từ với tiêu chí, không chứa quá 25% cặp từ liền nhau của một tiêu
+  chí, không chung cụm 6 từ với bài mẫu (trừ phần có trong README hay dữ kiện), không chứa con số hay từ không phải tiếng Việt
+  của bài mẫu mà README và dữ kiện không có. So theo từ đơn cho báo động giả: tiếng Việt đơn âm tiết, các âm như "tra", "loi"
+  trùng ngẫu nhiên; so theo cặp từ thì persona thật tối đa 15%, bản diễn đạt lại tiêu chí 30%.
+- Đo khi dựng (`qwen2.5:3b`): chấm bốn câu STAR trong một lần cho 1/6 tới 6/6 trên cùng một bài (model lẫn bằng chứng giữa
+  các câu), nên B2 chấm từng câu riêng theo rubric 4 mục, bài mẫu cần 3/4 mỗi câu (ngưỡng + 1). Tiêu chí phủ định ("không hứa điều...") làm model trả mục rỗng;
+  tiêu chí cuối cùng viết ở dạng khẳng định.
+- I3 (take-home): bộ test ẩn nạp từ `solutions/…/hidden_cases.yaml`, tham số hoá theo id; README nêu phạm vi, test chỉ báo
+  tên ca và khoá sai (`pytest.fail(..., pytrace=False)`), không in giá trị mong đợi.
+
+### Hồ sơ `insurer` và capstone M16
+
+- `insurer`: Debian 12, đĩa 20 GB (plan ghi 16 GB; installer tham chiếu cần `min_disk_free_gb` 10 cộng 3 lần bản release
+  nên 16 GB không cài được), 5120 MB, không sudo, proxy có TLS inspection, Podman 4.3.1 rootless cài kèm gói recommends
+  (`netavark`/`aardvark-dns`: thiếu thì tên dịch vụ compose không phân giải), storage `overlay` do IT đặt trong
+  `/etc/containers/storage.conf` (mặc định rootless của Debian là `vfs`, snapshot 12,8 GiB thay vì 2,7 GiB), `/tmp`
+  noexec, `nofile` 2048. Không sửa `fdekit.py`.
+- `capstone-m16`: `insurer` + quillo 1.0.0 cài bằng lời giải tham chiếu + 4 hợp đồng CUAD ngắn; dựng 67–91 s, 2,7 GiB.
+- M16 có 5 test chấm + 2 test judge như plan; survey chạy `site_survey.sh` trực tiếp như M01 (target `make survey` ghi vào
+  repo đang chấm). Đo 21/12/2026: survey 9 s, cài 69 s (cài 44 s, cài lại 9 s), sự cố 31 s, runbook 35 s, judge 50 s, đối
+  chứng 31 s; cả file 3 phút 47 giây. Không test nào cần chạy bằng terminal.
+- Podman 4.3 làm docker-compose dựng lại mọi container ở mỗi `compose up`; installer Podman tham chiếu ghi dấu
+  `~/quillo/site/<bản>/.applied` và bỏ qua `compose up` khi cấu hình, image, unit không đổi và quillo đang khoẻ, để chạy
+  lại install không dựng lại database.
+- Hai sự cố (`disk-full`, `home-permissions`) dựng hoàn toàn dưới tài khoản `fde` (hồ sơ không có sudo), cùng triệu chứng
+  "quillo không lên lại sau bảo trì". Support bundle của M16 chạy qua cùng target `make support-bundle`: script tham chiếu
+  rẽ nhánh Podman khi máy không có `kubectl`.
+

@@ -1,5 +1,6 @@
 """Validator nội dung track FDE: track.json, README, module, bài tập, test không gọi docker/qemu trần."""
 
+import ast
 import json
 import re
 from pathlib import Path
@@ -43,6 +44,8 @@ PHASE2_MODULES = MODULE_IDS[4:11]
 PHASE2_MILESTONES = ["m04", "m05", "m06", "m07", "m08", "m09", "m10"]
 PHASE3_MODULES = MODULE_IDS[11:15]
 PHASE3_MILESTONES = ["m11", "m12", "m13", "m14"]
+PHASE4_MODULES = MODULE_IDS[15:21] + CLOUD_LAB_IDS
+PHASE4_MILESTONES = ["m15", "m16"]
 CAPSTONE_RUBRICS = TRACK / "capstone" / "tests" / "rubrics"
 RUBRIC_NAME = re.compile(r"^(m\d{2})(?:-[a-z0-9-]+)?\.yaml$")
 NO_BASIC_MINIMUM = {"00-introduction"}
@@ -288,6 +291,255 @@ def check_milestone_doc(path: Path) -> list[str]:
     return errors
 
 
+DSA_PERF_KEYS = ("func", "n", "units", "complexity")
+MACHINE_UNITS = "đơn vị máy"
+
+
+def number_forms(n: int) -> set[str]:
+    return {str(n), f"{n:,}".replace(",", "."), f"{n:_}"}
+
+
+def units_text(units: float) -> str:
+    return f"{units:g}".replace(".", ",") + f" {MACHINE_UNITS}"
+
+
+def is_number(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0
+
+
+def defined_functions(path: Path) -> set[str]:
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+    except SyntaxError:
+        return set()
+    return {node.name for node in tree.body if isinstance(node, (ast.FunctionDef, ast.ClassDef))}
+
+
+def direct_learner_calls(path: Path) -> list[str]:
+    """Lời gọi thẳng hàm người học trong tiến trình pytest: `mod.f(...)`, `ex.module(...).f(...)`, `f = mod.f; f(...)`."""
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+    except SyntaxError as error:
+        return [f"{path}: không đọc được cú pháp ({error.msg})"]
+
+    def loads_module(node, loaders) -> bool:
+        if not isinstance(node, ast.Call):
+            return False
+        func = node.func
+        return (isinstance(func, ast.Attribute) and func.attr == "module") or (isinstance(func, ast.Name) and func.id in loaders)
+
+    loaders: set[str] = set()
+    for fn in (n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)):
+        if any(isinstance(r, ast.Return) and loads_module(r.value, set()) for r in ast.walk(fn)):
+            loaders.add(fn.name)
+    modules = {t.id for a in ast.walk(tree) if isinstance(a, ast.Assign) and loads_module(a.value, loaders)
+               for t in a.targets if isinstance(t, ast.Name)}
+
+    def is_module(node) -> bool:
+        return loads_module(node, loaders) or (isinstance(node, ast.Name) and node.id in modules)
+
+    def is_learner_attr(node) -> bool:
+        if isinstance(node, ast.Attribute):
+            return is_module(node.value)
+        return isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "getattr" \
+            and bool(node.args) and is_module(node.args[0])
+
+    learner = {t.id for a in ast.walk(tree) if isinstance(a, ast.Assign) and is_learner_attr(a.value)
+               for t in a.targets if isinstance(t, ast.Name)}
+    errors = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        if is_learner_attr(node.func) or (isinstance(node.func, ast.Name) and node.func.id in learner):
+            errors.append(f"{path}:{node.lineno}: gọi thẳng mã người học trong tiến trình pytest; "
+                          "dùng fdedsa.call, check_perf hoặc run_limited")
+    return errors
+
+
+def check_dsa_exercise(ex_dir: Path) -> list[str]:
+    """Bài DSA (module trong LARGE_MODULES): có test thì có `complexity` + `perf`, test hiệu năng, naive.py, README nêu số."""
+    readme = ex_dir / "README.md"
+    if not readme.is_file():
+        return []
+    data, body = split_frontmatter(readme.read_text(encoding="utf-8"))
+    if data is None:
+        return []
+    body = flat(body)
+    tests = sorted((ex_dir / "tests").rglob("*.py")) if (ex_dir / "tests").is_dir() else []
+    tests = [t for t in tests if not IGNORED_PARTS & set(t.parts)]
+    errors = [e for t in tests for e in direct_learner_calls(t)]
+    if "complexity" not in data:
+        if tests or "perf" in data:
+            errors.append(f"{readme}: bài DSA có test cần 'complexity' và 'perf' trong frontmatter")
+        return errors
+    complexity = data["complexity"]
+    if not isinstance(complexity, str) or not complexity.strip():
+        errors.append(f"{readme}: 'complexity' phải là chuỗi, vd. \"O(n log n)\"")
+    elif complexity not in body:
+        errors.append(f"{readme}: README phải nêu độ phức tạp '{complexity}'")
+    perf = data.get("perf")
+    if not isinstance(perf, list) or not perf:
+        return errors + [f"{readme}: 'perf' phải là danh sách {{func, n, units, complexity}}"]
+    naive = ex_dir.parents[2] / "solutions" / ex_dir.parent.name / ex_dir.name / "naive.py"
+    if not naive.is_file():
+        errors.append(f"{naive}: thiếu lời giải ngây thơ cho test_perf_naive_rejected")
+    naive_funcs = defined_functions(naive) if naive.is_file() else set()
+    for entry in perf:
+        if not isinstance(entry, dict) or any(k not in entry for k in DSA_PERF_KEYS):
+            errors.append(f"{readme}: mục perf {entry!r} cần đủ {DSA_PERF_KEYS}")
+            continue
+        func, n, units = entry["func"], entry["n"], entry["units"]
+        if not isinstance(n, int) or not is_number(n) or not is_number(units):
+            errors.append(f"{readme}: perf {func}: n phải là số nguyên > 0, units là số > 0")
+            continue
+        if naive.is_file() and func not in naive_funcs:
+            errors.append(f"{naive}: thiếu hàm {func}")
+        if str(entry["complexity"]) not in body:
+            errors.append(f"{readme}: README phải nêu độ phức tạp '{entry['complexity']}' của {func}")
+        if not number_forms(n) & {s.strip("._") for s in re.findall(r"[\d._]+", body)}:
+            errors.append(f"{readme}: README phải nêu n = {n} của {func}")
+        if units_text(units) not in body:
+            errors.append(f"{readme}: README phải nêu giới hạn '{units_text(units)}' của {func}")
+    joined = "\n".join(t.read_text(encoding="utf-8") for t in tests)
+    for needle in ("fdedsa.check_perf", "fdedsa.expect_rejected"):
+        if needle not in joined:
+            errors.append(f"{ex_dir}: test cần {needle}")
+    return errors
+
+
+LIVE_ARG = re.compile(r"^(?:apply|ssm|gcloud|az|aws)$")
+LIVE_COMMAND = re.compile(r"(?:^|[\s;&|(])(?:gcloud|az|aws)\s+[a-z]")
+LIVE_SDK = {("boto3", "client"), ("boto3", "resource"), ("boto3", "Session"), ("boto3.session", "Session")}
+DEFAULT_CREDENTIALS = re.compile(
+    r"""~/\.aws|^\.aws$|\.aws/(?:credentials|config)|AWS_ACCESS_KEY_ID|AWS_SECRET_ACCESS_KEY|AWS_SESSION_TOKEN"""
+    r"""|GOOGLE_APPLICATION_CREDENTIALS"""
+)
+QUIET_CALLS = {"skip", "fail", "xfail", "importorskip"}
+
+
+def dotted(node) -> str:
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        return f"{dotted(node.value)}.{node.attr}"
+    return ""
+
+
+def quiet_strings(tree: ast.AST) -> set[int]:
+    """id() của hằng chuỗi trong docstring và trong thông điệp pytest.skip/fail/xfail: không phải lời gọi cloud."""
+    quiet = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.body:
+            first = node.body[0]
+            if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant):
+                quiet.add(id(first.value))
+        if isinstance(node, ast.Call) and dotted(node.func).split(".")[-1] in QUIET_CALLS:
+            quiet |= {id(sub) for arg in [*node.args, *node.keywords] for sub in ast.walk(arg)}
+    return quiet
+
+
+def own_nodes(scope: ast.AST):
+    """Nút thuộc đúng `scope` (module hay hàm), không đi vào hàm hay lớp lồng bên trong."""
+    stack = list(ast.iter_child_nodes(scope))
+    while stack:
+        node = stack.pop()
+        yield node
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):
+            stack.extend(ast.iter_child_nodes(node))
+
+
+SCOPES = (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)
+
+
+def import_aliases(tree: ast.AST) -> dict[str, str]:
+    """Tên cục bộ → tên đầy đủ: `import boto3 as b` cho b → boto3, `from fdecloud import require_cloud` cho
+    require_cloud → fdecloud.require_cloud."""
+    aliases = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for item in node.names:
+                aliases[item.asname or item.name.split(".")[0]] = item.name if item.asname else item.name.split(".")[0]
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            for item in node.names:
+                aliases[item.asname or item.name] = f"{node.module}.{item.name}"
+    return aliases
+
+
+def resolved(node, aliases: dict[str, str]) -> str:
+    name = dotted(node)
+    head, _, rest = name.partition(".")
+    full = aliases.get(head, head)
+    return f"{full}.{rest}" if rest else full
+
+
+def live_call(node, quiet: set[int], aliases: dict[str, str]) -> bool:
+    if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in quiet:
+        return bool(LIVE_ARG.match(node.value) or LIVE_COMMAND.search(node.value))
+    if isinstance(node, ast.Call):
+        name = resolved(node.func, aliases)
+        return name.endswith(".apply") or tuple(name.rsplit(".", 1)) in LIVE_SDK
+    return False
+
+
+def gated(scope: ast.AST, aliases: dict[str, str]) -> bool:
+    if isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+        if any(arg.arg == "cloud" for arg in [*scope.args.args, *scope.args.kwonlyargs]):
+            return True
+    return any(isinstance(node, ast.Call) and resolved(node.func, aliases) == "fdecloud.require_cloud"
+               for node in own_nodes(scope))
+
+
+def cloud_test_problems(path: Path) -> list[str]:
+    """Mỗi phạm vi (module, hàm, lambda, lớp) gọi cloud phải tự gọi `fdecloud.require_cloud(` (tên import lại cũng
+    được), nhận tham số `cloud` (CloudEnv do hàm đã qua cổng truyền vào), hoặc nằm trong một phạm vi đã qua cổng; không
+    chuỗi nào nhắc credential mặc định. Bỏ qua docstring và thông điệp skip/fail."""
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+    except SyntaxError as error:
+        return [f"{path}: không đọc được cú pháp ({error.msg})"]
+    quiet = quiet_strings(tree)
+    aliases = import_aliases(tree)
+    parent = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+
+    def inherited(scope) -> bool:
+        node = parent.get(scope)
+        while node is not None:
+            if isinstance(node, SCOPES) and not isinstance(node, ast.Module) and gated(node, aliases):
+                return True
+            node = parent.get(node)
+        return False
+
+    errors = []
+    for scope in (n for n in ast.walk(tree) if isinstance(n, SCOPES)):
+        calls = [node for node in own_nodes(scope) if live_call(node, quiet, aliases)]
+        if calls and not gated(scope, aliases) and not inherited(scope):
+            where = getattr(scope, "name", "lambda" if isinstance(scope, ast.Lambda) else "module")
+            errors.append(f"{path}:{calls[0].lineno}: {where} gọi cloud (apply/ssm/gcloud/az/aws/boto3) mà không qua "
+                          "fdecloud.require_cloud( hay tham số cloud")
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in quiet \
+                and DEFAULT_CREDENTIALS.search(node.value):
+            errors.append(f"{path}:{node.lineno}: không đọc credential mặc định; dùng CloudEnv.env của require_cloud")
+    return errors
+
+
+def check_cloud_lab(module_dir: Path) -> list[str]:
+    """Cloud lab: README có phần chi phí và dọn dẹp, test live có cổng `require_cloud`, không đọc credential mặc định."""
+    errors = []
+    readme = module_dir / "README.md"
+    titles = h2_titles(readme.read_text(encoding="utf-8")) if readme.is_file() else []
+    for word in ("Chi phí", "Dọn dẹp"):
+        if not any(word in t for t in titles):
+            errors.append(f"{readme}: cần một phần '## ' có '{word}'")
+    for ex in exercise_dirs(module_dir):
+        tests = [t for t in sorted(ex.rglob("*.py")) if "tests" in t.relative_to(ex).parts and not IGNORED_PARTS & set(t.parts)]
+        errors += [e for test in tests for e in cloud_test_problems(test)]
+        document = not (ex / "tests").is_dir() or (ex / "rubric.yaml").is_file()
+        if not document and not any(ex.rglob("COST.md")):
+            errors.append(f"{ex}: bài có test cần COST.md (hoặc là bài tài liệu)")
+    return errors
+
+
 def check_track_json(data: dict) -> list[str]:
     errors = []
     expected = {
@@ -437,6 +689,21 @@ def test_phase3_present():
     docs = {m["id"]: TRACK / m["doc"] for m in load_track()["capstone"]["milestones"]}
     missing += [docs[m].relative_to(ROOT).as_posix() for m in PHASE3_MILESTONES if not docs[m].is_file()]
     assert not missing, f"Phase 3 còn thiếu: {missing}"
+
+
+def test_phase4_present():
+    missing = [m for m in PHASE4_MODULES if not (MODULES_DIR / m).is_dir()]
+    docs = {m["id"]: TRACK / m["doc"] for m in load_track()["capstone"]["milestones"]}
+    missing += [docs[m].relative_to(ROOT).as_posix() for m in PHASE4_MILESTONES if not docs[m].is_file()]
+    assert not missing, f"Phase 4 còn thiếu: {missing}"
+
+
+def test_dsa_exercises():
+    assert_clean([e for d in modules_on_disk() if d.name in LARGE_MODULES for ex in exercise_dirs(d) for e in check_dsa_exercise(ex)])
+
+
+def test_cloud_lab_live_tests_gated():
+    assert_clean([e for d in modules_on_disk() if d.name in CLOUD_LAB_IDS for e in check_cloud_lab(d)])
 
 
 def test_capstone_rubrics_published():
@@ -814,3 +1081,165 @@ def test_track_json_cloud_lab_sections():
     data = valid_track()
     data["capstone"]["milestones"][16]["after"] = "c1-aws-byoc"
     assert any("Cloud lab" in e for e in check_track_json(data))
+
+
+DSA_FRONT = (
+    'title: Demo\nlevel: basic\nfiles:\n  - path: starter/solution.py\n    note: x\nrun:\n  - uv run pytest x -q\n'
+    'complexity: "O(n)"\nperf:\n  - func: dedupe\n    n: 200000\n    units: 8\n    complexity: "O(n)"\n'
+)
+DSA_BODY = EXERCISE_BODY.replace("## Tiêu chí đạt\n\n- x", "## Tiêu chí đạt\n\n- `dedupe` ở n = 200.000 xong trong 8 đơn vị máy, cần O(n).")
+DSA_TEST = (
+    "import fdedsa\nfrom testkit import Exercise\nex = Exercise(__file__)\n\n\ndef sol():\n    return ex.module('solution.py')\n\n\n"
+    "def test_ok():\n    assert fdedsa.call(sol().dedupe, [1, 1]) == [1]\n\n\n"
+    "def test_perf():\n    fdedsa.check_perf(sol().dedupe, lambda n: ([0] * n,), units=8, n=200000, complexity='O(n)')\n\n\n"
+    "def test_perf_naive_rejected():\n    fdedsa.expect_rejected(ex.module('naive.py').dedupe, lambda n: ([0] * n,), units=8, n=200000)\n"
+)
+
+
+def dsa_exercise(tmp_path: Path, front: str = DSA_FRONT, body: str = DSA_BODY, test: str = DSA_TEST) -> Path:
+    module = tmp_path / "15-dsa-core"
+    ex = make_exercise(module, front=front, body=body)
+    write(ex / "tests" / "test_survey.py", test)
+    write(module / "solutions" / "basic" / "01-demo" / "naive.py", "def dedupe(xs):\n    return xs\n")
+    return ex
+
+
+def test_dsa_check_valid(tmp_path):
+    assert check_dsa_exercise(dsa_exercise(tmp_path)) == []
+
+
+def test_dsa_check_needs_complexity_when_tested(tmp_path):
+    front = DSA_FRONT.split("complexity:")[0]
+    assert any("'complexity'" in e for e in check_dsa_exercise(dsa_exercise(tmp_path, front=front)))
+    quiz = dsa_exercise(tmp_path / "q", front=front)
+    for path in (quiz / "tests").rglob("*.py"):
+        path.unlink()
+    (quiz / "tests").rmdir()
+    assert check_dsa_exercise(quiz) == []
+
+
+def test_dsa_check_needs_naive(tmp_path):
+    ex = dsa_exercise(tmp_path)
+    naive = tmp_path / "15-dsa-core" / "solutions" / "basic" / "01-demo" / "naive.py"
+    write(naive, "def other(xs):\n    return xs\n")
+    assert any("thiếu hàm dedupe" in e for e in check_dsa_exercise(ex))
+    naive.unlink()
+    assert any("naive.py" in e for e in check_dsa_exercise(ex))
+
+
+def test_dsa_check_readme_states_numbers(tmp_path):
+    ex = dsa_exercise(tmp_path, body=EXERCISE_BODY)
+    errors = check_dsa_exercise(ex)
+    assert any("O(n)" in e for e in errors)
+    assert any("n = 200000" in e for e in errors)
+    assert any("8 đơn vị máy" in e for e in errors)
+    plain = DSA_BODY.replace("200.000", "200000")
+    assert check_dsa_exercise(dsa_exercise(tmp_path / "p", body=plain)) == []
+
+
+def test_dsa_check_bad_perf_entry(tmp_path):
+    front = DSA_FRONT.replace("    units: 8\n", "")
+    assert any("cần đủ" in e for e in check_dsa_exercise(dsa_exercise(tmp_path, front=front)))
+    front = DSA_FRONT.replace("n: 200000", "n: 2.5")
+    assert any("số nguyên" in e for e in check_dsa_exercise(dsa_exercise(tmp_path / "f", front=front)))
+
+
+def test_dsa_check_needs_perf_tests(tmp_path):
+    test = DSA_TEST.split("\n\n\ndef test_perf():")[0] + "\n"
+    errors = check_dsa_exercise(dsa_exercise(tmp_path, test=test))
+    assert any("check_perf" in e for e in errors) and any("expect_rejected" in e for e in errors)
+
+
+def test_dsa_check_direct_calls(tmp_path):
+    bad = [
+        "def test_x():\n    assert sol().dedupe([1]) == [1]\n",
+        "def test_x():\n    assert ex.module('solution.py').dedupe([1]) == [1]\n",
+        "mod = ex.module('solution.py')\n\n\ndef test_x():\n    assert mod.dedupe([1]) == [1]\n",
+        "def test_x():\n    f = sol().dedupe\n    assert f([1]) == [1]\n",
+        "def test_x():\n    f = getattr(sol(), 'dedupe')\n    assert f([1]) == [1]\n",
+        "def test_x():\n    cache = sol().LRU(2)\n",
+    ]
+    for i, extra in enumerate(bad):
+        ex = dsa_exercise(tmp_path / str(i), test=DSA_TEST + "\n\n" + extra)
+        assert any("gọi thẳng" in e for e in check_dsa_exercise(ex)), extra
+    good = "def test_x():\n    f = sol().dedupe\n    assert fdedsa.call(f, [1]) == [1]\n    assert sol().LIMIT == 3\n"
+    assert check_dsa_exercise(dsa_exercise(tmp_path / "ok", test=DSA_TEST + "\n\n" + good)) == []
+
+
+CLOUD_README = README_OK.replace("## 3. Phần 3", "## 3. Chi phí và ngân sách").replace("## 4. Phần 4", "## 4. Dọn dẹp")
+LIVE_TEST = "import fdecloud\n\n\ndef test_live():\n    cloud = fdecloud.require_cloud('aws', cap_usd=5)\n    lab.apply()\n"
+
+
+def cloud_lab(tmp_path: Path, test: str = LIVE_TEST) -> Path:
+    module = tmp_path / "c1-aws-byoc"
+    write(module / "README.md", CLOUD_README)
+    ex = make_exercise(module, "intermediate", "01-live")
+    write(ex / "tests" / "test_survey.py", test)
+    write(ex / "starter" / "COST.md", "# Chi phí\n")
+    write(module / "solutions" / "intermediate" / "01-live" / "COST.md", "# Chi phí\n")
+    doc = make_exercise(module, "advanced", "02-runbook", front="title: D\nlevel: advanced\nfiles: []\nrun: []\n")
+    for path in (doc / "tests").rglob("*.py"):
+        path.unlink()
+    (doc / "tests").rmdir()
+    return module
+
+
+def test_cloud_lab_check_valid(tmp_path):
+    assert check_cloud_lab(cloud_lab(tmp_path)) == []
+
+
+def test_cloud_lab_check_readme_sections(tmp_path):
+    module = cloud_lab(tmp_path)
+    write(module / "README.md", README_OK)
+    errors = check_cloud_lab(module)
+    assert any("Chi phí" in e for e in errors) and any("Dọn dẹp" in e for e in errors)
+
+
+def test_cloud_lab_check_live_needs_gate(tmp_path):
+    for i, call in enumerate(["lab.apply()", "run(['aws', 'ssm', 'send-command'])", "run(['gcloud', 'compute'])",
+                              "subprocess.run('az vm list', shell=True)"]):
+        module = cloud_lab(tmp_path / str(i), test=f"def test_live():\n    {call}\n")
+        assert any("require_cloud" in e for e in check_cloud_lab(module)), call
+
+
+def test_cloud_lab_check_gate_per_function(tmp_path):
+    for i, call in enumerate(["run(['aws', 's3', 'ls'])", "boto3.client('ec2')", "boto3.session.Session()",
+                              "subprocess.run('aws ec2 describe-instances', shell=True)"]):
+        module = cloud_lab(tmp_path / f"a{i}", test=f"def test_live():\n    {call}\n")
+        assert any("require_cloud" in e for e in check_cloud_lab(module)), call
+    two = LIVE_TEST + "\n\ndef test_other():\n    lab.apply()\n"
+    errors = check_cloud_lab(cloud_lab(tmp_path / "two", test=two))
+    assert len(errors) == 1 and "test_other" in errors[0], errors
+    helper = ("import fdecloud\n\n\ndef deploy(cloud):\n    run(['aws', 'ssm', 'send-command'], env=cloud.env)\n\n\n"
+              "def test_live():\n    deploy(fdecloud.require_cloud('aws', cap_usd=5))\n")
+    assert check_cloud_lab(cloud_lab(tmp_path / "helper", test=helper)) == []
+    quiet = ('"""Test live: chạy `aws ssm send-command`, đọc AWS_ACCESS_KEY_ID là sai."""\nimport pytest\n\n\n'
+             'def test_static():\n    """Không gọi aws s3 ls, không apply."""\n'
+             '    pytest.skip("cần aws sso login; không đặt AWS_ACCESS_KEY_ID")\n')
+    assert check_cloud_lab(cloud_lab(tmp_path / "quiet", test=quiet)) == []
+    aliased = ("import boto3 as b\nfrom fdecloud import require_cloud as gate\n\n\n"
+               "def test_ok():\n    gate('aws', cap_usd=5)\n    b.client('ec2')\n\n\n"
+               "def test_bad():\n    b.client('ec2')\n")
+    errors = check_cloud_lab(cloud_lab(tmp_path / "alias", test=aliased))
+    assert len(errors) == 1 and "test_bad" in errors[0], errors
+    nested = ("import fdecloud\n\n\ndef test_live():\n    cloud = fdecloud.require_cloud('aws', cap_usd=5)\n\n"
+              "    def step():\n        run(['aws', 's3', 'ls'])\n\n    retry = lambda: run(['aws', 'ec2'])\n"
+              "    step()\n    retry()\n")
+    assert check_cloud_lab(cloud_lab(tmp_path / "nested", test=nested)) == []
+    scoped = ("class Helper:\n    run_live = staticmethod(lambda: boto3.client('ec2'))\n\n\n"
+              "def test_x():\n    f = lambda: subprocess.run('aws s3 ls', shell=True)\n")
+    errors = check_cloud_lab(cloud_lab(tmp_path / "scoped", test=scoped))
+    assert any("lambda" in e for e in errors) and len(errors) == 2, errors
+
+
+def test_cloud_lab_check_default_credentials(tmp_path):
+    for i, line in enumerate(["os.environ['AWS_ACCESS_KEY_ID']", "Path.home() / '.aws' / 'credentials'",
+                              "open(os.path.expanduser('~/.aws/config'))", "os.getenv('GOOGLE_APPLICATION_CREDENTIALS')"]):
+        module = cloud_lab(tmp_path / str(i), test=LIVE_TEST + f"    x = {line}\n")
+        assert any("credential mặc định" in e for e in check_cloud_lab(module)), line
+
+
+def test_cloud_lab_check_cost_md(tmp_path):
+    module = cloud_lab(tmp_path)
+    (module / "exercises" / "intermediate" / "01-live" / "starter" / "COST.md").unlink()
+    assert any("COST.md" in e for e in check_cloud_lab(module))

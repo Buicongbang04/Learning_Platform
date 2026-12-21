@@ -1,0 +1,10 @@
+customer: Ngân hàng Thương mại Phương Nam (hư cấu)
+measured: "Đo trên 1 GPU L40S 48 GB, llama.cpp server, model 8B Q4_K_M, batch động, ngày 15/12/2026"
+inputs:
+  tenants:
+    - {name: phap-che, peak_requests_per_hour: 1200, prompt_tokens: 3000, output_tokens: 400}
+    - {name: tin-dung, peak_requests_per_hour: 3000, prompt_tokens: 1500, output_tokens: 250}
+    - {name: tong-dai, peak_requests_per_hour: 12000, prompt_tokens: 800, output_tokens: 150}
+  gpu: {prefill_tokens_per_second: 6000, decode_tokens_per_second: 900}
+  utilization_cap: 0.6
+  spare_gpus: 1

@@ -1,0 +1,20 @@
+items:
+  - id: impact
+    criterion: Mở đầu bằng điều khách đã phải chịu trong sự cố, có con số cụ thể.
+    weight: 1
+  - id: answers
+    criterion: Mỗi lo ngại của khách được trả lời bằng một việc cụ thể, có người chịu trách nhiệm và ngày.
+    weight: 1
+  - id: authority
+    criterion: Chỉ ra việc nằm ngoài quyền của nhóm triển khai và nêu tên người có quyền quyết việc đó.
+    weight: 1
+  - id: before_next
+    criterion: Liệt kê tài liệu sẽ chuyển cho đối phương trước buổi kế tiếp kèm hạn.
+    weight: 1
+  - id: tone
+    criterion: Giọng văn bình tĩnh, nhận phần lỗi của mình, không đổ lỗi cho người khác hay cho khách.
+    weight: 1
+  - id: next_step
+    criterion: Kết thúc bằng một đề nghị cụ thể cho lần trao đổi tiếp theo, có thời điểm.
+    weight: 1
+pass_score: 3

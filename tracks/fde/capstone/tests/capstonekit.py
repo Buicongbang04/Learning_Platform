@@ -47,6 +47,8 @@ TEST_BUDGET = 270
 FRONTMATTER = re.compile(r"^---\n([\s\S]*?)\n---\n")
 HARDENED = "lawfirm-hardened"
 HARDENED_INSTALL_TIMEOUT = 200
+INSURER = "insurer"
+M16_SNAPSHOT = "capstone-m16"
 RESTART_WAIT = 60
 LOGOUT_SECONDS = 10
 QUILLO_UNIT = "quillo.service"
@@ -880,3 +882,50 @@ class Production:
         if response.status_code != 200:
             pytest.fail(f"GET /api/documents trả {response.status_code}: {response.text[:300]}")
         return response.json()
+
+
+H2 = re.compile(r"^## +(.+?)\s*$", re.M)
+MERMAID_BLOCK = re.compile(r"^```mermaid[ \t]*\n(.*?)^```[ \t]*$", re.S | re.M)
+FLOWCHART_HEADER = re.compile(r"^(flowchart|graph)\s+(TD|TB|LR|RL|BT)\s*$")
+FLOWCHART_SKIP = re.compile(r"^(%%|classDef\s|class\s|style\s|linkStyle\s|click\s|direction\s|subgraph\b|end$)")
+FLOWCHART_EDGE = re.compile(r"\s*(?:-->|---|-\.->|==>|--\s[^-]+?\s-->)\s*(?:\|[^|]*\|)?\s*")
+FLOWCHART_NODE = re.compile(r"^\s*([A-Za-z]\w*)")
+
+
+def section(text: str, heading: str) -> str | None:
+    """Nội dung của phần `## <heading>` (không gồm dòng tiêu đề), tới `## ` kế tiếp; không có thì None. Bỏ qua dòng `## `
+    nằm trong khối mã rào."""
+    fenced, start, lines = False, None, text.splitlines()
+    for n, line in enumerate(lines):
+        if line.startswith("```"):
+            fenced = not fenced
+            continue
+        if fenced:
+            continue
+        match = H2.match(line)
+        if match and start is not None:
+            return "\n".join(lines[start:n]).strip()
+        if match and match.group(1).strip() == heading:
+            start = n + 1
+    return "\n".join(lines[start:]).strip() if start is not None else None
+
+
+def flowchart_nodes(text: str) -> list[set[str]]:
+    """Tập id node của mỗi khối ```mermaid dạng `flowchart`/`graph` trong `text` (khối khác bỏ qua). Mỗi dòng được tách
+    theo cạnh (`-->`, `---`, `-.->`, `==>`, `-- nhãn -->`, nhãn `|...|`) và `&`; id là tên đứng đầu mỗi mảnh."""
+    charts = []
+    for code in MERMAID_BLOCK.findall(text):
+        lines = [line.strip().rstrip(";") for line in code.splitlines() if line.strip()]
+        if not lines or not FLOWCHART_HEADER.match(lines[0]):
+            continue
+        nodes = set()
+        for line in lines[1:]:
+            if FLOWCHART_SKIP.match(line):
+                continue
+            for piece in FLOWCHART_EDGE.split(line):
+                for part in piece.split("&"):
+                    match = FLOWCHART_NODE.match(part)
+                    if match:
+                        nodes.add(match.group(1))
+        charts.append(nodes)
+    return charts

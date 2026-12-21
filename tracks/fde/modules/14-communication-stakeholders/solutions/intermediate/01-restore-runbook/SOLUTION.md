@@ -39,3 +39,8 @@ trực chạy tay cũng hay mở terminal mới giữa chừng.
 - `ops/restore.sh --force` "cho chắc": runbook mất lớp bảo vệ cuối cùng khi bị chạy nhầm lúc database còn dữ liệu.
 - Lấy bản backup cũ nhất hay chép cứng tên tệp: số tài liệu khác trước sự cố.
 - Dọn `/home/fde/backups` sau khi restore: bản đã dùng là bằng chứng và là đường lùi.
+- Ví dụ lệnh để trong ` ```sh runbook ` bên trong một khối ` ````text ` hay trong `<!-- -->` để "tắt" nó: bộ đọc
+  theo CommonMark (`fdesoft.runbook_blocks`, chung với M14) không chạy khối đó, đúng như người đọc thấy trên trang.
+  Ngược lại ` ```bash runbook ` hay rào thụt lề làm test fail ngay, không lặng lẽ bỏ qua.
+- Kết thúc runbook khi container vừa "started": bộ chấm chỉ chờ `/healthz` 20 s và không chờ hộ, nên runbook phải tự
+  chờ quillo trả 200.

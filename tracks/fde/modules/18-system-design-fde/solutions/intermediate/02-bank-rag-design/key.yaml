@@ -1,0 +1,7 @@
+accepted:
+  deployment: [on-prem, air-gapped]
+  tenancy: [shared-multi-tenant, hybrid]
+  acl_filter: [pre-filter]
+  update_channel: [online-pull, signed-bundle-offline]
+  leaves_site: [false]
+  audit_retention_years: 5

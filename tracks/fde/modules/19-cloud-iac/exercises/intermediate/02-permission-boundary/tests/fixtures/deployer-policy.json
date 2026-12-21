@@ -1,0 +1,27 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CreateVendorRolesOnlyWithBoundary",
+      "Effect": "Allow",
+      "Action": ["iam:CreateRole", "iam:PutRolePolicy", "iam:AttachRolePolicy", "iam:TagRole"],
+      "Resource": "arn:aws:iam::222222222222:role/vnd-*",
+      "Condition": {
+        "StringEquals": {"iam:PermissionsBoundary": "arn:aws:iam::222222222222:policy/vnd-boundary"}
+      }
+    },
+    {
+      "Sid": "ManageVendorRoles",
+      "Effect": "Allow",
+      "Action": ["iam:GetRole", "iam:DeleteRole", "iam:DeleteRolePolicy", "iam:GetRolePolicy", "iam:ListRolePolicies",
+                 "iam:ListAttachedRolePolicies", "iam:ListInstanceProfilesForRole"],
+      "Resource": "arn:aws:iam::222222222222:role/vnd-*"
+    },
+    {
+      "Sid": "NoBoundaryTampering",
+      "Effect": "Deny",
+      "Action": ["iam:DeleteRolePermissionsBoundary", "iam:CreatePolicyVersion", "iam:DeletePolicy"],
+      "Resource": "*"
+    }
+  ]
+}

@@ -12,7 +12,7 @@ Các mục dưới đây được review toàn nhánh Phase 2 nêu ra nhưng ch�
    bộ chấm (đi qua kubelet, không bị NetworkPolicy chặn); cập nhật `test_m06_networkpolicy_minimal` để chấm luật mới và
    ghi lý do trong `reports/lawfirm-prod.md`. Hoãn vì đổi tệp này làm cũ `capstone-m06`/`capstone-m07` và cần đo lại
    M06–M10.
-2. **`tracks/fde/modules/10-rapid-prototyping/solutions/basic/01-clauses-endpoint/lawext/clauses.py:22-30`** — `acl_rules`
+2. [Đã làm ở Phase 4, Task 3] **`tracks/fde/modules/10-rapid-prototyping/solutions/basic/01-clauses-endpoint/lawext/clauses.py:22-30`** — `acl_rules`
    vẫn là bản đọc `QUILLO_ACL` cũ (`folder.strip(" /")`, không kiểm `:`), khác bản đã căn theo `quillo.acl.parse` ở
    `riskreview/board.py` (intermediate 01) và `clause_review/board.py` (capstone). Kết quả giống nhau với ACL hợp lệ (quillo
    từ chối khởi động với ACL sai dạng) nhưng ba bản sao nên giống nhau từng dòng. Hướng sửa: chép đúng hàm của
@@ -24,6 +24,6 @@ Các mục dưới đây được review toàn nhánh Phase 2 nêu ra nhưng ch�
 
 ## Chất lượng
 
-4. **`tracks/fde/capstone/tests/test_m07.py:3,142`** — `import json` không dùng; biến `old = time.time() - 86400` gán mà
+4. [Đã làm ở Phase 4, Task 3] **`tracks/fde/capstone/tests/test_m07.py:3,142`** — `import json` không dùng; biến `old = time.time() - 86400` gán mà
    không dùng (có vẻ định đặt mtime cũ cho hợp đồng trên share trước lần connector đầu). Hướng sửa: hoặc dùng `old` với
    `os.utime` như ý định ban đầu (và kiểm connector vẫn giao đúng), hoặc xoá; xoá `import json`.

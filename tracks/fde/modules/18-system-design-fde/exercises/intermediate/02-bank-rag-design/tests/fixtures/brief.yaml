@@ -1,0 +1,12 @@
+customer: Ngân hàng Thương mại Phương Nam (hư cấu)
+ask: Trợ lý hỏi đáp trên tài liệu nội bộ của 12 phòng ban; mỗi nhân viên chỉ được thấy tài liệu phòng mình và tài liệu chung.
+facts:
+  departments: 12
+  employees: 6000
+  documents: 1800000
+  data_centers: [dc-hanoi, dc-hcm]
+  identity: Active Directory, nhóm theo phòng ban, đồng bộ thay đổi nhân sự mỗi đêm và khi có quyết định điều chuyển
+  network: Máy chủ ra internet qua proxy, chỉ tới danh sách địa chỉ được Ban An ninh duyệt
+  change_board: Mọi phần mềm mới cài vào môi trường production phải qua Hội đồng thay đổi họp thứ Năm hằng tuần
+  budget: Ngân sách cho một cụm GPU dùng chung, không đủ cho cụm riêng từng phòng
+  regulation: Dữ liệu khách hàng và tài liệu nội bộ không được rời trung tâm dữ liệu của ngân hàng; phải lưu vết truy cập 5 năm

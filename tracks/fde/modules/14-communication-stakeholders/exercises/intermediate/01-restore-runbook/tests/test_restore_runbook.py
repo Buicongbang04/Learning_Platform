@@ -2,7 +2,6 @@
 (`PYTHONPATH=. uv run python <tệp>`) để dựng máy bệnh viện ngay sau sự cố và tự thử: in lệnh SSH, cổng quillo,
 chờ Enter."""
 
-import re
 import secrets
 import shlex
 import subprocess
@@ -13,6 +12,7 @@ import httpx
 import pytest
 
 import fdekit
+import fdesoft
 from testkit import Exercise
 
 ex = Exercise(__file__)
@@ -24,7 +24,6 @@ VOLUME = "quillo_db-data"
 BUDGET = 280
 RUNBOOK_LIMIT = 150
 HEALTH_GRACE = 20
-BLOCK = re.compile(r"^```sh runbook[ \t]*\n(.*?)^```[ \t]*$", re.M | re.S)
 REMOVE = "DELETE FROM documents WHERE id IN (SELECT id FROM documents ORDER BY random() LIMIT {n})"
 
 
@@ -41,7 +40,11 @@ class Clock:
 
 
 def blocks(text: str) -> list[str]:
-    return [b for b in BLOCK.findall(text.replace("\r\n", "\n")) if b.strip()]
+    """Khối ```sh runbook (không tên) theo `fdesoft.runbook_blocks`: rào theo CommonMark, cùng luật với capstone M14."""
+    found = fdesoft.runbook_blocks(text, "runbook.md")
+    named = sorted(name for name in found if name)
+    assert not named, f"runbook.md: bài này chỉ chạy khối ```sh runbook không tên, đang có runbook:{named}"
+    return found.get(None, [])
 
 
 def sh(m: fdekit.VM, cmd: str, timeout: float = 60) -> subprocess.CompletedProcess:

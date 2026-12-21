@@ -1,0 +1,73 @@
+questions:
+  - id: dedupe-list
+    kind: knowledge
+    type: single
+    prompt: "Khử trùng hostname: `out = []` rồi `for h in hosts: if h not in out: out.append(h)`. Độ phức tạp theo n = len(hosts) khi hầu hết tên khác nhau?"
+    options:
+      - { id: a, text: "O(n)" }
+      - { id: b, text: "O(n log n)" }
+      - { id: c, text: "O(n²)" }
+      - { id: d, text: "O(1)" }
+  - id: dedupe-set
+    kind: knowledge
+    type: single
+    prompt: "Cùng bài khử trùng nhưng giữ thêm `seen = set()` và kiểm `if h not in seen`, rồi `seen.add(h)` và `out.append(h)`. Độ phức tạp trung bình?"
+    options:
+      - { id: a, text: "O(n)" }
+      - { id: b, text: "O(n log n)" }
+      - { id: c, text: "O(n²)" }
+      - { id: d, text: "O(log n)" }
+  - id: bisect-builds
+    kind: knowledge
+    type: single
+    prompt: "`lo, hi = 0, n` rồi `while lo < hi: mid = (lo + hi) // 2` và gán `hi = mid` hoặc `lo = mid + 1` tuỳ `is_broken(mid)`. Số lần gọi `is_broken` theo n?"
+    options:
+      - { id: a, text: "O(n)" }
+      - { id: b, text: "O(log n)" }
+      - { id: c, text: "O(√n)" }
+      - { id: d, text: "O(n log n)" }
+  - id: queue-pop-front
+    kind: knowledge
+    type: single
+    prompt: "Hàng đợi việc cài đặt là list: n lần `jobs.append(x)` rồi `while jobs: job = jobs.pop(0)` và xử lý O(1). Tổng độ phức tạp?"
+    options:
+      - { id: a, text: "O(n)" }
+      - { id: b, text: "O(n log n)" }
+      - { id: c, text: "O(n²)" }
+      - { id: d, text: "O(log n)" }
+  - id: sort-then-scan
+    kind: knowledge
+    type: single
+    prompt: "Gộp cửa sổ bảo trì: `for s, e in sorted(windows):` rồi chỉ so với phần tử cuối của danh sách kết quả. Độ phức tạp theo n = len(windows)?"
+    options:
+      - { id: a, text: "O(n)" }
+      - { id: b, text: "O(n log n)" }
+      - { id: c, text: "O(n²)" }
+      - { id: d, text: "O(n² log n)" }
+  - id: bounded-inner-loop
+    kind: knowledge
+    type: single
+    prompt: "`for i in range(n):` rồi bên trong `for j in range(i, min(n, i + 10)):` cộng `xs[j]`. Độ phức tạp theo n?"
+    options:
+      - { id: a, text: "O(n)" }
+      - { id: b, text: "O(n log n)" }
+      - { id: c, text: "O(n²)" }
+      - { id: d, text: "O(10ⁿ)" }
+  - id: slice-in-loop
+    kind: knowledge
+    type: single
+    prompt: "Kiểm hậu tố của dòng log: `for i in range(len(line)):` rồi `if line[i:].startswith(token): ...`. Độ phức tạp theo n = len(line), token ngắn?"
+    options:
+      - { id: a, text: "O(n)" }
+      - { id: b, text: "O(n log n)" }
+      - { id: c, text: "O(n²)" }
+      - { id: d, text: "O(log n)" }
+  - id: monotonic-stack
+    kind: knowledge
+    type: single
+    prompt: "`for i, x in enumerate(xs):` rồi `while stack and xs[stack[-1]] < x: stack.pop()` và cuối cùng `stack.append(i)`. Tổng độ phức tạp theo n?"
+    options:
+      - { id: a, text: "O(n)" }
+      - { id: b, text: "O(n log n)" }
+      - { id: c, text: "O(n²)" }
+      - { id: d, text: "O(n³)" }

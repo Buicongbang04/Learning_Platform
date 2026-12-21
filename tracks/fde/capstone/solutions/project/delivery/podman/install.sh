@@ -303,15 +303,44 @@ systemctl --user enable "$unit" >/dev/null 2>&1 || die "không enable được $
 ln -sfn "$release" "$prefix/current.tmp"
 mv -T "$prefix/current.tmp" "$prefix/current"
 
-say "10/10 compose up qua $unit và /healthz"
-if systemctl --user is-active --quiet "$unit"; then
-    DOCKER_HOST=unix://$socket "${compose[@]}" up -d --wait --wait-timeout 180 --pull never --remove-orphans \
-        || die "compose up không khoẻ; xem: podman ps -a, podman logs <container>"
-elif ! systemctl --user start "$unit"; then
-    podman ps -a --format '{{.Names}} {{.Status}}' >&2 || true
-    die "$unit không lên; xem: journalctl --user -u $unit, podman logs <container>"
+applied=$prefix/.applied
+health_wait=60
+reuse_wait=20
+healthz() {
+    local until=$((SECONDS + $1))
+    while true; do
+        body=$(curl -q -fsS --noproxy '*' -m 5 "http://127.0.0.1:$port/healthz" 2> "$work/health.log") && return 0
+        [ "$SECONDS" -lt "$until" ] || return 1
+        sleep 2
+    done
+}
+running() {
+    local want_n have_n
+    want_n=$("$python" -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["services"]))' "$work/config.json") || return 1
+    have_n=$(podman ps -q --filter "label=com.docker.compose.project=$project" --filter status=running | wc -l)
+    [ "$have_n" -eq "$want_n" ]
+}
+images=$(awk '{print $2}' "$work/images" | xargs podman image inspect --format '{{.Id}}') || die "không đọc được id image"
+want=$(printf '%s\n' "$images" | cat - "$site/compose.site.yaml" "$units/$unit" "$config" | sha256sum | cut -c1-64)
+if systemctl --user is-active --quiet "$unit" && [ "$(cat "$applied" 2>/dev/null)" = "$want" ] && running \
+    && healthz "$reuse_wait"; then
+    say "10/10 cấu hình, image và unit như lần cài trước, đủ container đang chạy, quillo khoẻ: giữ nguyên container"
+else
+    say "10/10 compose up qua $unit và /healthz"
+    rm -f "$applied"
+    if systemctl --user is-active --quiet "$unit"; then
+        DOCKER_HOST=unix://$socket "${compose[@]}" up -d --wait --wait-timeout 180 --pull never --remove-orphans \
+            || die "compose up không khoẻ; xem: podman ps -a, podman logs <container>"
+    elif ! systemctl --user start "$unit"; then
+        podman ps -a --format '{{.Names}} {{.Status}}' >&2 || true
+        die "$unit không lên; xem: journalctl --user -u $unit, podman logs <container>"
+    fi
+    healthz "$health_wait" || {
+        podman ps -a --format '{{.Names}} {{.Status}}' >&2 || true
+        die "/healthz không trả 200 sau ${health_wait} s: $(tail -n 1 "$work/health.log"); xem: podman logs <container>"
+    }
 fi
-body=$(curl -q -fsS --noproxy '*' -m 10 "http://127.0.0.1:$port/healthz") || die "/healthz không trả 200"
 say "healthz: $body"
+printf '%s\n' "$want" > "$applied"
 record installed
 say "xong: quillo $version chạy rootless dưới $(id -un)${registry:+, image từ $registry}; unit: systemctl --user status $unit"

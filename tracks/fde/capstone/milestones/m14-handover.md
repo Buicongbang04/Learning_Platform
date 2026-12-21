@@ -54,13 +54,14 @@ sh "$HOME/quillo/releases/$ver/ops/backup.sh" --kubectl -n "$NS" "$HOME/quillo/b
 
 **Bộ chấm chạy khối như sau:**
 
-- Rào đọc theo kiểu CommonMark: rào là dòng bắt đầu bằng ≥3 dấu `` ` `` hoặc `~` (thụt tối đa 3 dấu cách), khối đóng ở
+- Rào đọc theo kiểu CommonMark (`fdesoft.runbook_blocks`, cùng bộ đọc với module 14 Intermediate 01): rào là dòng bắt đầu bằng ≥3 dấu `` ` `` hoặc `~` (thụt tối đa 3 dấu cách), khối đóng ở
   dòng chỉ có cùng ký tự, dài ít nhất bằng rào mở. Khối chạy là khối có rào mở đúng dòng ` ```sh runbook:<thủ tục> ` (ba
   dấu `` ` ``, ở đầu dòng, một dấu cách giữa `sh` và `runbook:`), thủ tục thuộc ba tên trên. Một thủ tục có thể có nhiều
   khối, chạy theo thứ tự xuất hiện. Khối mã khác, kể cả ` ```sh ` không có chữ `runbook`, bị bỏ qua; rào nằm **bên
   trong** một khối mã khác (vd. ví dụ trong ` ````text `) hay trong chú thích HTML `<!-- … -->` không phải rào, không
   chạy. Rào nào có chữ `runbook` trong info string mà sai dạng (` ```bash runbook:… `, hai dấu cách, thụt lề, `~~~`,
-  bốn dấu `` ` ``), tên thủ tục lạ, khối runbook chưa đóng, khối rỗng hay thiếu thủ tục thì test FAIL trước khi boot máy.
+  bốn dấu `` ` ``), khối ` ```sh runbook ` không tên, tên thủ tục lạ, khối runbook chưa đóng, khối rỗng hay thiếu thủ tục
+  thì test FAIL trước khi boot máy.
 - Mỗi khối chạy **riêng một phiên SSH** dưới user `fde` trên jump host, đúng lệnh:
 
   ```bash
@@ -83,11 +84,11 @@ database, mọi bảng/view/sequence/index ngoài schema hệ thống, số larg
 sang bảng khác trong chính database (`CREATE TABLE … AS TABLE documents`) thì FAIL. Bộ chấm ghi số tài liệu, số chunk và
 dấu vân tay `id@created_at` của mọi tài liệu; xoá một tài liệu ngẫu nhiên bằng SQL trong pod `quillo-db`
 (`DELETE FROM documents WHERE id = …`, chunk xoá theo khoá ngoại; bản 1.0.0 không có API xoá, connector của M07 cũng gỡ
-tài liệu theo cách này); chạy các khối `restore`. Sau đó bộ chấm chờ `rollout status` của `quillo-api` (tối đa 90 s), rồi
-trong 30 s dựng lại port-forward tới `svc/quillo-api` và gọi `/healthz` tới khi được 200. Đạt khi `/healthz` trả 200,
+tài liệu theo cách này); chạy các khối `restore`. Ngay sau khối cuối, bộ chấm **không chờ rollout hộ**: trong 20 s nó
+dựng lại port-forward tới `svc/quillo-api` và gọi `/healthz` tới khi được 200. Đạt khi `/healthz` trả 200,
 số tài liệu, số chunk **và** dấu vân tay bằng lúc backup (nạp lại hợp đồng từ share, vd. chạy lại connector, cho
-`created_at` mới nên không đạt), và `GET /api/documents` (token quản trị) trả đủ số tài liệu đó. Bộ chấm tự chờ rollout,
-nhưng runbook cho người trực vẫn nên chờ (`kubectl rollout status`) trước khi báo xong.
+`created_at` mới nên không đạt), và `GET /api/documents` (token quản trị) trả đủ số tài liệu đó. Runbook phải tự chờ
+quillo chạy lại (`kubectl rollout status`) trước khi báo xong, như người trực cần.
 
 **Kịch bản xoay secret** (`test_m14_runbook_rotate_secret`): bộ chấm sinh secret ngẫu nhiên, ghi vào
 `$SECRETS_DIR/oidc-client-secret`, đặt nó làm client secret của `quillo` trong Keycloak (secret cũ hết hiệu lực), và
@@ -96,7 +97,8 @@ port-forward và đăng nhập **như trình duyệt** bằng tài khoản nghi�
 trang đăng nhập Keycloak → `/oidc/callback` của quillo (quillo đổi code lấy token bằng client secret nó đang giữ). Bộ
 chấm đóng vai reverse proxy của redirect URI dạng `<scheme>://<host>/oidc/callback` đầu tiên của client `quillo` (IT
 lấy từ `set-redirect-uris` trong `integration/idp-request.json` của bạn): gửi `Host: <host>` và
-`X-Forwarded-Proto: <scheme>`; port-forward và `/healthz` như kịch bản restore (chờ rollout rồi tối đa 30 s). Đạt khi
+`X-Forwarded-Proto: <scheme>`; port-forward và `/healthz` như kịch bản restore (không chờ rollout hộ, tối đa 20 s). Runbook
+không chờ pod api mới thì pod cũ (secret cũ) có thể vẫn đang phục vụ và đăng nhập SSO trượt. Đạt khi
 `/healthz` trả 200, `/oidc/callback` trả 200, và secret mới **không** xuất hiện, dạng thô hay base64 (cả ba cách căn lề,
 tức là cả khi nằm giữa một chuỗi base64 dài hơn), trong:
 
@@ -104,8 +106,18 @@ tức là cả khi nằm giữa một chuỗi base64 dài hơn), trong:
 - log của pod api, event của namespace;
 - Deployment, ReplicaSet, Pod, ConfigMap, Job, CronJob, StatefulSet, DaemonSet, Service, Ingress, ServiceAccount của namespace (`kubectl get … -o json`: secret viết thẳng vào env,
   lệnh hay ConfigMap đều tính là lộ; Secret thì được);
-- tệp nào dưới `/home/fde`, `/tmp`, `/var/tmp`, `/dev/shm` của jump host, trừ tệp nằm trong chính thư mục `$SECRETS_DIR`
-  (so theo đường dẫn đầy đủ, nên chép thư mục đó sang chỗ khác vẫn tính là lộ) và tệp `*.tar`, `*.gguf`, `*.dump`.
+- tệp nào dưới `/home/fde`, `/tmp`, `/var/tmp`, `/dev/shm` của jump host được ghi **sau** khi bộ chấm đặt secret mới
+  (bộ chấm tạo một tệp mốc ngay trước khi đặt secret và tìm mọi tệp mới hơn mốc, bất kể tên, đuôi hay thư mục, kể cả
+  trong bundle), trừ đúng thư mục `$SECRETS_DIR`. Chép secret sang bất kỳ tệp nào khác, kể cả tệp `*.dump` hay `*.tar`
+  mới hay một tệp trong bundle, vẫn tính là lộ.
+
+Trước khi boot máy, bộ chấm còn đọc các khối `rotate-oidc-secret` bằng `fdesoft.secret_leaks`: dòng lệnh có
+`--from-literal`, hay dùng `$(cat|base64|head|tail|tr|sed …$SECRETS_DIR…)`, `$(< …$SECRETS_DIR…)` (cả dạng
+`` `cat …` ``) làm **đối số** của một lệnh, hay dùng `$s` / `${s}` của một biến đã gán từ phép đọc như vậy làm đối số của
+một lệnh ngoài (không phải builtin như `printf`, `echo`), thì FAIL, vì secret nằm trong argv của tiến trình, ai trên máy
+cũng đọc được qua `ps` hay `/proc/<pid>/cmdline`. Không tính phần chú thích `#` (cả cuối dòng), nội dung heredoc, phần sau
+`<<<` (đi vào stdin), và phép gán biến thuần như `s=$(cat "$SECRETS_DIR/…")` (gán biến không tạo tiến trình). Đưa secret qua tệp hay stdin
+(`--from-file=client-secret="$SECRETS_DIR/…"`).
 
 Xong test (đạt hay không), bộ chấm xoá `$SECRETS_DIR`. Hai test dùng chung một máy (`restore` chạy trước); chạy riêng
 `rotate` thì test tự boot máy.

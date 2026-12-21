@@ -34,7 +34,7 @@ docker pull registry:2.8.3@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace
 ```
 
 Binary compose v5.6.1 đã ghim ở `data/raw/fde-tools/docker-compose-v5.6.1/` (mục "0. Cài đặt" của module 03).
-`release.py build` giữ nguyên bundle đã có; xem mục "Chuẩn bị M04–M10" của [README capstone](../README.md).
+`release.py build` giữ nguyên bundle đã có; xem mục "Chuẩn bị M04–M16" của [README capstone](../README.md).
 
 ## Việc cần làm
 

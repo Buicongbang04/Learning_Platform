@@ -1,0 +1,20 @@
+items:
+  - id: throughput
+    criterion: Nêu thông lượng prefill và decode đo được của một GPU bằng con số, kèm điều kiện đo.
+    weight: 1
+  - id: demand
+    criterion: Nêu tenant chiếm phần lớn nhất tải GPU lúc cao điểm kèm con số phần trăm.
+    weight: 1
+  - id: headroom
+    criterion: Giải thích vì sao không chạy GPU sát 100% và nêu con số mức sử dụng tối đa đã chọn.
+    weight: 1
+  - id: spare
+    criterion: Nêu số GPU dự phòng và điều xảy ra khi một GPU hỏng lúc cao điểm.
+    weight: 1
+  - id: isolation
+    criterion: Nêu cách ngăn một tenant tăng đột biến làm chậm các tenant khác.
+    weight: 1
+  - id: review
+    criterion: Nêu một con số cần đo lại sau khi chạy thật và ngày xem lại kế hoạch.
+    weight: 1
+pass_score: 3
