@@ -811,6 +811,14 @@ trong 20 s. Sau `compose up`, installer gọi lại `/healthz` mỗi 2 s (mỗi 
 máy chủ VM quá tải, một lần gọi không về kịp trong 10 s dù container `api` đã khoẻ, làm `make install` fail. Cài lại 8,9 s,
 id container `db` giữ nguyên. Máy Rocky của M04 không đổi hành vi lần cài đầu.
 
+Hai đường chậm của bước 10 kiểm trên VM bằng `tests/test_m16_reference.py` (chỉ chạy với `SOLUTION=1`, đề M16 không bắt
+người học làm; mỗi test một máy từ snapshot `capstone-m16` đã cài 1.0.0, bundle dựng bằng `bundle_version_vars`):
+`test_m16_reference_reinstall_older` cài 1.1.0 (`/healthz` 1.1.0) rồi cài lại bundle 1.0.0, installer đi đường chậm và
+`/healthz` trả `version` 1.0.0, container `api`/`worker` chạy image `:1.0.0` (74 s); `test_m16_reference_worker_removed`
+cài lại trên snapshot khoẻ đi đường nhanh, `podman rm -f quillo-worker-1` rồi cài lại đi đường chậm, đủ 5 dịch vụ chạy
+(46 s). Bỏ điều kiện dấu và `running` khỏi đường nhanh (sửa `install.sh` trong VM) thì cả hai test fail. Sửa `install.sh`
+trong repo làm snapshot `capstone-m16` cũ (khoá cache băm cả `delivery/`), nên hai test skip tới khi dựng lại snapshot.
+
 **Sự cố** (cùng triệu chứng: quillo không lên lại sau khi IT khởi động lại dịch vụ):
 
 | Sự cố | Cách dựng (dưới tài khoản `fde`) | `cause` | Dấu vết trực tiếp |
