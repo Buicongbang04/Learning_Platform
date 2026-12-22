@@ -25,9 +25,11 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import uuid
 import warnings
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -48,6 +50,8 @@ STATIC_TIMEOUT = 120
 FETCH_TIMEOUT = 600
 OUTPUT_LINES = 12
 RUN_TAG = "fde-run"
+AWS_SCAN_WORKERS = 8
+AWS_CLIENT_LOCK = threading.Lock()
 EXPIRES_TAG = "fde-expires"
 RUN_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{2,63}")
 SKIP_DIRS = frozenset({".git", ".terraform", "node_modules", ".venv"})
@@ -719,7 +723,7 @@ def require_cloud(provider: str, *, cap_usd: float, customer: bool = False) -> C
     if budget is None or budget > cap_usd:
         missing.append(f"FDE_CLOUD_BUDGET_USD (số USD dương ≤ {cap_usd:g} USD, trần của lab)")
     if missing:
-        pytest.skip(f"Test live trên cloud thật (có phí) chỉ chạy khi đủ ba điều kiện; còn thiếu: {', '.join(missing)}. "
+        pytest.skip(f"Bỏ qua là bình thường, không cần cloud để hoàn thành bài. Test live (có phí) chỉ chạy khi đủ ba điều kiện; còn thiếu: {', '.join(missing)}. "
                     f'Đọc mục "Chi phí và dọn dẹp" ({COST_GUIDE}) trước khi bật.')
     value = {name: os.environ[name].strip() for name in PROFILE_VARS[provider]}
     env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": os.environ.get("HOME", str(Path.home())),
@@ -809,7 +813,7 @@ def _signals_raise():
 
 def _cloud_leftovers(cloud: CloudEnv) -> list[str]:
     if cloud.provider == "aws":
-        return leftovers("aws", run_id=cloud.run_id, region=cloud.env.get("AWS_REGION"))
+        return leftovers("aws", run_id=cloud.run_id)
     if cloud.provider == "gcp":
         deadline = time.monotonic() + GCP_ASSET_LAG
         while True:
@@ -947,6 +951,15 @@ def _aws_sessions(region: str) -> dict:
             for label, profile in profiles.items() if profile}
 
 
+def _aws_client(session, name: str, region: str):
+    """Client có trần thời gian. Khoá vì `Session.client` không an toàn khi nhiều luồng cùng gọi."""
+    from botocore.config import Config
+
+    config = Config(connect_timeout=5, read_timeout=20, retries={"total_max_attempts": 3, "mode": "standard"})
+    with AWS_CLIENT_LOCK:
+        return session.client(name, region_name=region, config=config)
+
+
 def _tags(items) -> dict[str, str]:
     return {item["Key"]: item["Value"] for item in items or []}
 
@@ -975,7 +988,7 @@ def _aws_classic_load_balancers(elb) -> list[tuple[str, str, dict]]:
 
 
 def _aws_billable(session, region: str) -> list[tuple[str, str, dict]]:
-    ec2 = session.client("ec2", region_name=region)
+    ec2 = _aws_client(session, "ec2", region)
     found = []
     for reservation in _pages(ec2, "describe_instances", "Reservations",
                               Filters=[{"Name": "instance-state-name", "Values": INSTANCE_STATES}]):
@@ -994,8 +1007,8 @@ def _aws_billable(session, region: str) -> list[tuple[str, str, dict]]:
     found += [("vpc-endpoint", item["VpcEndpointId"], _tags(item.get("Tags")))
               for item in _pages(ec2, "describe_vpc_endpoints", "VpcEndpoints",
                                  Filters=[{"Name": "vpc-endpoint-state", "Values": ENDPOINT_STATES}])]
-    found += _aws_load_balancers(session.client("elbv2", region_name=region))
-    return found + _aws_classic_load_balancers(session.client("elb", region_name=region))
+    found += _aws_load_balancers(_aws_client(session, "elbv2", region))
+    return found + _aws_classic_load_balancers(_aws_client(session, "elb", region))
 
 
 def _aws_tagged(tagging, run_id: str | None) -> list[tuple[str, str]]:
@@ -1007,10 +1020,35 @@ def _aws_tagged(tagging, run_id: str | None) -> list[tuple[str, str]]:
 
 def _aws_inventory(session, region: str, run_id: str | None):
     billable = _aws_billable(session, region)
-    tagged = _aws_tagged(session.client("resourcegroupstaggingapi", region_name=region), run_id)
+    tagged = _aws_tagged(_aws_client(session, "resourcegroupstaggingapi", region), run_id)
     ids = {ident for _kind, ident, _tags in billable}
     other = [(arn, run) for arn, run in tagged if arn not in ids and not any(arn.endswith(f"/{ident}") for ident in ids)]
     return billable, other
+
+
+def _aws_scan(region: str | None, sessions: dict | None, run_id: str | None) -> list[tuple]:
+    """`(account, session, region, billable, other, lỗi)` của từng account và region. Có `region` thì chỉ quét region đó;
+    không thì quét mọi region đang bật của từng account. Region không quét được trả `lỗi` khác rỗng, không coi là sạch."""
+    from botocore.exceptions import BotoCoreError, ClientError
+
+    home = _region(region)
+    targets = []
+    for label, session in (sessions or _aws_sessions(home)).items():
+        names = [home]
+        if not (region or "").strip():
+            listed = _aws_client(session, "ec2", home).describe_regions(AllRegions=False)["Regions"]
+            names += sorted({item["RegionName"] for item in listed} - {home})
+        targets += [(label, session, name) for name in names]
+
+    def scan(target):
+        label, session, name = target
+        try:
+            return (*target, *_aws_inventory(session, name, run_id), "")
+        except (BotoCoreError, ClientError) as error:
+            return (*target, [], [], f"[{label}] chưa quét được region {name}: {error}")
+
+    with ThreadPoolExecutor(AWS_SCAN_WORKERS) as pool:
+        return list(pool.map(scan, targets))
 
 
 def _region(region: str | None) -> str:
@@ -1073,10 +1111,10 @@ def leftovers(provider: str, *, run_id: str | None, region: str | None = None, s
               project: str | None = None, runner=None) -> list[str]:
     """Tài nguyên còn sót. Rỗng nghĩa là sạch.
 
-    AWS: quét region của lab, account vendor và (nếu đặt `FDE_AWS_CUSTOMER_PROFILE`) customer: (1) mọi tài nguyên tính
+    AWS: quét mọi region đang bật (hay chỉ `region` khi truyền vào), account vendor và (nếu đặt `FDE_AWS_CUSTOMER_PROFILE`) customer: (1) mọi tài nguyên tính
     phí (instance, spot request, volume, snapshot, Elastic IP, NAT gateway, VPC endpoint, load balancer ELBv2) không mang
     tag `fde-run` hoặc mang đúng `run_id` (hay mọi `fde-run` khi `run_id` rỗng); (2) mọi tài nguyên khác mang tag
-    `fde-run` khớp (qua Resource Groups Tagging API).
+    `fde-run` khớp (qua Resource Groups Tagging API). Region không quét được cũng là một mục trong danh sách.
 
     GCP: quét project (`project` hay `FDE_GCP_PROJECT`) bằng `gcloud asset search-all-resources` (Cloud Asset Inventory,
     cần API `cloudasset.googleapis.com`): (1) mọi tài nguyên tính phí trong `GCP_BILLABLE` (VM, disk, snapshot, IP tĩnh,
@@ -1086,10 +1124,9 @@ def leftovers(provider: str, *, run_id: str | None, region: str | None = None, s
     if provider == "gcp":
         return _gcp_leftovers(run_id, project, runner)
     _require_aws(provider)
-    region = _region(region)
     found = []
-    for label, session in (sessions or _aws_sessions(region)).items():
-        billable, other = _aws_inventory(session, region, run_id)
+    for label, _session, region, billable, other, error in _aws_scan(region, sessions, run_id):
+        found += [error] if error else []
         found += [f"[{label}] {kind} {ident} ({region}): "
                   + (f"{RUN_TAG}={tags[RUN_TAG]}" if RUN_TAG in tags else f"không có tag {RUN_TAG}")
                   for kind, ident, tags in billable if RUN_TAG not in tags or run_id is None or tags[RUN_TAG] == run_id]
@@ -1123,17 +1160,16 @@ def sweep(provider: str, run_id: str | None, *, yes: bool = False, region: str |
           sessions: dict | None = None) -> list[str]:
     """Xoá tài nguyên tính phí mang đúng `fde-run=<run_id>` ở account vendor và customer (không bao giờ đụng tài nguyên
     thiếu tag hay của run khác). Spot request bị huỷ trước khi terminate instance, để spot không dựng lại instance.
-    `yes=False` chỉ liệt kê ("sẽ xoá …"). Tài nguyên khác mang tag đó được báo "xoá tay". Thiếu `run_id` thì ValueError."""
+    Phạm vi region như `leftovers`. `yes=False` chỉ liệt kê ("sẽ xoá …"). Tài nguyên khác mang tag đó được báo "xoá tay". Thiếu `run_id` thì ValueError."""
     run_id = _run_id(run_id)
     if run_id is None or not RUN_ID.fullmatch(run_id):
         raise ValueError("sweep cần run_id cụ thể (`--run-id`, chữ số/chữ cái, không wildcard) để chỉ xoá tài nguyên của đúng một lần chạy")
     _require_aws(provider)
-    region = _region(region)
     from botocore.exceptions import ClientError
 
     report = []
-    for label, session in (sessions or _aws_sessions(region)).items():
-        billable, other = _aws_inventory(session, region, run_id)
+    for label, session, region, billable, other, error in _aws_scan(region, sessions, run_id):
+        report += [error] if error else []
         targets = sorted(((kind, ident) for kind, ident, tags in billable if tags.get(RUN_TAG) == run_id),
                          key=lambda item: SWEEP_ORDER.index(item[0]))
         manual = [f"xoá tay [{label}] {arn} ({RUN_TAG}={run})" for arn, run in other if run == run_id]
@@ -1158,7 +1194,7 @@ def main(argv: list[str] | None = None) -> int:
     scan = commands.add_parser("leftovers", help="liệt kê tài nguyên còn sót (tính phí hoặc mang tag fde-run)")
     scan.add_argument("provider", choices=sorted(PROFILE_VARS))
     scan.add_argument("--run-id")
-    scan.add_argument("--region")
+    scan.add_argument("--region", help="chỉ quét region này (AWS); mặc định mọi region đang bật")
     scan.add_argument("--project")
     budget = commands.add_parser("budget", help="liệt kê budget COST của account (chỉ đọc); exit 1 khi không có cái nào ≤ --cap")
     budget.add_argument("provider", choices=["aws"])
@@ -1167,7 +1203,7 @@ def main(argv: list[str] | None = None) -> int:
     clean = commands.add_parser("sweep", help="xoá tài nguyên mang đúng fde-run=<run-id>")
     clean.add_argument("provider", choices=sorted(PROFILE_VARS))
     clean.add_argument("--run-id", required=True)
-    clean.add_argument("--region")
+    clean.add_argument("--region", help="chỉ dọn region này; mặc định mọi region đang bật")
     clean.add_argument("--yes", action="store_true", help="xoá thật; thiếu thì chỉ liệt kê")
     args = parser.parse_args(argv)
     try:
