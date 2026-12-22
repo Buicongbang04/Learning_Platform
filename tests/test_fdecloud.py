@@ -505,6 +505,57 @@ def test_leftovers_filters_by_run_id():
     assert any("arn:aws:s3:::fde-bundle-run1" in item for item in found)
 
 
+class _Regions:
+    def __init__(self, home, accounts, enabled):
+        self.accounts = accounts
+        self.lister = _client("ec2")
+        self.stub = Stubber(self.lister)
+        self.stub.add_response("describe_regions", {"Regions": [{"RegionName": name} for name in enabled]},
+                               {"AllRegions": False})
+        self.stub.activate()
+        self.home, self.listed = home, False
+
+    def client(self, name, region_name, **_):
+        if name == "ec2" and region_name == self.home and not self.listed:
+            self.listed = True
+            return self.lister
+        return self.accounts[region_name].session.client(name)
+
+
+def test_leftovers_and_sweep_scan_every_enabled_region(monkeypatch):
+    monkeypatch.setenv("FDE_AWS_REGION", "us-east-1")
+    lost = [{"InstanceId": "i-lost", "State": {"Name": "running"}, "Tags": MINE}]
+    enabled = ["eu-west-1", "us-east-1"]
+    with _Account() as home, _Account() as away:
+        home.inventory()
+        away.inventory(instances=lost)
+        session = _Regions("us-east-1", {"us-east-1": home, "eu-west-1": away}, enabled)
+        found = fdecloud.leftovers("aws", run_id="run1", sessions={"vendor": session})
+        home.done()
+        away.done()
+    assert found == ["[vendor] instance i-lost (eu-west-1): fde-run=run1"]
+    with _Account() as home, _Account() as away:
+        home.inventory()
+        away.inventory(instances=lost)
+        away.stubs[0].add_response("terminate_instances", {}, {"InstanceIds": ["i-lost"]})
+        session = _Regions("us-east-1", {"us-east-1": home, "eu-west-1": away}, enabled)
+        done = fdecloud.sweep("aws", "run1", yes=True, sessions={"vendor": session})
+        away.done()
+    assert done == ["đã xoá [vendor] instance i-lost (eu-west-1)"]
+
+
+def test_leftovers_region_that_cannot_be_scanned_is_not_clean(monkeypatch):
+    monkeypatch.setenv("FDE_AWS_REGION", "us-east-1")
+    for call in (lambda s: fdecloud.leftovers("aws", run_id="run1", sessions=s),
+                 lambda s: fdecloud.sweep("aws", "run1", yes=True, sessions=s)):
+        with _Account() as home, _Account() as away:
+            home.inventory()
+            away.stubs[0].add_client_error("describe_instances", "UnauthorizedOperation")
+            session = _Regions("us-east-1", {"us-east-1": home, "eu-west-1": away}, ["eu-west-1", "us-east-1"])
+            found = call({"vendor": session})
+        assert len(found) == 1 and "chưa quét được region eu-west-1" in found[0] and "UnauthorizedOperation" in found[0]
+
+
 def test_leftovers_blank_run_id_means_all():
     with _Account() as account:
         account.inventory(instances=[{"InstanceId": "i-other", "State": {"Name": "running"}, "Tags": OTHER}])

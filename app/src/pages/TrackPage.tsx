@@ -125,7 +125,7 @@ export function TrackPage() {
             {cloudModules.length > 0 && (
               <>
                 <header className="mt-3 border-t border-border px-5 pt-4 pb-1">
-                  <h2 className="text-base font-semibold">Cloud lab (có phí)</h2>
+                  <h2 className="text-base font-semibold">Cloud lab (chạy trên máy bạn)</h2>
                   <p className="mt-0.5 text-xs text-muted">
                     Dùng tài khoản cloud của bạn, tự chịu chi phí. Không tính vào tiến độ chính · {cloud.modulesDone} / {cloud.modules} module
                   </p>

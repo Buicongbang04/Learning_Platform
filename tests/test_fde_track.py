@@ -1,6 +1,7 @@
 """Validator nội dung track FDE: track.json, README, module, bài tập, test không gọi docker/qemu trần."""
 
 import ast
+import base64
 import json
 import re
 from pathlib import Path
@@ -1243,3 +1244,15 @@ def test_cloud_lab_check_cost_md(tmp_path):
     module = cloud_lab(tmp_path)
     (module / "exercises" / "intermediate" / "01-live" / "starter" / "COST.md").unlink()
     assert any("COST.md" in e for e in check_cloud_lab(module))
+
+
+def test_secret_forms_catch_base64_of_a_larger_text(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "tracks" / "fde" / "capstone" / "tests"))
+    from capstonekit import secret_forms
+
+    secret = "q7-Fz_kP0sLm3Xw9"
+    for offset in range(6):
+        for tail in range(3):
+            encoded = base64.b64encode(b"x" * offset + secret.encode() + b"y" * tail).decode()
+            assert any(form in encoded for form in secret_forms(secret)), (offset, tail)
+    assert not any(form in base64.b64encode(b"another harmless value").decode() for form in secret_forms(secret))

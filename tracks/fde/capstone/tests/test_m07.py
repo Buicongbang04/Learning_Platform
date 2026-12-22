@@ -44,6 +44,7 @@ from capstonekit import (
     repo_files,
     port_forward,
     release,
+    secret_forms,
     vm_sh,
 )
 
@@ -280,10 +281,6 @@ def test_m07_connector_idempotent(capstone, integrated):
 
 
 
-def forms(value: str) -> list[str]:
-    return [value, base64.b64encode(value.encode()).decode()]
-
-
 def secret_refs(spec: dict) -> set[str]:
     names = {v["secret"]["secretName"] for v in spec.get("volumes") or [] if "secret" in v}
     for c in [*spec.get("initContainers", []), *spec.get("containers", [])]:
@@ -320,7 +317,7 @@ def test_m07_secrets_not_in_values(capstone, integrated):
     objects = kubectl(m, "get deployments,statefulsets,cronjobs,jobs,pods,configmaps -o json", 60)
     assert objects.returncode == 0, objects.stderr
     for label, value in planted.items():
-        for form in forms(value):
+        for form in secret_forms(value):
             assert form not in helm.stdout, f"{label} nằm trong values hoặc manifest của release Helm"
             assert form not in objects.stdout, f"{label} nằm thẳng trong spec Deployment/CronJob/Pod hoặc ConfigMap"
 

@@ -39,12 +39,12 @@ chạy, hoặc chỉ là vệ sinh mã. Mỗi mục ghi chỗ, vấn đề và h
    `test_m06_networkpolicy_minimal`, ghi lý do trong `reports/lawfirm-prod.md`. Lý do hoãn trước đây (phải dựng lại
    `capstone-m06`/`capstone-m07` và đo lại M06–M10) không còn đứng: vòng sửa cuối của Phase 4 đã dựng lại cả hai snapshot
    vì `delivery/` đổi. Nên làm cùng mục 1 ở lần sửa kế tiếp, khi các snapshot này đằng nào cũng phải dựng lại.
-5. **Kiểm base64 của secret ở m16 và M08 chỉ xét lề 0.** `tracks/fde/capstone/tests/test_m16.py:350` và
+5. **Đã sửa (22/12/2026, `capstonekit.secret_forms` dùng chung cho m07, M08, M14, m16).** **Kiểm base64 của secret ở m16 và M08 chỉ xét lề 0.** `tracks/fde/capstone/tests/test_m16.py:350` và
    `tracks/fde/capstone/tests/test_m08.py:161` (`forms`) chỉ tìm `base64(secret)`. Secret nằm giữa một chuỗi lớn hơn rồi
    mới mã hoá (ví dụ cả tệp `quillo.env` được base64) sẽ ra chuỗi khác theo vị trí byte, nên lọt. Hướng sửa: dùng lại
    `secret_forms` của M14 (`tracks/fde/capstone/tests/test_m14.py:89`): base64 ở cả ba cách căn lề, bỏ ký tự đầu và cuối
    phụ thuộc byte bên cạnh; nên đưa hàm đó vào `capstonekit` cho ba milestone dùng chung, rồi chạy lại M08, M14, m16 với `SOLUTION=1`.
-6. **`fdecloud.leftovers` chỉ quét region của lab (AWS).** `fdecloud.py:1072` nhận một `region` (mặc định region của
+6. **Đã sửa (22/12/2026, quét mọi region đang bật).** **`fdecloud.leftovers` chỉ quét region của lab (AWS).** `fdecloud.py:1072` nhận một `region` (mặc định region của
    lab) và chỉ liệt kê tài nguyên AWS ở đó. Người học `tofu apply` nhầm sang region khác (`AWS_REGION` khác profile,
    provider alias) thì tài nguyên vẫn tính tiền mà `leftovers` báo sạch. Nhánh GCP không bị: Cloud Asset Inventory quét cả
    project. Hướng sửa: gọi `ec2.describe_regions(AllowAll=False)` rồi quét tài nguyên tính phí ở mọi region đã bật (có
@@ -88,19 +88,8 @@ chỗ `SOLUTION.md` ghi "chưa kiểm trên cloud thật":
       image `ghcr.io/ggml-org/llama.cpp:full-cuda` và cờ `--bench` lấy từ tài liệu Docker của llama.cpp, cần kiểm khi chạy.
     - `c3-cloud-gpu-inference/solutions/intermediate/02-ttl-terminate`: chưa đo thời gian từ `shutdown` tới `terminated`.
 
-## Câu hỏi người học chưa trả lời (plan Phase 4, cuối tệp)
+## Quyết định về cloud thật
 
-Người học quyết ngày 21/12/2026: **để sau, chưa chạy phần live**; track coi là xong ở mức offline, test live vẫn skip cho tới khi có account và ngân sách. C2 dùng **GCP** (đã trả lời câu 18 về chọn cloud). Phần live của C1–C3 còn chờ các câu trả lời dưới đây:
-
-16. **Tài khoản AWS cho C1:** hai account (vendor + customer) qua AWS Organizations, hay hai account free tier riêng? Có IAM
-    Identity Center để cấp credential ngắn hạn không?
-17. **Trần ngân sách:** đồng ý 5 USD (C1), 5 USD (C2), 10 USD (C3) mỗi lần chạy không, budget tháng bao nhiêu, email nhận
-    cảnh báo là gì (đặt trong `setup/.env`, không commit)?
-18. **C2: GCP** (đã chọn ngày 21/12/2026). Còn hỏi: có billing account ID và quyền `billing.budgets.create` không?
-19. **C3 GPU:** xin quota vCPU spot cho G-instance (1–3 ngày) hay chuyển sang GCP T4 spot? Region nào (`us-east-1` hay
-    `ap-southeast-1`)?
-20. **LocalStack:** dùng chung `localstack-devops` của track DevOps cho module 19 có ổn không (đang dùng chung; module 19
-    với `SOLUTION=1` đạt 21/21 ngày 21/12/2026)?
-21. **Builder có được chạy live trên tài khoản của bạn không**, hay bạn tự chạy rồi báo kết quả để builder cập nhật
-    `SOLUTION.md`?
-22. **OpenTofu thay Terraform** cho module 19 và Cloud lab có được không?
+Người học quyết ngày 22/12/2026: **không có ngân sách chạy cloud; track phải học được trọn vẹn trên máy bình thường.** Phần
+live của C1–C3 vì vậy chỉ là tuỳ chọn cho người có sẵn tài khoản, không còn là việc chờ làm; các mục 13–15 chỉ ghi nhận chỗ
+chưa kiểm. Không hỏi lại về tài khoản, budget, quota hay region. C2 dùng GCP.

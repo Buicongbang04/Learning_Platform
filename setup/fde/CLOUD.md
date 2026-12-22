@@ -1,7 +1,8 @@
 # Cloud & IaC của track FDE (module 19, Cloud lab C1–C3)
 
 Bài Cloud chấm qua `fdecloud.py` ở gốc repo. Phần chấm mặc định chạy **offline, không tốn tiền**: kiểm tĩnh OpenTofu,
-lint IAM, quét secret, bảng chi phí. Phần chạy trên cloud thật (Cloud lab) là opt-in ba lớp và mặc định skip.
+lint IAM, quét secret, bảng chi phí. Phần chạy trên cloud thật (Cloud lab) là opt-in ba lớp và mặc định skip;
+không cần nó để hoàn thành bài nào.
 
 ## Cài `tofu`
 
@@ -101,6 +102,8 @@ Số đọc theo USD, dấu thập phân `.` hoặc `,` (không dùng dấu phâ
 
 ## Biến của test live
 
+Chỉ đọc mục này nếu bạn tự chọn chạy cloud thật, có phí.
+
 Đặt trong `setup/.env` (không commit) hoặc môi trường. Test live chỉ chạy khi có **đủ ba điều kiện**:
 
 1. `FDE_CLOUD_LIVE=1`;
@@ -156,13 +159,14 @@ uv run python -m fdecloud sweep aws --run-id <run_id>
 uv run python -m fdecloud sweep aws --run-id <run_id> --yes
 ```
 
-- **`leftovers`** (exit 1 khi còn sót) quét region của lab, ở account vendor và (khi đặt `FDE_AWS_CUSTOMER_PROFILE`)
-  customer, theo hai cách:
+- **`leftovers`** (exit 1 khi còn sót) quét mọi region đang bật (kể cả khi bạn apply nhầm region), ở account vendor và
+  (khi đặt `FDE_AWS_CUSTOMER_PROFILE`) customer. `--region R` thu hẹp về một region. Region không quét được (thiếu quyền,
+  quá giờ) được báo như một mục còn sót, không coi là sạch. Mỗi region quét theo hai cách:
   - mọi tài nguyên **tính phí** (EC2 instance, spot instance request, EBS volume, EBS snapshot của account, Elastic
     IP, NAT gateway, VPC endpoint, load balancer ELBv2) không mang `fde-run` hoặc mang đúng `run_id`;
   - mọi tài nguyên khác mang `fde-run` khớp (Resource Groups Tagging API).
 - **`sweep`** bắt buộc `--run-id` (không wildcard). Nó chỉ xoá tài nguyên tính phí mang **đúng** `fde-run=<run_id>`,
-  ở cả hai account, theo thứ tự spot request (huỷ trước để spot không dựng lại instance), instance, load balancer, NAT,
+  ở cả hai account và mọi region đang bật (hay chỉ `--region R`), theo thứ tự spot request (huỷ trước để spot không dựng lại instance), instance, load balancer, NAT,
   endpoint, EIP, volume, snapshot. Tài nguyên khác cùng tag được báo "xoá tay". Thiếu `--yes` thì chỉ liệt kê.
 - **`leftovers gcp`** (`--project`, mặc định `FDE_GCP_PROJECT`) dùng `gcloud asset search-all-resources` (cần bật API
   `cloudasset.googleapis.com` và quyền `cloudasset.assets.searchAllResources`): mọi VM, disk, snapshot, image, machine image,

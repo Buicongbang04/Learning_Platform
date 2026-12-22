@@ -83,7 +83,10 @@ def test_proxy_for_shell_apt_docker():
             f"curl http://10.0.2.15:{LOCAL_PORT} (dịch vụ nội bộ trên chính máy này) không tới được:\n"
             f"{local.stderr[-800:]}")
 
-        apt = sh(m, "sudo -n apt-get update", timeout=240)
+        for _ in range(2):
+            apt = sh(m, "sudo -n apt-get update", timeout=120)
+            if "502  Bad Gateway" not in apt.stdout + apt.stderr:
+                break
         bad = [line for line in (apt.stdout + apt.stderr).splitlines() if line.startswith(("Err:", "W:", "E:"))]
         assert apt.returncode == 0 and not bad, (
             f"sudo apt-get update chưa sạch (mã {apt.returncode}):\n" + "\n".join(bad[:15] or [apt.stderr[-800:]]))

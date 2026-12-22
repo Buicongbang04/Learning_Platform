@@ -1,12 +1,16 @@
 # Cloud lab C1: triển khai vào account AWS "của khách"
 
-Module 19 dạy BYOC trên LocalStack, miễn phí và không rủi ro. Lab này làm lại phần quan trọng nhất trên **AWS thật, có phí,
-tuỳ chọn**: hai account (vendor và customer), role chéo account có boundary, một máy private không có đường ra internet nhận
+Module 19 dạy BYOC trên LocalStack, miễn phí và không rủi ro. Lab này mở rộng thành một lần triển khai đầy đủ,
+thiết kế và chấm **trên máy bạn**: hai account (vendor và customer), role chéo account có boundary, một máy private không có đường ra internet nhận
 bundle quillo qua S3 và được cài bằng SSM, rồi dọn sạch tới mức `leftovers` không còn gì.
 
 Phần chấm mặc định chạy offline trên máy bạn: `fdecloud.static_check` (mock provider), lint IAM, quét secret, bảng chi phí,
 và script dọn chạy với `tofu` giả. Phần apply thật là opt-in ba lớp (`FDE_CLOUD_LIVE=1`, profile SSO riêng, trần ngân sách) và
 mặc định skip. **Phần live của lab chưa được kiểm trên cloud thật** lúc dựng; mỗi `SOLUTION.md` ghi rõ.
+
+**Không cần tài khoản cloud, không tốn tiền.** Bài đạt khi các test offline xanh. Test `test_live_*` mặc định SKIP và
+không tính vào việc hoàn thành lab; mục 1 và các lệnh `leftovers`, `sweep`, budget chỉ cần làm nếu bạn tự chọn chạy cloud
+thật. Không chạy thật thì đọc chúng như lý thuyết.
 
 Sau lab này bạn sẽ:
 
@@ -16,7 +20,7 @@ Sau lab này bạn sẽ:
 - Cài sản phẩm lên máy không có internet qua S3 gateway endpoint và SSM Run Command.
 - Dọn theo thứ tự cố định và chứng minh sạch bằng `fdecloud leftovers`.
 
-## 1. Chuẩn bị tài khoản
+## 1. Chuẩn bị tài khoản (chỉ khi chạy cloud thật)
 
 Lab cần **hai account** AWS: vendor (đóng vai nhà cung cấp) và customer (đóng vai khách). Tốt nhất là hai account con trong
 một AWS Organization chỉ dùng cho lab, không chung account có dữ liệu thật.
