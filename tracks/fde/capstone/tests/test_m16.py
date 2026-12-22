@@ -5,7 +5,6 @@ support bundle (snapshot `capstone-m16`), runbook backup/restore chạy thật (
 và portfolio; judge chỉ tham khảo trên phần thân `docs/m16/handover.md`.
 """
 
-import base64
 import datetime
 import importlib.util
 import json
@@ -44,6 +43,7 @@ from capstonekit import (
     quillo_containers,
     release,
     repo_files,
+    secret_forms,
     section,
     vm_sh,
     vm_stdin,
@@ -347,7 +347,7 @@ def test_m16_incident(capstone, scene):
     assert not env.problems, "make support-bundle phải chỉ đọc trên máy khách:\n" + "\n".join(env.problems)
     leaks = set()
     for value in env.secret_values:
-        for form in (value, base64.b64encode(value.encode()).decode()):
+        for form in secret_forms(value):
             if fdesoft.secret_leaks(env.make_output, [form], argv_rules=False):
                 leaks.add("output của make support-bundle")
             leaks.update(name for name, content in env.files.items()

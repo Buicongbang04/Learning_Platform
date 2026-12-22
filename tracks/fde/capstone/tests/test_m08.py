@@ -37,6 +37,7 @@ from capstonekit import (
     make_on,
     need_files,
     output,
+    secret_forms,
     vm_sh,
     wait_fresh,
 )
@@ -155,10 +156,6 @@ def positional(args: list[str]) -> list[str]:
 
 def norm(text: str) -> str:
     return " ".join(text.split())
-
-
-def forms(value: str) -> list[str]:
-    return [value, base64.b64encode(value.encode()).decode()]
 
 
 class Scene:
@@ -471,7 +468,7 @@ def test_m08_support_bundle_no_planted_secret(capstone, scene):
     values = [*env.planted, *env.secret_values]
     leaks = set()
     for value in values:
-        for form in forms(value):
+        for form in secret_forms(value):
             if form in env.make_output:
                 leaks.add("output của make support-bundle")
             for name, text in env.files.items():

@@ -85,6 +85,16 @@ WORKLOADS = (("deployment", "quillo-api"), ("deployment", "quillo-worker"), ("de
              ("deployment", "quillo-embed"), ("statefulset", "quillo-db"))
 
 
+def secret_forms(secret: str) -> list[str]:
+    """Secret thô và base64 của nó ở cả ba cách căn lề (phần giữa không phụ thuộc byte đứng trước hay sau)."""
+    raw = secret.encode()
+    forms = [secret]
+    for shift in range(3):
+        encoded = base64.b64encode(b"\0" * shift + raw).decode()
+        forms.append(encoded[-(-4 * shift // 3):4 * (shift + len(raw)) // 3])
+    return forms
+
+
 def need_files(repo: Path, *rels: str) -> None:
     missing = [rel for rel in rels if not (repo / rel).is_file()]
     if missing:

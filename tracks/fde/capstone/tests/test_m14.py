@@ -2,7 +2,6 @@
 `capstonekit.Production`); exec summary và product feedback chấm xác định trên frontmatter, rồi judge (chỉ tham khảo)
 trên phần thân."""
 
-import base64
 import fnmatch
 import html
 import os
@@ -30,6 +29,7 @@ from capstonekit import (
     port_forward,
     repo_file,
     repo_files,
+    secret_forms,
     set_client_secret,
     show,
     vm_sh,
@@ -84,16 +84,6 @@ def procedures(capstone) -> dict[str, list[str]]:
     missing = [name for name in PROCEDURES if name not in blocks]
     assert not missing, f"{RUNBOOK} thiếu khối ```sh runbook:<thủ tục> cho: {missing}"
     return blocks
-
-
-def secret_forms(secret: str) -> list[str]:
-    """Secret thô và base64 của nó ở cả ba cách căn lề (phần giữa không phụ thuộc byte đứng trước hay sau)."""
-    raw = secret.encode()
-    forms = [secret]
-    for shift in range(3):
-        encoded = base64.b64encode(b"\0" * shift + raw).decode()
-        forms.append(encoded[-(-4 * shift // 3):4 * (shift + len(raw)) // 3])
-    return forms
 
 
 def hide(content: str, forms) -> str:
