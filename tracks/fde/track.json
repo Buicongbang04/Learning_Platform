@@ -4,7 +4,7 @@
   "icon": "plane-takeoff",
   "status": "active",
   "order": 8,
-  "description": "21 module (00–20) theo bốn trụ học sâu ngang nhau: triển khai tại hiện trường trên VM \"máy khách\" (khảo sát, đóng gói, air-gapped, proxy, máy bị khoá, GPU, K8s của khách, tích hợp, xử lý sự cố, chứng minh hệ thống không bịa), làm việc với khách (discovery, scoping, ROI, giao tiếp), DSA và System Design mức phỏng vấn senior, Cloud & IaC; cộng mục Cloud lab có phí tuỳ chọn. Capstone triển khai trợ lý hợp đồng (CUAD) cho một công ty luật, rồi mở rộng sang 5 công ty con và một khách mới, làm trong repo riêng của bạn.",
+  "description": "21 module (00–20) theo bốn trụ học sâu ngang nhau: triển khai tại hiện trường trên VM \"máy khách\" (khảo sát, đóng gói, air-gapped, proxy, máy bị khoá, GPU, K8s của khách, tích hợp, xử lý sự cố, chứng minh hệ thống không bịa), làm việc với khách (discovery, scoping, ROI, giao tiếp), DSA và System Design mức phỏng vấn senior, Cloud & IaC; cộng mục Cloud lab tuỳ chọn, làm trên máy bạn, không cần tài khoản cloud. Capstone triển khai trợ lý hợp đồng (CUAD) cho một công ty luật, rồi mở rộng sang 5 công ty con và một khách mới, làm trong repo riêng của bạn.",
   "source": "https://roadmap.sh/forward-deployed-engineer",
   "modules": [
     {
@@ -277,7 +277,7 @@
     {
       "id": "c1-aws-byoc",
       "title": "Triển khai vào tài khoản AWS \"của khách\"",
-      "summary": "Có phí, tuỳ chọn. Hai account vendor và customer, cross-account role, Terraform dựng VPC private cùng EC2/ECS; sản phẩm không có public IP, truy cập qua SSM. Budget alarm trước, destroy bắt buộc.",
+      "summary": "Tuỳ chọn, làm trên máy bạn. Hai account vendor và customer, cross-account role, Terraform dựng VPC private cùng EC2/ECS; sản phẩm không có public IP, truy cập qua SSM. Budget alarm trước, destroy bắt buộc.",
       "topics": [
         "AWS Organizations",
         "Cross-account role",
@@ -291,7 +291,7 @@
     {
       "id": "c2-gcp-azure",
       "title": "Cùng bài trên GCP hoặc Azure",
-      "summary": "Có phí, tuỳ chọn. Làm lại C1 trên GCP hoặc Azure và ghi lại khác biệt IAM/networking cần biết khi khách dùng cloud khác.",
+      "summary": "Tuỳ chọn, làm trên máy bạn. Làm lại C1 trên GCP hoặc Azure và ghi lại khác biệt IAM/networking cần biết khi khách dùng cloud khác.",
       "topics": [
         "GCP IAM",
         "Azure RBAC",
@@ -304,7 +304,7 @@
     {
       "id": "c3-cloud-gpu-inference",
       "title": "GPU trên cloud cho khách",
-      "summary": "Có phí, tuỳ chọn. Thuê GPU theo giờ (spot), deploy LLM serving, đo chi phí mỗi token so với on-prem, tắt tự động để không bị tính tiền ngoài ý muốn.",
+      "summary": "Tuỳ chọn, làm trên máy bạn. Thiết kế máy GPU thuê theo giờ (spot), dựng báo cáo benchmark từ kết quả mẫu, tính chi phí mỗi token so với on-prem, tắt tự động để không bị tính tiền ngoài ý muốn.",
       "topics": [
         "Spot GPU",
         "LLM serving",

@@ -1,13 +1,17 @@
 # Cloud lab C2: cùng bài trên GCP (và khác biệt khi khách dùng Azure)
 
 Lab C1 dựng BYOC trên AWS. Khách tiếp theo của bạn có thể dùng GCP hay Azure, và mỗi khái niệm của C1 đổi tên, đổi cách hoạt
-động. Lab này mặc định làm lại C1 trên **GCP thật, có phí, tuỳ chọn**: budget trên billing account, nhà cung cấp impersonate
+động. Lab này mặc định làm lại C1 cho **GCP, thiết kế và chấm trên máy bạn**: budget trên billing account, nhà cung cấp impersonate
 service account của khách thay cho role chéo account, VM không external IP quản trị qua IAP, cài từ bucket qua Private Google
 Access, rồi dọn và kiểm bằng `fdecloud leftovers gcp`. Azure có ở phần advanced: bảng khác biệt và một tình huống khách thật.
 
 Phần chấm mặc định chạy offline: `fdecloud.static_check` với mock provider `google`, luật IAM công bố, quét secret, bảng chi
 phí, script dọn với `tofu` giả. Phần live là opt-in ba lớp và mặc định skip. **Phần live của lab chưa được kiểm trên cloud
 thật** lúc dựng.
+
+**Không cần tài khoản cloud, không tốn tiền.** Bài đạt khi các test offline xanh. Test `test_live_*` mặc định SKIP và
+không tính vào việc hoàn thành lab; mục 1 và các lệnh `leftovers`, `sweep`, budget chỉ cần làm nếu bạn tự chọn chạy cloud
+thật. Không chạy thật thì đọc chúng như lý thuyết.
 
 Sau lab này bạn sẽ:
 
@@ -18,7 +22,7 @@ Sau lab này bạn sẽ:
 - Dựng VM không external IP, quản trị qua IAP, lấy bundle qua Private Google Access.
 - Đọc nhanh khác biệt IAM và mạng giữa AWS, GCP, Azure khi khách đổi cloud.
 
-## 1. Chuẩn bị tài khoản
+## 1. Chuẩn bị tài khoản (chỉ khi chạy cloud thật)
 
 - Một **project riêng** cho lab, gắn một billing account. Không dùng project có dữ liệu thật.
 - Quyền: trên project, role đủ cho Compute, Storage, IAM service account, IAP; trên billing account, `Billing Account Costs

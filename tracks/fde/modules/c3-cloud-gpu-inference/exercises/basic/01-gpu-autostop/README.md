@@ -33,7 +33,7 @@ tính tiền, **trần giá spot** chỉ giới hạn giá mỗi giờ chứ kh�
 
 ## Đề bài
 
-**Trước mọi thứ**: `starter/budget/` (đã có) là budget tháng của C3, hạn mức tới 10 USD. Apply nó trước khi chạy test live
+**Chỉ khi bạn tự chọn chạy cloud thật** (bỏ qua nếu làm trên máy mình): `starter/budget/` (đã có) là budget tháng của C3, hạn mức tới 10 USD. Apply nó trước khi chạy test live
 nào của C3: `TF_VAR_alert_email=<email> tofu -chdir=starter/budget apply`. Test live kiểm budget bằng
 `fdecloud.require_budget` và skip nếu chưa có. Budget chỉ gửi email, không dừng máy.
 

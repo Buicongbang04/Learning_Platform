@@ -9,7 +9,7 @@ lại theo khách và state tách theo khách.
 Mọi bài chạy được **không cần cloud thật và không tốn tiền**. Phần chấm chính chạy offline: lint IAM và bảng ca
 must-allow/must-deny bằng `fdecloud`, `fdecloud.static_check` (fmt, validate, `tofu test` với mock provider trong sandbox
 không mạng), quét secret. Phần apply thật chạy trên `localstack-devops` của track DevOps; không có LocalStack thì các test đó
-skip. Cloud lab C1–C3 (có phí) làm lại các bài này trên AWS và GCP thật.
+skip. Cloud lab C1–C3 mở rộng các bài này sang AWS, GCP và GPU, cũng làm trên máy bạn.
 
 Sau module này bạn sẽ:
 
@@ -154,4 +154,4 @@ của Terraform Cloud), và tệp state của phiên bản mới có thể khôn
   [S3 backend](https://opentofu.org/docs/language/settings/backends/s3/);
   [Migrating from Terraform](https://opentofu.org/docs/intro/migration/).
 - Track này: [module 18](../18-system-design-fde/README.md) (BYOC control plane), [setup/fde/CLOUD.md](../../../../setup/fde/CLOUD.md);
-  Cloud lab C1 làm lại module này trên AWS thật.
+  Cloud lab C1 mở rộng module này thành một lần triển khai đầy đủ.

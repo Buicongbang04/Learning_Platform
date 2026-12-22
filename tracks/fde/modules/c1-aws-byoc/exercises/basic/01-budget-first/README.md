@@ -38,7 +38,7 @@ Trong `starter/budget/`:
   ≤ 100, cả hai `GREATER_THAN`, gửi tới đúng `var.alert_email`. Output `budget_name`.
 
 Budget nằm ở **account customer**, nơi máy và endpoint của lab tính tiền: `providers.tf` dùng `var.profile` (mặc định
-`fde-customer`, test live đặt bằng `FDE_AWS_CUSTOMER_PROFILE`). Apply budget **trước** mọi phần khác của lab, và gỡ nó **sau
+`fde-customer`, test live đặt bằng `FDE_AWS_CUSTOMER_PROFILE`). Khi chạy cloud thật, apply budget **trước** mọi phần khác của lab, và gỡ nó **sau
 cùng** (bài intermediate 02). Kiểm bằng `uv run python -m fdecloud budget aws --profile <profile customer> --cap 5`.
 
 Budget chỉ gửi email, số chi tiêu trễ nhiều giờ, và không dừng gì: nó là chuông báo, không phải phanh.

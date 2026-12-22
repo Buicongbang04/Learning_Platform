@@ -123,7 +123,7 @@ export function trackStats(track: Track, progress: TrackProgress) {
   return { exercises, exercisesDone, sections, read, modulesDone, milestones, milestonesDone, percent, modules: modules.length };
 }
 
-/** Cloud lab (có phí) tính riêng, không vào tiến độ chính. */
+/** Cloud lab (chạy trên máy bạn) tính riêng, không vào tiến độ chính. */
 export function cloudLabStats(track: Track, progress: TrackProgress) {
   const modules = cloudLabModules(track);
   return {

@@ -10,7 +10,7 @@ không "bịa", bàn giao cho IT khách, đo ROI và mang phản hồi của kh�
 Bạn đã có phần lớn "đồ nghề" từ các track Data Engineer, Data Scientist, AI Engineer, DevOps, MLOps. Thứ track này
 dạy là **mang đồ nghề đó ra môi trường lạ** và làm việc với khách như một FDE senior.
 
-Lộ trình gồm 21 module (00–20) cộng mục **Cloud lab (có phí)** gồm 3 lab tuỳ chọn. Mỗi module có lý thuyết
+Lộ trình gồm 21 module (00–20) cộng mục **Cloud lab (chạy trên máy bạn)** gồm 3 lab tuỳ chọn. Mỗi module có lý thuyết
 (`README.md`), câu hỏi phỏng vấn (`interview.md`), khoảng 7 bài tập 3 mức Basic → Intermediate → Advanced chấm bằng
 `pytest`, và (với phần lớn module) một milestone của capstone [Trợ lý hợp đồng cho công ty luật](capstone/README.md).
 
@@ -21,7 +21,7 @@ Lộ trình gồm 21 module (00–20) cộng mục **Cloud lab (có phí)** gồ
 | **1. Triển khai tại hiện trường** (xương sống) | 01–10 | Khảo sát máy lạ, đóng gói bundle offline, cài lên máy air-gapped, sau proxy TLS inspection, trên máy không root có SELinux, trên GPU và K8s của khách; tích hợp SSO và nguồn dữ liệu; xử lý sự cố khi chỉ đọc được log khách gửi; nâng cấp, rollback, bàn giao |
 | **2. Làm việc với khách** | 11–14 | Discovery, scoping và sequencing, nói "không" có lý do, mô hình ROI, báo tin xấu, runbook, exec summary, product feedback. Mỗi module bắt bạn **viết tài liệu thật** và tài liệu đó **được chấm** |
 | **3. DSA và System Design** | 15–18, 20 | Qua vòng phỏng vấn FDE: DSA là cửa đầu tiên, System Design có ràng buộc của khách (on-prem, air-gapped, data residency), decomposition interview, nhập vai với khách |
-| **4. Cloud và IaC** | 19 + Cloud lab C1–C3 | Triển khai vào tài khoản cloud **của khách** (BYOC) bằng Terraform; phần miễn phí chạy trên LocalStack, phần có phí tách riêng |
+| **4. Cloud và IaC** | 19 + Cloud lab C1–C3 | Triển khai vào tài khoản cloud **của khách** (BYOC) bằng Terraform; học và chấm trên máy bạn (LocalStack, mock provider), không cần tài khoản cloud |
 
 Nói thẳng: track phủ **kiến thức và kỹ năng** của một FDE senior, nhưng kiến thức senior **không thay được kinh
 nghiệm hiện trường thật**. Track giúp bạn làm việc và phỏng vấn ở mức senior; chức danh senior vẫn cần những lần
@@ -131,12 +131,14 @@ flowchart LR
     M00 -.học song song.-> M15
 ```
 
-## Mục Cloud lab (có phí)
+## Mục Cloud lab (chạy trên máy bạn)
 
-Ba lab tách riêng, trong app nằm ở nhóm **"Cloud lab (có phí)"**, không tính vào tiến độ chính và không bài nào của
-track chính phụ thuộc chúng. Mỗi lab viết sẵn đầy đủ (lý thuyết, bài, lời giải), ghi **chi phí ước tính**, dựng
-**budget alarm** đầu tiên và có bước `destroy` bắt buộc kèm script kiểm không còn tài nguyên tính phí. Thiếu credential
-thì test tự skip và lab chỉ là tài liệu đọc.
+Ba lab tách riêng, trong app nằm ở nhóm **"Cloud lab (chạy trên máy bạn)"**, không tính vào tiến độ chính và không bài nào của
+track chính phụ thuộc chúng. **Không cần tài khoản cloud, không tốn tiền**: mọi bài làm và chấm trên máy bạn bằng mock
+provider, lint IAM, quét secret, bảng chi phí và dữ liệu mẫu. Bài đạt khi các test này xanh.
+
+Test tên `test_live_*` dành cho người đã có tài khoản cloud và muốn thử thật (có phí). Chúng mặc định SKIP; skip là bình
+thường và không ảnh hưởng tới việc hoàn thành lab.
 
 | # | Lab | Nội dung |
 | --- | --- | --- |

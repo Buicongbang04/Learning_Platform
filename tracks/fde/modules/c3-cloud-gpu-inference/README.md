@@ -1,13 +1,17 @@
 # Cloud lab C3: GPU trên cloud cho khách
 
-Khách hỏi "chạy model lớn hơn trên GPU thì tốn bao nhiêu?" trước khi mua card. Lab này thuê **một GPU T4 theo giờ (spot) trên
-AWS, có phí, tuỳ chọn**, chạy LLM bằng llama.cpp, đo tokens/s, đổi ra USD mỗi triệu token và so với máy on-prem của báo cáo
+Khách hỏi "chạy model lớn hơn trên GPU thì tốn bao nhiêu?" trước khi mua card. Lab này thiết kế **một máy GPU T4 thuê theo giờ (spot)
+trên AWS, làm và chấm trên máy bạn**: dựng báo cáo tokens/s từ kết quả llama.cpp mẫu, đổi ra USD mỗi triệu token và so với máy on-prem của báo cáo
 ROI M13. Rủi ro lớn nhất của lab GPU là quên tắt, nên mọi máy có hạn tắt sống qua reboot, trần giá mỗi giờ, hành vi tắt là
 terminate, và một kiểm toán tìm máy GPU thiếu lớp nào.
 
 Phần chấm mặc định chạy offline: `fdecloud.static_check` (mock provider), kiểm user-data hẹn giờ tắt, hàm chi phí mỗi token, đọc
 quota bằng `botocore.stub`, dựng báo cáo từ kết quả `llama-bench` mẫu, kiểm toán trên dữ liệu dựng sẵn. Phần live là opt-in ba
 lớp với trần 10 USD và mặc định skip. **Phần live của lab chưa được kiểm trên cloud thật**: repo chưa có số đo GPU thật nào.
+
+**Không cần tài khoản cloud, không tốn tiền.** Bài đạt khi các test offline xanh. Test `test_live_*` mặc định SKIP và
+không tính vào việc hoàn thành lab; mục 1 và các lệnh `leftovers`, `sweep`, budget chỉ cần làm nếu bạn tự chọn chạy cloud
+thật. Không chạy thật thì đọc chúng như lý thuyết.
 
 Sau lab này bạn sẽ:
 
@@ -17,7 +21,7 @@ Sau lab này bạn sẽ:
 - So chi phí mỗi token giữa GPU cloud và máy on-prem ở cùng mức tải, tìm điểm hoà vốn.
 - Kiểm toán tài khoản tìm máy GPU đang chạy thiếu lớp tự tắt.
 
-## 1. Chuẩn bị tài khoản
+## 1. Chuẩn bị tài khoản (chỉ khi chạy cloud thật)
 
 - Một account AWS riêng cho lab, đăng nhập bằng IAM Identity Center (SSO), không root, không access key dài hạn; cách tạo
   profile như [lab C1 mục 1](../c1-aws-byoc/README.md).
