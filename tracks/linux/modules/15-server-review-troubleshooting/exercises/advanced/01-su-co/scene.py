@@ -155,8 +155,9 @@ def check_dia_day_lai(room, facts, shell):
         raise Miss(f"Chỗ trống đang mất dần: {(used() - before) // 1024} MB trong bốn giây. Vài phút nữa lại đầy.")
     if _show(room, "theo-doi", "ActiveState") != "active":
         raise Miss("Dịch vụ theo-doi không chạy. Công ty vẫn cần nó, chỉ không cần nó ghi quá nhiều.")
+    room.run("systemctl stop theo-doi")
     before = used()
-    room.run("systemctl restart theo-doi")
+    room.run("systemctl start theo-doi")
     time.sleep(3)
     if used() - before > 2048:
         raise Miss("Khởi động lại theo-doi thì nó lại ghi ồ ạt như cũ.")

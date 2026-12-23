@@ -899,8 +899,8 @@ def _review_command(vm: bool) -> None:
         if not vm and (waiting := len(review_queue(results, date.today(), limit=10**6, vm=True))):
             print(f"Chỉ còn {waiting} nhiệm vụ máy ảo tới hạn. Ôn chúng: uv run python -m linuxkit review --vm")
             return
-        entries = results.load()["missions"].values()
-        dates = [entry["due"] for entry in entries if entry["due"]]
+        entries = results.load()["missions"]
+        dates = [entry["due"] for ref, entry in entries.items() if entry["due"] and not ref.startswith(f"{EXAM}#")]
         later = f"Lần tới: {min(dates)}." if dates else "Bạn đã ôn xong mọi thứ đã làm." if entries else "Làm vài bộ bài trước đã."
         print(f"Hôm nay không có nhiệm vụ nào tới hạn ôn. {later}")
         return

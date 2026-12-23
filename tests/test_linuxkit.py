@@ -674,6 +674,14 @@ def test_exam_is_not_reviewed():
     assert [m.id for _, m in linuxkit.review_queue(results, DAY, vm=True)] == ["nguoi-cu"]
 
 
+def test_next_review_date_ignores_the_exam(lab, capsys):
+    results = linuxkit.Results()
+    results.record("m06", "bai-thi", "clean", 5, today=date.today() - timedelta(days=5))
+    results.record("90/basic/01", "tao", "clean", 5)
+    assert linuxkit.main(["review"]) == 0
+    assert (date.today() + timedelta(days=1)).isoformat() in capsys.readouterr().out
+
+
 def test_review_plays_due_missions(image, lab):
     results = linuxkit.Results()
     results.record("90/basic/01", "tao", "clean", 5, today=date.today() - timedelta(days=3))

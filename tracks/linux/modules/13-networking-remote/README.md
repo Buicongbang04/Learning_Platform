@@ -35,7 +35,7 @@ Bộ giao thức TCP/IP chia việc gửi dữ liệu thành bốn tầng. Mỗi
 | Mạng: IP, ICMP | Tới đúng máy, qua nhiều mạng | IP | `ip route`, `ping`, `traceroute` |
 | Liên kết: Ethernet, Wi-Fi | Tới máy kế bên | MAC | `ip link`, `ip neigh` |
 
-**TCP** mở kết nối trước, đánh số từng phần, gửi lại phần mất: web, SSH, cơ sở dữ liệu. **UDP** gửi đi rồi thôi, không báo mất: DNS, DHCP, gọi video. Vì vậy thử cổng UDP bằng `nc -zu` không chắc chắn: im lặng có thể là mở, cũng có thể là bị chặn.
+**TCP** mở kết nối trước, đánh số từng phần, gửi lại phần mất: web, SSH, cơ sở dữ liệu. **UDP** gửi đi rồi thôi, không báo mất: DNS, DHCP, gọi video. Vì vậy thử cổng UDP từ xa không chắc chắn: `nc -vzu` in `succeeded!` cả khi cổng mở lẫn khi gói bị chặn, chỉ cổng đóng mới lộ ra. Muốn chắc thì xem `ss -uln` trên chính máy đó.
 
 ### Địa chỉ
 
@@ -199,7 +199,7 @@ $ curl -s -o /dev/null -w '%{http_code}\n' http://kho:8000
 | `10.20.0.5:80` | Máy gọi tới đúng địa chỉ đó |
 | `127.0.0.1:80`, `[::1]:80` | Chỉ chương trình trên chính máy này |
 
-| Kết quả của `nc` | Nghĩa |
+| Kết quả của `nc` với TCP | Nghĩa |
 | --- | --- |
 | `succeeded` | Có chương trình nghe |
 | `Connection refused` | Tới được máy, không ai nghe ở cổng đó |

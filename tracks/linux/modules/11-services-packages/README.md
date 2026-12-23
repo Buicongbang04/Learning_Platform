@@ -2,7 +2,7 @@
 
 Web server, database, SSH: những thứ chạy mãi ở phía sau được gọi là **dịch vụ**. Trên hầu hết các bản Linux hiện nay, `systemd` khởi động chúng, trông chừng chúng và giữ log của chúng. Module này dạy cách làm việc với systemd, và cách cài phần mềm bằng `apt`.
 
-Từ module này, phòng tập là một **máy ảo** thật. Chuẩn bị một lần bằng `uv run python -m linuxkit prepare --vm`, rồi mở phòng tự do bằng `uv run python -m linuxkit play --vm` và gõ theo các ví dụ. Dấu … trong kết quả là phần sẽ khác trên máy bạn.
+Trong module này, phòng tập là một **máy ảo** thật. Chuẩn bị một lần bằng `uv run python -m linuxkit prepare --vm`, rồi mở phòng tự do bằng `uv run python -m linuxkit play --vm` và gõ theo các ví dụ. Dấu … trong kết quả là phần sẽ khác trên máy bạn.
 
 Sau module này bạn làm được:
 
