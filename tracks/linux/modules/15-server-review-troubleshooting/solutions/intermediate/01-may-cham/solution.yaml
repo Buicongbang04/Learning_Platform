@@ -1,0 +1,24 @@
+bi-giet:
+  type: ["systemctl status anh-nho --no-pager | head -8", "sudo journalctl -k --no-pager | grep -i oom | tail -2", "systemctl show -p MemoryMax anh-nho; systemctl cat anh-nho --no-pager | tail -4", "sudo sed -i 's/^MemoryMax=.*/MemoryMax=250M/' /etc/systemd/system/anh-nho.service.d/gioi-han.conf", "sudo systemctl daemon-reload; sudo systemctl restart anh-nho", "sleep 2; systemctl status anh-nho --no-pager | grep -E 'Active|Memory'"]
+  note: "Bị giết bằng tín hiệu 9 thì chương trình không kịp viết gì. Lời giải thích nằm ở log của kernel. Nới giới hạn hay chữa chỗ tốn RAM là câu hỏi tiếp theo."
+  also: [["sudo rm -r /etc/systemd/system/anh-nho.service.d; sudo systemctl daemon-reload; sudo systemctl restart anh-nho; sleep 2"]]
+  wrong: [["sudo systemctl restart anh-nho"], ["sudo sed -i 's/^MemoryMax=.*/MemoryMax=250M/' /etc/systemd/system/anh-nho.service.d/gioi-han.conf"], ["sudo systemctl reset-failed anh-nho; sudo systemctl start anh-nho"]]
+het-tep:
+  type: ["journalctl -u nhan-anh -n 3 -o cat --no-pager; systemctl show -p LimitNOFILE nhan-anh", "sudo mkdir -p /etc/systemd/system/nhan-anh.service.d", "printf '[Service]\\nLimitNOFILE=4096\\n' | sudo tee /etc/systemd/system/nhan-anh.service.d/zz-tep.conf", "sudo systemctl daemon-reload; sudo systemctl restart nhan-anh", "sleep 0.5; p=$(systemctl show -p MainPID --value nhan-anh); grep 'open files' /proc/$p/limits; sudo ls /proc/$p/fd | wc -l"]
+  note: "Trước khi nới, hỏi xem nó có thật sự cần không: số tệp mở tăng mãi là dấu hiệu quên đóng, nới chỉ kéo dài thời gian."
+  wrong: [["ulimit -n 1024; sudo systemctl restart nhan-anh"], ["echo '* soft nofile 4096' | sudo tee -a /etc/security/limits.conf; echo '* hard nofile 4096' | sudo tee -a /etc/security/limits.conf; sudo systemctl restart nhan-anh"]]
+dia-ban:
+  type: ["sudo pidstat -d 1 2 | tail -8", "sudo pidstat -d -C ghi-so 1 2 | awk '/^Average/ && $3 ~ /^[0-9]+$/ {print $5, $3}' | sort -nr | awk 'NR == 1 {print $2}' > tra-loi.txt", "cat tra-loi.txt"]
+  note: "iostat -x 1 nói đĩa có bận không (%util), pidstat -d nói ai làm nó bận."
+  also: [["for p in $(pgrep -x ghi-so); do a=$(sudo awk '/^write_bytes/ {print $2}' /proc/$p/io); sleep 0.6; b=$(sudo awk '/^write_bytes/ {print $2}' /proc/$p/io); echo $((b - a)) $p; done | sort -nr | awk 'NR == 1 {print $2}' > tra-loi.txt"]]
+  wrong: [["pgrep -x ghi-so > tra-loi.txt"], ["systemctl show -p MainPID --value ghi-so > tra-loi.txt"]]
+bi-ham:
+  type: ["time curl -s http://127.0.0.1:7000; uptime", "systemctl show -p CPUQuotaPerSecUSec tinh-gia; grep throttled /sys/fs/cgroup/system.slice/tinh-gia.service/cpu.stat", "systemctl cat tinh-gia --no-pager | tail -3", "sudo rm /etc/systemd/system/tinh-gia.service.d/tiet-kiem.conf", "sudo systemctl daemon-reload; sudo systemctl restart tinh-gia", "sleep 0.5; time curl -s http://127.0.0.1:7000"]
+  note: "top cho thấy dịch vụ chỉ dùng vài phần trăm CPU, dễ kết luận nhầm là nó không bận. Container bị giới hạn CPU cũng cho đúng triệu chứng này."
+  also: [["sudo sed -i 's/=.*%/=100%/' /etc/systemd/system/tinh-gia.service.d/tiet-kiem.conf; sudo systemctl daemon-reload; sudo systemctl restart tinh-gia"]]
+  wrong: [["sudo systemctl set-property tinh-gia CPUQuota=100%"], ["sudo systemctl restart tinh-gia"], ["sudo renice -n -20 -p $(systemctl show -p MainPID --value tinh-gia)"]]
+dang-cho:
+  type: ["journalctl -u doi-soat -n 3 -o cat --no-pager", "sudo ss -tnp | grep doi-soat", "sudo ss -Htnp state syn-sent | awk '{print $4}' | head -1 > tra-loi.txt", "cat tra-loi.txt"]
+  note: "Chương trình gọi mạng mà không đặt thời hạn sẽ chờ như vậy rất lâu. Lỗi nằm ở cả hai phía: cổng bị chặn, và chương trình không biết bỏ cuộc."
+  also: [["sudo timeout 3 strace -f -e trace=network -p $(systemctl show -p MainPID --value doi-soat) 2>&1 | head -2; echo <<_dung>> > tra-loi.txt"]]
+  wrong: [["sudo ss -Htnp state established | grep doi-soat | awk '{print $4}' > tra-loi.txt"]]

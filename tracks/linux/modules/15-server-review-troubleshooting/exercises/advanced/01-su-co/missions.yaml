@@ -1,0 +1,28 @@
+title: "Sự cố trên trang bán sách"
+room: vm
+missions:
+  - id: trang-502
+    task: "curl http://127.0.0.1/ trả về 502 Bad Gateway. Tìm nguyên nhân và sửa, để trang mở lại được và vẫn mở được sau khi khởi động lại các dịch vụ. Không sửa chương trình."
+    hints:
+      - "502 nghĩa là tầng ngoài còn sống nhưng tầng sau nó không trả lời. Thử từng tầng: curl cổng 8000, rồi cổng 5001."
+      - "journalctl -u ung-dung -n 20 và systemctl status của cả ba. Tầng trong cùng bị hỏng là nơi cần sửa."
+  - id: dia-day-lai
+    task: "Trang lỗi vì /var/lib/ban-sach đầy. Ai đó đã dọn hai lần trong tuần, vài giờ sau lại đầy. Lần này chữa tận gốc: lấy lại chỗ trống, và tắt thứ sinh ra dữ liệu thừa. Tệp don-hang.db và mọi thứ trong anh/ phải còn nguyên. Trang phải mở lại được."
+    hints:
+      - "du -ah /var/lib/ban-sach | sort -h cho biết tệp nào to. fuser hoặc lsof cho biết ai ghi nó."
+      - "Tệp to đó do một dịch vụ khác sinh ra. Đọc cấu hình của dịch vụ đó."
+  - id: sau-khoi-dong
+    task: "Đêm qua máy khởi động lại, từ đó trang bán sách không mở được. Trước đó nó chạy tốt nhiều tháng. Tìm thứ đã không quay lại sau khi khởi động, đưa nó về, và làm sao để lần khởi động sau không gặp nữa."
+    hints:
+      - "Hỏi: cái gì đang chạy được chỉ vì từng có người gõ tay? Dịch vụ chưa enable, đĩa chưa có trong fstab, tham số chưa ghi vào tệp."
+      - "ghi-chu.txt trong thư mục nhà của người trực cũ có thể giúp: /srv/ghi-chu.txt."
+  - id: lai-hong
+    task: "Trang lỗi vì /etc/ban-sach/ung-dung.conf ghi sai cổng của kho hàng. Bạn sửa lại là chạy, nhưng khoảng mười giây sau nó hỏng y như cũ. Tìm thứ đang phá, và sửa để trang chạy ổn định. Việc đồng bộ cấu hình của công ty vẫn phải hoạt động, vì nó còn quản các tệp khác."
+    hints:
+      - "Ai ghi vào tệp đó? systemctl list-timers, hoặc journalctl -f trong lúc chờ nó hỏng lại."
+      - "Tệp được chép từ một nơi khác. Sửa ở nơi đó."
+  - id: hong-dau-tien
+    task: "Trong nửa giờ qua nhiều dịch vụ cùng báo lỗi, và một trong số đó kéo sập những cái còn lại. Dịch vụ nào có dòng lỗi (mức err trở lên) đầu tiên của sự cố? Ghi tên của nó vào tra-loi.txt. Những lỗi lẻ tẻ trước khi sự cố bắt đầu không tính: từ đó tới lỗi kế tiếp cách nhau hơn mười phút."
+    hints:
+      - "journalctl -p err --since -1h -o short-precise xếp mọi dịch vụ theo thời gian."
+      - "Dịch vụ báo nhiều lỗi nhất thường là nạn nhân, không phải thủ phạm."

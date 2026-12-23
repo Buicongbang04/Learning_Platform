@@ -71,8 +71,9 @@ Track được phát hành theo từng giai đoạn. Các module đã có:
 | 12 | [`12-disks-boot`](modules/12-disks-boot/README.md) Đĩa và quá trình khởi động | Thêm ổ đĩa, nới dung lượng, cứu máy không khởi động |
 | 13 | [`13-networking-remote`](modules/13-networking-remote/README.md) Mạng và làm việc từ xa | Vào máy khác bằng khoá, giữ việc chạy trong tmux, mở đúng cổng, tìm chỗ mạng hỏng |
 | 14 | [`14-shell-programming`](modules/14-shell-programming/README.md) Lập trình shell | Viết script nhận mọi tên tệp, báo lỗi đúng, chạy lại an toàn, và tìm lỗi trong script |
+| 15 | [`15-server-review-troubleshooting`](modules/15-server-review-troubleshooting/README.md) Khám máy chủ và tìm lỗi | Khám máy lạ, đọc log đăng nhập, tìm vì sao máy chậm, chữa sự cố tận gốc |
 
-Sắp có: tìm lỗi trên máy chủ, container nhìn từ bên trong.
+Sắp có: container nhìn từ bên trong.
 
 ## Capstone
 

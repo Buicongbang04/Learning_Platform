@@ -198,6 +198,19 @@
         "set -euo pipefail",
         "flock, mv, trap"
       ]
+    },
+    {
+      "id": "15-server-review-troubleshooting",
+      "title": "Khám máy chủ và tìm lỗi",
+      "summary": "Khám một máy lạ trong năm phút, đọc nhật ký đăng nhập, tìm tài nguyên đang thiếu, và lần từ triệu chứng về nguyên nhân gốc. Phòng tập là máy ảo.",
+      "topics": [
+        "Load, RAM, đĩa",
+        "Nhật ký đăng nhập",
+        "OOM, giới hạn",
+        "Quy trình tìm lỗi",
+        "Sự cố nhiều tầng",
+        "Sửa tận gốc"
+      ]
     }
   ],
   "capstone": {
