@@ -1131,6 +1131,9 @@ modules/<id>/solutions/<level>/<NN-slug>/
 - Mỗi module: 2–3 bộ Basic, 1–2 Intermediate, 1 Advanced, ít nhất 4 bộ; mỗi bộ 5–8 nhiệm vụ; README có phần "Bảng tra nhanh".
 - `missions.yaml`: `title`, `sudo` (tuỳ chọn, bật `sudo` trong phòng) và `missions` gồm `id`, `task`, `hints` (1–2 gợi ý; lời giải là mức cuối).
   `<<tên>>` trong đề, gợi ý, lời giải lấy từ dict mà `setup` trả về. Khoá bắt đầu bằng `_` chỉ để chấm.
+- `room: vm` ở mức bộ bài: phòng tập là máy ảo Debian 12 (`linuxvm.py`), có systemd, `sudo` và boot thật, không có card mạng. `disks: [1, 0.5]` gắn thêm đĩa trống
+  (GB) thành `/dev/vdb`, `/dev/vdc`… Mỗi nhiệm vụ mở một máy mới, mất khoảng 6 giây. `sudo`, `without` và `clean_shell` không dùng với máy ảo. Kho `apt` nằm sẵn trong máy,
+  xem `setup/linux/vm/kho-goi.sh`. Mật khẩu root là `lab`. Lý thuyết của module có bộ bài máy ảo cũng được gõ thử trong máy ảo.
 - `without: [nano, perl]` ở mức bộ bài: gỡ các lệnh này khỏi phòng sau khi dựng cảnh, cho bài dạy riêng một công cụ.
 - `clean_shell: true` ở một nhiệm vụ: shell ban đầu không đọc `~/.bashrc`, cho bài mà cảnh dựng đã làm hỏng hoặc đổi tệp đó.
 - `scene.py`: với id `cay-du-an` cần `setup_cay_du_an(room, rng) -> dict` và `check_cay_du_an(room, facts, shell)`. Mọi thứ ngẫu nhiên lấy từ `rng`.

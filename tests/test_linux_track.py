@@ -10,7 +10,8 @@ import pytest
 import yaml
 
 import linuxkit
-from tests.linux_console import check_document, matches
+import linuxvm
+from tests.linux_console import check_document, matches, uses_vm
 from tests.test_fde_track import (
     LEVELS,
     check_exercise,
@@ -140,6 +141,10 @@ def test_module(module):
 def test_theory_commands_are_real(module):
     if subprocess.run(["docker", "info"], capture_output=True).returncode:
         pytest.skip("Cần Docker đang chạy: https://docs.docker.com/engine/install/")
+    if uses_vm(MODULES / module / "README.md"):
+        if not linuxvm.available():
+            pytest.skip(linuxvm.NEED_KVM)
+        linuxvm.ensure_golden()
     linuxkit.ensure_image()
     clean(check_document(MODULES / module / "README.md"))
 

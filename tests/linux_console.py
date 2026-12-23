@@ -16,6 +16,7 @@ import struct
 import sys
 import termios
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import linuxkit
@@ -74,18 +75,20 @@ def split_steps(block: str) -> list[tuple[str, str]]:
     return [(command, output) for command, output in steps]
 
 
-def run_steps(commands: list[str]) -> list[str]:
+def run_steps(commands: list[str], vm: bool = False) -> list[str]:
     """Gõ lần lượt các lệnh trong một phòng tự do, trả về kết quả hiện trên màn hình."""
     outputs = []
-    with linuxkit.Room(sudo=True) as room:
+    with linuxkit.open_room(replace(linuxkit.FREE_ROOM, vm=vm, disks=[1, 1])) as room:
         linuxkit.build_scene(room, "", linuxkit.FREE_ROOM, "")
         term = Terminal(room.shell_argv())
         fcntl.ioctl(term.fd, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 100, 0, 0))
         try:
+            while vm and not room.follow_console():
+                time.sleep(0.05)
             term.until()
             for command in commands:
                 term.type(command)
-                screen = term.until()
+                screen = term.until(timeout=90)
                 shown = screen.rpartition(PROMPT.decode())[0].rpartition("\x1b[?2004l\r")[2].replace("\r\n", "\n").replace("\r", "")
                 outputs.append(ESCAPES.sub("", shown))
                 if ASYNC.search(command):
@@ -104,13 +107,18 @@ def matches(expected: str, actual: str) -> bool:
     return re.fullmatch(pattern, actual) is not None
 
 
+def uses_vm(path: Path) -> bool:
+    """Lý thuyết của module có bộ bài máy ảo thì cũng chạy trong máy ảo."""
+    return any("\nroom: vm\n" in p.read_text(encoding="utf-8") for p in path.parent.glob("exercises/*/*/missions.yaml"))
+
+
 def check_document(path: Path, write: bool = False) -> list[str]:
     """Lỗi của các khối console; `write` thì thay kết quả bằng kết quả thật."""
     errors = []
     sections = re.split(r"(?m)^(?=## )", path.read_text(encoding="utf-8"))
     parsed = [[split_steps(match.group(1)) for match in BLOCK.finditer(section)] for section in sections]
     commands = [line for blocks in parsed for line in ["cd", *(command for block in blocks for command, _ in block)]]
-    actual = iter(run_steps(commands))
+    actual = iter(run_steps(commands, vm=uses_vm(path)))
     for index, (section, blocks) in enumerate(zip(sections, parsed)):
         next(actual)
         filled = []

@@ -27,7 +27,7 @@ import termios
 import threading
 import time
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -253,13 +253,18 @@ class Room:
                     return None
                 self._pending += chunk
         line, _, self._pending = self._pending.partition(b"\n")
+        return self._parse(line) or self.request(stopped)
+
+    def _parse(self, line: bytes) -> tuple[str, Shell] | None:
         try:
             command, shell, self._reply = _parse_request(line)
         except ValueError:
-            return self.request(stopped)
-        if not self.exists(f"/run/lab/replies/{self._reply}"):
-            return self.request(stopped)
-        return command, shell
+            return None
+        return (command, shell) if self.exists(f"/run/lab/replies/{self._reply}") else None
+
+    def ended(self) -> str:
+        """Lý do phòng tự đóng, nếu có điều cần nói với người học."""
+        return ""
 
     def reply(self, text: str) -> None:
         self._exec('timeout 3 bash -c \'[ -p "$1" ] && cat > "$1"\' bash "$1"', f"/run/lab/replies/{self._reply}", stdin=(text + "\n").encode(), check=False)
@@ -268,11 +273,16 @@ class Room:
 def leftovers() -> list[str]:
     out = _docker("ps", "-a", "--filter", f"label={LABEL}", "--format", '{{.Names}} {{.Label "' + LABEL + '"}}').stdout.decode()
     rows = [line.split() for line in out.splitlines()]
-    return sorted(name for name, pid in rows if not Path(f"/proc/{pid}").exists())
+    import linuxvm
+
+    return sorted(name for name, pid in rows if not Path(f"/proc/{pid}").exists()) + linuxvm.leftovers()
 
 
 def clean() -> list[str]:
+    import linuxvm
+
     names = leftovers()
+    linuxvm.clean()
     for name in names:
         _docker("rm", "-f", name, check=False)
     return names
@@ -290,6 +300,8 @@ class Mission:
     sudo: bool = False
     clean_shell: bool = False
     without: list[str] = field(default_factory=list)
+    vm: bool = False
+    disks: list[float] = field(default_factory=list)
     also: list[list[str | dict]] = field(default_factory=list)
     wrong: list[list[str | dict]] = field(default_factory=list)
 
@@ -345,6 +357,8 @@ def load_set(key: str) -> MissionSet:
                 sudo=data.get("sudo", False),
                 clean_shell=item.get("clean_shell", False),
                 without=data.get("without", []),
+                vm=data.get("room") == "vm",
+                disks=data.get("disks", []),
                 also=solution.get("also", []),
                 wrong=solution.get("wrong", []),
             )
@@ -354,6 +368,25 @@ def load_set(key: str) -> MissionSet:
 
 def fill(text: str, facts: dict) -> str:
     return re.sub(r"<<(\w+)>>", lambda match: str(facts[match.group(1)]), text)
+
+
+def open_room(mission: Mission) -> Room:
+    if not mission.vm:
+        return Room(sudo=mission.sudo)
+    import linuxvm
+
+    return linuxvm.VmRoom(disks=mission.disks)
+
+
+def ensure_rooms(missions: Iterable[Mission]) -> None:
+    """Dựng sẵn image hoặc máy ảo gốc mà các nhiệm vụ này cần."""
+    kinds = {mission.vm for mission in missions}
+    if False in kinds:
+        ensure_image()
+    if True in kinds:
+        import linuxvm
+
+        linuxvm.ensure_golden()
 
 
 def build_scene(room: Room, key: str, mission: Mission, seed: str) -> dict:
@@ -507,13 +540,13 @@ class Results:
         return {ref.partition("#")[2] for ref, entry in missions.items() if ref.startswith(f"{set_key}#") and entry["passed"]}
 
 
-def review_queue(results: Results, today: date, limit: int = 10) -> list[tuple[str, Mission]]:
-    """Nhiệm vụ tới hạn ôn: hay sai trước, rồi tới quá hạn lâu nhất."""
+def review_queue(results: Results, today: date, limit: int = 10, vm: bool = False) -> list[tuple[str, Mission]]:
+    """Nhiệm vụ tới hạn ôn: hay sai trước, rồi tới quá hạn lâu nhất. `vm`: lấy cả nhiệm vụ máy ảo."""
     due = [(ref, entry) for ref, entry in results.load()["missions"].items() if entry["due"] and entry["due"] <= today.isoformat()]
     due.sort(key=lambda item: (-item[1]["fails"] - item[1]["reveals"], item[1]["due"]))
     known = set_dirs()
     sets = {key: load_set(key) for key in {ref.partition("#")[0] for ref, _ in due} if key in known}
-    missions = {f"{key}#{mission.id}": (key, mission) for key, loaded in sets.items() for mission in loaded.missions}
+    missions = {f"{key}#{mission.id}": (key, mission) for key, loaded in sets.items() for mission in loaded.missions if vm or not mission.vm}
     return [missions[ref] for ref, _ in due if ref in missions][:limit]
 
 
@@ -523,12 +556,19 @@ def check_set(test_file: str) -> None:
 
     folder = Path(test_file).resolve().parents[1]
     key = next(key for key, (exercise, _) in set_dirs().items() if exercise.resolve() == folder)
+    import linuxvm
+
+    needs_vm = any(mission.vm for mission in load_set(key).missions) and not linuxvm.available()
     if os.environ.get("SOLUTION") == "1":
+        if needs_vm:
+            pytest.skip(linuxvm.NEED_KVM)
         if errors := verify_set(key):
             pytest.fail("\n".join(errors), pytrace=False)
         return
     passed = Results().passed(key)
     missing = [mission.id for mission in load_set(key).missions if mission.id not in passed]
+    if missing and needs_vm:
+        pytest.skip(linuxvm.NEED_KVM)
     if missing:
         pytest.fail(
             f"Còn {len(missing)} nhiệm vụ chưa đạt: {', '.join(missing)}.\n"
@@ -569,7 +609,7 @@ class _Attempt:
         """Trả về next, redo hoặc quit."""
         for number in itertools.count():
             self.started = time.monotonic()
-            with Room(sudo=self.mission.sudo) as room:
+            with open_room(self.mission) as room:
                 action = self.play_room(room, f"{self.seed}:{number}")
             if action != "redo":
                 return action
@@ -593,6 +633,8 @@ class _Attempt:
                     print((SCREEN_RESET if sys.stdout.isatty() else "") + text, flush=True)
                     return action
                 room.reply(text)
+            if room.ended():
+                print(f"{SCREEN_RESET if sys.stdout.isatty() else ''}\n{room.ended()}", flush=True)
             return "quit"
         finally:
             shell.kill()
@@ -769,10 +811,11 @@ def verify_set(key: str, seeds: Iterable[int] = (1, 2, 3)) -> list[str]:
 
     Với seed đầu tiên còn thử các cách khác (`also`, phải đạt) và cách sai hay gặp (`wrong`, phải trượt).
     """
-    ensure_image()
+    missions = load_set(key).missions
+    ensure_rooms(missions)
     seeds = list(seeds)
     errors = []
-    for mission in load_set(key).missions:
+    for mission in missions:
         runs = [(f"seed {seed}", mission.solution, "pass", seed) for seed in seeds]
         runs += [(f"also {n}", lines, "pass", seeds[0]) for n, lines in enumerate(mission.also, 1)]
         runs += [(f"wrong {n}", lines, "miss", seeds[0]) for n, lines in enumerate(mission.wrong, 1)]
@@ -809,10 +852,13 @@ def _need_terminal() -> None:
         raise LabError("Hãy chạy lệnh này trong một cửa sổ terminal.")
 
 
-def _review_command() -> None:
+def _review_command(vm: bool) -> None:
     results = Results()
-    missions = review_queue(results, date.today())
+    missions = review_queue(results, date.today(), vm=vm)
     if not missions:
+        if not vm and (waiting := len(review_queue(results, date.today(), limit=10**6, vm=True))):
+            print(f"Chỉ còn {waiting} nhiệm vụ máy ảo tới hạn. Ôn chúng: uv run python -m linuxkit review --vm")
+            return
         entries = results.load()["missions"].values()
         dates = [entry["due"] for entry in entries if entry["due"]]
         later = f"Lần tới: {min(dates)}." if dates else "Bạn đã ôn xong mọi thứ đã làm." if entries else "Làm vài bộ bài trước đã."
@@ -820,10 +866,10 @@ def _review_command() -> None:
         return
     _need_terminal()
     results.check_writable()
-    ensure_image()
+    ensure_rooms(mission for _, mission in missions)
     print(f"Lượt ôn {len(missions)} nhiệm vụ. Lệnh trong phòng tập: {', '.join(LAB_COMMANDS)}")
     finished = _keep_terminal(lambda: play(missions, results))
-    rest = len(review_queue(results, date.today(), limit=10**6))
+    rest = len(review_queue(results, date.today(), limit=10**6, vm=vm))
     print(f"{'Xong lượt ôn' if finished else 'Đã lưu'}, còn {rest} nhiệm vụ tới hạn hôm nay.")
 
 
@@ -850,14 +896,15 @@ def _stats() -> None:
             print(f"  {ref}  {_duration(seconds[0])} -> {_duration(seconds[-1])}")
 
 
-def _play_command(key: str | None) -> None:
+def _play_command(key: str | None, vm: bool) -> None:
     _need_terminal()
     if key is None:
-        ensure_image()
-        _keep_terminal(lambda: play([("", FREE_ROOM)], None))
+        free = replace(FREE_ROOM, vm=vm, disks=[1, 1] if vm else [])
+        ensure_rooms([free])
+        _keep_terminal(lambda: play([("", free)], None))
         return
     chosen = load_set(key)
-    ensure_image()
+    ensure_rooms(chosen.missions)
     results = Results()
     results.check_writable()
     passed = results.passed(key)
@@ -898,8 +945,10 @@ def _doctor() -> bool:
     print(f"✘ Docker: {problem}" if problem else "✔ Docker")
     print(f"{'✔' if enough else '✘'} RAM {ram:.1f} GB, cần máy từ 4 GB")
     print(f"{'✔' if free >= 5 else '✘'} Ổ đĩa còn trống {free:.1f} GB, cần từ 5 GB")
-    kvm = os.access("/dev/kvm", os.R_OK | os.W_OK)
-    print(f"{'✔' if kvm else '-'} KVM" + ("" if kvm else ": chưa dùng được, chỉ cần từ module 11"))
+    import linuxvm
+
+    kvm = linuxvm.available()
+    print("✔ Máy ảo (KVM và QEMU)" if kvm else f"- Máy ảo: chỉ cần từ module 11. {linuxvm.NEED_KVM}")
     return not problem and enough and free >= 5
 
 
@@ -907,9 +956,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="linuxkit", description="Phòng tập terminal của track Linux")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("doctor", help="kiểm máy có đủ điều kiện không")
-    commands.add_parser("prepare", help="dựng image phòng tập, cần mạng một lần")
-    commands.add_parser("play", help="mở phòng tập").add_argument("set", nargs="?", help="vd. 01/basic/01 hoặc m01; bỏ trống để vào phòng tự do")
-    commands.add_parser("review", help="ôn tối đa 10 nhiệm vụ tới hạn")
+    prepare = commands.add_parser("prepare", help="dựng image phòng tập, cần mạng một lần")
+    prepare.add_argument("--vm", action="store_true", help="dựng thêm máy ảo gốc, cần từ module 11")
+    play_parser = commands.add_parser("play", help="mở phòng tập")
+    play_parser.add_argument("set", nargs="?", help="vd. 01/basic/01 hoặc m01; bỏ trống để vào phòng tự do")
+    play_parser.add_argument("--vm", action="store_true", help="phòng tự do là máy ảo, cho lý thuyết module 11-13")
+    review = commands.add_parser("review", help="ôn tối đa 10 nhiệm vụ tới hạn")
+    review.add_argument("--vm", action="store_true", help="ôn cả nhiệm vụ máy ảo")
     commands.add_parser("stats", help="xem tiến bộ của mình")
     commands.add_parser("leftovers", help="liệt kê phòng tập còn sót")
     commands.add_parser("clean", help="dọn phòng tập còn sót")
@@ -918,12 +971,12 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "doctor":
             return 0 if _doctor() else 1
         if args.command == "prepare":
-            ensure_image()
+            ensure_rooms([FREE_ROOM, *([replace(FREE_ROOM, vm=True)] if args.vm else [])])
             print("Phòng tập đã sẵn sàng.")
         elif args.command == "play":
-            _play_command(args.set)
+            _play_command(args.set, args.vm)
         elif args.command == "review":
-            _review_command()
+            _review_command(args.vm)
         elif args.command == "stats":
             _stats()
         elif args.command == "leftovers":
