@@ -210,7 +210,7 @@ def check_khoa_ssh(room, facts, shell):
             raise Miss(f"SSH đang chạy vẫn nhận mật khẩu: {said}")
     if "invalid" in _sh(room, "sshd -t 2>&1 && echo tot || echo invalid"):
         raise Miss("Cấu hình của sshd có lỗi: lần khởi động sau nó sẽ không lên.")
-    room.run('systemd-run -q --collect --unit=sshd-thu /usr/sbin/sshd -D -p 2299; for i in $(seq 40); do ss -Htln | grep -q ":2299 " && exit; sleep 0.1; done')
+    room.run('systemd-run -q --collect --unit=sshd-thu /usr/sbin/sshd -D -p 2299 -o ListenAddress=0.0.0.0:2299; for i in $(seq 40); do ss -Htln | grep -q ":2299 " && exit; sleep 0.1; done')
     try:
         after = {user: _enter(room, user, key, 2299) for user, key in (("giao", "/root/khoa-giao"), ("root", "/root/khoa-root"))}
         words = " ".join(_enter(room, user, "/khong-co", 2299) for user in ("giao", "root", "hoc"))

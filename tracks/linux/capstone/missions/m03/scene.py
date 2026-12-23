@@ -161,7 +161,7 @@ def check_thanh_dich_vu(room, facts, shell):
         raise Miss("Tài khoản khác vẫn ghi được vào /var/lib/ban-sach.")
     if _show(room, "ban-sach", "NeedDaemonReload") == "yes":
         raise Miss("Tệp unit đã sửa nhưng systemd vẫn đang dùng bản cũ.")
-    if re.fullmatch(r"0|\d+(ms|us)", _show(room, "ban-sach", "RestartUSec")):
+    if _show(room, "ban-sach", "Restart") != "no" and re.fullmatch(r"0|\d+(ms|us)", _show(room, "ban-sach", "RestartUSec")):
         raise Miss("Khi ban-sach chết, systemd bật lại ngay tức khắc, chưa chờ vài giây.")
     room.run('kill -9 "$1"', pid)
     if not _alive(room, "ban-sach", pid):

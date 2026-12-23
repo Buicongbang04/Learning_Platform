@@ -100,7 +100,8 @@ def check_song_tiep(room, facts, shell):
         raise Miss("dem-gio đang bị tạm dừng.")
     ignores = int(_status(room, pid, "SigIgn") or "0", 16) & 1
     group, terminal = room.run('ps -o pgid=,tty= -p "$1"', str(pid)).split()
-    disowned = re.search(r"disown\s+-\w*h", shell.history.rpartition("dem-gio")[2]) or int(group) not in shell.jobs
+    since = re.split(r"dem-gio[^\n;]*?(?<![>&])&(?![>&])", shell.history)[-1]
+    disowned = re.search(r"disown\s+-\w*h", since) or int(group) not in shell.jobs
     if not ignores and terminal != "?" and not disowned:
         raise Miss("dem-gio đang chạy, nhưng sẽ bị dừng khi terminal đóng.")
     if room.run('readlink "/proc/$1/fd/1" || true', str(pid), user="hoc").strip() != "/home/hoc/dem-gio.log":

@@ -329,3 +329,12 @@ def test_qemu_error_is_shown(tmp_path, monkeypatch):
     with pytest.raises(linuxkit.LabError, match="Không mở được máy ảo: .*(memory|RAM)"):
         linuxvm.VmRoom()
     assert not list((tmp_path / "vm").iterdir())
+
+
+def test_console_does_not_log_in_before_the_learner(tmp_path, monkeypatch):
+    monkeypatch.setenv("LINUXKIT_HOME", str(tmp_path))
+    with linuxvm.VmRoom() as room:
+        for _ in range(2):
+            assert room.run("journalctl -b --no-pager | grep -c 'Started serial-getty' || true").strip() == "0"
+            assert room.run("systemctl --failed --no-legend") == ""
+            room.reboot()

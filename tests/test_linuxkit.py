@@ -812,3 +812,13 @@ def test_quit_with_running_jobs_leaves_nothing(game):
     os.waitpid(g.pid, 0)
     assert not [n for n in rooms() if n.startswith(f"linuxkit-{g.pid}-")]
     g.pid = None
+
+
+def test_silent_room_ends_the_play_with_a_reason(image, lab, monkeypatch, capsys):
+    def silent(*_):
+        raise linuxkit.RoomLost("Phòng không trả lời.")
+
+    monkeypatch.setattr(linuxkit.Room, "request", silent)
+    loaded = linuxkit.load_set("90/basic/01")
+    assert not linuxkit.play([("90/basic/01", loaded.missions[0])], None)
+    assert "Phòng không trả lời." in capsys.readouterr().out

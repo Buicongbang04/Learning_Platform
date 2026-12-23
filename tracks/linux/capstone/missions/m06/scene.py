@@ -254,7 +254,7 @@ def _ssh_ok(room):
         return False
     if _sh(room, "find /home/giao /home/giao/.ssh /home/giao/.ssh/authorized_keys -maxdepth 0 -perm /022"):
         return False
-    room.run("mkdir -p /run/sshd; systemd-run -q --collect --unit=sshd-thu /usr/sbin/sshd -D -p 2299; for i in $(seq 30); do ss -Htln | grep -q ':2299 ' && exit; sleep 0.1; done")
+    room.run("mkdir -p /run/sshd; systemd-run -q --collect --unit=sshd-thu /usr/sbin/sshd -D -p 2299 -o ListenAddress=0.0.0.0:2299; for i in $(seq 30); do ss -Htln | grep -q ':2299 ' && exit; sleep 0.1; done")
     try:
         for port in ("22", "2299"):
             if _sh(room, enter, "giao", "/root/khoa-giao", port) != "vao-duoc" or _sh(room, enter, "root", "/root/khoa-root", port) == "vao-duoc":

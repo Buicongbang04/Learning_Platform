@@ -641,7 +641,8 @@ class _Attempt:
         self.watch("start", self.facts)
         shell = subprocess.Popen(room.shell_argv(self.mission.clean_shell), stdin=self.tty, stdout=self.tty, stderr=self.tty)
         try:
-            with contextlib.suppress(RoomLost):
+            lost = ""
+            try:
                 while request := room.request(lambda: shell.poll() is not None or self.stopped()):
                     command, state = request
                     action, text = self.handle(room, command, state)
@@ -651,8 +652,10 @@ class _Attempt:
                         print((SCREEN_RESET if sys.stdout.isatty() else "") + text, flush=True)
                         return action
                     room.reply(text)
-            if room.ended():
-                print(f"{SCREEN_RESET if sys.stdout.isatty() else ''}\n{room.ended()}", flush=True)
+            except RoomLost as error:
+                lost = str(error)
+            if why := room.ended() or lost:
+                print(f"{SCREEN_RESET if sys.stdout.isatty() else ''}\n{why}", flush=True)
             return "quit"
         finally:
             shell.kill()

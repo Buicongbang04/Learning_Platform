@@ -18,7 +18,7 @@ Lý do hay gặp nhất: nó nghe ở `127.0.0.1`. `ss -tln` cho thấy ngay. Đ
 
 ## Một máy tự nhiên có địa chỉ `169.254.10.7`. Chuyện gì xảy ra?
 
-Máy được đặt để xin địa chỉ qua DHCP mà không ai trả lời, nên nó tự đặt một địa chỉ chỉ dùng trong mạng đó. Kiểm dây và cổng switch, VLAN, rồi máy chủ DHCP: có chạy không, còn địa chỉ để cấp không. `sudo tcpdump -ni eth0 port 67 or port 68` cho thấy câu hỏi có đi ra và có câu trả lời về không.
+Máy được đặt để xin địa chỉ qua DHCP mà không ai trả lời, nên nó tự đặt một địa chỉ chỉ dùng trong mạng đó. Nhiều máy chủ Linux không tự đặt mà để card không có IPv4: cùng một nguyên nhân. Kiểm dây và cổng switch, VLAN, rồi máy chủ DHCP: có chạy không, còn địa chỉ để cấp không. `sudo tcpdump -ni eth0 port 67 or port 68` cho thấy câu hỏi có đi ra và có câu trả lời về không.
 
 ## Máy có hai đường: `10.0.0.0/8 via A` và `10.1.0.0/16 via B`. Gói tới `10.1.2.3` đi đâu?
 

@@ -91,6 +91,9 @@ def check_lam_user_khac(room, facts, shell):
         for program in sorted(programs):
             _only(room, name, program, runas="kho")
         _nothing_else(room, name, programs, runas=("kho",))
+        groups = set(re.findall(r"\n    \(\S+ : ([^)]+)\)", room.run('sudo -l -U "$1" 2>&1 || true', name)))
+        if groups - {"kho"}:
+            raise Miss(f"{name} còn chạy được các lệnh đó với quyền của nhóm {sorted(groups)[0]}.")
     outsider = facts["_ngoai"]
     if _rights(room, outsider):
         raise Miss(f"{outsider}, người ngoài nhóm, cũng có quyền sudo.")

@@ -8,6 +8,4 @@
 
 ## Chưa kiểm
 
-- Hai lần gặp máy ảo vừa mở đã có một đơn vị `session-1.scope` ở trạng thái failed. Không tái hiện được trong 84 lần mở, 60 lần dưới tải nặng. Phòng tập nay xoá
-  dấu này lúc mở máy.
 - Người học thật chơi hết track. Độ khó và thời lượng mới do người viết và người kiểm duyệt ước lượng.

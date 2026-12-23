@@ -72,7 +72,7 @@ $ ip neigh
 | --- | --- |
 | `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` | Mạng riêng, không đi ra Internet |
 | `127.0.0.0/8` | Chính máy này |
-| `169.254.0.0/16` | Máy tự đặt khi không xin được địa chỉ |
+| `169.254.0.0/16` | Máy có thể tự đặt khi không xin được địa chỉ |
 
 **IPv6** dài hơn (`2001:db8::20`), viết `::` thay cho một dãy số 0. `fe80::…` là địa chỉ chỉ dùng trong một mạng, card nào cũng tự có. `ping -6`, `ip -6 route` làm việc với nó.
 
@@ -128,7 +128,7 @@ Máy để bàn, điện thoại và phần lớn máy trên cloud không có đ
 | Xem địa chỉ có phải do DHCP cấp | `ip addr`: có chữ `dynamic` và `valid_lft` đếm lùi |
 | Xin lại | `sudo networkctl renew lan0` |
 
-Máy chỉ có địa chỉ `169.254.…` là đã xin mà không ai trả lời: xem dây, VLAN, máy chủ DHCP. Máy chủ thì nên có địa chỉ cố định, hoặc đặt sẵn địa chỉ cho MAC của nó trên máy chủ DHCP.
+Máy chỉ có địa chỉ `169.254.…` là đã xin mà không ai trả lời: xem dây, VLAN, máy chủ DHCP. Nhiều máy chủ Linux, kể cả máy ảo của phòng tập, không tự đặt địa chỉ này: khi đó card chỉ đơn giản là không có IPv4. Máy chủ thì nên có địa chỉ cố định, hoặc đặt sẵn địa chỉ cho MAC của nó trên máy chủ DHCP.
 
 ## 2. Tên và cổng
 
