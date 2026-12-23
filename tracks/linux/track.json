@@ -157,6 +157,12 @@
         "title": "Dọn thư mục dự án",
         "after": "05-find-archive",
         "doc": "capstone/milestones/m01-don-du-an.md"
+      },
+      {
+        "id": "m02",
+        "title": "Điều tra log và sửa cấu hình",
+        "after": "08-editors",
+        "doc": "capstone/milestones/m02-dieu-tra-log.md"
       }
     ]
   }

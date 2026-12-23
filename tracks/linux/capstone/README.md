@@ -18,11 +18,12 @@ flowchart LR
 | Milestone | Sau module | Trạng thái |
 | --- | --- | --- |
 | [M01: Dọn thư mục dự án](milestones/m01-don-du-an.md) | 05 | Đã có |
-| M02–M06 | 08, 11, 13, 14, 16 | Sắp có |
+| [M02: Điều tra log và sửa cấu hình](milestones/m02-dieu-tra-log.md) | 08 | Đã có |
+| M03–M06 | 11, 13, 14, 16 | Sắp có |
 
 ## Cách làm
 
-1. Gõ `uv run python -m linuxkit play m01` ở thư mục gốc của repo.
+1. Gõ `uv run python -m linuxkit play m01` (hoặc `m02`) ở thư mục gốc của repo.
 2. Làm từng việc, gõ `check` để chấm. Bỏ dở lúc nào cũng được, lần sau làm tiếp.
 3. Đạt hết thì mở app và tự đánh dấu hoàn thành milestone.
 

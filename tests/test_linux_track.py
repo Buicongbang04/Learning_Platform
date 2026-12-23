@@ -26,8 +26,8 @@ from tests.test_fde_track import (
 TRACK = Path(__file__).resolve().parents[1] / "tracks" / "linux"
 MODULES = TRACK / "modules"
 READY_MODULES = ["00-introduction", "01-files-navigation", "02-shell-essentials", "03-keyboard-speed", "04-redirects-pipes", "05-find-archive", "06-text-processing", "07-grep-sed-awk", "08-editors", "09-permissions-users", "10-processes"]
-READY_MILESTONES = ["m01"]
-MILESTONE_AFTER = {"m01": "05-find-archive"}
+READY_MILESTONES = ["m01", "m02"]
+MILESTONE_AFTER = {"m01": "05-find-archive", "m02": "08-editors"}
 SET_COUNTS = {"basic": (2, 3), "intermediate": (1, 2), "advanced": (1, 1)}
 TEST_FILE = "from linuxkit import check_set\n\n\ndef test_missions():\n    check_set(__file__)\n"
 QUICK_TABLE = re.compile(r"^#{2,3} .*Bảng tra nhanh", re.M)

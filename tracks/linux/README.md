@@ -70,7 +70,7 @@ lập trình shell, tìm lỗi trên máy chủ, container nhìn từ bên trong
 
 ## Capstone
 
-[Tiếp quản máy chủ của người cũ](capstone/README.md): sáu buổi làm việc trên hệ thống của một cửa hàng sách, không có gợi ý. Đã có M01, làm sau module 05: `uv run python -m linuxkit play m01`.
+[Tiếp quản máy chủ của người cũ](capstone/README.md): sáu buổi làm việc trên hệ thống của một cửa hàng sách, không có gợi ý. Đã có M01 (sau module 05) và M02 (sau module 08): `uv run python -m linuxkit play m01`.
 
 ## Sau track này
 

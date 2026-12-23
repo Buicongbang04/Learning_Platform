@@ -611,8 +611,9 @@ def test_screen_is_restored_after_passing_inside_tmux(game):
     assert screen.index("\x1b[?1049h") < screen.rindex("\x1b[?1049l") < screen.index("✔")
 
 
-def test_capstone_m01(image):
-    assert linuxkit.verify_set("m01") == []
+@pytest.mark.parametrize("milestone", ["m01", "m02"])
+def test_capstone(image, milestone):
+    assert linuxkit.verify_set(milestone) == []
 
 
 def test_sample_set(image):
