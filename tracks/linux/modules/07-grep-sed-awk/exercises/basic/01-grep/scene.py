@@ -51,7 +51,7 @@ def setup_so_dien_thoai(room, rng):
         else:
             rows.append(f"Mã đơn 1{number} của {name}, tổng {rng.randint(100, 900)}000.")
     number = phone()
-    rows += [f"Gấp: {number}", f"Tài khoản 0{rng.randrange(10**12, 10**13)}"]
+    rows += [f"Mã đơn 1{phone()}, mã kho {rng.randint(1, 9)}{phone()[1:]}", f"Gấp: {number}", f"Tài khoản 0{rng.randrange(10**12, 10**13)}"]
     room.put({"thu.txt": _lines(rows)})
     return {"_dung": _lines([*want, number])}
 

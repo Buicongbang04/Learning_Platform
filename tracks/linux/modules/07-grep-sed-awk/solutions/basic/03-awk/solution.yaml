@@ -10,7 +10,7 @@ loc-so:
   wrong: [["awk -F, '$4 <= <<so>> && NR > 1' kho.csv > it.csv"], ["awk -F, '$3 < <<so>>' kho.csv > it.csv"], ["awk '$4 < <<so>>' kho.csv > it.csv"]]
 tong-tien:
   type: ["awk -F, 'NR > 1 {t += $2 * $3} END {print t}' ban.csv > tong.txt"]
-  note: "Dòng tiêu đề là chữ nên được tính là 0, nhưng bỏ nó ra vẫn rõ ràng hơn. Số quá lớn có thể in dạng 1e+10; khi đó dùng printf \"%d\\n\"."
+  note: "Dòng tiêu đề là chữ nên được tính là 0, nhưng bỏ nó ra vẫn rõ ràng hơn. Số quá lớn có thể in dạng 1e+10; khi đó dùng printf \"%.0f\\n\". Đừng dùng %d với mawk: nó dừng ở 2147483647 mà không báo."
   also: [["awk -F, '{t += $2 * $3} END {printf \"%d\\n\", t}' ban.csv > tong.txt"], ["t=0; while IFS=, read -r a b c; do [ $a = ma ] || t=$((t + b * c)); done < ban.csv; echo $t > tong.txt"]]
   wrong: [["awk -F, '{t += $3} END {print t}' ban.csv > tong.txt"], ["awk '{t += $2 * $3} END {print t}' ban.csv > tong.txt"], ["awk -F, '{t += $2 * $3; print t}' ban.csv > tong.txt"]]
 trung-binh:

@@ -85,6 +85,10 @@ def check_trung_binh(room, facts, shell):
 
 def setup_giao_lai(room, rng):
     trips = _trips(rng)
+    for trip in rng.sample(trips[:80], 12):
+        trip.update(tt="HUY", phut=0)
+    for trip in rng.sample(trips[80:], 6):
+        trip.update(tt="HUY", phut=0)
     cancelled = rng.sample([n for n, trip in enumerate(trips[:80]) if trip["tt"] == "HUY"], 6)
     later = rng.sample([n for n, trip in enumerate(trips) if n >= 80 and trip["tt"] == "XONG"], 6)
     for first, second in zip(cancelled, later):

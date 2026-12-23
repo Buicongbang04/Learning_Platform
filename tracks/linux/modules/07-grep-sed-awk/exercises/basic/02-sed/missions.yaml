@@ -25,7 +25,7 @@ missions:
       - "Sau s, ký tự nào cũng làm dấu ngăn cách được: s,cũ,mới,g."
       - "-i.bak sửa tại chỗ và giữ bản cũ với đuôi .bak."
   - id: giua-hai-moc
-    task: "Tệp thu.txt có chữ ký điện tử dài. Ghi vào khoa.txt chỉ phần từ dòng \"-----BEGIN KEY-----\" tới dòng \"-----END KEY-----\", kể cả hai dòng đó."
+    task: "Tệp thu.txt là một bức thư có kèm một khoá dài. Ghi vào khoa.txt chỉ phần từ dòng \"-----BEGIN KEY-----\" tới dòng \"-----END KEY-----\", kể cả hai dòng đó."
     hints:
       - "sed -n '…p': -n tắt việc in mọi dòng, p in những dòng được chọn."
       - "Chọn khoảng bằng /đầu/,/cuối/."

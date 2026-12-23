@@ -8,12 +8,15 @@ def _lines(rows):
 
 
 def setup_theo_khach(room, rng):
-    rows = [(rng.choice(PEOPLE), rng.randint(5, 400) * 1000) for _ in range(90)]
+    small, *others = rng.sample(PEOPLE, len(PEOPLE))
+    rows = [(rng.choice(others), rng.randint(5, 400) * 1000) for _ in range(90)]
+    rows += [(name, 1000000) for name in others] + [(small, 400000), (small, rng.randint(510, 590) * 1000)]
+    rng.shuffle(rows)
     totals = {name: 0 for name, _ in rows}
     for name, amount in rows:
         totals[name] += amount
     while len(set(totals.values())) != len(totals):
-        name = rng.choice(PEOPLE)
+        name = rng.choice(others)
         rows.append((name, 1000))
         totals[name] = totals.get(name, 0) + 1000
     room.put({"ban.csv": _lines(f"{name},{amount}" for name, amount in rows)})
@@ -70,7 +73,7 @@ def check_bo_trung(room, facts, shell):
 
 
 def setup_ti_le(room, rng):
-    counts = dict(zip(rng.sample(["xong", "huy", "cho", "dang_giao", "tra_lai"], 4), rng.sample([4, 12, 25, 47, 63, 108], 4)))
+    counts = dict(zip(rng.sample(["xong", "huy", "cho", "dang_giao", "tra_lai"], 4), [9, 108, *rng.sample([12, 25, 47, 63], 2)]))
     rows = [name for name, count in counts.items() for _ in range(count)]
     rng.shuffle(rows)
     room.put({"trang-thai.txt": _lines(rows)})

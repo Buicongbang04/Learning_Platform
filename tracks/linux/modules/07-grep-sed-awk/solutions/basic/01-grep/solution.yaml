@@ -12,7 +12,7 @@ so-dien-thoai:
   type: ["grep -owE '0[0-9]{9}' thu.txt > so.txt"]
   note: "Không có -w thì mẫu khớp 10 chữ số đầu của một số tài khoản dài."
   also: [["grep -oE '\\b0[0-9]{9}\\b' thu.txt > so.txt"], ["grep -oE '[0-9]+' thu.txt | grep -xE '0[0-9]{9}' > so.txt"], ["tr -cs '0-9' '\\n' < thu.txt | grep -E '^0[0-9]{9}$' > so.txt"]]
-  wrong: [["grep -oE '0[0-9]{9}' thu.txt > so.txt"], ["grep -E '0[0-9]{9}' thu.txt > so.txt"], ["grep -ow '0[0-9]{9}' thu.txt > so.txt"]]
+  wrong: [["grep -owE '[0-9]{10}' thu.txt > so.txt"], ["grep -oE '0[0-9]{9}\\b' thu.txt > so.txt"], ["grep -oE '0[0-9]{9}' thu.txt > so.txt"], ["grep -E '0[0-9]{9}' thu.txt > so.txt"], ["grep -ow '0[0-9]{9}' thu.txt > so.txt"]]
 ngu-canh:
   type: ["grep -A3 --no-group-separator '^SỰ CỐ' may.log > su-co.txt"]
   note: "-B là dòng trước, -C là cả hai phía. Rất tiện khi đọc lỗi kèm stack trace."

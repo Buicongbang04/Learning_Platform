@@ -2,7 +2,7 @@ theo-khach:
   type: ["awk -F, '{t[$1] += $2} END {for (k in t) print k \",\" t[k]}' ban.csv | sort -t, -k2,2nr > kq.csv", "cat kq.csv"]
   note: "Đây là GROUP BY kèm SUM. Thay += $2 bằng ++ thì thành COUNT."
   also: [["awk -F, -v OFS=, '{t[$1] += $2} END {for (k in t) print k, t[k]}' ban.csv | sort -t, -k2nr > kq.csv"]]
-  wrong: [["awk -F, '{t[$1] += $2} END {for (k in t) print k \",\" t[k]}' ban.csv | sort > kq.csv"], ["awk '{t[$1] += $2} END {for (k in t) print k \",\" t[k]}' ban.csv | sort -t, -k2,2nr > kq.csv"], ["awk -F, '{t[$1] = $2} END {for (k in t) print k \",\" t[k]}' ban.csv | sort -t, -k2,2nr > kq.csv"]]
+  wrong: [["awk -F, '{t[$1] += $2} END {for (k in t) print k \",\" t[k]}' ban.csv | sort -t, -k2,2r > kq.csv"], ["awk '{t[$1] += $2} END {for (k in t) print k \",\" t[k]}' ban.csv | sort -t, -k2,2nr > kq.csv"], ["awk -F, '{t[$1] = $2} END {for (k in t) print k \",\" t[k]}' ban.csv | sort -t, -k2,2nr > kq.csv"]]
 dat-nhat:
   type: ["awk -F, '$3 > cao[$1] {cao[$1] = $3; dong[$1] = $0} END {for (k in dong) print dong[k]}' hang.csv | sort > kq.csv"]
   note: "cao[$1] chưa gán thì được coi là 0, nên dòng đầu tiên của mỗi loại luôn thắng."
@@ -22,4 +22,4 @@ ti-le:
   type: ["awk '{d[$1]++} END {for (k in d) printf \"%s %.1f\\n\", k, 100 * d[k] / NR}' trang-thai.txt | sort -k2,2nr > kq.txt", "cat kq.txt"]
   note: "Các tỉ lệ làm tròn riêng có thể cộng lại thành 99.9 hoặc 100.1."
   also: [["sort trang-thai.txt | uniq -c | awk -v n=$(wc -l < trang-thai.txt) '{printf \"%s %.1f\\n\", $2, $1 / n * 100}' | sort -k2 -nr > kq.txt"]]
-  wrong: [["awk '{d[$1]++} END {for (k in d) printf \"%s %.1f\\n\", k, 100 * d[k] / NR}' trang-thai.txt | sort -k2,2r > /tmp/a; sort -k2,2n /tmp/a > kq.txt"], ["awk '{d[$1]++} END {for (k in d) print k, d[k]}' trang-thai.txt | sort -k2,2nr > kq.txt"]]
+  wrong: [["awk '{d[$1]++} END {for (k in d) printf \"%s %.1f\\n\", k, 100 * d[k] / NR}' trang-thai.txt | sort -k2,2r > kq.txt"], ["awk '{d[$1]++} END {for (k in d) print k, d[k]}' trang-thai.txt | sort -k2,2nr > kq.txt"]]

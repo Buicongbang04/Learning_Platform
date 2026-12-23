@@ -24,4 +24,4 @@ Cách khác cũng đạt: rút từng trường bằng `grep -o` rồi ghép l�
 - **Tìm giá trị mà không kèm tên trường.** `HUY` còn nằm trong ghi chú.
 - **Bỏ qua thứ tự thời gian.** Lấy giao của hai danh sách "đã huỷ" và "đã xong" sẽ gồm cả đơn xong trước rồi mới huỷ.
 - **Giá trị sót lại từ dòng trước.** Mảng `f` không tự xoá giữa các dòng. Ở log này dòng nào cũng đủ trường nên không sao; nếu có dòng thiếu trường, thêm `split("", f)` ở đầu.
-- **`.*` tham.** Nó khớp dài nhất có thể. Dùng `[^"]*` để dừng ở dấu nháy đầu tiên.
+- **`.*` tham lam.** Nó khớp dài nhất có thể. Dùng `[^"]*` để dừng ở dấu nháy đầu tiên.

@@ -45,7 +45,7 @@ webshop/README.txt
 | `-o` | Chỉ in phần khớp, mỗi phần một dòng |
 | `-r` | Đi vào mọi tầng thư mục |
 | `-A 3`, `-B 3`, `-C 3` | Thêm 3 dòng sau, trước, cả hai phía |
-| `-F` | Mẫu là chữ thường, không phải biểu thức chính quy |
+| `-F` | Mẫu được hiểu nguyên văn, không phải biểu thức chính quy |
 | `-E` | Biểu thức chính quy mở rộng: `+ ? \| ( ) { }` dùng được ngay |
 
 Exit code của `grep` là 0 khi có dòng khớp, 1 khi không có, 2 khi lỗi. Nhờ vậy dùng được trong điều kiện: `grep -q root /etc/passwd && echo có`.
@@ -179,7 +179,24 @@ $ awk -F, 'NR > 1 {t += $3; n++} END {printf "%.1f\n", t / n}' webshop/sach.csv
 
 `$2 == "NA"` so bằng, `$2 ~ /^29C/` so với regex, `!~` là không khớp. Cả hai vế trông như số thì `awk` so theo số, nếu không thì so theo chữ. Đó là lý do nên loại dòng tiêu đề bằng `NR > 1`.
 
-Trên Debian, `awk` là `mawk`: nhanh, nhưng bản trong phòng tập không hiểu `{3}` trong regex và đếm độ dài chữ có dấu theo byte. Cần hai thứ đó thì cài `gawk`.
+Cần rẽ nhánh bên trong ngoặc nhọn thì dùng `if`:
+
+```console
+$ awk -F, 'NR > 1 {if ($4 == 0) print $2, "hết"; else print $2, $4}' webshop/sach.csv
+Dế Mèn phiêu lưu ký 12
+Số đỏ 3
+Tắt đèn hết
+Lão Hạc 7
+Nhật ký trong tù 3
+```
+
+Trên Debian và Ubuntu, `awk` là `mawk`: nhanh, nhưng bản trong phòng tập có vài khác biệt, và không cái nào báo lỗi:
+
+- Regex không hiểu `{3}`, `\s`, `\b`. Viết `[[:space:]]` thay cho `\s`.
+- `length` đếm byte, nên chữ có dấu dài hơn bạn nghĩ.
+- `printf "%d"` dừng ở 2147483647. Tổng tiền lớn thì dùng `printf "%.0f"`.
+
+Cần những thứ đó thì cài `gawk`.
 
 ## 5. awk: mảng và hai tệp
 
@@ -275,7 +292,7 @@ $ jq -r '.[] | [.ten, .diem] | @csv' d.json
 | Xoá một khối | `sed '/đầu/,/cuối/d' t` |
 | Cột cuối | `awk '{print $NF}' t` |
 | Lọc theo số | `awk -F, '$4 > 100' t` |
-| Tổng một cột | `awk '{t += $2} END {print t}' t` |
+| Tổng một cột | `awk '{t += $2} END {printf "%.0f\n", t}' t` |
 | Gom nhóm và cộng | `awk '{t[$1] += $2} END {for (k in t) print k, t[k]}' t` |
 | Bỏ trùng, giữ thứ tự | `awk '!a[$0]++' t` |
 | Xem JSON cho dễ đọc | `jq . t` |

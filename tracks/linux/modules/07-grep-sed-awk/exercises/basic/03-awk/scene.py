@@ -69,8 +69,8 @@ def check_cot_cuoi(room, facts, shell):
 
 def setup_thieu_cot(room, rng):
     sizes = [5] * 60
-    for number in rng.sample(range(60), 7):
-        sizes[number] = rng.choice([3, 4, 6])
+    for number, size in zip(rng.sample(range(60), 7), [3, 6, 4, 6, *rng.choices([3, 4, 6], k=3)]):
+        sizes[number] = size
     room.put({"nhap.csv": _lines(",".join(str(rng.randint(1, 999)) for _ in range(size)) for size in sizes)})
     return {"_dung": _lines(number for number, size in enumerate(sizes, 1) if size != 5)}
 

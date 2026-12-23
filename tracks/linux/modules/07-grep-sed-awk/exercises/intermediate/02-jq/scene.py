@@ -17,7 +17,7 @@ def _json(data):
 
 
 def setup_lay_truong(room, rng):
-    books = [{"ma": n, "ten": name, "gia": rng.randint(20, 200) * 1000} for n, name in enumerate(rng.sample(BOOKS, 7), 1)]
+    books = [{"ma": n, "ten": name, "gia": rng.randint(20, 200) * 1000} for n, name in enumerate(rng.sample([BOOKS[2], *rng.sample(BOOKS[:2] + BOOKS[3:], 6)], 7), 1)]
     room.put({"sach.json": _json(books)})
     return {"_dung": _lines(book["ten"] for book in books)}
 

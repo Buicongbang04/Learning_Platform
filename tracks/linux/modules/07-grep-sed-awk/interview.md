@@ -7,12 +7,12 @@ chừng mười dòng.
 
 ## `grep`, `grep -E`, `grep -F`, `grep -P` khác nhau thế nào?
 
-`grep` dùng regex cơ bản: `+ ? | ( ) { }` là ký tự thường, muốn có nghĩa đặc biệt phải thêm `\`. `-E` thì chúng có nghĩa đặc biệt ngay. `-F` coi mẫu là chữ thường, hợp khi tìm chuỗi có nhiều dấu chấm hay ngoặc. `-P` dùng cú pháp Perl, có lookahead và khớp không tham lam `.*?`, nhưng không phải bản
+`grep` dùng regex cơ bản: `+ ? | ( ) { }` chỉ là ký tự bình thường, muốn có nghĩa đặc biệt phải thêm `\`. `-E` thì chúng có nghĩa đặc biệt ngay. `-F` hiểu mẫu nguyên văn, hợp khi tìm chuỗi có nhiều dấu chấm hay ngoặc. `-P` dùng cú pháp Perl, có lookahead và khớp không tham lam `.*?`, nhưng không phải bản
 `grep` nào cũng hỗ trợ.
 
 ## Regex tham lam là gì? Cho ví dụ gây lỗi.
 
-`*` và `+` lấy phần dài nhất có thể. Rút giá trị trong nháy từ `a="1" b="2"` bằng `".*"` cho ra `"1" b="2"`. Sửa bằng lớp phủ định: `"[^"]*"`. Cách này chạy trong mọi công cụ, còn `.*?` thì chỉ có ở PCRE.
+`*` và `+` lấy phần dài nhất có thể. Rút giá trị trong nháy từ `a="1" b="2"` bằng `".*"` cho ra `"1" b="2"`. Sửa bằng lớp phủ định: `"[^"]*"`. Cách này chạy trong mọi công cụ. `.*?` có ở PCRE, Python, JavaScript, nhưng `grep -E`, `sed` và `awk` không hiểu nó.
 
 ## Vì sao không nên dùng `ps aux | grep nginx` trong script để biết nginx có chạy không?
 
@@ -25,8 +25,8 @@ Nó ghi đè ngay, không hỏi. Mẫu quá rộng làm hỏng cả tệp. Tôi 
 
 ## Một biến shell chứa dấu `/` làm hỏng lệnh `sed "s/$cu/$moi/"`. Xử lý ra sao?
 
-Đổi dấu ngăn cách sang ký tự không có trong dữ liệu, như `s|$cu|$moi|`. Nhưng đó mới là một nửa: các ký tự `.`, `*`, `[`, `&` trong biến vẫn mang nghĩa đặc biệt. Với dữ liệu không kiểm soát được, tôi dùng công cụ thay chuỗi nguyên văn, ví dụ `${van_ban//"$cu"/$moi}` của Bash, hoặc `python3` với
-`str.replace`.
+Đổi dấu ngăn cách sang ký tự không có trong dữ liệu, như `s|$cu|$moi|`. Nhưng đó mới là một nửa: các ký tự `.`, `*`, `[`, `&` trong biến vẫn mang nghĩa đặc biệt. Với dữ liệu không kiểm soát được, tôi dùng công cụ thay chuỗi nguyên văn, ví dụ `${van_ban//"$cu"/"$moi"}` của Bash, hoặc `python3` với
+`str.replace`. Nháy ở cả hai chỗ đều cần: từ Bash 5.2, dấu `&` không có nháy ở vế thay nghĩa là phần vừa khớp.
 
 ## Viết lệnh `awk` tính tổng cột 3 theo cột 1.
 
@@ -47,7 +47,7 @@ bằng mắt.
 
 ## Trong `jq`, `.[]` và `map(...)` khác nhau thế nào?
 
-`.[]` tách mảng thành một dòng chảy nhiều kết quả riêng, `map(f)` áp `f` rồi gói lại thành mảng. Muốn dùng `length`, `add`, `sort_by` thì cần mảng: `[.[] | select(...)] | length` hoặc `map(select(...)) | length`. Đưa cho lệnh shell phía sau thì cần dòng chảy và `-r`.
+`.[]` tách mảng thành một luồng gồm nhiều kết quả riêng, `map(f)` áp `f` rồi gói lại thành mảng. Muốn dùng `length`, `add`, `sort_by` thì cần mảng: `[.[] | select(...)] | length` hoặc `map(select(...)) | length`. Đưa cho lệnh shell phía sau thì cần luồng kết quả và `-r`.
 
 ## Lọc các request chậm hơn 1 giây từ log mà cột thời gian có dạng `rt=1.234`.
 
@@ -55,5 +55,5 @@ bằng mắt.
 
 ## Lệnh `awk` chạy đúng trên máy bạn nhưng sai trên máy chủ. Bạn nghi gì?
 
-Khác bản `awk`. Ubuntu Desktop hay macOS, Debian, Alpine dùng các bản khác nhau: `gawk`, `mawk`, bản BSD, BusyBox. `mawk` cũ không hiểu `{3}` trong regex, `gensub` và `strftime` không phải bản nào cũng có, `length` có thể đếm byte. Kiểm bằng `readlink -f "$(command -v awk)"`. Script cần tính năng riêng thì gọi thẳng `gawk` và
+Khác bản `awk`. Debian và Ubuntu cài sẵn `mawk`, họ Red Hat dùng `gawk`, macOS dùng bản BSD, Alpine dùng BusyBox. `mawk` cũ không hiểu `{3}` hay `\s` trong regex, `gensub` và `strftime` không phải bản nào cũng có, `length` có thể đếm byte. Kiểm bằng `readlink -f "$(command -v awk)"`. Script cần tính năng riêng thì gọi thẳng `gawk` và
 kiểm nó có tồn tại ngay ở đầu.
