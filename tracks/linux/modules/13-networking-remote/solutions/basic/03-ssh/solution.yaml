@@ -1,0 +1,35 @@
+vao-bang-khoa:
+  type: ["ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/id_ed25519", {"raw": "ssh-copy-id -o StrictHostKeyChecking=accept-new kho\r", "show": "ssh-copy-id kho"}, {"wait": "password:"}, {"raw": "<<mk>>\r", "show": "<<mk>>"}, "ssh kho hostname"]
+  note: "Khoá riêng (không có .pub) không bao giờ rời máy bạn. Khoá dùng thật nên có passphrase, và để ssh-agent nhớ giúp: ssh-add."
+  also: [["ssh-keygen -q -t ed25519 -N 'mat khau' -f ~/.ssh/id_ed25519", {"raw": "ssh -o StrictHostKeyChecking=accept-new kho 'cat >> .ssh/authorized_keys' < ~/.ssh/id_ed25519.pub\r", "show": "chép tay"}, {"wait": "password:"}, {"raw": "<<mk>>\r", "show": "<<mk>>"}, "echo xong"]]
+  wrong: [["ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/id_ed25519"], ["ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/id_ed25519", {"raw": "scp -o StrictHostKeyChecking=accept-new ~/.ssh/id_ed25519.pub kho:.ssh/authorized_keys\r", "show": "đè lên"}, {"wait": "password:"}, {"raw": "<<mk>>\r", "show": "<<mk>>"}, "echo xong"]]
+khoa-bi-tu-choi:
+  type: ["ls -la ~/.ssh", "chmod 600 ~/.ssh/id_ed25519", {"raw": "ssh -o PubkeyAuthentication=no kho 'ls -lad . .ssh .ssh/*; chmod go-w . .ssh .ssh/authorized_keys'\r", "show": "ssh kho 'ls -lad . .ssh .ssh/*; chmod go-w . .ssh .ssh/authorized_keys'"}, {"wait": "password:"}, {"raw": "<<mk>>\r", "show": "<<mk>>"}, "ssh kho hostname"]
+  note: "Phía máy chủ, lý do nằm trong log của sshd: Authentication refused: bad ownership or modes. Phía bạn chỉ thấy nó hỏi mật khẩu."
+  also: [["chmod -R go= ~/.ssh", {"raw": "ssh -o PubkeyAuthentication=no kho\r", "show": "ssh kho"}, {"wait": "password:"}, {"raw": "<<mk>>\r", "show": "<<mk>>"}, {"wait": "hoc@kho"}, {"raw": "chmod 755 ~; chmod 700 ~/.ssh; chmod 600 ~/.ssh/authorized_keys; exit\r", "show": "chmod trên kho"}, {"wait": "closed"}, "ssh kho hostname"]]
+  wrong: [["ssh -o BatchMode=yes kho hostname"], ["rm ~/.ssh/id_ed25519*; ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/id_ed25519"]]
+ten-ngan:
+  type: ["printf 'Host quan\\n    HostName <<dia_chi>>\\n    Port 2222\\n    User giao\\n    IdentityFile ~/.ssh/khoa-quan\\n' >> ~/.ssh/config", "ssh -o StrictHostKeyChecking=accept-new quan 'id -un; hostname'"]
+  note: "scp, rsync và git cũng đọc tệp này: rsync -a quan:anh/ anh/ chạy được luôn."
+  also: [["printf 'Host quan\\nHostName <<dia_chi>>\\nUser giao\\nHost *\\nPort 2222\\nIdentityFile ~/.ssh/khoa-quan\\n' > ~/.ssh/config"]]
+  wrong: [["printf 'Host quan\\n    HostName <<dia_chi>>\\n    User giao\\n    IdentityFile ~/.ssh/khoa-quan\\n' >> ~/.ssh/config"], ["printf 'Host quan\\n    HostName <<dia_chi>>\\n    Port 2222\\n    User giao\\n' >> ~/.ssh/config"], ["alias quan='ssh -p 2222 -i ~/.ssh/khoa-quan giao@<<dia_chi>>'"]]
+lenh-o-xa:
+  type: ["ssh kho 'ls /var/log/quan/*.log | wc -l' > so.txt", "cat so.txt"]
+  note: "Không có dấu nháy thì phần sau | chạy ở máy này. Ở đây kết quả vẫn đúng, nhưng với > hay * thì khác."
+  also: [[{"raw": "ssh kho\r", "show": "ssh kho"}, {"wait": "hoc@kho"}, {"raw": "ls /var/log/quan | grep -c 'log$'; exit\r", "show": "đếm trên kho rồi exit"}, {"wait": "closed"}, "echo <<_dung>> > so.txt"]]
+  wrong: [["ls /var/log/quan/*.log | wc -l > so.txt"], ["ssh kho 'ls /var/log/quan/*.log | wc -l > so.txt'"], ["ssh kho 'ls /var/log/quan | wc -l' > so.txt"]]
+dong-bo:
+  type: ["rsync -avn --delete kho:anh/ anh-kho/", "rsync -a --delete kho:anh/ anh-kho/"]
+  note: "--delete với đường dẫn gõ nhầm sẽ xoá sạch đích. Luôn chạy -n trước."
+  also: [["rm -rf anh-kho; scp -qrp kho:anh anh-kho"], ["rm -rf anh-kho; mkdir anh-kho; ssh kho 'tar -C anh -cf - .' | tar -C anh-kho -xf -"]]
+  wrong: [["rsync -a kho:anh/ anh-kho/"], ["rsync -a --delete kho:anh anh-kho/"], ["rsync -r --delete --checksum kho:anh/ anh-kho/"], ["rsync -a --delete anh-kho/ kho:anh/"]]
+khoa-may-doi:
+  type: [{"raw": "ssh kho\r", "show": "ssh kho"}, {"wait": "failed."}, "ssh-keygen -R kho", {"raw": "ssh kho\r", "show": "ssh kho"}, {"wait": "fingerprint])?"}, {"raw": "yes\r", "show": "dấu vân tay khớp với <<dau>>: yes"}, {"wait": "hoc@kho"}, {"raw": "exit\r", "show": "exit"}, {"wait": "closed"}, "grep -c '' ~/.ssh/known_hosts"]
+  note: "Không ai báo trước mà khoá đổi thì dừng lại hỏi: có thể có người đứng giữa. Gõ thẳng dấu vân tay thay cho yes thì ssh tự so giúp."
+  also: [["ssh-keyscan -t ed25519 kho 2> /dev/null > moi; ssh-keygen -lf moi", "sed -i '/^kho,/d' ~/.ssh/known_hosts; cat moi >> ~/.ssh/known_hosts"]]
+  wrong: [["rm ~/.ssh/known_hosts", "ssh -o StrictHostKeyChecking=accept-new kho hostname"], ["ssh -o StrictHostKeyChecking=no kho hostname"], ["ssh-keygen -R kho; printf 'Host kho\\n StrictHostKeyChecking no\\n' > ~/.ssh/config; ssh kho hostname"]]
+duong-ham:
+  type: ["ssh -fN -L <<cong>>:127.0.0.1:8000 kho", "curl http://127.0.0.1:<<cong>>"]
+  note: "Đóng lại: pkill -f 'ssh -fN'. Cách này vào được cơ sở dữ liệu, trang quản trị ở xa mà không phải mở chúng ra mạng."
+  also: [["ssh -N -L 127.0.0.1:<<cong>>:localhost:8000 kho & sleep 1"]]
+  wrong: [["ssh -fN -L <<cong>>:kho:8000 kho"], ["ssh -fN -L 8000:127.0.0.1:<<cong>> kho"], ["ssh -fN -R <<cong>>:127.0.0.1:8000 kho"]]

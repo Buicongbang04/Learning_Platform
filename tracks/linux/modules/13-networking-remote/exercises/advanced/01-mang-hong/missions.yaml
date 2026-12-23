@@ -1,0 +1,28 @@
+title: "Mạng hỏng ở đâu?"
+room: vm
+missions:
+  - id: tang-duoi
+    task: "Máy web ở <<web>> không ping được từ máy này. Theo thiết kế, card lan0 có địa chỉ <<me>>/24, gateway là <<cong>>. Đúng một thứ trên máy này đang sai so với thiết kế. Tìm và sửa. Chỉ cần cho lần chạy này."
+    hints:
+      - "ip -br addr và ip route cho thấy gần hết. So từng con số với thiết kế."
+      - "ping gateway được mà ping web không được thì xem đường đi. Đến gateway cũng không được thì xem card và địa chỉ. Gói tin cũng có thể bị chặn ngay ở lối ra: sudo nft list ruleset."
+  - id: tang-ten
+    task: "curl http://<<ten>>:8000 không ra trang của quán, dù máy web ở <<web>> vẫn chạy bình thường. Máy chủ DNS của mạng là <<dns>>. Tìm và sửa trên máy này. Chỉ cần cho lần chạy này."
+    hints:
+      - "Thử bằng địa chỉ trước: curl http://<<web>>:8000. Được thì lỗi nằm ở tên."
+      - "So getent hosts TÊN với dig +short @<<dns>> TÊN, rồi xem /etc/hosts và resolvectl status."
+  - id: tang-cong
+    task: "Dịch vụ trang-quan trên máy này phải trả lời các máy khác ở cổng 8000, nhưng máy kho không vào được. Tìm và sửa, để http://<<me>>:8000 mở được từ kho. Tường lửa vẫn phải chặn những cổng khác như hiện nay."
+    hints:
+      - "Thử từ phía kho: sudo ip netns exec kho curl -m 3 http://<<me>>:8000. Từ chối ngay hay im lặng?"
+      - "Dịch vụ có chạy không, ss -tlnp nói nó nghe ở địa chỉ nào, và nft list ruleset có chặn không. Cấu hình của dịch vụ ở /etc/trang-quan.env."
+  - id: mat-o-dau
+    task: "Gói tin tới <<dich>> đi qua vài router rồi mất. Ghi vào tra-loi.txt địa chỉ của router cuối cùng còn trả lời."
+    hints:
+      - "traceroute -n ĐỊA-CHỈ in từng chặng. Dấu * là chặng không trả lời."
+      - "Router ngay sau chặng cuối cùng có trả lời là nơi cần xem."
+  - id: nghe-goi-tin
+    task: "Có một máy cứ vài giây lại gọi vào cổng <<cong>> của máy này. Không có chương trình nào nghe ở đó nên không có log. Tìm địa chỉ của máy đó và ghi vào tra-loi.txt."
+    hints:
+      - "sudo tcpdump -ni lan0 tcp port SỐ in mỗi gói tin một dòng. Ctrl-C để dừng."
+      - "Trong mỗi dòng, bên trái dấu > là nơi gửi: địa chỉ, rồi dấu chấm, rồi cổng."

@@ -1,0 +1,37 @@
+title: "Địa chỉ và đường đi"
+room: vm
+missions:
+  - id: doc-dia-chi
+    task: "Ghi địa chỉ IPv4 của card mạng <<card>>, kèm cả phần /n phía sau, vào tra-loi.txt."
+    hints:
+      - "ip addr liệt kê mọi card, ip -br addr viết gọn mỗi card một dòng."
+      - "Địa chỉ IPv4 nằm sau chữ inet."
+  - id: cung-mang
+    task: "Tệp ds.txt có 8 địa chỉ. Ghi vào gan.txt, giữ nguyên thứ tự, những địa chỉ nằm cùng mạng với card lan0, tức là gửi thẳng tới được mà không qua gateway."
+    hints:
+      - "Nhìn /n của lan0: n bit đầu giống nhau là cùng mạng. Ở đây ranh giới không nằm đúng ở dấu chấm."
+      - "Không muốn tính tay thì hỏi kernel: ip route get ĐỊA-CHỈ. Có chữ via là phải đi qua gateway."
+  - id: duong-di
+    task: "Máy này có nhiều gateway. Gói tin gửi tới <<dich>> sẽ đi qua gateway nào? Ghi địa chỉ của gateway đó vào tra-loi.txt."
+    hints:
+      - "ip route in bảng đường đi. Nhiều dòng cùng khớp thì dòng có mạng hẹp nhất (/n lớn nhất) thắng."
+      - "ip route get ĐỊA-CHỈ cho kernel tự chọn giúp."
+  - id: dia-chi-mac
+    task: "Ghi địa chỉ MAC của máy <<kho>> (cùng mạng với bạn) vào tra-loi.txt."
+    hints:
+      - "Máy bạn chỉ biết MAC của máy nó vừa nói chuyện. ping một gói trước."
+      - "ip neigh là bảng ghi IP nào ứng với MAC nào."
+  - id: dat-dia-chi
+    task: "Card lan0 đang tắt và chưa có địa chỉ. Đặt cho nó địa chỉ <<dia_chi>> trong mạng <<mang>> và bật nó lên, sao cho ping được máy <<kho>>. Chỉ cần cho lần chạy này."
+    hints:
+      - "ip addr add ĐỊA-CHỈ/N dev CARD, và ip link set CARD up. Cả hai cần sudo."
+      - "Quên /N thì máy tưởng mạng chỉ có một mình nó."
+  - id: them-duong
+    task: "Máy web ở <<web>> nằm trong mạng <<mang>>, phía sau router <<router>>. Gateway mặc định không biết đường tới đó nên hiện chưa ping được. Thêm một đường đi cho cả mạng <<mang>> qua router này. Đường mặc định giữ nguyên."
+    hints:
+      - "ip route add MẠNG/N via ĐỊA-CHỈ-ROUTER"
+  - id: giu-lai
+    task: "lan0 đang có địa chỉ <<dia_chi>>/24 và đường mặc định qua <<cong>>, nhưng do ai đó gõ tay: khởi động lại là mất. Viết cấu hình cho systemd-networkd để lần khởi động nào cũng có cả hai."
+    hints:
+      - "Tạo tệp có đuôi .network trong /etc/systemd/network, gồm hai phần [Match] và [Network]."
+      - "[Match] có Name=, [Network] có Address= và Gateway=. sudo networkctl reload để đọc lại, networkctl status lan0 để xem."

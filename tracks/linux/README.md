@@ -69,9 +69,9 @@ Track được phát hành theo từng giai đoạn. Các module đã có:
 | 10 | [`10-processes`](modules/10-processes/README.md) Tiến trình | Tìm và điều khiển tiến trình, chạy nền, lần ra thủ phạm làm máy chậm |
 | 11 | [`11-services-packages`](modules/11-services-packages/README.md) Dịch vụ và gói phần mềm | Điều khiển và viết dịch vụ systemd, đọc journal, cài và ghim gói |
 | 12 | [`12-disks-boot`](modules/12-disks-boot/README.md) Đĩa và quá trình khởi động | Thêm ổ đĩa, nới dung lượng, cứu máy không khởi động |
+| 13 | [`13-networking-remote`](modules/13-networking-remote/README.md) Mạng và làm việc từ xa | Vào máy khác bằng khoá, giữ việc chạy trong tmux, mở đúng cổng, tìm chỗ mạng hỏng |
 
-Sắp có: mạng và SSH,
-lập trình shell, tìm lỗi trên máy chủ, container nhìn từ bên trong.
+Sắp có: lập trình shell, tìm lỗi trên máy chủ, container nhìn từ bên trong.
 
 ## Capstone
 

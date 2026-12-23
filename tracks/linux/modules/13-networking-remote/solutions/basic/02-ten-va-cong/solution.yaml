@@ -1,0 +1,34 @@
+dat-ten:
+  type: ["echo '<<dich>> <<ten>>' | sudo tee -a /etc/hosts", "getent hosts <<ten>>"]
+  note: "/etc/hosts chỉ có tác dụng trên máy này."
+  also: [["sudo sed -i '1i <<dich>>\\t<<ten>> bi-danh' /etc/hosts"]]
+  wrong: [["echo '<<ten>> <<dich>>' | sudo tee -a /etc/hosts"], ["echo '<<dich>> <<ten>>' | sudo tee /etc/hosts"]]
+hoi-dns:
+  type: ["dig @<<dns>> <<ten>>", "dig +short @<<dns>> <<ten>> > tra-loi.txt"]
+  note: "Hỏi thẳng từng máy chủ là cách tách lỗi DNS khỏi lỗi của máy mình."
+  also: [["nslookup <<ten>> <<dns>> | awk '/^Address/ {a=$2} END {print a}' > tra-loi.txt"]]
+  wrong: [["getent hosts <<ten>> | awk '{print $1}' > tra-loi.txt"], ["dig @<<dns>> <<ten>> > tra-loi.txt"]]
+dat-dns:
+  type: ["sudo resolvectl dns lan0 <<dns>>", "resolvectl status lan0", "getent hosts <<ten>>"]
+  note: "Muốn giữ qua khởi động lại: thêm DNS= vào tệp .network, hoặc vào /etc/systemd/resolved.conf."
+  also: [["sudo rm /etc/resolv.conf; echo 'nameserver <<dns>>' | sudo tee /etc/resolv.conf"], ["echo 'DNS=<<dns>>' | sudo tee -a /etc/systemd/resolved.conf; sudo systemctl restart systemd-resolved"]]
+  wrong: [["echo '<<_dung>> <<ten>>' | sudo tee -a /etc/hosts"], ["dig @<<dns>> <<ten>>"]]
+ten-sai:
+  type: ["getent hosts <<ten>>; dig +short <<ten>>", "grep -n '<<ten>>' /etc/hosts", "sudo sed -i 's/ <<ten>>//; /^[0-9.]*[[:space:]]*[a-z-]*$/d' /etc/hosts", "curl -s http://<<ten>>:8000"]
+  note: "Một dòng thêm tạm vào /etc/hosts trong lúc chuyển máy chủ rồi quên: rất hay gặp. Ghi lý do và ngày ngay trên dòng đó."
+  wrong: [["sudo sed -i 's/^.* <<ten>>$/<<_dung>> <<ten>>/' /etc/hosts"], ["sudo sed -i '/quan.lab/d' /etc/hosts"], ["sudo resolvectl flush-caches"]]
+cong-ngoai:
+  type: ["ss -tln", "ss -Htln | awk '{print $4}' | grep -vE '^(127\\.|\\[::1\\])' | grep -oE '[0-9]+$' | sort -nu > ds.txt", "cat ds.txt"]
+  note: "Đây là danh sách cần xem trước khi đưa máy ra Internet. Thứ gì không cần cho máy khác thì cho nghe ở 127.0.0.1."
+  also: [["sudo ss -tlnp | awk 'NR>1 && $4 !~ /^127|::1\\]/ {n=split($4,a,\":\"); print a[n]}' | sort -un > ds.txt"]]
+  wrong: [["ss -Htln | awk '{print $4}' | grep -oE '[0-9]+$' | sort -nu > ds.txt"], ["ss -Htln | awk '{print $4}' | grep '^0.0.0.0' | grep -oE '[0-9]+$' | sort -nu > ds.txt"]]
+ai-giu-cong:
+  type: ["sudo ss -tlnp 'sport = :<<cong>>'", "sudo kill $(sudo ss -Htlnp 'sport = :<<cong>>' | grep -oP 'pid=\\K[0-9]+')", "ss -tln 'sport = :<<cong>>'"]
+  note: "Nếu nó là dịch vụ thì dừng bằng systemctl stop, nếu không systemd có thể bật nó lên lại."
+  also: [["sudo fuser -k <<cong>>/tcp"]]
+  wrong: [["sudo pkill python3"], ["sudo ss -tlnp | grep <<cong>>"]]
+dong-hay-chan:
+  type: ["for p in <<a>> <<b>> <<c>>; do nc -vz -w 2 <<kho>> $p; done", "for p in <<a>> <<b>> <<c>>; do nc -vz -w 2 <<kho>> $p 2>&1 | grep -q 'timed out' && echo $p; done > tra-loi.txt", "cat tra-loi.txt"]
+  note: "Refused: tới được máy, không có ai nghe. Timed out: gói bị bỏ dọc đường hoặc máy không tồn tại."
+  also: [["for p in <<a>> <<b>> <<c>>; do timeout 2 bash -c \"< /dev/tcp/<<kho>>/$p\" 2> /dev/null; [ $? = 124 ] && echo $p; done > tra-loi.txt"]]
+  wrong: [["for p in <<a>> <<b>> <<c>>; do nc -vz -w 2 <<kho>> $p 2>&1 | grep -q refused && echo $p; done > tra-loi.txt"], ["for p in <<a>> <<b>> <<c>>; do nc -z -w 2 <<kho>> $p && echo $p; done > tra-loi.txt"]]

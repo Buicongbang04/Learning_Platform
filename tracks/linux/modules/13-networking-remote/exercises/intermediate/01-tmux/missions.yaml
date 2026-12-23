@@ -1,0 +1,33 @@
+title: "tmux: việc sống tiếp khi bạn rời đi"
+room: vm
+missions:
+  - id: roi-di
+    task: "Việc /usr/local/bin/sao-luu mất nhiều giờ. Chạy nó trong một phiên tmux tên <<ten>>, rồi tách ra khỏi phiên, để nó vẫn chạy tiếp khi bạn đóng terminal."
+    hints:
+      - "tmux new -s TÊN mở phiên có tên."
+      - "Trong phiên, chạy lệnh, rồi Ctrl-B d để tách ra. tmux ls cho xem các phiên còn sống."
+  - id: vao-lai
+    task: "Máy có hai phiên tmux đang chạy. Trong phiên <<ten>>, một chương trình cài đặt đang dừng lại hỏi. Vào phiên đó, đọc câu hỏi, và trả lời đúng điều nó yêu cầu để nó làm xong."
+    hints:
+      - "tmux attach -t TÊN, viết gọn là tmux a -t TÊN."
+      - "Xong thì tách ra bằng Ctrl-B d."
+  - id: cua-so
+    task: "Tạo một phiên tên quan có đúng ba cửa sổ, theo thứ tự tên là: web, log, shell. Cửa sổ log đang chạy tail -f /var/log/quan.log."
+    hints:
+      - "Ctrl-B c mở cửa sổ mới, Ctrl-B , đổi tên cửa sổ hiện tại. Ctrl-B số để chuyển."
+      - "Từ ngoài cũng làm được: tmux new-window -t PHIÊN -n TÊN LỆNH."
+  - id: khung
+    task: "Tạo một phiên tên canh có một cửa sổ chia làm hai khung cạnh nhau (một trái, một phải). Khung bên trái chạy top, khung bên phải để trống ở dấu nhắc shell."
+    hints:
+      - "Ctrl-B % chia trái phải, Ctrl-B \" chia trên dưới."
+      - "Ctrl-B và phím mũi tên để sang khung khác."
+  - id: don-phien
+    task: "Máy có năm phiên tmux. Đóng những phiên mà bên trong chỉ còn shell rảnh. Phiên nào còn chương trình đang chạy thì giữ nguyên."
+    hints:
+      - "tmux ls không nói bên trong có gì. tmux list-panes -a -F '#{session_name} #{pane_current_command}' thì có."
+      - "tmux kill-session -t TÊN đóng một phiên. Phiên có thể có nhiều cửa sổ."
+  - id: cau-hinh
+    task: "Viết ~/.tmux.conf để mọi phiên mới: dùng Ctrl-A làm phím mở đầu thay cho Ctrl-B, bật chuột, giữ <<dong>> dòng cuộn lại, và đánh số cửa sổ từ 1."
+    hints:
+      - "Mỗi dòng một lệnh: set -g TÊN GIÁ-TRỊ. Các tên cần: prefix, mouse, history-limit, base-index."
+      - "Ctrl-A viết là C-a. Bấm Ctrl-A hai lần để gửi nó cho chương trình bên trong: bind C-a send-prefix."

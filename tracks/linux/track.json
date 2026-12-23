@@ -172,6 +172,19 @@
         "LVM",
         "GRUB, cứu máy"
       ]
+    },
+    {
+      "id": "13-networking-remote",
+      "title": "Mạng và làm việc từ xa",
+      "summary": "Địa chỉ, đường đi, DNS, cổng, SSH, rsync, tmux, nftables, và cách tìm chỗ hỏng từng tầng. Các máy khác được giả lập trong cùng máy ảo.",
+      "topics": [
+        "IP, định tuyến",
+        "DNS, cổng",
+        "SSH, rsync, đường hầm",
+        "tmux",
+        "nftables",
+        "Tìm lỗi mạng"
+      ]
     }
   ],
   "capstone": {
