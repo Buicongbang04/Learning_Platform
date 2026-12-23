@@ -1,3 +1,4 @@
+import re
 import time
 
 from linuxkit import Miss
@@ -22,6 +23,11 @@ def _enabled(room, unit):
     return room.run('systemctl is-enabled -- "$1" 2> /dev/null || true', unit).strip()
 
 
+def _at_boot(room, unit):
+    """Unit nằm trong những thứ được kéo theo khi khởi động tới mốc mặc định."""
+    return unit in room.run("systemctl list-dependencies --plain --no-pager default.target").split()
+
+
 def setup_viet_unit(room, rng):
     room.run("useradd -r -s /usr/sbin/nologin dem")
     _program(room, "/opt/dem-khach/chay.py", "import time\nn = 0\nwhile True:\n    n += 1\n    print('khách thứ', n)\n    time.sleep(5)")
@@ -41,6 +47,8 @@ def check_viet_unit(room, facts, shell):
         raise Miss(f"dem-khach đang chạy dưới user {owner}.")
     if _enabled(room, "dem-khach") != "enabled":
         raise Miss("dem-khach sẽ không tự chạy khi khởi động máy.")
+    if not _at_boot(room, "dem-khach.service"):
+        raise Miss("dem-khach gắn vào một mốc mà quá trình khởi động không đi qua. Xem lại WantedBy.")
 
 
 UNIT = "[Unit]\nDescription={what}\n\n[Service]\nExecStart=/usr/local/bin/{name}\n\n[Install]\nWantedBy=multi-user.target\n"
@@ -58,8 +66,11 @@ def check_tu_len_lai(room, facts, shell):
         raise Miss("Tệp unit đã sửa nhưng systemd vẫn đang dùng bản cũ.")
     if _state(room, "chap-chon") != "active":
         raise Miss(f"chap-chon không chạy, trạng thái đang là {_state(room, 'chap-chon')}.")
-    if _show(room, "chap-chon", "Restart") not in ("on-failure", "always", "on-abnormal", "on-abort"):
-        raise Miss("Khi chap-chon chết bất thường, systemd chưa bật nó lại.")
+    policy = _show(room, "chap-chon", "Restart")
+    if policy not in ("on-failure", "always"):
+        raise Miss(f"Restart đang là {policy}: còn kiểu chết bất thường mà systemd không bật nó lại.")
+    if re.fullmatch(r"0|\d+(ms|us)", _show(room, "chap-chon", "RestartUSec")):
+        raise Miss("systemd bật lại ngay tức khắc, chưa chờ vài giây.")
     before = _show(room, "chap-chon", "MainPID")
     room.run('kill -9 "$1"', before)
     end = time.monotonic() + 15
@@ -124,6 +135,8 @@ def check_moi_ngay(room, facts, shell):
         raise Miss("don-rac.timer chưa được bật.")
     if _enabled(room, "don-rac.timer") != "enabled":
         raise Miss("don-rac.timer sẽ không tự bật khi khởi động máy.")
+    if not _at_boot(room, "don-rac.timer"):
+        raise Miss("don-rac.timer gắn vào một mốc mà quá trình khởi động không đi qua. Xem lại WantedBy.")
     calendar = room.run("systemctl show -p TimersCalendar --value don-rac.timer")
     if f"OnCalendar=*-*-* {facts['gio']}:00" not in calendar:
         raise Miss(f"Lịch của timer đang là: {calendar.strip() or 'trống'}")

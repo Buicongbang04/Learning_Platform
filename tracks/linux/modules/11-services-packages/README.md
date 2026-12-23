@@ -60,6 +60,8 @@ Hai câu hỏi độc lập: dịch vụ **đang** chạy không, và nó có **
 | Cả hai | `enable --now`, `disable --now` | |
 | Hỏi | `is-active` | `is-enabled` |
 
+`mask` mạnh hơn `disable`: không ai bật được nữa, kể cả dịch vụ khác. Nó chỉ dùng được cho unit do gói cài. Unit bạn tự viết trong `/etc/systemd/system` thì `disable` rồi xoá tệp.
+
 ```console
 $ systemctl is-active ssh; systemctl is-enabled ssh
 inactive
@@ -118,7 +120,14 @@ lỗi thử
 
 Mức là một trường riêng của mỗi dòng log, từ `emerg` (0) tới `debug` (7). `-p err` không tìm chữ "error" trong nội dung.
 
-Log chỉ sống qua khởi động lại khi có thư mục `/var/log/journal`. Giới hạn dung lượng bằng `SystemMaxUse=200M` trong `/etc/systemd/journald.conf.d/`.
+Log chỉ sống qua khởi động lại khi có thư mục `/var/log/journal`. Giới hạn dung lượng bằng một tệp trong `/etc/systemd/journald.conf.d/`, ví dụ `gioi-han.conf`:
+
+```ini
+[Journal]
+SystemMaxUse=200M
+```
+
+Thiếu dòng `[Journal]` thì journald bỏ qua mà không báo ra màn hình. Sửa xong: `sudo systemctl restart systemd-journald`.
 
 ## 4. Viết unit
 
@@ -159,7 +168,36 @@ Nice=7
 ActiveState=active
 ```
 
-`enable --now` áp cho **timer**. `Persistent=true` chạy bù nếu máy tắt đúng giờ đó. Kiểm lịch:
+### Tệp bổ sung (drop-in)
+
+Unit do gói cài vào nằm ở `/lib/systemd/system` và bị ghi đè khi nâng cấp. Muốn đổi một khoá, đặt tệp bổ sung vào `/etc/systemd/system/TÊN.service.d/`, chỉ ghi phần cần đổi. `sudo systemctl edit TÊN` tạo tệp đó và tự `daemon-reload`; `systemctl cat TÊN` in cả tệp gốc lẫn tệp bổ sung.
+
+```console
+$ sudo mkdir /etc/systemd/system/ngu.service.d
+$ printf '[Service]\nNice=12\n' | sudo tee /etc/systemd/system/ngu.service.d/nice.conf > /dev/null
+$ sudo systemctl daemon-reload; sudo systemctl restart ngu; systemctl show -p Nice ngu
+Nice=12
+```
+
+`ExecStart` là khoá cộng dồn: muốn thay thì ghi `ExecStart=` trống trước, rồi mới ghi dòng mới.
+
+### Timer: chạy theo lịch
+
+Một timer là hai tệp cùng tên: `sao-luu.service` nói **làm gì** (`Type=oneshot`), `sao-luu.timer` nói **khi nào**:
+
+```ini
+[Unit]
+Description=Sao lưu mỗi đêm
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+`Persistent=true` chạy bù nếu máy tắt đúng giờ đó. Bật **timer**, không bật service: `sudo systemctl enable --now sao-luu.timer`. `systemctl list-timers` cho xem lần chạy kế tiếp. Kiểm lịch trước khi dùng:
 
 ```console
 $ systemd-analyze calendar --iterations=1 '*-*-* 02:30:00' | head -2
@@ -219,7 +257,7 @@ Thêm kho ngoài là trao quyền root cho người giữ kho đó: gói chạy 
 | Cập nhật tất cả | `apt update && apt upgrade` | `dnf upgrade` |
 | Tệp của gói nào | `dpkg -S tệp` | `rpm -qf tệp` |
 | Liệt kê tệp của gói | `dpkg -L X` | `rpm -ql X` |
-| Gói đã cài | `apt list --installed` | `dnf list installed` |
+| Gói đã cài | `apt list --installed` | `dnf list --installed` |
 | Định dạng gói | `.deb` | `.rpm` |
 
 **Snap** (Ubuntu) và **Flatpak** đóng gói ứng dụng kèm mọi thư viện nó cần, chạy tách khỏi hệ thống. Được: bản mới trên mọi bản Linux. Mất: tốn chỗ hơn, và phần mềm có hai nguồn cập nhật. Snap tự cập nhật theo lịch của nó, điều cần biết trước khi dùng cho máy chủ. Lệnh cơ bản: `snap find`, `snap install`, `snap list`, `snap remove`.

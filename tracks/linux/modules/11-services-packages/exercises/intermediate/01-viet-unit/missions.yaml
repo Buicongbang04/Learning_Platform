@@ -19,7 +19,7 @@ missions:
     task: "Dịch vụ nen-anh do một gói phần mềm cài vào, tệp unit của nó nằm ở /lib/systemd/system và sẽ bị ghi đè khi nâng cấp. Đặt độ nice của dịch vụ thành <<muc>> mà không sửa tệp đó, và khởi động lại dịch vụ."
     hints:
       - "systemctl edit TÊN tạo một tệp bổ sung (drop-in) ở /etc/systemd/system/TÊN.service.d/."
-      - "Tệp bổ sung chỉ cần phần muốn đổi: [Service] rồi Nice=…"
+      - "Tệp bổ sung chỉ cần phần muốn đổi: [Service] rồi Nice=… Trong systemctl edit, gõ vào giữa hai dòng chú thích ở đầu tệp: mọi thứ bên dưới dòng Lines below this comment will be discarded đều bị bỏ."
   - id: moi-ngay
     task: "Script /usr/local/bin/don-rac cần chạy lúc <<gio>> mỗi ngày bằng systemd timer tên don-rac.timer, chạy dịch vụ don-rac.service. Máy tắt lúc đó thì chạy bù khi bật lại. Bật timer ngay và mỗi khi khởi động."
     hints:

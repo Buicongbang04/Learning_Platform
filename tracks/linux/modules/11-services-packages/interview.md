@@ -15,12 +15,11 @@
 
 ## `Requires` và `After` khác nhau ra sao? Vì sao thường viết cả hai?
 
-`Requires=db` kéo `db` theo, và nếu `db` không lên thì dịch vụ này cũng không. `After=db` chỉ nói thứ tự nếu cả hai cùng được bật. Chỉ có `Requires` thì hai thứ khởi động song song, dịch vụ có thể tìm `db` khi nó chưa sẵn sàng. `Wants` nhẹ hơn `Requires`: kéo theo nhưng không bắt buộc. Kể cả khi có `After`, "đã khởi động" chưa chắc là
-"đã nhận kết nối", nên chương trình vẫn cần tự thử lại.
+`Requires=db` kéo `db` theo. `After=db` nói thứ tự: chờ `db` lên xong rồi mới bật dịch vụ này. Chỉ có `Requires` thì hai thứ bật song song: `db` hỏng sau một giây, dịch vụ này vẫn đã chạy rồi. Có cả hai thì `db` không lên được sẽ chặn dịch vụ này. `Wants` nhẹ hơn `Requires`: kéo theo nhưng không bắt buộc. Kể cả khi có `After`, "đã khởi động" chưa chắc là "đã nhận kết nối", nên chương trình vẫn cần tự thử lại.
 
 ## `Restart=always` có che giấu lỗi không? Bạn đặt thế nào?
 
-Có thể. Dịch vụ chết mỗi phút mà vẫn "active" thì không ai biết. Tôi dùng `Restart=on-failure` với `RestartSec` vài giây, để `StartLimitBurst` chặn vòng lặp vô tận, và theo dõi `NRestarts` (`systemctl show -p NRestarts X`) hoặc cảnh báo từ log.
+Có thể. Dịch vụ chết mỗi phút mà vẫn "active" thì không ai biết. Tôi dùng `Restart=on-failure` với `RestartSec` vài giây, và theo dõi `NRestarts` (`systemctl show -p NRestarts X`) hoặc cảnh báo từ log. Ngưỡng mặc định là 5 lần trong 10 giây, nên với `RestartSec=5` nó không bao giờ chạm và vòng lặp chạy mãi. Muốn systemd bỏ cuộc thì nới khoảng tính, ví dụ `StartLimitIntervalSec=10min` và `StartLimitBurst=5` trong `[Unit]`.
 
 ## Vì sao chương trình chạy tay thì được, chạy bằng systemd thì hỏng?
 

@@ -98,7 +98,7 @@ def check_lan_truoc(room, facts, shell):
 
 
 def setup_gioi_han(room, rng):
-    return {"mb": rng.choice([100, 150, 200, 300]), "_luc": room.run("systemctl show -p ActiveEnterTimestampMonotonic --value systemd-journald").strip()}
+    return {"mb": rng.choice([100, 150, 200, 300])}
 
 
 def check_gioi_han(room, facts, shell):
@@ -108,5 +108,7 @@ def check_gioi_han(room, facts, shell):
         raise Miss("journald chưa có giới hạn nào về dung lượng trên đĩa.")
     if values[-1] != f"{facts['mb']}M":
         raise Miss(f"SystemMaxUse đang là {values[-1]}.")
-    if room.run("systemctl show -p ActiveEnterTimestampMonotonic --value systemd-journald").strip() == facts["_luc"]:
-        raise Miss("Cấu hình đã đúng nhưng journald chưa đọc lại nó.")
+    room.run("journalctl --sync")
+    used = room.run("journalctl -b -o cat SYSLOG_IDENTIFIER=systemd-journald | grep -oP '^System Journal .* max \\K[0-9.]+[A-Z]' | tail -1").strip()
+    if used != f"{facts['mb']}.0M":
+        raise Miss(f"Tệp cấu hình có ghi {facts['mb']}M, nhưng journald đang chạy với giới hạn {used}: nó chưa đọc, hoặc không nhận dòng đó.")

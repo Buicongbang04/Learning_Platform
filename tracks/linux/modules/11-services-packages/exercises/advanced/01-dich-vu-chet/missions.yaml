@@ -15,7 +15,7 @@ missions:
     task: "Dịch vụ bao-cao không lên: log nói Dependency failed. Làm cho cả bao-cao lẫn thứ nó cần cùng chạy."
     hints:
       - "systemctl list-dependencies TÊN hoặc dòng Requires= trong systemctl cat cho biết nó cần gì."
-      - "Xử lý thứ kia trước, như một dịch vụ hỏng độc lập."
+      - "Xử lý thứ kia trước, như một dịch vụ hỏng độc lập. Log của nó in ra đúng dòng cấu hình làm nó dừng."
   - id: tranh-cong
     task: "Dịch vụ web-moi báo Address already in use. Dịch vụ web-cu là bản đã bỏ, không cần nữa. Làm cho web-moi chạy, và vẫn chạy được sau khi khởi động lại máy."
     hints:

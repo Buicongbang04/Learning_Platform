@@ -1,3 +1,4 @@
+import re
 import time
 
 from linuxkit import Miss
@@ -63,7 +64,7 @@ def check_khong_bat(room, facts, shell):
     pid = _running(room, "cua-hang")
     if _owner(room, pid) == "root":
         raise Miss("cua-hang đang chạy bằng root.")
-    if "/opt/cua-hang/chay.py" not in room.run('tr "\\0" " " < "/proc/$1/cmdline"', pid):
+    if "/opt/cua-hang/chay.py" not in room.run('xargs -0 -n 1 readlink -f -- < "/proc/$1/cmdline" || true', pid).split():
         raise Miss("cua-hang đang chạy một chương trình khác.")
 
 
@@ -93,6 +94,9 @@ def check_chet_ngay(room, facts, shell):
     mode = room.run("stat -c %a /etc/don-hang/khoa").strip()
     if mode[-1] != "0":
         raise Miss(f"/etc/don-hang/khoa là tệp bí mật mà đang có quyền {mode}, ai cũng đọc được.")
+    mode = room.run("stat -c %a /var/lib/don-hang").strip()
+    if int(mode[-1]) & 2:
+        raise Miss(f"/var/lib/don-hang đang có quyền {mode}: mọi user trên máy đều sửa được dữ liệu.")
 
 
 def setup_phu_thuoc(room, rng):
@@ -100,7 +104,7 @@ def setup_phu_thuoc(room, rng):
     _program(room, "/usr/local/bin/bao-cao", IDLE)
     _program(room, f"/usr/local/bin/{name}", f"import sys, time\nfor d in open('/etc/{name}.conf'):\n    khoa, _, gia = d.strip().partition('=')\n    if khoa == 'cong' and not gia.isdigit(): sys.exit(f'dòng cong sai: {{gia!r}} không phải số')\nwhile True: time.sleep(3600)")
     room.put({f"/etc/{name}.conf": f"ten={name}\ncong=54o2\n"}, owner="root")
-    _unit(room, f"{name}.service", f"[Unit]\nDescription={name}\n\n[Service]\nType=exec\nExecStartPre=/bin/sh -c '! grep -q ^cong=.*[^0-9] /etc/{name}.conf'\nExecStart=/usr/local/bin/{name}\n\n[Install]\nWantedBy=multi-user.target\n")
+    _unit(room, f"{name}.service", f"[Unit]\nDescription={name}\n\n[Service]\nType=exec\nExecStartPre=/bin/sh -c '! grep -Hn ^cong=.*[^0-9] /etc/{name}.conf'\nExecStart=/usr/local/bin/{name}\n\n[Install]\nWantedBy=multi-user.target\n")
     _unit(room, "bao-cao.service", f"[Unit]\nDescription=Báo cáo\nRequires={name}.service\nAfter={name}.service\n\n[Service]\nExecStart=/usr/local/bin/bao-cao\n\n[Install]\nWantedBy=multi-user.target\n")
     room.run("systemctl daemon-reload; systemctl enable bao-cao; systemctl start bao-cao || true; sleep 0.3")
     return {"_can": name}
@@ -110,6 +114,9 @@ def check_phu_thuoc(room, facts, shell):
     name = facts["_can"]
     if name not in _show(room, "bao-cao", "Requires"):
         raise Miss(f"bao-cao không còn khai báo cần {name}. Đó là quan hệ thật, không nên bỏ.")
+    lines = room.read(f"/etc/{name}.conf").splitlines()
+    if f"ten={name}" not in lines or not any(re.fullmatch(r"cong=\d+", line) for line in lines):
+        raise Miss(f"/etc/{name}.conf cần còn đủ dòng ten={name} và dòng cong= với một số.")
     _running(room, name, 0.5)
     _running(room, "bao-cao", 0.5)
 
@@ -147,5 +154,7 @@ def setup_qua_nhieu_lan(room, rng):
 def check_qua_nhieu_lan(room, facts, shell):
     _running(room, "thu-ngan")
     lines = room.read("/etc/thu-ngan.conf").splitlines()
-    if not any(line.startswith("thue=") for line in lines) or "quay=3" not in lines:
+    if "quay=3" not in lines or "mo_cua=8h" not in lines:
         raise Miss("/etc/thu-ngan.conf bị mất dòng. Gõ redo để làm lại.")
+    if not any(re.fullmatch(r"thue=\d+(\.\d+)?", line) for line in lines):
+        raise Miss("/etc/thu-ngan.conf chưa có dòng thue= với một số. Viết liền, không có dấu cách quanh dấu =.")

@@ -18,7 +18,7 @@ systemctl cat cua-hang           # nó được khai báo thế nào
 | `Address already in use` | Cổng đã có người giữ | `ss -ltnp`, rồi `disable --now` bản cũ |
 | `Start request repeated too quickly` | Chết quá nhiều lần | Sửa nguyên nhân, rồi `reset-failed` |
 
-Cách khác cũng đạt: dùng drop-in thay cho sửa tệp unit; `StateDirectory=` để systemd tự tạo thư mục dữ liệu; `mask` dịch vụ cũ.
+Cách khác cũng đạt: dùng drop-in thay cho sửa tệp unit; `StateDirectory=` để systemd tự tạo thư mục dữ liệu; xoá hẳn tệp unit của dịch vụ cũ rồi `daemon-reload`.
 
 ## Chỗ hay sai
 
