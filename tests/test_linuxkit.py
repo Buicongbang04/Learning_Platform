@@ -781,6 +781,18 @@ def test_shell_reports_jobs(room):
     assert {commands[pid]: state for pid, state in shell.jobs.items()} == {"sleep 301": "Running", "sleep 302": "Stopped"}
 
 
+def test_prompt_found_after_job_notice(room):
+    term = Terminal(room.shell_argv())
+    try:
+        term.until()
+        term.type("sleep 303 &")
+        term.until()
+        term.type("sleep 0.3; kill -STOP %1")
+        assert "Stopped" in term.until(timeout=5)
+    finally:
+        term.close()
+
+
 def test_quit_with_running_jobs_leaves_nothing(game):
     g = game()
     g.do("nohup sleep 500 & sleep 501 &")

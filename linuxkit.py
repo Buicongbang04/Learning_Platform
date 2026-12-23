@@ -40,7 +40,8 @@ LABEL = "linuxkit.pid"
 LAB_COMMANDS = ("task", "check", "hint", "redo", "skip", "quit")
 LEVELS = ("basic", "intermediate", "advanced")
 DETACH_KEYS = ",".join(["ctrl-^", "ctrl-\\"] * 3)
-PROMPT = b"\x1b]133;A\x07\x1b[?2004h"
+PROMPT = b"\x1b]133;A\x07"
+READY = b"\x1b[?2004h"
 PROMPT_WAIT = 30
 MIN_RAM = 3.5
 SCREEN_RESET = "\x1b[?1049l\x1b[?1l\x1b>\x1b[?25h\x1b[?2004l\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[m"
@@ -536,6 +537,11 @@ def check_set(test_file: str) -> None:
         )
 
 
+def at_prompt(screen: bytes) -> bool:
+    """Dấu nhắc đã hiện và Bash đã sẵn sàng nhận phím; giữa hai dấu có thể có thông báo của job."""
+    return READY in screen.partition(PROMPT)[2]
+
+
 def _duration(seconds: float) -> str:
     minutes, rest = divmod(round(seconds), 60)
     return f"{minutes} phút {rest} giây" if minutes else f"{rest} giây"
@@ -675,7 +681,7 @@ class _Typist:
 
     def wait_prompt(self) -> None:
         start, end = len(self.screen), time.monotonic() + PROMPT_WAIT
-        while PROMPT not in self.screen[start:]:
+        while not at_prompt(self.screen[start:]):
             if not select.select([self.master], [], [], max(0, end - time.monotonic()))[0]:
                 raise LabError("chờ dấu nhắc quá lâu")
             self.screen += os.read(self.master, 65536)

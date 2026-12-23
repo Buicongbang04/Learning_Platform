@@ -36,17 +36,17 @@ class Terminal:
             os.chdir(ROOT)
             os.execvpe(argv[0], argv, {**os.environ, **(env or {})})
 
-    def until(self, marker=PROMPT, timeout=30.0) -> str:
+    def until(self, marker=None, timeout=30.0) -> str:
         data, end = b"", time.monotonic() + timeout
-        while marker not in data:
+        while not (linuxkit.at_prompt(data) if marker is None else marker in data):
             if not select.select([self.fd], [], [], max(0, end - time.monotonic()))[0]:
-                raise AssertionError(f"không thấy {marker!r} sau {timeout}s: {data.decode(errors='replace')}")
+                raise AssertionError(f"không thấy {marker or 'dấu nhắc'!r} sau {timeout}s: {data.decode(errors='replace')}")
             try:
                 chunk = os.read(self.fd, 4096)
             except OSError:
                 chunk = b""
             if not chunk:
-                raise AssertionError(f"terminal đóng trước khi thấy {marker!r}: {data.decode(errors='replace')}")
+                raise AssertionError(f"terminal đóng trước khi thấy {marker or 'dấu nhắc'!r}: {data.decode(errors='replace')}")
             data += chunk
         return data.decode(errors="replace")
 
