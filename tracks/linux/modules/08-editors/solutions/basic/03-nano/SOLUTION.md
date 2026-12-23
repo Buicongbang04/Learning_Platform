@@ -12,5 +12,5 @@
 ## Chỗ hay sai
 
 - **Ctrl-Z để hoàn tác.** Trong Nano là Alt-U; Alt-E làm lại. Ctrl-Z đưa Nano xuống nền: gõ `fg` để quay lại.
-- **Ctrl-S làm màn hình đứng im ở vài terminal cũ.** Bấm Ctrl-Q để chạy tiếp.
+- **Tưởng Ctrl-S không làm gì.** Trong Nano 7, nó lưu ngay mà không hỏi tên tệp.
 - **Thoát mà trả lời N khi được hỏi lưu.** Phần đã sửa mất.

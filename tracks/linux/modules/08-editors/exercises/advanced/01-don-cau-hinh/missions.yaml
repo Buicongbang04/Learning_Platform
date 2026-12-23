@@ -4,7 +4,7 @@ missions:
   - id: chuyen-muc
     task: "Trong may-chu.conf, mỗi mục bắt đầu bằng một dòng [tên] và kéo tới ngay trước dòng [tên] kế tiếp. Chuyển trọn mục [<<muc>>] lên ngay trước mục [<<truoc>>]. Nội dung và thứ tự các mục khác giữ nguyên."
     hints:
-      - "d kết hợp được với tìm kiếm: d/^\\[ xoá tới trước dòng khớp kế tiếp."
+      - "Tìm bằng /^\\[tên để đứng đúng đầu dòng của mục. Từ đó, d/^\\[ xoá tới trước dòng mục kế tiếp."
       - "P dán lên phía trên dòng con trỏ đang đứng."
   - id: doi-dia-chi
     task: "Trong may-chu.conf, đổi mọi chỗ ghi <<cu>> thành <<moi>>, trừ những chỗ nằm trong mục [luu-tru]. Mỗi mục bắt đầu bằng dòng [tên] và kéo tới ngay trước dòng [tên] kế tiếp."
@@ -12,7 +12,7 @@ missions:
       - "Thay thành hai lần, mỗi lần một khoảng: từ đầu tệp tới mục đó, và từ sau mục đó tới cuối tệp."
       - "Khoảng dòng nhận cả mẫu: :1,/mẫu/s/…/…/g. Dấu chấm trong địa chỉ cần \\."
   - id: don-chu-thich
-    task: "Trong may-chu.conf, xoá mọi dòng chú thích có chữ TODO, và xoá mọi dòng trống. Chú thích khác và dòng cấu hình có chữ TODO trong giá trị thì giữ."
+    task: "Trong may-chu.conf, xoá mọi dòng chú thích có chữ TODO, và xoá mọi dòng trống, kể cả dòng chỉ có dấu cách. Chú thích khác và dòng cấu hình có chữ TODO trong giá trị thì giữ."
     hints:
       - "Hai lệnh :g riêng cho hai việc."
       - "Dòng chú thích bắt đầu bằng #, có thể thụt vào."
@@ -24,4 +24,4 @@ missions:
   - id: chen-tep
     task: "Tệp gioi-han.txt chứa vài dòng cấu hình. Chèn toàn bộ nội dung đó vào may-chu.conf, ngay dưới dòng [<<muc>>]. Tệp gioi-han.txt giữ nguyên."
     hints:
-      - ":r tệp chèn nội dung một tệp vào dưới dòng con trỏ đang đứng."
+      - ":r tệp chèn nội dung một tệp vào dưới dòng con trỏ đang đứng. Tìm dòng mục bằng /^\\[tên."

@@ -1,6 +1,6 @@
 from linuxkit import Miss, expect_text
 
-PEOPLE = ["Lan Anh", "Quốc Bình", "Minh Đức", "Thu Hoà", "Khánh Linh"]
+PEOPLE = ["Lan Anh", "Quốc Bình", "Minh Đức", "Thu Hằng", "Khánh Linh"]
 
 def _lines(rows):
     return "".join(f"{row}\n" for row in rows)

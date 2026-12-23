@@ -3,7 +3,7 @@
 | Nhiệm vụ | Một cách làm | Cách khác cũng đạt |
 | --- | --- | --- |
 | Khoảng dòng | `:10,20s/cũ/mới/g` | `V` chọn rồi `:s` |
-| Xoá khớp | `:g/\\<DEBUG\\>/d` | `:%!grep -vw DEBUG` |
+| Xoá khớp | `:g/\<DEBUG\>/d` | `:%!grep -vw DEBUG` |
 | Chú thích | Ctrl-V, `8j`, `I# `, Esc | `:10,18s/^/# /` |
 | Macro | `qa … j0q`, `30@a` | `:%s` với nhóm bắt |
 | Xếp khoảng | `:10,20sort` | `:10,20!sort` |

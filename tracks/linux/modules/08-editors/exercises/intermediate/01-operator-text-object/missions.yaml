@@ -4,7 +4,7 @@ missions:
   - id: trong-nhay
     task: "Trong app.js, đổi tiêu đề nằm trong nháy kép ở dòng tieuDe thành: <<moi>>"
     hints:
-      - "ci\" đổi mọi thứ nằm trong cặp nháy kép, dù con trỏ đứng ở đâu trên dòng trước hoặc trong cặp nháy."
+      - "ci\" đổi mọi thứ nằm trong cặp nháy kép, con trỏ đứng trước cặp nháy trên cùng dòng, hay ở bên trong, đều được."
   - id: trong-ngoac
     task: "Trong goi.py, lời gọi ham_<<so>>(...) có danh sách tham số rất dài. Xoá hết tham số, giữ lại cặp ngoặc rỗng: ham_<<so>>()."
     hints:
@@ -25,4 +25,4 @@ missions:
     task: "Trong khai-bao.js, <<so>> dòng bắt đầu bằng let đều thiếu dấu ; ở cuối. Thêm vào từng dòng. Các dòng khác giữ nguyên."
     hints:
       - "Làm trọn vẹn một lần: A; rồi Esc. Dấu . lặp lại đúng lần sửa vừa rồi."
-      - "Xuống dòng kế bằng j rồi bấm . ; hoặc n để tới chỗ khớp kế tiếp rồi bấm . "
+      - "Bấm j để xuống dòng kế, rồi bấm dấu chấm. Hoặc tìm bằng /^let, rồi lần lượt n và dấu chấm."

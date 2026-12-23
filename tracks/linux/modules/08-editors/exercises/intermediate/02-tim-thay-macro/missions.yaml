@@ -20,7 +20,7 @@ missions:
     task: "Tệp ds.txt có <<so>> dòng dạng Tên,số. Biến mỗi dòng thành {\"ten\": \"Tên\", \"so\": số}, với dấu phẩy ở cuối dòng. Ví dụ Lan,5 thành {\"ten\": \"Lan\", \"so\": 5},"
     hints:
       - "qa bắt đầu ghi mọi phím vào ngăn a, q kết thúc. @a phát lại, 20@a phát lại 20 lần."
-      - "Kết thúc macro bằng j và 0 để lần phát sau bắt đầu ở đầu dòng kế."
+      - "Kết thúc macro bằng j và 0 để lần phát sau bắt đầu ở đầu dòng kế. Mở lại tệp thì bấm gg trước: con trỏ nằm ở chỗ lần trước."
   - id: xep-khoang
     task: "Trong mua.md, các dòng từ <<a>> tới <<b>> là một danh sách chưa có thứ tự. Xếp riêng các dòng đó theo bảng chữ cái, phần còn lại giữ nguyên."
     hints:
@@ -28,4 +28,4 @@ missions:
   - id: danh-so
     task: "Trong buoc.txt có <<so>> dòng đều bắt đầu bằng \"0. \". Đổi thành \"1. \", \"2. \", \"3. \"… theo thứ tự."
     hints:
-      - "Chọn các dòng bằng V, rồi g Ctrl-A: dòng đầu cộng 1, dòng thứ hai cộng 2, cứ thế."
+      - "gg về đầu tệp. Chọn các dòng bằng V, rồi g Ctrl-A: dòng đầu cộng 1, dòng thứ hai cộng 2, cứ thế."

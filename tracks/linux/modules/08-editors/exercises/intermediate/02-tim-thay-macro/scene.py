@@ -75,7 +75,7 @@ def check_macro(room, facts, shell):
 
 
 def setup_xep_khoang(room, rng):
-    items = rng.sample(["bánh mì", "cà phê", "đường", "gạo", "hành", "khoai", "muối", "nấm", "ớt", "sữa", "tỏi", "xoài"], rng.randint(8, 12))
+    items = rng.sample(["bánh mì", "cà phê", "dừa", "gạo", "hành", "khoai", "muối", "nấm", "rau", "sữa", "tỏi", "xoài"], rng.randint(8, 12))
     while items == sorted(items):
         rng.shuffle(items)
     head = ["# Đi chợ", "", *[f"Ghi chú {n}" for n in range(rng.randint(1, 5), 0, -1)], ""]

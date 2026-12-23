@@ -10,8 +10,8 @@ Khi sửa tệp, ta di chuyển và chỉnh nhiều hơn là gõ chữ mới. T�
 
 ## Bạn phải sửa một tệp cấu hình trên máy chủ lạ chỉ có `vi`. Những lệnh nào là đủ?
 
-`/chữ` để tìm, `i` hoặc `A` để gõ, `Esc`, `x` và `dd` để xoá, `u` để hoàn tác, `:wq` hoặc `:q!`. Trước khi sửa thì `cp -p tep tep.bak`. Sau khi sửa thì chạy lệnh kiểm cú pháp của dịch vụ (`nginx -t`, `sshd -t`, `visudo -c`) rồi mới nạp lại. Trên máy tối giản, `vi` có thể là `vim.tiny` hoặc BusyBox: không
-có text object, không có hoàn tác nhiều bước.
+`/chữ` để tìm, `i` hoặc `A` để gõ, `Esc`, `x` và `dd` để xoá, `u` để hoàn tác, `:wq` hoặc `:q!`. Trước khi sửa thì `cp -p tep tep.bak`. Sau khi sửa thì chạy lệnh kiểm cú pháp của dịch vụ (`nginx -t`, `sshd -t`, `visudo -c`) rồi mới nạp lại. Trên máy tối giản, `vi` có thể là `vim.tiny`, chạy ở chế độ tương thích nên `u` chỉ
+hoàn tác được một bước, hoặc là bản của BusyBox với ít lệnh hơn. Gõ `:set nocompatible` giúp được với `vim.tiny`.
 
 ## `ciw`, `cw` và `caw` khác nhau thế nào?
 

@@ -32,4 +32,4 @@ Mở terminal ở thư mục gốc của repo và gõ lệnh `play` trong mục 
 
 ## Gợi ý
 
-Phòng của bộ này chỉ có Vim, không có Nano và `sed`. Lỡ tay trong Vim thì bấm `Esc` rồi `u` để hoàn tác; rối quá thì `Esc`, `:q!` để thoát không lưu, hoặc `redo` để làm lại. Bộ này dùng phần 1 và 2 của lý thuyết.
+Phòng của bộ này chỉ có Vim, không có Nano và `sed`. Lỡ tay trong Vim thì bấm `Esc` rồi `u` để hoàn tác; rối quá thì `Esc`, `:q!` để thoát không lưu, hoặc `redo` để làm lại. Đang bật bộ gõ tiếng Việt thì tắt nó sau khi bấm `Esc`: ở chế độ Normal, `dd` sẽ thành `đ` và `:wq` thành `:ưq`. Bộ này dùng phần 1 và 2 của lý thuyết.

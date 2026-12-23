@@ -13,4 +13,4 @@
 
 - **Gõ chữ khi chưa vào chế độ chèn.** Mỗi chữ trở thành một lệnh. Bấm Esc, rồi `u` vài lần.
 - **`:wq` hiện thành chữ trong tệp.** Bạn đang ở chế độ chèn. Esc trước.
-- **`W10: Warning` hoặc "swap file exists".** Tệp đang mở ở nơi khác, hoặc lần trước Vim bị ngắt giữa chừng. Chọn `R` để cứu phần chưa lưu, `Q` để thoát ra xem lại.
+- **"E325: ATTENTION", có swap file.** Tệp đang mở ở nơi khác, hoặc lần trước Vim bị ngắt giữa chừng. Chọn `R` để cứu phần chưa lưu, `Q` để thoát ra xem lại.

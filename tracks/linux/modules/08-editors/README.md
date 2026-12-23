@@ -36,6 +36,8 @@ stateDiagram-v2
 
 **Lạc thì bấm Esc.** Bấm thừa cũng không sao. Từ Normal bạn luôn biết mình đang ở đâu.
 
+**Bộ gõ tiếng Việt** chỉ nên bật khi đang gõ chữ. Ở Normal, kiểu gõ Telex biến `dd` thành `đ`, `:wq` thành `:ưq`, và Vim không hiểu. Bấm Esc xong thì tắt bộ gõ.
+
 | Gõ | Việc |
 | --- | --- |
 | `:w` | Lưu |
@@ -72,6 +74,8 @@ Số đứng trước là số lần: `3dd` cắt ba dòng, `5p` dán năm lần
 | `/chữ`, `n`, `N` | Tìm, chỗ kế, chỗ trước |
 | `*` | Tìm chính từ dưới con trỏ |
 | Ctrl-O, Ctrl-I | Về chỗ vừa rời đi, đi tới lại |
+
+Mở lại một tệp thì Vim đặt con trỏ ở chỗ lần trước. Muốn bắt đầu từ đầu tệp thì `gg`.
 
 Quy tắc: biết số dòng thì `42G`, biết chữ thì `/chữ`, trên cùng dòng thì `f`. Giữ phím `j` là dấu hiệu có cách nhanh hơn.
 
@@ -117,7 +121,7 @@ Học thêm một động từ là dùng được với mọi phạm vi đã bi�
 
 Khoảng dòng còn nhận `.` (dòng này), `$` (dòng cuối), `/mẫu/` (dòng khớp kế tiếp): `:.,$d` xoá từ đây tới hết. Regex của Vim gần với `sed`: `\(` `\)` để bắt nhóm, `\<` `\>` là ranh giới từ.
 
-**Khối chữ nhật.** Ctrl-V, di chuyển để chọn, rồi `I` gõ chữ trước khối, `A` gõ sau khối, `d` xoá khối. Chữ hiện ra ở mọi dòng sau khi bấm Esc. Đây là cách chú thích một loạt dòng.
+**Khối chữ nhật.** Ctrl-V (terminal chiếm phím này để dán thì dùng Ctrl-Q), di chuyển để chọn, rồi `I` gõ chữ trước khối, `A` gõ sau khối, `d` xoá khối. Chữ hiện ra ở mọi dòng sau khi bấm Esc. Đây là cách chú thích một loạt dòng.
 
 **Macro** ghi lại phím đã bấm:
 
@@ -156,7 +160,6 @@ Chương trình khác (`git commit`, `crontab -e`, `visudo`) mở trình soạn 
 ### Vài điều cứu bạn trong Vim
 
 - **"E325: ATTENTION … swap file"**: tệp đang mở ở nơi khác, hoặc lần trước Vim bị ngắt. `R` để cứu bản chưa lưu, `Q` để thoát ra. Cứu xong thì xoá tệp `.swp`.
-- **Màn hình đứng im**: bạn vừa bấm Ctrl-S. Bấm Ctrl-Q.
 - **Vim biến mất**: bạn vừa bấm Ctrl-Z. Gõ `fg`.
 - **Sửa xong mới biết cần root**: `:w !sudo tee % > /dev/null`, hoặc lưu ra `/tmp` rồi `sudo cp`. Lần sau dùng `sudoedit tệp`.
 - **Dán vào bị thụt dòng bậc thang**: `:set paste` trước khi dán, `:set nopaste` sau đó.
@@ -201,4 +204,4 @@ Có tệp này thì Vim trên Debian không nạp `defaults.vim` nữa. Thêm `s
 - [Vim documentation](https://vimhelp.org/), nhất là [motion.txt](https://vimhelp.org/motion.txt.html) và [text-objects](https://vimhelp.org/motion.txt.html#text-objects).
 - [Practical Vim](https://pragprog.com/titles/dnvim2/practical-vim-second-edition/) của Drew Neil.
 - [GNU nano](https://www.nano-editor.org/dist/latest/nano.html).
-- Trong Vim: `:help ci"`, `:help :g`, `:help registers`.
+- Trong Vim: `:help iquote`, `:help :g`, `:help registers`.

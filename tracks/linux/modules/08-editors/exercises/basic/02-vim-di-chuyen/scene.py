@@ -27,7 +27,7 @@ def check_dong_so(room, facts, shell):
 
 
 def setup_tim_tu(room, rng):
-    names = [f"{a}{b}" for a in ["an", "binh", "chi", "dung", "giang", "ha", "khoa", "lan"] for b in range(100, 150)]
+    names = [f"{a}{b}" for a in ["an", "binh", "chi", "dung", "giang", "ha", "khoa", "minh"] for b in range(100, 150)]
     rng.shuffle(names)
     rows = [f"{name} 09{rng.randrange(10**8):08}" for name in names]
     line = rng.randint(150, 390)

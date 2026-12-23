@@ -28,3 +28,4 @@ missions:
     task: "Trong thu.txt, chữ \"<<chu>>\" xuất hiện nhiều lần. Đổi lần xuất hiện thứ ba, tính từ đầu tệp, thành \"<<moi>>\"."
     hints:
       - "Sau khi tìm bằng /, n sang chỗ khớp kế tiếp, N về chỗ trước."
+      - "Mở lại tệp thì con trỏ nằm ở chỗ lần trước. Bấm gg để về đầu tệp rồi mới đếm."
