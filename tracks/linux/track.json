@@ -1,0 +1,10 @@
+{
+  "id": "linux",
+  "name": "Linux",
+  "icon": "terminal",
+  "status": "active",
+  "order": 7,
+  "description": "Luyện điều khiển terminal và các câu lệnh Linux tới mức phản xạ. Mỗi bài là một bộ nhiệm vụ ngắn, gõ lệnh thật trong phòng tập cách ly, chấm tại chỗ và ôn lại chỗ hay sai.",
+  "source": "https://roadmap.sh/linux",
+  "modules": []
+}

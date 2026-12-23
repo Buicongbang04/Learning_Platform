@@ -28,7 +28,7 @@ import threading
 import time
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import yaml
@@ -349,6 +349,13 @@ def tree(room: Room, path: str) -> dict[str, str]:
     return found
 
 
+def next_interval(outcome: str, interval: int | None) -> int | None:
+    """Số ngày tới lần ôn sau; None là thôi ôn."""
+    if outcome == "clean":
+        return {None: 1, 1: 3, 3: 7, 7: 21, 21: None}[interval]
+    return interval or 1 if outcome == "hinted" else 1
+
+
 class Results:
     """Kết quả luyện tập trong một tệp JSON; mỗi lần ghi đều khoá, đọc lại rồi thay tệp."""
 
@@ -370,19 +377,27 @@ class Results:
         print(f"Tệp kết quả bị hỏng, đã cất sang {aside} và bắt đầu tệp mới.")
         return {"missions": {}}
 
-    def record(self, set_key: str, mission_id: str, outcome: str, seconds: float) -> None:
+    def record(
+        self, set_key: str, mission_id: str, outcome: str, seconds: float, missed: bool = False, today: date | None = None
+    ) -> None:
+        """`missed`: lượt này đã trượt ít nhất một lần trước khi đạt, nên vẫn hẹn ôn vào ngày mai."""
+        today = today or date.today()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with open(self.path.with_suffix(".lock"), "w") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             data = self.load()
-            entry = data["missions"].setdefault(
-                f"{set_key}#{mission_id}", {"passed": None, "fails": 0, "reveals": 0, "skips": 0, "seconds": []}
-            )
+            blank = {"passed": None, "fails": 0, "reveals": 0, "skips": 0, "seconds": [], "interval": None, "due": None}
+            entry = data["missions"].setdefault(f"{set_key}#{mission_id}", blank)
             if outcome in ("clean", "hinted"):
-                entry["passed"] = entry["passed"] or date.today().isoformat()
+                entry["passed"] = entry["passed"] or today.isoformat()
                 entry["seconds"].append(round(seconds))
             else:
                 entry[{"failed": "fails", "revealed": "reveals", "skipped": "skips"}[outcome]] += 1
+            early = outcome in ("clean", "hinted") and entry["due"] and entry["due"] > today.isoformat()
+            if outcome != "skipped" and not early:
+                interval = next_interval("failed" if missed else outcome, entry["interval"])
+                entry["interval"] = interval or entry["interval"]
+                entry["due"] = interval and (today + timedelta(days=interval)).isoformat()
             temporary = self.path.with_suffix(".tmp")
             temporary.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
             os.replace(temporary, self.path)
@@ -390,6 +405,36 @@ class Results:
     def passed(self, set_key: str) -> set[str]:
         missions = self.load()["missions"]
         return {ref.partition("#")[2] for ref, entry in missions.items() if ref.startswith(f"{set_key}#") and entry["passed"]}
+
+
+def review_queue(results: Results, today: date, limit: int = 10) -> list[tuple[str, Mission]]:
+    """Nhiệm vụ tới hạn ôn: hay sai trước, rồi tới quá hạn lâu nhất."""
+    due = [(ref, entry) for ref, entry in results.load()["missions"].items() if entry["due"] and entry["due"] <= today.isoformat()]
+    due.sort(key=lambda item: (-item[1]["fails"] - item[1]["reveals"], item[1]["due"]))
+    known = set_dirs()
+    sets = {key: load_set(key) for key in {ref.partition("#")[0] for ref, _ in due} if key in known}
+    missions = {f"{key}#{mission.id}": (key, mission) for key, loaded in sets.items() for mission in loaded.missions}
+    return [missions[ref] for ref, _ in due if ref in missions][:limit]
+
+
+def check_set(test_file: str) -> None:
+    """Dùng trong tests/test_missions.py: đọc kết quả luyện tập, hoặc tự gõ lời giải mẫu khi SOLUTION=1."""
+    import pytest
+
+    folder = Path(test_file).resolve().parents[1]
+    key = next(key for key, (exercise, _) in set_dirs().items() if exercise.resolve() == folder)
+    if os.environ.get("SOLUTION") == "1":
+        if errors := verify_set(key):
+            pytest.fail("\n".join(errors), pytrace=False)
+        return
+    passed = Results().passed(key)
+    missing = [mission.id for mission in load_set(key).missions if mission.id not in passed]
+    if missing:
+        pytest.fail(
+            f"Còn {len(missing)} nhiệm vụ chưa đạt: {', '.join(missing)}.\n"
+            f"Mở terminal ở thư mục repo và làm tiếp: uv run python -m linuxkit play {key}",
+            pytrace=False,
+        )
 
 
 def _duration(seconds: float) -> str:
@@ -409,10 +454,11 @@ class _Attempt:
         self.key, self.mission, self.results, self.label = key, mission, results, label
         self.seed, self.tty, self.watch = seed, tty, watch
         self.opened = 0
+        self.missed = False
 
     def record(self, outcome: str) -> None:
         if self.results:
-            self.results.record(self.key, self.mission.id, outcome, time.monotonic() - self.started)
+            self.results.record(self.key, self.mission.id, outcome, time.monotonic() - self.started, self.missed)
 
     def run(self) -> str:
         """Trả về next, redo hoặc quit."""
@@ -468,6 +514,7 @@ class _Attempt:
             self.mission.check(room, self.facts, state)
         except Miss as miss:
             self.record("failed")
+            self.missed = True
             self.watch("miss", str(miss))
             return "", f"✘ {miss}"
         except Exception as error:
@@ -541,6 +588,8 @@ class _Typist:
 
     def steps(self) -> None:
         _, facts = self.wait_event()
+        for text in (*self.mission.hints, _solution_text(self.mission, facts)):
+            fill(text, facts)
         self.wait_prompt()
         os.write(self.master, b"check\n")
         event, detail = self.wait_event()
@@ -567,10 +616,12 @@ class _Typist:
             self.error = str(error)
         finally:
             os.write(self.master, b"\x03quit\n")
-            self.drain(1)
+            while not self.done.is_set():
+                self.drain(0.05)
 
     def run(self, seed: str) -> str:
         self.master, slave = pty.openpty()
+        self.done = threading.Event()
         driver = threading.Thread(target=self.drive)
         driver.start()
         try:
@@ -580,6 +631,7 @@ class _Typist:
             self.events.put(("error", str(error)))
             self.error = str(error)
         finally:
+            self.done.set()
             driver.join()
             os.close(slave)
             os.close(self.master)
@@ -607,9 +659,51 @@ def _no_grading(room: Room, facts: dict, shell: Shell) -> None:
     raise Miss("Phòng tự do không chấm. Muốn làm bài: linuxkit play 01/basic/01")
 
 
-def _play_command(key: str | None) -> None:
+def _need_terminal() -> None:
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
         raise LabError("Hãy chạy lệnh này trong một cửa sổ terminal.")
+
+
+def _review_command() -> None:
+    results = Results()
+    missions = review_queue(results, date.today())
+    if not missions:
+        dates = [entry["due"] for entry in results.load()["missions"].values() if entry["due"]]
+        print(f"Hôm nay không có nhiệm vụ nào tới hạn ôn. {f'Lần tới: {min(dates)}.' if dates else 'Làm vài bộ bài trước đã.'}")
+        return
+    _need_terminal()
+    ensure_image()
+    print(f"Lượt ôn {len(missions)} nhiệm vụ. Lệnh trong phòng tập: {', '.join(LAB_COMMANDS)}")
+    finished = _keep_terminal(lambda: play(missions, results))
+    rest = len(review_queue(results, date.today(), limit=10**6))
+    print(f"{'Xong lượt ôn' if finished else 'Đã lưu'}, còn {rest} nhiệm vụ tới hạn hôm nay.")
+
+
+def _stats() -> None:
+    entries = Results().load()["missions"]
+    if not entries:
+        print("Chưa có kết quả nào. Bắt đầu: uv run python -m linuxkit play 00/basic/01")
+        return
+    print("Bộ bài đã làm")
+    for key in set_dirs():
+        if any(ref.startswith(f"{key}#") for ref in entries):
+            loaded = load_set(key)
+            done = sum(1 for m in loaded.missions if entries.get(f"{key}#{m.id}", {}).get("passed"))
+            print(f"  {'✔' if done == len(loaded.missions) else ' '} {key}  {done}/{len(loaded.missions)}  {loaded.title}")
+    trouble = sorted(((e["fails"] + e["reveals"], ref) for ref, e in entries.items() if e["fails"] + e["reveals"]), reverse=True)
+    if trouble:
+        print("Hay vướng nhất (số lần check trượt và xem lời giải)")
+        for count, ref in trouble[:5]:
+            print(f"  {ref}  {count} lần")
+    again = [(ref, e["seconds"]) for ref, e in entries.items() if len(e["seconds"]) > 1]
+    if again:
+        print("Thời gian lần đầu và lần gần nhất")
+        for ref, seconds in again:
+            print(f"  {ref}  {_duration(seconds[0])} -> {_duration(seconds[-1])}")
+
+
+def _play_command(key: str | None) -> None:
+    _need_terminal()
     if key is None:
         ensure_image()
         task = "Phòng tự do: gõ thử thoải mái, máy của bạn không bị ảnh hưởng. Gõ quit để thoát."
@@ -660,6 +754,8 @@ def main(argv: list[str] | None = None) -> int:
     commands.add_parser("doctor", help="kiểm máy có đủ điều kiện không")
     commands.add_parser("prepare", help="dựng image phòng tập, cần mạng một lần")
     commands.add_parser("play", help="mở phòng tập").add_argument("set", nargs="?", help="vd. 01/basic/01 hoặc m01; bỏ trống để vào phòng tự do")
+    commands.add_parser("review", help="ôn tối đa 10 nhiệm vụ tới hạn")
+    commands.add_parser("stats", help="xem tiến bộ của mình")
     commands.add_parser("leftovers", help="liệt kê phòng tập còn sót")
     commands.add_parser("clean", help="dọn phòng tập còn sót")
     args = parser.parse_args(argv)
@@ -671,6 +767,10 @@ def main(argv: list[str] | None = None) -> int:
             print("Phòng tập đã sẵn sàng.")
         elif args.command == "play":
             _play_command(args.set)
+        elif args.command == "review":
+            _review_command()
+        elif args.command == "stats":
+            _stats()
         elif args.command == "leftovers":
             print("\n".join(leftovers()), end="\n" if leftovers() else "")
         else:

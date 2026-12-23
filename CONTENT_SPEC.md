@@ -1109,3 +1109,35 @@ nhận, cách gỡ. Không bao giờ `... | sudo bash` hay `... | sudo sh` (vali
 | `FDE_PC_SSH` | SSH tới PC có GPU cho bài GPU tuỳ chọn; chưa đặt thì bài đó skip |
 | `FDE_CLOUD_LIVE`, `FDE_CLOUD_BUDGET_USD`, `FDE_AWS_VENDOR_PROFILE`, `FDE_AWS_CUSTOMER_PROFILE`, `FDE_AWS_REGION`, `FDE_GCP_PROJECT`, `FDE_GCP_CREDENTIALS_FILE`, `FDE_AZURE_SUBSCRIPTION`, `FDE_CLOUD_ALERT_EMAIL` | Test live của Cloud lab (`fdecloud.require_cloud`, `setup/fde/CLOUD.md`); thiếu thì test live skip |
 | `FDE_JUDGE_MODEL`, `FDE_SIM_MODEL` | Model Ollama cho LLM-judge và stakeholder simulator của `fdesoft`; bỏ trống thì dùng mặc định trong `setup/fde/SOFT-SKILLS.md` |
+
+## Track Linux
+
+Quy ước riêng của `tracks/linux/`, bổ sung cho phần chung ở trên. Validator là `tests/test_linux_track.py`; phòng tập là
+`linuxkit.py` ở gốc repo, image ở `setup/linux/`, test ở `tests/test_linuxkit.py`.
+
+Bài tập không có `starter/`. Người học gõ lệnh trong phòng tập, kết quả lưu ở `.linux-lab/results.json`, test chỉ đọc kết quả.
+
+```
+modules/<id>/exercises/<level>/<NN-slug>/
+├── README.md                 # frontmatter `run` có `uv run python -m linuxkit play <NN>/<level>/<NN>`
+├── missions.yaml             # đề và gợi ý
+├── scene.py                  # dựng cảnh và chấm
+└── tests/test_missions.py    # giống nhau ở mọi bài, chỉ gọi check_set(__file__)
+modules/<id>/solutions/<level>/<NN-slug>/
+├── solution.yaml             # các dòng gõ mẫu
+└── SOLUTION.md
+```
+
+- Mỗi module: 2–3 bộ Basic, 1–2 Intermediate, 1 Advanced, ít nhất 4 bộ; mỗi bộ 5–8 nhiệm vụ; README có phần "Bảng tra nhanh".
+- `missions.yaml`: `title`, `sudo` (tuỳ chọn, bật `sudo` trong phòng) và `missions` gồm `id`, `task`, `hints` (1–2 gợi ý; lời giải là mức cuối).
+  `<<tên>>` trong đề, gợi ý, lời giải lấy từ dict mà `setup` trả về. Khoá bắt đầu bằng `_` chỉ để chấm.
+- `scene.py`: với id `cay-du-an` cần `setup_cay_du_an(room, rng) -> dict` và `check_cay_du_an(room, facts, shell)`. Mọi thứ ngẫu nhiên lấy từ `rng`.
+  Chưa đạt thì `raise Miss("...")`, nói **sai ở đâu** và không nói cách sửa. Phần chấm chỉ đọc, không đổi phòng.
+  Chấm trạng thái và kết quả, không so câu lệnh người học gõ.
+- Dùng `room.put`, `room.read`, `room.exists`, `room.run`, `linuxkit.tree`, `linuxkit.expect_text`. Đường dẫn truyền làm tham số của `room.run`, không ghép vào script.
+- `shell` là trạng thái Bash lúc gõ `check`: `cwd`, `env`, `vars`, `aliases`, `functions`.
+- `solution.yaml`: mỗi id có `type` (danh sách dòng gõ) và `note`. Phím thô viết `{raw: "\x12", show: "Ctrl-R"}`.
+- Kiểm bộ bài: `SOLUTION=1 uv run pytest <thư mục bài> -q`. Với 3 seed, mỗi nhiệm vụ phải trượt khi chưa làm gì và đạt khi gõ lời giải mẫu.
+- Thử tay ít nhất một cách giải khác cho mỗi bộ và ghi vào `SOLUTION.md`.
+- Dữ liệu của phòng tự do nằm ở `tracks/linux/playground/`; lệnh mẫu trong lý thuyết chạy trên dữ liệu đó.
+- Capstone: `capstone/missions/<mNN>/` và `capstone/solutions/<mNN>/`, cùng định dạng nhưng không có `hints`.

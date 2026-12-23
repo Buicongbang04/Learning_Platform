@@ -1,0 +1,64 @@
+# Lộ trình Linux
+
+Lộ trình này giúp bạn **thành thạo terminal và các câu lệnh Linux**: gặp một việc thì gõ được lệnh ngay, ít phải tra, tay
+không rời bàn phím. Nội dung bám theo [roadmap.sh/linux](https://roadmap.sh/linux), thêm những phần người gõ terminal
+hằng ngày cần mà roadmap thiếu: phím tắt, `find` và `xargs`, `jq`, tmux.
+
+Bạn không cần biết gì trước về Linux. Máy cần có Docker, từ 4 GB RAM và 5 GB đĩa trống. Mọi bài chạy trên máy bạn, không
+cần cloud.
+
+## Học thế nào
+
+Phần lớn việc học diễn ra trong **phòng tập**: một máy Linux nhỏ chạy trong Docker, tách hẳn khỏi máy thật. Bạn xoá nhầm
+hay làm hỏng thứ gì thì chỉ hỏng phòng tập.
+
+```mermaid
+flowchart LR
+    A[Đọc một phần lý thuyết] --> B[Gõ thử trong phòng tự do]
+    B --> C[Làm bộ bài: 5–8 nhiệm vụ]
+    C --> D[Bấm Run tests trong app]
+    D --> A
+    C -. sau 1, 3, 7, 21 ngày .-> E[linuxkit review]
+    E -. còn vướng .-> C
+```
+
+Chuẩn bị một lần (cần mạng, mất vài phút):
+
+```bash
+uv run python -m linuxkit doctor
+uv run python -m linuxkit prepare
+```
+
+| Lệnh, gõ ở thư mục gốc của repo | Việc |
+| --- | --- |
+| `uv run python -m linuxkit play` | Phòng tự do để gõ thử theo lý thuyết |
+| `uv run python -m linuxkit play 01/basic/01` | Làm một bộ bài; bỏ dở thì lần sau làm tiếp |
+| `uv run python -m linuxkit review` | Ôn tối đa 10 nhiệm vụ tới hạn |
+| `uv run python -m linuxkit stats` | Xem đã đạt gì, hay vướng ở đâu, nhanh lên bao nhiêu |
+
+Trong phòng tập có sáu lệnh riêng: `task` xem lại đề, `check` chấm, `hint` mở gợi ý, `redo` làm lại với dữ liệu mới,
+`skip` bỏ qua, `quit` lưu và thoát.
+
+Vài điều nên biết:
+
+- `check` nhìn **kết quả** bạn để lại, không nhìn câu lệnh. Có nhiều cách đúng, cách nào cũng được.
+- Dữ liệu đổi mỗi lần chơi, nên học thuộc đáp án không có ích.
+- Mở tới lời giải thì nhiệm vụ đó chưa tính là đạt. Bạn sẽ gặp lại nó khi ôn.
+- Thời gian hiện ra để bạn so với chính mình. Chậm không bị trượt.
+- Mỗi ngày một lượt `review` ngắn có ích hơn một buổi dài cuối tuần.
+
+## Các module
+
+Track được phát hành theo từng giai đoạn. Các module đã có:
+
+| # | Module | Bạn làm được gì |
+| --- | --- | --- |
+
+Sắp có: xử lý văn bản, `grep`/`sed`/`awk`, Vim, quyền và user, tiến trình, systemd và cài gói, đĩa và boot, mạng và SSH,
+lập trình shell, tìm lỗi trên máy chủ, container nhìn từ bên trong.
+
+## Sau track này
+
+Track [DevOps](../devops/README.md) dùng lại các kỹ năng này để vận hành dịch vụ thật: module
+[Linux & terminal](../devops/modules/01-linux-terminal/README.md) nói về hiệu năng và bảo mật,
+module [Scripting](../devops/modules/02-scripting/README.md) nói về script an toàn cho production.

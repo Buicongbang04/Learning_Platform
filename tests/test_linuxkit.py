@@ -8,6 +8,7 @@ import signal
 import subprocess
 import sys
 import time
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -486,3 +487,104 @@ def test_verify_set_catches_bad_set(image, lab):
 
 def test_sample_set(image):
     assert linuxkit.verify_set("01/basic/01") == []
+
+
+@pytest.mark.parametrize(
+    "outcome,interval,expected",
+    [
+        ("clean", None, 1), ("clean", 1, 3), ("clean", 3, 7), ("clean", 7, 21), ("clean", 21, None),
+        ("hinted", 7, 7), ("hinted", None, 1), ("failed", 21, 1), ("revealed", 7, 1),
+    ],
+)
+def test_next_interval(outcome, interval, expected):
+    assert linuxkit.next_interval(outcome, interval) == expected
+
+
+DAY = date(2026, 12, 23)
+
+
+def entry(results, ref="90/basic/01#tao"):
+    return results.load()["missions"][ref]
+
+
+def test_schedule_moves_only_when_due(lab):
+    results = linuxkit.Results()
+    for today, due in [(0, 1), (0, 1), (1, 4), (2, 4), (4, 11), (11, 32), (32, None), (40, None)]:
+        results.record("90/basic/01", "tao", "clean", 5, today=DAY + timedelta(days=today))
+        assert entry(results)["due"] == (due and (DAY + timedelta(days=due)).isoformat())
+    results.record("90/basic/01", "tao", "failed", 5, today=DAY)
+    assert entry(results)["due"] == "2026-12-24" and entry(results)["passed"]
+
+
+def test_pass_after_misses_comes_back_tomorrow(lab):
+    results = linuxkit.Results()
+    results.record("90/basic/01", "tao", "clean", 5, today=DAY)
+    later = DAY + timedelta(days=1)
+    results.record("90/basic/01", "tao", "failed", 5, today=later)
+    results.record("90/basic/01", "tao", "clean", 5, missed=True, today=later)
+    assert entry(results)["due"] == "2026-12-25"
+
+
+def test_review_queue_order_and_limit(lab):
+    results = linuxkit.Results()
+    assert linuxkit.review_queue(results, DAY) == []
+    results.record("90/basic/01", "tao", "clean", 5, today=DAY - timedelta(days=9))
+    results.record("90/basic/01", "ghi", "failed", 5, today=DAY - timedelta(days=1))
+    results.record("90/basic/01", "da-bo-khoi-bai", "failed", 5, today=DAY - timedelta(days=1))
+    assert [m.id for _, m in linuxkit.review_queue(results, DAY)] == ["ghi", "tao"]
+    assert [m.id for _, m in linuxkit.review_queue(results, DAY, limit=1)] == ["ghi"]
+    assert linuxkit.review_queue(results, DAY - timedelta(days=5))[0][1].id == "tao"
+
+
+def test_review_plays_due_missions(image, lab):
+    results = linuxkit.Results()
+    results.record("90/basic/01", "tao", "clean", 5, today=date.today() - timedelta(days=3))
+    term = Terminal([sys.executable, "-m", "linuxkit", "review"])
+    try:
+        screen = term.until()
+        assert "[1/1]" in screen
+        term.type(f"mkdir {re.search(r'(kho-[0-9]+)', screen).group(1)}")
+        term.until()
+        term.type("check")
+        term.until("Xong lượt ôn".encode())
+    finally:
+        term.close()
+    assert entry(results)["due"] == (date.today() + timedelta(days=3)).isoformat()
+
+
+def test_review_with_nothing_due(lab, capsys):
+    linuxkit.Results().record("90/basic/01", "tao", "clean", 5)
+    assert linuxkit.main(["review"]) == 0
+    assert (date.today() + timedelta(days=1)).isoformat() in capsys.readouterr().out
+
+
+def test_check_set_reads_results_without_docker(lab, monkeypatch):
+    monkeypatch.delenv("SOLUTION", raising=False)
+    monkeypatch.setenv("PATH", "")
+    test_file = str(lab / "tests" / "test_missions.py")
+    linuxkit.Results().record("90/basic/01", "tao", "clean", 5)
+    with pytest.raises(pytest.fail.Exception) as info:
+        linuxkit.check_set(test_file)
+    assert "ghi" in str(info.value) and "tao" not in str(info.value) and "linuxkit play 90/basic/01" in str(info.value)
+    linuxkit.Results().record("90/basic/01", "ghi", "hinted", 5)
+    linuxkit.check_set(test_file)
+
+
+def test_check_set_verifies_solution(image, lab, monkeypatch):
+    monkeypatch.setenv("SOLUTION", "1")
+    solution = Path(str(lab).replace("exercises", "solutions")) / "solution.yaml"
+    solution.write_text(SOLUTION.replace("mkdir <<ten>>", "true"))
+    with pytest.raises(pytest.fail.Exception, match="tao"):
+        linuxkit.check_set(str(lab / "tests" / "test_missions.py"))
+
+
+def test_stats_output(lab, capsys):
+    results = linuxkit.Results()
+    for seconds in (90, 20):
+        results.record("90/basic/01", "tao", "clean", seconds)
+    results.record("90/basic/01", "ghi", "failed", 5)
+    assert linuxkit.main(["stats"]) == 0
+    out = capsys.readouterr().out
+    assert "90/basic/01" in out and "1/2" in out
+    assert "1 phút 30 giây" in out and "20 giây" in out
+    assert "ghi" in out and "1 lần" in out
