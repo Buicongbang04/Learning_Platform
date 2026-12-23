@@ -1,0 +1,50 @@
+title: "Hàm, mảng, tuỳ chọn và dọn dẹp"
+missions:
+  - id: thu-vien
+    task: |-
+      Viết tien.sh chứa một hàm tên tien: nhận một số nguyên không âm, in ra số đó với dấu chấm ngăn mỗi ba chữ số.
+
+      source tien.sh
+      tien 1234567        in 1.234.567
+      tien 999            in 999
+
+      Tệp này để source vào script khác, nên khi source nó không in gì, và gọi hàm không được tạo hay đổi biến nào của người gọi.
+    hints:
+      - "Trong hàm, khai báo local cho mọi biến."
+      - "Lấy ba chữ số cuối: ${n: -3}, phần còn lại: ${n%???}. Hoặc nhờ sed lặp lại: sed ':a; s/\\([0-9]\\)\\([0-9]\\{3\\}\\)\\($\\|\\.\\)/\\1.\\2\\3/; ta'"
+  - id: gom-tep
+    task: |-
+      Viết nen-log.sh nhận nhiều đường dẫn. Trong số đó, lấy những cái có đuôi .log và gọi lệnh dong-goi (có sẵn) đúng một lần với tất cả chúng, giữ nguyên thứ tự. Tên có thể có dấu cách.
+
+      Không có cái nào đuôi .log thì không gọi, báo ra luồng lỗi và thoát với mã 1.
+    hints:
+      - "Mảng trống: ds=(). Thêm phần tử: ds+=(\"$f\"). Số phần tử: ${#ds[@]}."
+      - "Truyền cả mảng cho lệnh: \"${ds[@]}\", mỗi phần tử một tham số."
+  - id: bang-gia
+    task: |-
+      Viết tinh.sh BẢNG-GIÁ ĐƠN. Cả hai tệp có dạng mỗi dòng MÃ,SỐ: bảng giá ghi giá của từng mã, đơn ghi số lượng mua.
+
+      In tổng: SỐ TIỀN. Mã nào trong đơn mà bảng giá không có thì báo không có giá: MÃ ra luồng lỗi, bỏ qua mã đó khi cộng, và cuối cùng thoát với mã 1. Mọi mã đều có giá thì thoát với mã 0.
+    hints:
+      - "declare -A gia tạo mảng tra theo chữ: gia[\"$ma\"]=$so."
+      - "Có phần tử đó không: [ -n \"${gia[$ma]}\" ]. Làm bằng awk cũng được."
+  - id: tuy-chon
+    task: |-
+      Viết sao.sh [-v] [-n SỐ] THƯ-MỤC. Script chỉ in ra những gì nó hiểu được:
+
+      số bản: SỐ          mặc định 7
+      chi tiết: có        hoặc không
+      thư mục: THƯ-MỤC
+
+      Các cách viết -v -n 3 anh, -n3 -v anh, -vn 3 anh đều như nhau. Tuỳ chọn lạ, -n thiếu số, hoặc không có đúng một thư mục: báo ra luồng lỗi, thoát với mã 2.
+    hints:
+      - "while getopts 'vn:' o; do case $o in … esac; done. Chữ có dấu hai chấm theo sau thì cần giá trị, nằm trong $OPTARG."
+      - "Hết vòng lặp: shift $((OPTIND - 1)), rồi $1 là thư mục. Tuỳ chọn lạ thì getopts cho o là dấu hỏi."
+  - id: don-dep
+    task: |-
+      Tệp xuat.sh có sẵn tạo một thư mục tạm, chạy lệnh xu-ly trong đó, rồi xoá. Nhưng khi xu-ly lỗi, hoặc khi script bị dừng giữa chừng (Ctrl-C, kill), thư mục tạm nằm lại.
+
+      Sửa xuat.sh để thư mục tạm luôn biến mất, dù kết thúc cách nào (trừ kill -9). Mã thoát của script vẫn phải là mã thoát của xu-ly khi xu-ly lỗi.
+    hints:
+      - "trap 'LỆNH' EXIT chạy LỆNH khi script kết thúc, kể cả vì exit hay lỗi."
+      - "Đặt trap ngay sau khi tạo thư mục, không phải ở cuối tệp."

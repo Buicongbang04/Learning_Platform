@@ -7,7 +7,7 @@ RUN rm -f /etc/dpkg/dpkg.cfg.d/docker* /etc/apt/sources.list.d/* \
  && apt-get install -y -qq --no-install-recommends --reinstall $(dpkg-query -W -f '${Package} ') > /dev/null \
  && apt-get install -y -qq --no-install-recommends \
     man-db manpages less sudo vim nano tmux bash-completion jq strace lsof tree file procps psmisc \
-    xz-utils zstd zip unzip bzip2 > /dev/null \
+    xz-utils zstd zip unzip bzip2 shellcheck > /dev/null \
  && mandb -cq \
  && rm -rf /var/lib/apt/lists/* \
  && useradd -m -s /bin/bash hoc \

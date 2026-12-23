@@ -185,6 +185,19 @@
         "nftables",
         "Tìm lỗi mạng"
       ]
+    },
+    {
+      "id": "14-shell-programming",
+      "title": "Lập trình shell",
+      "summary": "Tham số, điều kiện, vòng lặp, hàm, mảng, trap, gỡ lỗi bằng bash -x và shellcheck, và script dám để chạy ban đêm.",
+      "topics": [
+        "Tham số, mã thoát",
+        "if, case, for, while",
+        "Hàm, mảng, getopts",
+        "bash -x, shellcheck",
+        "set -euo pipefail",
+        "flock, mv, trap"
+      ]
     }
   ],
   "capstone": {

@@ -1,0 +1,24 @@
+chao:
+  type: ["cat > chao.sh << 'HET'\n#!/bin/bash\nif [ $# -eq 0 ]; then\n    echo \"Cách dùng: $0 TÊN\" >&2\n    exit 2\nfi\necho \"Chào $1!\"\nHET", "chmod +x chao.sh", "./chao.sh Lan"]
+  note: "Mã 0 là thành công, khác 0 là lỗi. Mã 2 theo thông lệ là gọi sai cách."
+  also: [["printf '#!/usr/bin/env bash\\n: \"${1:?thiếu tên}\"\\necho \"Chào $1!\"\\n' > chao.sh; sed -i 's/^: .*/[ -n \"$1\" ] || { echo thiếu tên >\\&2; exit 2; }/' chao.sh; chmod 755 chao.sh"]]
+  wrong: [["cat > chao.sh << 'HET'\n#!/bin/bash\necho \"Chào $1!\"\nHET", "chmod +x chao.sh"], ["cat > chao.sh << 'HET'\n#!/bin/bash\n[ $# -gt 0 ] || { echo \"Thiếu tên\" >&2; exit 2; }\necho \"Chào $1!\"\nHET"], ["cat > chao.sh << 'HET'\n#!/bin/bash\n[ $# -gt 0 ] || { echo \"Thiếu tên\"; exit 2; }\necho Chào $1!\nHET", "chmod +x chao.sh"]]
+dien-tich:
+  type: ["cat > dien-tich.sh << 'HET'\n#!/bin/bash\nif [ $# -ne 2 ]; then\n    echo \"Cách dùng: $0 DÀI RỘNG\" >&2\n    exit 2\nfi\necho \"Diện tích: $(($1 * $2))\"\nHET", "chmod +x dien-tich.sh", "./dien-tich.sh 3 4"]
+  note: "Bash chỉ tính số nguyên. Số lẻ thì nhờ awk hoặc bc."
+  wrong: [["cat > dien-tich.sh << 'HET'\n#!/bin/bash\necho \"Diện tích: $(($1 * $2))\"\nHET", "chmod +x dien-tich.sh"], ["cat > dien-tich.sh << 'HET'\n#!/bin/bash\n[ $# -eq 2 ] || { echo sai >&2; exit 2; }\necho \"Diện tích: $1 * $2\"\nHET", "chmod +x dien-tich.sh"]]
+mac-dinh:
+  type: ["cat > cong.sh << 'HET'\n#!/bin/bash\necho \"${1:-${CONG:-8080}}\"\nHET", "chmod +x cong.sh", "./cong.sh; CONG=9000 ./cong.sh; CONG=9000 ./cong.sh 7000"]
+  note: "Có dấu hai chấm: trống cũng coi là chưa có. Không có dấu hai chấm (${1-…}): chỉ khi chưa đặt."
+  also: [["cat > cong.sh << 'HET'\n#!/bin/bash\ncong=8080\nif [ -n \"$CONG\" ]; then cong=$CONG; fi\nif [ -n \"$1\" ]; then cong=$1; fi\necho \"$cong\"\nHET", "chmod +x cong.sh"]]
+  wrong: [["cat > cong.sh << 'HET'\n#!/bin/bash\necho \"${CONG:-${1:-8080}}\"\nHET", "chmod +x cong.sh"], ["cat > cong.sh << 'HET'\n#!/bin/bash\necho \"${1:-${CONG-8080}}\"\nHET", "chmod +x cong.sh"]]
+tach-ten:
+  type: ["cat > tach.sh << 'HET'\n#!/bin/bash\ndirname \"$1\"\nbasename \"$1\"\necho \"${1##*.}\"\nHET", "chmod +x tach.sh", "./tach.sh '/srv/anh/bia mùa hè.tar.gz'"]
+  note: "# bỏ ở đầu, % bỏ ở cuối; viết đôi thì bỏ đoạn dài nhất. Mẹo nhớ: trên bàn phím, # đứng trước %."
+  also: [["cat > tach.sh << 'HET'\n#!/bin/bash\ncase $1 in */*) thu_muc=${1%/*} ;; *) thu_muc=. ;; esac\nten=${1##*/}\nprintf '%s\\n' \"$thu_muc\" \"$ten\" \"${ten##*.}\"\nHET", "chmod +x tach.sh"]]
+  wrong: [["cat > tach.sh << 'HET'\n#!/bin/bash\ndirname $1\nbasename $1\necho ${1##*.}\nHET", "chmod +x tach.sh"], ["cat > tach.sh << 'HET'\n#!/bin/bash\ndirname \"$1\"\nbasename \"$1\"\necho \"${1#*.}\"\nHET", "chmod +x tach.sh"], ["cat > tach.sh << 'HET'\n#!/bin/bash\necho \"${1%/*}\"\necho \"${1##*/}\"\necho \"${1##*.}\"\nHET", "chmod +x tach.sh"]]
+moi-tham-so:
+  type: ["cat > liet-ke.sh << 'HET'\n#!/bin/bash\necho $#\ni=0\nfor x in \"$@\"; do\n    i=$((i + 1))\n    echo \"$i: $x\"\ndone\nHET", "chmod +x liet-ke.sh", "./liet-ke.sh 'áo dài' quần"]
+  note: "\"$@\" là mỗi tham số một phần riêng. \"$*\" ghép tất cả thành một chuỗi."
+  also: [["cat > liet-ke.sh << 'HET'\n#!/bin/bash\necho \"$#\"\nn=1\nwhile [ $# -gt 0 ]; do\n    printf '%d: %s\\n' \"$n\" \"$1\"\n    shift\n    ((n++))\ndone\nHET", "chmod +x liet-ke.sh"]]
+  wrong: [["cat > liet-ke.sh << 'HET'\n#!/bin/bash\necho $#\ni=0\nfor x in $@; do i=$((i + 1)); echo \"$i: $x\"; done\nHET", "chmod +x liet-ke.sh"], ["cat > liet-ke.sh << 'HET'\n#!/bin/bash\necho $#\ni=0\nfor x in \"$*\"; do i=$((i + 1)); echo \"$i: $x\"; done\nHET", "chmod +x liet-ke.sh"]]

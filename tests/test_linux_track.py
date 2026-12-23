@@ -26,7 +26,7 @@ from tests.test_fde_track import (
 
 TRACK = Path(__file__).resolve().parents[1] / "tracks" / "linux"
 MODULES = TRACK / "modules"
-READY_MODULES = ["00-introduction", "01-files-navigation", "02-shell-essentials", "03-keyboard-speed", "04-redirects-pipes", "05-find-archive", "06-text-processing", "07-grep-sed-awk", "08-editors", "09-permissions-users", "10-processes", "11-services-packages", "12-disks-boot", "13-networking-remote"]
+READY_MODULES = ["00-introduction", "01-files-navigation", "02-shell-essentials", "03-keyboard-speed", "04-redirects-pipes", "05-find-archive", "06-text-processing", "07-grep-sed-awk", "08-editors", "09-permissions-users", "10-processes", "11-services-packages", "12-disks-boot", "13-networking-remote", "14-shell-programming"]
 READY_MILESTONES = ["m01", "m02", "m03", "m04"]
 MILESTONE_AFTER = {"m01": "05-find-archive", "m02": "08-editors", "m03": "11-services-packages", "m04": "13-networking-remote"}
 SET_COUNTS = {"basic": (2, 3), "intermediate": (1, 2), "advanced": (1, 1)}

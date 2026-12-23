@@ -1,0 +1,56 @@
+title: "Điều kiện"
+missions:
+  - id: loai-tep
+    task: |-
+      Viết loai.sh nhận một đường dẫn và in một trong bốn dòng:
+
+      liên kết        nếu là symlink, dù đích là gì
+      thư mục
+      tệp
+      không có        kèm mã thoát 1
+
+      Các trường hợp khác thoát với mã 0.
+    hints:
+      - "[ -L X ] đúng khi X là symlink, -d là thư mục, -f là tệp thường, -e là có tồn tại."
+      - "-d và -f đi theo symlink tới đích, nên thứ tự các phép thử quan trọng."
+  - id: xep-loai
+    task: |-
+      Viết xep-loai.sh nhận một điểm là số nguyên từ 0 tới 100, in ra một chữ:
+
+      90 trở lên: A      70 tới 89: B      50 tới 69: C      dưới 50: D
+
+      Đầu vào không phải số nguyên trong khoảng đó (kể cả trống, hoặc không có tham số) thì báo ra luồng lỗi và thoát với mã 2.
+    hints:
+      - "So sánh số bằng -ge, -lt, -eq trong [ ]. Dấu > và < trong [[ ]] so theo chữ: 9 lớn hơn 70."
+      - "Kiểm xem có phải số không: [[ $1 =~ ^[0-9]+$ ]]"
+  - id: lenh-con
+    task: |-
+      Viết den.sh điều khiển một cái đèn. Trạng thái nằm trong tệp ~/den.txt, chưa có tệp thì coi là tắt.
+
+      ./den.sh bat           ghi bat vào den.txt, in: đã bật
+      ./den.sh tat           ghi tat vào den.txt, in: đã tắt
+      ./den.sh xem           in bat hoặc tat
+      bất kỳ thứ gì khác     báo cách dùng ra luồng lỗi, thoát với mã 2
+    hints:
+      - "case \"$1\" in bat) …;; tat) …;; *) …;; esac"
+      - "Script có thể được gọi từ thư mục khác: dùng ~/den.txt chứ không phải den.txt."
+  - id: co-chua
+    task: |-
+      Viết co-chua.sh CHUỖI TỆP:
+
+      có dòng chứa đúng chuỗi đó: in SỐ dòng, thoát với mã 0
+      không dòng nào: in 0, thoát với mã 1
+      không đọc được tệp: báo ra luồng lỗi, không in gì ra kết quả, thoát với mã 2
+
+      Chuỗi được hiểu nguyên văn: dấu chấm chỉ khớp dấu chấm. Chuỗi có thể bắt đầu bằng dấu trừ.
+    hints:
+      - "grep -c đếm dòng, -F hiểu chuỗi nguyên văn, -- hết phần tuỳ chọn."
+      - "Mã thoát của grep: 0 có, 1 không có, 2 lỗi. $? là mã thoát của lệnh vừa chạy."
+  - id: ngay-that
+    task: |-
+      Viết ngay.sh nhận một ngày. Ngày đúng dạng NĂM-THÁNG-NGÀY (4, 2 và 2 chữ số) và có thật trên lịch thì in hợp lệ, thoát với mã 0. Nếu không thì in không hợp lệ, thoát với mã 1.
+
+      Ví dụ 2026-02-29 không có thật, 2028-02-29 thì có. 2026-2-3 sai dạng.
+    hints:
+      - "Kiểm dạng bằng [[ $1 =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]."
+      - "Kiểm có thật bằng date -d \"$1\": nó trả về mã khác 0 khi ngày không tồn tại. Bỏ lời báo của nó bằng > /dev/null 2>&1."

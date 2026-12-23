@@ -1,0 +1,27 @@
+title: "Gỡ lỗi script"
+missions:
+  - id: cu-phap
+    task: "ca-lam.sh in lịch của một ca làm: ./ca-lam.sh sang in Ca sáng: 6h-14h, ./ca-lam.sh chieu in Ca chiều: 14h-22h, tên khác thì báo ra luồng lỗi và thoát với mã 2. Có người sửa vội nên giờ nó không chạy được nữa. Sửa cho chạy đúng."
+    hints:
+      - "bash -n ca-lam.sh in số dòng mà Bash không hiểu. Lỗi thật thường nằm ở phía trên dòng đó."
+      - "unexpected end of file: có thứ mở mà chưa đóng, như if, case, dấu nháy."
+  - id: tinh-sai
+    task: "luong.sh nhận số giờ làm và lương mỗi giờ, in tổng lương. Mỗi giờ sau giờ thứ 8 được tính gấp rưỡi. ./luong.sh 8 20000 in đúng 160000, nhưng ./luong.sh 10 20000 phải là 220000 mà lại ra số khác. Tìm chỗ sai và sửa."
+    hints:
+      - "bash -x luong.sh 10 20000 in từng lệnh kèm giá trị thật. Nhìn chỗ nào một biến trống."
+      - "Bash không báo gì khi bạn gõ nhầm tên biến. set -u khiến nó báo."
+  - id: dau-nhay
+    task: "luu.sh chép mọi tệp được đưa vào sang một thư mục rồi in đã chép N tệp: ./luu.sh THƯ-MỤC TỆP… Nó hỏng khi tên có dấu cách hoặc dấu *. Sửa để đúng với mọi tên, và để shellcheck luu.sh không còn báo gì."
+    hints:
+      - "shellcheck luu.sh chỉ đúng dòng và cách sửa, kèm mã SC để tra."
+      - "Tạm tắt cảnh báo bằng chú thích thì không tính."
+  - id: dung-khi-hong
+    task: "don-tam.sh nhận một thư mục, vào đó, xoá mọi tệp .tmp bên trong, rồi in đã dọn. Khi thư mục không tồn tại, nó xoá nhầm tệp .tmp ở nơi bạn đang đứng. Sửa để khi đó nó không xoá gì, báo ra luồng lỗi và thoát với mã khác 0."
+    hints:
+      - "cd hỏng mà script vẫn chạy tiếp. Chặn bằng cd … || exit 1."
+      - "set -e ở đầu script khiến nó dừng ở lệnh lỗi đầu tiên."
+  - id: loi-trong-pipe
+    task: "sao-ke.sh chạy lấy-dữ-liệu qua pipe: xuat-don | gzip > sao-ke.gz, rồi in xong. Khi xuat-don hỏng giữa chừng, nó vẫn in xong với mã 0, và để lại một tệp cụt đè lên bản tốt hôm qua. Sửa để khi xuat-don hỏng: không in xong, thoát với mã khác 0, và sao-ke.gz cũ còn nguyên."
+    hints:
+      - "Mã thoát của pipe là mã của lệnh cuối. set -o pipefail đổi điều đó."
+      - "Dấu > làm rỗng tệp trước khi lệnh chạy. Ghi vào một tệp tạm, tốt rồi mới mv đè lên."
