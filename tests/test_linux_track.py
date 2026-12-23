@@ -25,7 +25,7 @@ from tests.test_fde_track import (
 
 TRACK = Path(__file__).resolve().parents[1] / "tracks" / "linux"
 MODULES = TRACK / "modules"
-READY_MODULES = ["00-introduction", "01-files-navigation"]
+READY_MODULES = ["00-introduction", "01-files-navigation", "02-shell-essentials"]
 READY_MILESTONES: list[str] = []
 MILESTONE_AFTER = {"m01": "05-find-archive"}
 SET_COUNTS = {"basic": (2, 3), "intermediate": (1, 2), "advanced": (1, 1)}

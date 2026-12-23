@@ -1,0 +1,35 @@
+title: Cấu hình shell bằng .bashrc
+missions:
+  - id: giu-lai-bien
+    task: >-
+      Làm cho mọi terminal mở sau này đều có sẵn biến môi trường EDITOR với giá trị <<gia_tri>>. Phần đang có trong ~/.bashrc phải còn nguyên.
+    hints:
+      - "Bash tương tác đọc ~/.bashrc mỗi lần mở."
+      - "echo 'dòng' >> tep thêm một dòng vào cuối tệp. Dấu > thì xoá sạch tệp."
+  - id: nap-lai
+    clean_shell: true
+    task: >-
+      Đồng nghiệp vừa thêm một biến tên MA_NHOM vào cuối ~/.bashrc của bạn, nhưng shell đang mở chưa có biến này. Làm cho chính shell này có nó,
+      không mở shell mới và không gõ lại giá trị. Gõ check trong shell này.
+    hints:
+      - "Có một builtin chạy các dòng của tệp ngay trong shell hiện tại."
+  - id: them-path-vinh-vien
+    task: >-
+      Đưa ~/<<thu_muc>> vào cuối PATH cho mọi terminal mở sau này. Các thư mục cũ của PATH phải còn.
+    hints:
+      - "Dòng cần thêm có $PATH. Nó phải nằm nguyên chữ $PATH trong tệp, đừng để shell thay ngay lúc bạn gõ echo."
+      - "Bọc cả dòng trong nháy đơn khi echo."
+  - id: bashrc-hong
+    clean_shell: true
+    task: >-
+      Mỗi lần mở terminal mới, Bash báo lỗi cú pháp trong ~/.bashrc, và alias ll-moi khai báo ở cuối tệp không có tác dụng. Sửa tệp để mở shell
+      không còn lỗi, và ll-moi dùng được. Thử bằng cách gõ bash.
+    hints:
+      - "Thông báo lỗi có số dòng. bash -n ~/.bashrc kiểm cú pháp mà không chạy."
+      - "nano +SỐ ~/.bashrc mở ngay tại dòng đó. Lưu bằng Ctrl-O, thoát bằng Ctrl-X. Mỗi if cần một fi."
+  - id: chi-khi-dang-nhap
+    task: >-
+      Thêm dòng in ra màn hình chữ <<chao>> chỉ một lần khi bạn đăng nhập, không in khi mở shell con bằng lệnh bash.
+      Thử bằng bash -l (giống đăng nhập) và bash.
+    hints:
+      - "Shell đăng nhập đọc ~/.profile (khi không có ~/.bash_profile). Shell con tương tác chỉ đọc ~/.bashrc."

@@ -1,0 +1,24 @@
+tra-tuy-chon:
+  type: [{raw: "man <<lenh>>\r", show: "man <<lenh>>"}, {raw: "/<<tu_khoa>>\r", show: "/<<tu_khoa>> rồi Enter"}, {raw: "q", show: "q để thoát"}, "echo ' <<_mau>>' > tra-loi.txt"]
+  note: "Tìm bằng / nhanh hơn đọc từ đầu. Mô tả viết bằng tiếng Anh nên nghĩ từ khoá tiếng Anh."
+  also: [["<<lenh>> --help | grep -i -- '<<tu_khoa>>'", "printf '%s' '<<_mau>>' > tra-loi.txt"]]
+  wrong: [["echo ' -Z' > tra-loi.txt"], ["echo <<lenh>> > tra-loi.txt"]]
+tim-lenh:
+  type: ["apropos <<tu_khoa>>", "echo '<<_mau>>' > tra-loi.txt"]
+  note: "apropos giống man -k. Nhiều kết quả thì đọc phần mô tả sau dấu gạch."
+  also: [["man -k <<tu_khoa>>", "echo '<<_mau>>(1)' > tra-loi.txt"]]
+  wrong: [["echo ls > tra-loi.txt"]]
+chuong-nao:
+  type: ["man -f passwd", "echo <<_dung>> > tra-loi.txt"]
+  note: "Mở đúng chương bằng man 5 passwd hoặc man 1 passwd."
+  also: [["whatis passwd", "echo '<<_dung>>' > tra-loi.txt"]]
+  wrong: [["echo 8 > tra-loi.txt"], ["man -f passwd > tra-loi.txt"]]
+builtin-khong-co-man:
+  type: ["help <<lenh>>", "echo ' <<_mau>>' > tra-loi.txt"]
+  note: "man bash cũng có, nhưng help <<lenh>> đi thẳng tới nơi."
+  also: [["printf '%s\\n' '<<_mau>>' > tra-loi.txt"]]
+  wrong: [["echo ' -Q' > tra-loi.txt"]]
+la-gi:
+  type: ["type -t <<_ten>>", "for t in <<_ten>>; do echo $t $(type -t $t); done > tra-loi.txt"]
+  note: "Gõ type kèm bốn tên rồi chép tay kết quả cũng được. echo và pwd vừa có builtin vừa có tệp; Bash chọn builtin."
+  wrong: [["type <<_ten>> > tra-loi.txt"], ["type -t <<_ten>> > tra-loi.txt"]]

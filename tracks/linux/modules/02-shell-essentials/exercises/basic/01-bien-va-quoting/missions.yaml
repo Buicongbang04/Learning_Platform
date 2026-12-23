@@ -1,0 +1,38 @@
+title: Biến và dấu nháy
+missions:
+  - id: dat-bien
+    task: "Đặt biến shell <<ten>> có giá trị là: <<gia_tri>> (đúng từng chữ, kể cả dấu cách). Gõ check trong cùng shell đó."
+    hints:
+      - "Phép gán có dạng TEN=giá-trị. Hai bên dấu = không được có dấu cách."
+      - "Giá trị chứa dấu cách thì bọc trong nháy."
+  - id: cho-chuong-trinh-con
+    task: >-
+      Lệnh chao đọc tên từ biến môi trường TEN_BAN. Làm cho mọi lần chạy chao trong shell này đều chào <<ten>>, mà không phải
+      gõ tên lại mỗi lần. Chạy thử chao rồi gõ check.
+    hints:
+      - "Biến thường chỉ shell này thấy. Chương trình con chỉ nhận những biến đã được export."
+  - id: nhay-don-hay-kep
+    task: "Tạo tệp gia.txt có đúng một dòng: <<dong>>"
+    hints:
+      - "Trong nháy kép, $ vẫn mang nghĩa đặc biệt. Trong nháy đơn, mọi ký tự giữ nguyên."
+  - id: ket-qua-lenh
+    task: >-
+      Tạo tệp trống có tên nhat-ky-NGÀY.txt, với NGÀY là ngày hôm nay dạng 2026-01-31, lấy từ lệnh date chứ đừng gõ tay.
+      (Ngày của phòng tập có thể lệch với đồng hồ của bạn.)
+    hints:
+      - "date +%F in ngày đúng dạng này."
+      - "$(lệnh) được thay bằng kết quả của lệnh, dùng được ở giữa một từ."
+  - id: bien-trong-ten
+    task: >-
+      Biến shell ma đã được đặt sẵn trong tệp dat-san.sh; nạp nó bằng source dat-san.sh. Tạo thư mục có tên là giá trị của ma nối
+      liền với chữ _cu, dùng biến chứ đừng chép giá trị.
+    hints:
+      - "Bash lấy tên biến dài nhất có thể, nên $ma_cu là biến tên ma_cu."
+      - "${ma} chỉ rõ tên biến kết thúc ở đâu."
+  - id: co-khoang-trang
+    task: >-
+      Tệp thu-muc.txt chứa tên một thư mục, và tên đó có dấu cách. Đọc tên vào một biến rồi chuyển thư mục đó thành luu-tru
+      bằng biến ấy.
+    hints:
+      - "TEN=$(cat tep) đưa nội dung tệp vào biến."
+      - "Biến không có nháy bao quanh sẽ bị tách ở dấu cách khi dùng làm tham số."

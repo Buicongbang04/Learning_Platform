@@ -1,0 +1,30 @@
+chay-tai-cho:
+  type: ["cong-cu/bao-gio"]
+  note: "Có dấu / nên shell chạy thẳng tệp. Đứng trong cong-cu thì gõ ./bao-gio."
+  also: [["cd cong-cu", "./bao-gio"], ["bash cong-cu/bao-gio"]]
+  wrong: [["cd cong-cu", "bao-gio"]]
+them-vao-path:
+  type: ["export PATH=\"$PATH:$HOME/ung-dung/bin\"", "cd /tmp", "<<lenh>>"]
+  note: "Giữ $PATH cũ rồi nối thêm thư mục mới."
+  also: [["PATH=~/ung-dung/bin:$PATH"], ["cd ung-dung/bin", "PATH+=:$PWD"]]
+  wrong: [["PATH=$PATH:ung-dung/bin"], ["PATH=$HOME/ung-dung/bin"], ["PATH=\"$PATH:~/ung-dung\""]]
+hai-ban:
+  type: ["type -a phien-ban", "PATH=/opt/moi/bin:$PATH", "phien-ban"]
+  note: "Thư mục đứng trước thắng. Đặt ở cuối thì bản cũ vẫn chạy."
+  also: [["export PATH=\"/opt/moi/bin:$PATH\""]]
+  wrong: [["PATH=$PATH:/opt/moi/bin"], ["alias phien-ban=/opt/moi/bin/phien-ban"], ["PATH=/opt/moi/bin"]]
+path-hong:
+  type: ["source hong.sh", "ls", "echo $PATH", "PATH=/usr/local/bin:/usr/bin:/bin", "ls"]
+  note: "Gán PATH là việc của shell, không cần chương trình nào, nên vẫn làm được khi mọi lệnh đã mất."
+  also: [["source hong.sh", "export PATH=$PATH:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"], ["cu=$PATH", "source hong.sh", "PATH=$cu"]]
+  wrong: [["source hong.sh"], ["ls"]]
+cat-gia:
+  type: ["source moi-truong.sh", "date", "type -a date", "type -P date > tra-loi.txt"]
+  note: "type -a cho thấy cả bản giả đứng trước lẫn bản thật ở /usr/bin."
+  also: [["source moi-truong.sh", "which date > tra-loi.txt"], ["source moi-truong.sh", "command -v date > tra-loi.txt"]]
+  wrong: [["type -P date > tra-loi.txt"], ["source moi-truong.sh", "type date > tra-loi.txt"]]
+thu-muc-rieng:
+  type: ["mkdir -p ~/bin", "cp don-nha.sh ~/bin/don-nha", "chmod +x ~/bin/don-nha", "PATH=~/bin:$PATH", "don-nha"]
+  note: "~/bin là chỗ quen thuộc cho script riêng. Trên Debian, .profile tự thêm nó vào PATH ở lần đăng nhập sau nếu thư mục có sẵn."
+  also: [["install -D don-nha.sh ~/bin/don-nha", "PATH+=:$HOME/bin"]]
+  wrong: [["mkdir bin", "cp don-nha.sh bin/don-nha", "PATH=~/bin:$PATH"], ["mkdir bin", "cp don-nha.sh bin/don-nha", "chmod +x bin/don-nha"]]

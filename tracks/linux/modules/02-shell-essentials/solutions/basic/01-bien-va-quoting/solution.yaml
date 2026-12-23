@@ -1,0 +1,30 @@
+dat-bien:
+  type: ["<<ten>>='<<gia_tri>>'", "echo \"$<<ten>>\""]
+  note: "Bọc giá trị trong nháy, không để dấu cách quanh dấu =."
+  also: [["read -r <<ten>> <<< '<<gia_tri>>'"], ["export <<ten>>=\"<<gia_tri>>\""]]
+  wrong: [["<<ten>> = '<<gia_tri>>'"], ["<<ten>>=<<gia_tri>>"], ["<<ten>>=$(echo <<gia_tri>>)"]]
+cho-chuong-trinh-con:
+  type: ["export TEN_BAN=<<ten>>", "chao"]
+  note: "export đánh dấu biến để chương trình con nhận được. TEN_BAN=<<ten>> chao chỉ có tác dụng cho đúng một lần chạy."
+  also: [["TEN_BAN=<<ten>>", "export TEN_BAN"], ["declare -x TEN_BAN=<<ten>>"]]
+  wrong: [["TEN_BAN=<<ten>>", "chao"], ["TEN_BAN=<<ten>> chao"], ["bash -c 'export TEN_BAN=<<ten>>'"]]
+nhay-don-hay-kep:
+  type: ["echo '<<dong>>' > gia.txt", "cat gia.txt"]
+  note: "Nháy đơn giữ nguyên $, *, &, và cả nháy kép."
+  also: [["cat > gia.txt << 'HET'\n<<dong>>\nHET"]]
+  wrong: [["echo \"<<dong>>\" > gia.txt\n\""], ["echo gia > gia.txt"]]
+ket-qua-lenh:
+  type: ["touch nhat-ky-$(date +%F).txt"]
+  note: "Bash chạy date trước, đặt kết quả vào giữa tên, rồi mới gọi touch."
+  also: [["touch \"nhat-ky-$(date +%Y-%m-%d).txt\""], ["touch nhat-ky-`date +%F`.txt"]]
+  wrong: [["touch 'nhat-ky-$(date +%F).txt'"], ["touch nhat-ky-date.txt"]]
+bien-trong-ten:
+  type: ["source dat-san.sh", "mkdir \"${ma}_cu\""]
+  note: "Ngoặc nhọn tách tên biến khỏi chữ đi liền sau."
+  also: [[". ./dat-san.sh", "mkdir \"$ma\"_cu"]]
+  wrong: [["source dat-san.sh", "mkdir $ma_cu"], ["bash dat-san.sh", "mkdir ${ma}_cu"]]
+co-khoang-trang:
+  type: ["ten=$(cat thu-muc.txt)", "mv \"$ten\" luu-tru"]
+  note: "Luôn viết \"$ten\". Không có nháy thì mv nhận ba tham số."
+  also: [["read -r D < thu-muc.txt", "mv -- \"$D\" luu-tru"], ["ten=$(< thu-muc.txt)", "cp -r \"$ten\" luu-tru", "rm -r \"$ten\""]]
+  wrong: [["ten=$(cat thu-muc.txt)", "mv $ten luu-tru"], ["ten='$(cat thu-muc.txt)'", "mv \"$ten\" luu-tru"]]

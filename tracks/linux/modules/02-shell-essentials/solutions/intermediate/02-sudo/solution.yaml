@@ -1,0 +1,25 @@
+doc-tep-root:
+  type: ["sudo cat /etc/<<ten>>.key > ~/tra-loi.txt"]
+  note: "cat chạy bằng root nên đọc được, còn shell của bạn mở tra-loi.txt nên tệp vẫn là của bạn."
+  also: [["sudo cp /etc/<<ten>>.key ~/tra-loi.txt"], ["sudo cat /etc/<<ten>>.key | tee tra-loi.txt"]]
+  wrong: [["cat /etc/<<ten>>.key > ~/tra-loi.txt"], ["sudo chmod 644 /etc/<<ten>>.key", "cat /etc/<<ten>>.key > ~/tra-loi.txt"]]
+ghi-tep-root:
+  type: ["echo '<<dong>>' | sudo tee -a /etc/lab/cau-hinh.conf", "sudo cat /etc/lab/cau-hinh.conf"]
+  note: "tee chạy bằng root nên mở được tệp. -a là thêm vào cuối; quên -a thì mất hết nội dung cũ."
+  also: [["sudo bash -c 'echo \"<<dong>>\" >> /etc/lab/cau-hinh.conf'"], ["sudo sed -i '$a <<dong>>' /etc/lab/cau-hinh.conf"]]
+  wrong: [["sudo echo '<<dong>>' >> /etc/lab/cau-hinh.conf"], ["echo '<<dong>>' | sudo tee /etc/lab/cau-hinh.conf"], ["sudo chown hoc /etc/lab/cau-hinh.conf", "echo '<<dong>>' >> /etc/lab/cau-hinh.conf"]]
+lam-nguoi-khac:
+  type: ["sudo -u <<user>> touch /srv/chung/<<user>>.txt", "ls -l /srv/chung"]
+  note: "sudo -u chạy lệnh dưới tên người khác. Không có -u thì là root."
+  also: [["sudo -u <<user>> bash -c 'echo xin chao > /srv/chung/<<user>>.txt'"], ["sudo su -s /bin/bash <<user>> -c 'touch /srv/chung/<<user>>.txt'"]]
+  wrong: [["touch /srv/chung/<<user>>.txt"], ["sudo touch /srv/chung/<<user>>.txt"], ["sudo touch /srv/chung/<<user>>.txt", "sudo chown <<user>> /srv/chung/<<user>>.txt"]]
+cai-cho-ca-may:
+  type: ["sudo cp <<ten>>.sh /usr/local/bin/<<ten>>", "sudo chmod 755 /usr/local/bin/<<ten>>", "<<ten>>"]
+  note: "sudo install -m 755 nguồn đích làm cả hai việc trong một lệnh."
+  also: [["sudo install <<ten>>.sh /usr/local/bin/<<ten>>"]]
+  wrong: [["sudo cp <<ten>>.sh /usr/local/bin/<<ten>>"], ["chmod 755 <<ten>>.sh", "sudo mv <<ten>>.sh /usr/local/bin/<<ten>>"], ["chmod +x <<ten>>.sh", "sudo ln -s ~/<<ten>>.sh /usr/local/bin/<<ten>>"], ["sudo cp <<ten>>.sh /usr/local/bin/<<ten>>", "sudo chmod 777 /usr/local/bin/<<ten>>"]]
+tep-lac-chu:
+  type: ["ls -lAR du-an", "sudo chown -R hoc:hoc du-an"]
+  note: "Tránh gặp lại: đừng dùng sudo cho việc trong thư mục nhà."
+  also: [["sudo find du-an -user root -exec chown hoc:hoc {} +"]]
+  wrong: [["sudo chown hoc:hoc du-an/*"], ["sudo chown -R hoc du-an"], ["chown -R hoc:hoc du-an"]]

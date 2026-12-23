@@ -30,6 +30,19 @@
         "Soft link, hard link",
         "Tên tệp khó chịu"
       ]
+    },
+    {
+      "id": "02-shell-essentials",
+      "title": "Shell: biến, dấu nháy, PATH",
+      "summary": "Biến và export, các loại nháy, thứ tự shell tìm lệnh, man và apropos, .bashrc và .profile, sudo dùng đúng chỗ.",
+      "topics": [
+        "Biến, export",
+        "Dấu nháy",
+        "PATH",
+        "man, help, apropos",
+        ".bashrc",
+        "sudo"
+      ]
     }
   ]
 }
