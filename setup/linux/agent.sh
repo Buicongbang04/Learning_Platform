@@ -1,7 +1,8 @@
 #!/bin/sh
 mkdir -p /run/lab
 mkfifo -m 622 /run/lab/request
-mkfifo -m 644 /run/lab/reply
+mkdir /run/lab/replies
+chmod 777 /run/lab/replies
 chmod 622 /run/lab/request
 cp -a /etc/skel/. /home/hoc/
 chown -R hoc:hoc /home/hoc

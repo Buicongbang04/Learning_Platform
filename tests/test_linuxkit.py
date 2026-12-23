@@ -95,21 +95,21 @@ def test_home_is_limited(room):
 
 
 def test_sudo_only_when_enabled(room):
-    assert "root" not in room.run("sudo -n id -un 2>/dev/null", user="hoc", check=False)
+    assert room.run("sudo -n id -un 2>/dev/null || echo bi-chan", user="hoc") == "bi-chan\n"
     with linuxkit.Room(sudo=True) as admin:
         assert admin.run("sudo -n id -un 2>&1", user="hoc") == "root\n"
 
 
 def test_lab_commands_are_free(room):
     for name in linuxkit.LAB_COMMANDS:
-        assert room.run(f"bash --norc -c 'type -a {name}' 2>/dev/null", check=False) == "", name
+        assert room.run(f"bash --norc -c 'type -a {name}' 2>/dev/null || echo khong-co") == "khong-co\n", name
 
 
 def test_request_carries_shell_state(room):
     term = Terminal(room.shell_argv())
     try:
         term.until()
-        for line in ["export X='hai dòng'$'\\n''ok'; Y=2; alias gg='ls -l'; chao() { echo hi; }; IFS=,", "cd /tmp", "PATH=/khong-co"]:
+        for line in ["export X='hai dòng'$'\\n''ok'; Y=2; alias gg='ls -l'; chao() { echo hi; }; IFS=_", "ln -s /tmp lien-ket; cd lien-ket", "PATH=/khong-co"]:
             term.type(line)
             term.until()
         term.type("check")
@@ -127,10 +127,55 @@ def test_request_carries_shell_state(room):
     assert not [name for name in {*shell.vars, *shell.functions} if name.startswith("__lab")]
 
 
-def test_reply_returns_when_nobody_waits(room):
-    start = time.monotonic()
-    room.reply("không ai đọc")
-    assert time.monotonic() - start < 8
+def test_cancelled_request_is_dropped(room):
+    term = Terminal(room.shell_argv())
+    try:
+        term.until()
+        for value in ("sai", "sai2"):
+            os.write(term.fd, f"V={value}; check\n".encode())
+            time.sleep(0.5)
+            os.write(term.fd, b"\x03")
+            term.until()
+        term.type("V=dung; check")
+        command, shell = room.request()
+        assert (command, shell.vars["V"]) == ("check", "dung")
+        room.reply("ket-qua-moi")
+        assert "ket-qua-moi" in term.until()
+    finally:
+        term.close()
+
+
+def test_control_p_reaches_the_shell(room):
+    term = Terminal(room.shell_argv())
+    try:
+        term.until()
+        term.type("echo lenh-cu")
+        term.until()
+        os.write(term.fd, b"\x10")
+        term.until(b"echo lenh-cu", timeout=3)
+        os.write(term.fd, b"\x11\x15echo con-day\n")
+        term.until(b"\rcon-day")
+    finally:
+        term.close()
+
+
+def test_exists_raises_when_room_is_gone(image):
+    with linuxkit.Room() as opened:
+        pass
+    with pytest.raises(linuxkit.LabError):
+        opened.exists("/etc/passwd")
+
+
+def test_read_refuses_huge_file(room):
+    room.run("head -c 6M /dev/zero | tr '\\0' a > to", user="hoc")
+    with pytest.raises(linuxkit.Miss, match="quá lớn"):
+        room.read("to")
+
+
+def test_put_follows_directory_symlink(room):
+    room.run("mkdir that; ln -s that link", user="hoc")
+    room.put({"link/x": "1"})
+    assert room.read("that/x") == "1"
 
 
 def test_read_rejects_directory_and_binary(room):

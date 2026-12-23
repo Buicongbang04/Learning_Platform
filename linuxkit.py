@@ -39,6 +39,7 @@ HOME = "/home/hoc"
 LABEL = "linuxkit.pid"
 LAB_COMMANDS = ("task", "check", "hint", "redo", "skip", "quit")
 LEVELS = ("basic", "intermediate", "advanced")
+DETACH_KEYS = ",".join(["ctrl-^", "ctrl-\\"] * 3)
 PROMPT = b"\x1b]133;A\x07"
 MAX_READ = 5 * 1024 * 1024
 READ_ERRORS = {
@@ -92,14 +93,11 @@ def ensure_image() -> None:
     print("Dựng image phòng tập lần đầu, mất vài phút và cần mạng...", flush=True)
     if subprocess.run(["docker", "build", "-t", tag, str(IMAGE_DIR)]).returncode:
         raise LabError("Dựng image thất bại, xem lỗi của docker build ở trên.")
-    for old in _docker("images", "linuxkit", "--format", "{{.Repository}}:{{.Tag}}").stdout.decode().split():
-        if old != tag:
-            _docker("rmi", old, check=False)
 
 
-def _parse_request(line: bytes) -> tuple[str, Shell]:
-    parts = base64.b64decode(line).decode(errors="surrogateescape").split("\0")
-    command, shell = "", Shell()
+def _parse_request(line: bytes) -> tuple[str, Shell, str]:
+    parts = base64.b64decode(line).decode(errors="replace").split("\0")
+    command, shell, reply = "", Shell(), ""
     for kind, name, value in itertools.batched(parts[:-1], 3):
         if kind == "command":
             command = name
@@ -113,7 +111,11 @@ def _parse_request(line: bytes) -> tuple[str, Shell]:
             shell.aliases[name] = value
         elif kind == "function":
             shell.functions.add(name)
-    return command, shell
+        elif kind == "end":
+            reply = name
+    if not re.fullmatch(r"\d+-\d+", reply):
+        raise ValueError("yêu cầu bị cắt ngang")
+    return command, shell, reply
 
 
 class Room:
@@ -123,7 +125,7 @@ class Room:
 
     def __init__(self, sudo: bool = False):
         self.name = f"linuxkit-{os.getpid()}-{next(self._numbers)}"
-        argv = ["docker", "run", "-i", "--rm", "--init", "--name", self.name, "--label", f"{LABEL}={os.getpid()}"]
+        argv = ["docker", "run", "-i", "--rm", "--init", "--pull", "never", "--name", self.name, "--label", f"{LABEL}={os.getpid()}"]
         argv += ["--hostname", "lab", "--add-host", "lab:127.0.1.1", "--network", "none"]
         argv += ["--memory", "512m", "--pids-limit", "256"]
         argv += ["--tmpfs", f"{HOME}:rw,exec,nosuid,nodev,size=64m,uid=1000,gid=1000,mode=755"]
@@ -173,15 +175,17 @@ class Room:
                     else:
                         info.type, info.mode = tarfile.DIRTYPE, 0o755
                         tar.addfile(info)
-        self._exec("tar -xp --no-overwrite-dir -C /", stdin=buffer.getvalue())
+        self._exec("tar -xp --no-overwrite-dir --keep-directory-symlink -C /", stdin=buffer.getvalue())
 
     def read(self, path: str) -> str:
-        script = f'[ -e "$1" ] || exit 3; [ -d "$1" ] && exit 4; [ -f "$1" ] || exit 5; head -c {MAX_READ} -- "$1"'
+        script = f'[ -e "$1" ] || exit 3; [ -d "$1" ] && exit 4; [ -f "$1" ] || exit 5; head -c {MAX_READ + 1} -- "$1"'
         done = self._exec(script, posixpath.join(HOME, path), check=False)
         if done.returncode in READ_ERRORS:
             raise Miss(READ_ERRORS[done.returncode].format(path=path))
         if done.returncode:
             raise LabError(done.stderr.decode(errors="replace").strip())
+        if len(done.stdout) > MAX_READ:
+            raise Miss(f"{path} quá lớn, bài này chỉ cần một tệp nhỏ.")
         try:
             text = done.stdout.decode()
         except UnicodeDecodeError:
@@ -191,13 +195,14 @@ class Room:
         return text
 
     def exists(self, path: str) -> bool:
-        return self._exec('[ -e "$1" ] || [ -L "$1" ]', posixpath.join(HOME, path), check=False).returncode == 0
+        script = 'if [ -e "$1" ] || [ -L "$1" ]; then echo co; fi'
+        return self.run(script, posixpath.join(HOME, path)) == "co\n"
 
     def shell_argv(self) -> list[str]:
-        return ["docker", "exec", "-it", "-u", "hoc", "-w", HOME, "-e", "TERM=xterm-256color", self.name, "bash", "-l"]
+        return ["docker", "exec", "-it", "--detach-keys", DETACH_KEYS, "-u", "hoc", "-w", HOME, "-e", "TERM=xterm-256color", self.name, "bash", "-l"]
 
     def request(self, stopped: Callable[[], bool] = lambda: False) -> tuple[str, Shell] | None:
-        """Chờ một lệnh phòng tập. None khi `stopped()` đúng hoặc phòng đã đóng; lệnh rỗng khi yêu cầu bị cắt ngang."""
+        """Chờ một lệnh phòng tập. None khi `stopped()` đúng hoặc phòng đã đóng. Bỏ qua lệnh đã bị Ctrl-C."""
         while b"\n" not in self._pending:
             if stopped():
                 return None
@@ -208,12 +213,15 @@ class Room:
                 self._pending += chunk
         line, _, self._pending = self._pending.partition(b"\n")
         try:
-            return _parse_request(line)
+            command, shell, self._reply = _parse_request(line)
         except ValueError:
-            return "", Shell()
+            return self.request(stopped)
+        if not self.exists(f"/run/lab/replies/{self._reply}"):
+            return self.request(stopped)
+        return command, shell
 
     def reply(self, text: str) -> None:
-        self._exec("timeout 3 bash -c 'cat > /run/lab/reply'", stdin=(text + "\n").encode(), check=False)
+        self._exec('timeout 3 bash -c \'[ -p "$1" ] && cat > "$1"\' bash "$1"', f"/run/lab/replies/{self._reply}", stdin=(text + "\n").encode(), check=False)
 
 
 def leftovers() -> list[str]:
@@ -453,7 +461,7 @@ class _Attempt:
             return "next", "Bỏ qua, nhiệm vụ này chưa đạt."
         if command == "quit":
             return "quit", ""
-        return "", "Lệnh bị cắt ngang, gõ lại nhé."
+        raise LabError(f"Lệnh phòng tập lạ: {command!r}")
 
     def check(self, room: Room, state: Shell) -> tuple[str, str]:
         try:
