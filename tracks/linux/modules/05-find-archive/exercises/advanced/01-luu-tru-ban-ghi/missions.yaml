@@ -12,8 +12,8 @@ missions:
       Trong ban-ghi, mỗi tháng là một thư mục. Với mọi tháng trước <<moc>>: tạo luu/THÁNG.tar.gz chứa thư mục của tháng đó, rồi bỏ thư mục gốc.
       Mở gói ra phải thấy THÁNG/ ở ngoài cùng, không phải ban-ghi/THÁNG/. Tháng <<moc>> và các tháng sau để yên. Thư mục luu đã có sẵn.
     hints:
-      - "Trong [[ … ]], dấu < so hai chuỗi theo thứ tự từ điển. Tên dạng 2026-09 so như vậy là đúng thứ tự thời gian."
-      - "tar -C THƯ-MỤC đổi chỗ đứng trước khi đóng gói. Nối bằng && để chỉ xoá khi tar đã xong."
+      - "[[ $m < 2026-09 ]] && lệnh: chỉ chạy lệnh khi $m đứng trước 2026-09 theo thứ tự từ điển, với tên dạng này cũng là thứ tự thời gian."
+      - "cd vào ban-ghi rồi lặp for m in *. Nối tiếp bằng && để chỉ xoá khi tar đã xong; gói ghi ra ../luu."
   - id: goi-hong
     task: >-
       Thư mục goi có nhiều gói .tar.gz, vài gói bị hỏng khi truyền. Ghi tên các gói hỏng vào hong.txt, mỗi dòng một tên (chỉ tên tệp, không kèm goi/).

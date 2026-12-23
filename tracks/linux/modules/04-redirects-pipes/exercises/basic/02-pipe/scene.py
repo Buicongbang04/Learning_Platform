@@ -47,7 +47,7 @@ def check_top_ba(room, facts, shell):
 
 
 def setup_khong_tep_tam(room, rng):
-    numbers = rng.sample(range(100, 99999), 30)
+    numbers = rng.sample(range(10000, 89999), 26) + rng.sample(range(9000, 9999), 2) + rng.sample(range(900, 999), 2)
     top = max(numbers)
     lines = numbers + [top, top, *rng.sample(numbers, 5)]
     rng.shuffle(lines)

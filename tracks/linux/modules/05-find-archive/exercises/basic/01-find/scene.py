@@ -18,6 +18,7 @@ def _spread(rng, suffixes, count):
 def _same_paths(room, want):
     lines = [line for line in room.read("ds.txt").split("\n") if line.strip()]
     got = {line.removeprefix("./").removeprefix("/home/hoc/") for line in lines}
+    got = {line if line.startswith("du-an/") else f"du-an/{line}" for line in got}
     if not got:
         raise Miss("ds.txt đang trống.")
     if got - want:
@@ -72,7 +73,7 @@ def setup_theo_gio(room, rng):
     room.put({path: "x\n" for path in files})
     recent = set(files[:5])
     for path in files:
-        age = rng.randint(2, minutes - 30) if path in recent else rng.randint(minutes + 60, 9000)
+        age = rng.randint(2, minutes // 3) if path in recent else rng.randint(minutes + 60, 9000)
         room.run('touch -d "$2 minutes ago" -- "$1"', path, str(age))
     return {"phut": minutes, "_dung": recent}
 

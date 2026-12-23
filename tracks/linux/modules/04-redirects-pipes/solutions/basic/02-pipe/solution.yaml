@@ -17,7 +17,7 @@ khong-tep-tam:
   type: ["lay-so | sort -rnu | head -2 | tail -1 > tra-loi.txt"]
   note: "-n so theo số (nếu không thì 9 đứng sau 10000), -u bỏ trùng."
   also: [["lay-so | sort -n | uniq | tail -2 | head -1 > tra-loi.txt"]]
-  wrong: [["lay-so | sort -rn | head -2 | tail -1 > tra-loi.txt"], ["lay-so | sort -n | tail -1 > tra-loi.txt"]]
+  wrong: [["lay-so | sort -ru | head -2 | tail -1 > tra-loi.txt"], ["lay-so | sort -rn | head -2 | tail -1 > tra-loi.txt"], ["lay-so | sort -n | tail -1 > tra-loi.txt"]]
 ma-thoat:
   type: ["tai-du-lieu | sort > du-lieu.txt", "tai-du-lieu | sort > du-lieu.txt; echo ${PIPESTATUS[0]} > ma.txt"]
   note: "Gõ hai dòng riêng cũng được, miễn echo ${PIPESTATUS[0]} là lệnh ngay sau pipe."
@@ -25,6 +25,6 @@ ma-thoat:
   wrong: [["tai-du-lieu | sort > du-lieu.txt; echo $? > ma.txt"]]
 dung-khi-hong:
   type: ["set -o pipefail", "tai-du-lieu | sort > /dev/null; echo $?"]
-  note: "Mặc định tắt. Script nghiêm túc hay bắt đầu bằng set -euo pipefail."
+  note: "Mặc định tắt. Script nghiêm túc hay bắt đầu bằng set -euo pipefail. Đừng gõ set -e vào shell đang dùng: lệnh đầu tiên thất bại sẽ đóng luôn shell."
   also: [["set -euo pipefail; set +eu"]]
   wrong: [["bash -c 'set -o pipefail'"], ["set +o pipefail"]]

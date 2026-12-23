@@ -167,7 +167,7 @@ cat: khong-co.txt: No such file or directory
 $ set +o pipefail
 ```
 
-Có một trường hợp `pipefail` báo động nhầm: `lệnh | head -1`. `head` đóng đường vào sau dòng đầu, lệnh phía trước bị ngắt bởi tín hiệu SIGPIPE và để lại mã 141. Đó là chuyện bình thường, không phải lỗi dữ liệu.
+Có một trường hợp `pipefail` báo động nhầm: `lệnh | head -1`. `head` đóng đường vào sau dòng đầu; nếu lệnh phía trước còn dữ liệu để ghi thì nó bị tín hiệu SIGPIPE ngắt và để lại mã 141. Đó là chuyện bình thường, không phải lỗi dữ liệu.
 
 ## 5. tee, here-doc, here-string
 
@@ -200,7 +200,7 @@ $ cat << 'HET'
 Chào $ten
 ```
 
-(Dấu `>` ở đầu dòng là Bash báo đang chờ gõ tiếp, bạn không gõ nó.) Có nháy quanh chữ mở đầu thì mọi thứ giữ nguyên; không nháy thì biến và `$(...)` được thay. Chữ kết thúc phải đứng một mình, không có dấu cách phía trước. `<<-` cho phép thụt
+(Dấu `>` ở đầu dòng là Bash báo đang chờ gõ tiếp, bạn không gõ nó.) Có nháy quanh chữ mở đầu thì mọi thứ giữ nguyên; không nháy thì biến và `$(...)` được thay. Chữ kết thúc phải đứng một mình, không có dấu cách ở trước hay ở sau. `<<-` cho phép thụt
 đầu dòng bằng ký tự Tab.
 
 Ghi ra tệp: `cat > cau-hinh.conf << 'HET'`.
@@ -246,6 +246,8 @@ Dòng cuối cho thấy điều thật sự xảy ra: Bash thay `<(...)` bằng 
 ```bash
 chuong-trinh 2> >(sort -u > loi.txt) | sort > ket-qua.txt
 ```
+
+Bash không chờ lệnh trong `>(...)`. Dấu nhắc có thể hiện lại khi `loi.txt` còn trống; xem lại sau một nhịp là có. Trong script, nếu cần kết quả ngay thì dùng pipe hoặc tệp tạm.
 
 ### Biến mất trong vòng lặp
 

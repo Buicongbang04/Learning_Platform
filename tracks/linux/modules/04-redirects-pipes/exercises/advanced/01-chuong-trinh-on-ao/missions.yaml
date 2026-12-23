@@ -20,13 +20,13 @@ missions:
       - "Gộp hai đường rồi cho qua tee, sau đó đếm."
   - id: giu-ma-thoat
     task: >-
-      may-in thoát với mã khác 0 khi có lỗi. Viết script chay.sh: chạy may-in một lần, vừa in ra màn hình vừa lưu mọi thứ vào nhat-ky.txt, và thoát với đúng mã của may-in.
+      may-in thoát với mã khác 0 khi có lỗi. Viết script chay.sh: chạy may-in một lần, vừa in ra màn hình vừa lưu mọi thứ vào nhat-ky.txt ở thư mục đang đứng, và thoát với đúng mã của may-in.
     hints:
       - "Sau pipe, $? là mã của tee. Mã của lệnh đầu nằm ở PIPESTATUS, hoặc bật pipefail."
       - "exit SỐ kết thúc script với mã đó."
   - id: im-lang-khi-tot
     task: >-
-      Viết script im.sh nhận một lệnh kèm tham số, ví dụ bash im.sh may-in --nhanh. Nếu lệnh thành công thì không in gì. Nếu thất bại thì in ra toàn bộ
+      Viết script im.sh nhận một lệnh kèm tham số, ví dụ bash im.sh may-in --nhanh, và chạy lệnh đó đúng một lần. Nếu lệnh thành công thì không in gì. Nếu thất bại thì in ra toàn bộ
       những gì lệnh đã in (cả hai đường). Trong cả hai trường hợp, thoát với đúng mã của lệnh. Không để lại tệp nào.
     hints:
       - "\"$@\" chạy đúng lệnh và tham số được đưa vào. $(... 2>&1) giữ mọi thứ nó in ra trong một biến."

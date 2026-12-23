@@ -8,6 +8,7 @@ echo x >> /var/tmp/.lan-in
 exit {code}
 """
 SAMPLE = """#!/bin/bash
+echo x >> /var/tmp/.lan-lenh
 echo "tham số: $# [$1] [$2]"
 echo "dòng lỗi" >&2
 exit $1
@@ -18,7 +19,7 @@ def _printer(room, rng):
     data = [f"trang {i}: {rng.randint(100, 999)} dòng" for i in range(1, rng.randint(10, 18))]
     trays = rng.sample(range(1, 9), 3)
     errors = [f"LỖI kẹt giấy ở khay {trays[0]}"] * rng.randint(5, 7) + [f"LỖI hết mực khay {trays[1]}"] * rng.randint(2, 4) + ["LỖI nắp mở"]
-    warnings = [f"CẢNH BÁO: khay {rng.randint(1, 9)} sắp hết giấy (chưa phải LỖI)" for _ in range(9)]
+    warnings = [f"CẢNH BÁO: trang {page} in nhạt (chưa phải LỖI)" for page in rng.sample(range(20, 90), 9)]
     lines = [(1, text) for text in data] + [(2, text) for text in errors + warnings]
     order = rng.sample(range(len(lines)), len(lines))
     pages = iter(data)
@@ -90,7 +91,12 @@ def check_giu_ma_thoat(room, facts, shell):
         raise Miss("Chưa có chay.sh.")
     room.run("rm -rf /tmp/thu-chay; mkdir /tmp/thu-chay; cp chay.sh /tmp/thu-chay; : > /var/tmp/.lan-in", user="hoc")
     script = "cd /tmp/thu-chay; HOME=/tmp/thu-chay timeout 10 bash chay.sh > man-hinh 2>&1 < /dev/null; echo $?"
-    code = room.run(script, user="hoc").strip()
+    other = facts["_ma"] + 100
+    room.run('sed -i "s/^exit .*/exit $1/" /usr/local/bin/may-in', str(other))
+    try:
+        code = room.run(script, user="hoc").strip()
+    finally:
+        room.run('sed -i "s/^exit .*/exit $1/" /usr/local/bin/may-in', str(facts["_ma"]))
     times = len(room.read("/var/tmp/.lan-in").split())
     if times != 1:
         raise Miss(f"Chạy chay.sh thì may-in chạy {times} lần.")
@@ -101,8 +107,8 @@ def check_giu_ma_thoat(room, facts, shell):
         raise Miss("nhat-ky.txt do chay.sh tạo chưa có đúng mọi dòng may-in đã in.")
     if Counter(room.read("/tmp/thu-chay/man-hinh").splitlines()) != want:
         raise Miss("Màn hình khi chạy chay.sh chưa có đúng mọi dòng may-in đã in.")
-    if code != str(facts["_ma"]):
-        raise Miss(f"chay.sh thoát với mã {code}, còn may-in thoát với mã khác.")
+    if code != str(other):
+        raise Miss(f"Khi may-in thoát với mã {other}, chay.sh thoát với mã {code}.")
 
 
 def setup_im_lang_khi_tot(room, rng):
@@ -114,8 +120,9 @@ def check_im_lang_khi_tot(room, facts, shell):
         raise Miss("Chưa có im.sh.")
     room.run("rm -rf /tmp/thu-im; mkdir /tmp/thu-im; cp im.sh /tmp/thu-im", user="hoc")
     room.put({"/tmp/lenh-thu": SAMPLE}, mode=0o755)
+    room.run("install -m 666 /dev/null /var/tmp/.lan-lenh")
     before = room.run("ls -A /tmp /tmp/thu-im")
-    script = "cd /tmp/thu-im; out=$(timeout 10 bash im.sh /tmp/lenh-thu \"$1\" 'hai chữ' 2>&1 < /dev/null; echo \"ma=$?\"); echo \"$out\""
+    script = "cd /tmp/thu-im; export HOME=/tmp/thu-im; out=$(timeout 10 bash im.sh /tmp/lenh-thu \"$1\" 'hai chữ' 2>&1 < /dev/null; echo \"ma=$?\"); echo \"$out\""
     quiet, loud = room.run(script, "0", user="hoc").strip(), room.run(script, "7", user="hoc").strip().split("\n")
     if quiet != "ma=0":
         raise Miss(f"Lệnh thành công mà im.sh vẫn in ra hoặc thoát sai mã: {quiet[:120]!r}.")
@@ -123,5 +130,8 @@ def check_im_lang_khi_tot(room, facts, shell):
         raise Miss(f"Lệnh thoát với mã 7, còn im.sh thoát với {loud[-1]}.")
     if sorted(loud[:-1]) != sorted(["tham số: 2 [7] [hai chữ]", "dòng lỗi"]):
         raise Miss(f"Lệnh thất bại, im.sh in ra: {loud[:-1]}. Chưa đúng những gì lệnh đã in, hoặc tham số bị tách sai.")
+    times = len(room.read("/var/tmp/.lan-lenh").split())
+    if times != 2:
+        raise Miss(f"Gọi im.sh hai lần thì lệnh bên trong chạy {times} lần.")
     if room.run("ls -A /tmp /tmp/thu-im") != before:
         raise Miss("im.sh để lại tệp sau khi chạy.")

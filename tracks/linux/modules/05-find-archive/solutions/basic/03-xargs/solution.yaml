@@ -25,6 +25,6 @@ moi-lan-mot-it:
   wrong: [["xargs nhap-kho < ma.txt"], ["nhap-kho $(head -5 ma.txt)"], ["sort ma.txt | xargs -n 5 nhap-kho"]]
 sua-quyen:
   type: ["find trang -type d -exec chmod 755 {} +", "find trang -type f -exec chmod 644 {} +"]
-  note: "chmod -R u=rwX,go=rX trang làm được trong một lệnh: X hoa chỉ thêm quyền chạy cho thư mục và tệp đã chạy được."
-  also: [["chmod -R a-x,u=rwX,go=rX trang"], ["find trang -type d -print0 | xargs -0 chmod 755", "find trang -type f -print0 | xargs -0 chmod 644"]]
+  note: "chmod -R a-x,u=rwX,go=rX trang làm được trong một lệnh: bỏ hết quyền chạy, rồi X hoa chỉ trả lại quyền đó cho thư mục."
+  also: [["chmod -R 644 trang", "find trang -type d -exec chmod 755 {} \\;", "find trang -type f -exec chmod 644 {} +"], ["chmod -R a-x,u=rwX,go=rX trang"], ["find trang -type d -print0 | xargs -0 chmod 755", "find trang -type f -print0 | xargs -0 chmod 644"]]
   wrong: [["chmod -R 755 trang"], ["chmod 755 trang trang/*/", "chmod 644 trang/*.* trang/*/*.*"], ["find trang -type f | xargs chmod 644", "find trang -type d | xargs chmod 755"]]

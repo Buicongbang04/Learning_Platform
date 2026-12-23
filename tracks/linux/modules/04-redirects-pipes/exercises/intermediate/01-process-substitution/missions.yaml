@@ -20,7 +20,7 @@ missions:
       - "<(...) nhận cả một pipe bên trong."
   - id: vong-lap-mat-bien
     task: >-
-      Script dem.sh đếm số dòng có chữ OK trong kq.txt nhưng luôn in 0. Đọc script, rồi sửa để nó in đúng, vẫn giữ vòng lặp while.
+      Script dem.sh đếm số dòng có chữ OK trong kq.txt nhưng luôn in 0. Đọc script, rồi sửa để nó in đúng. Vẫn giữ vòng lặp while, và vẫn đọc kq.txt ở thư mục đang đứng.
     hints:
       - "Trong pipe, mỗi lệnh chạy ở một tiến trình riêng. Vòng while sau dấu | đổi biến n của tiến trình đó, không phải của script."
       - "Đưa dữ liệu vào vòng lặp từ phía sau: done < tệp, hoặc done < <(lệnh)."

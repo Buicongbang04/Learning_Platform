@@ -30,8 +30,11 @@ def setup_xoa_rai_rac(room, rng):
 
 def check_xoa_rai_rac(room, facts, shell):
     left = _kept(room, "web", facts["_giu"])
+    rest = [name for name in left if name.endswith(".bak")]
+    if rest:
+        raise Miss(f"Còn {len(rest)} tệp .bak, ví dụ web/{rest[0]}.")
     if left:
-        raise Miss(f"Còn {len(left)} tệp .bak, ví dụ web/{left[0]}.")
+        raise Miss(f"Trong web có thêm {left[0]}, lúc đầu không có.")
 
 
 def setup_gom_ve(room, rng):
@@ -75,7 +78,7 @@ def setup_tim_chu(room, rng):
     folders = ["cau-hinh", "cau-hinh/web", "cau-hinh/du lieu", "cau-hinh/a/b"]
     want, files = set(), {}
     for index in range(16):
-        path = f"{rng.choice(folders)}/{rng.choice(['chinh', 'phu', 'mau'])}-{index}.{'conf' if index % 4 else 'txt'}"
+        path = f"{folders[2] if index == 5 else rng.choice(folders)}/{rng.choice(['chinh', 'phu', 'mau'])}-{index}.{'conf' if index % 4 else 'txt'}"
         hit = index % 3 == 0 or index == 5
         files[path] = f"ten = {index}\n" + (f"{word}\n" if hit else "che_do_khac = 1\n") + "het = co\n"
         if hit and path.endswith(".conf"):
@@ -86,6 +89,7 @@ def setup_tim_chu(room, rng):
 
 def check_tim_chu(room, facts, shell):
     got = {line.removeprefix("./").removeprefix("/home/hoc/") for line in room.read("ds.txt").split("\n") if line}
+    got = {line if line.startswith("cau-hinh/") else f"cau-hinh/{line}" for line in got}
     if not got:
         raise Miss("ds.txt đang trống.")
     if got - facts["_dung"]:

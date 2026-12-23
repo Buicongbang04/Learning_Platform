@@ -18,6 +18,12 @@ for d in ban-ghi/*/; do
 done
 ```
 
+Viết gọn hơn, đứng ngay trong `ban-ghi`:
+
+```bash
+for m in *; do [[ $m < 2026-09 ]] && tar -czf ../luu/$m.tar.gz $m && rm -r $m; done
+```
+
 Tìm gói hỏng:
 
 ```bash

@@ -2,7 +2,7 @@
 
 | Nhiệm vụ | Một cách làm | Cách khác cũng đạt |
 | --- | --- | --- |
-| Vừa xem vừa lưu | `kiem-ke \| tee kiem-ke.txt` | Ghi ra tệp rồi `cat` |
+| Vừa xem vừa lưu | `kiem-ke \| tee kiem-ke.txt` | `kiem-ke > >(tee kiem-ke.txt)` |
 | Nối thêm | `kiem-ke \| tee -a nhat-ky.txt` | `tee /dev/tty >> nhat-ky.txt` |
 | Giữa đường | `kiem-ke \| tee goc.txt \| sort > xep.txt` | Ghi `goc.txt` rồi `sort goc.txt` |
 | Nhiều dòng | `cat > x.conf << 'HET'` | `printf '%s\n' '...' '...'` |

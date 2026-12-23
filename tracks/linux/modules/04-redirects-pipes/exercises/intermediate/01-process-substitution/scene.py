@@ -43,6 +43,7 @@ def setup_khac_nhau_gi(room, rng):
 def check_khac_nhau_gi(room, facts, shell):
     expect_text(room, "tra-loi.txt", facts["_dung"] + "\n")
     extra = sorted(set(tree(room, ".")) - set(facts["_truoc"]) - {"tra-loi.txt"})
+    extra = [name for name in extra if not name.startswith(".")]
     if extra:
         raise Miss(f"Câu trả lời đúng, nhưng thư mục nhà còn tệp tạm {extra[0]}.")
 

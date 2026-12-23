@@ -1,7 +1,7 @@
 from linuxkit import Miss, expect_text
 
 COUNT = """#!/bin/bash
-echo x >> /var/tmp/.lan-chay
+kieu=x; [ -f /dev/stdout ] && kieu=tep; echo $kieu >> /var/tmp/.lan-chay
 printf '%s\\n' {items}
 """
 CODE = """#!/bin/bash
@@ -28,6 +28,11 @@ def _once(room):
         raise Miss(f"kiem-ke đã chạy {times} lần, đề chỉ cho một lần. Gõ redo để làm lại.")
 
 
+def _seen(room):
+    if "tep" in room.read("/var/tmp/.lan-chay"):
+        raise Miss("Kết quả của kiem-ke đi thẳng vào tệp, màn hình không có gì lúc nó chạy. Gõ redo để làm lại.")
+
+
 def setup_vua_xem_vua_luu(room, rng):
     return {"_dung": _inventory(room, rng)}
 
@@ -35,6 +40,7 @@ def setup_vua_xem_vua_luu(room, rng):
 def check_vua_xem_vua_luu(room, facts, shell):
     _once(room)
     expect_text(room, "kiem-ke.txt", facts["_dung"])
+    _seen(room)
 
 
 def setup_noi_them(room, rng):
@@ -49,6 +55,7 @@ def check_noi_them(room, facts, shell):
     if not text.startswith(facts["_cu"]):
         raise Miss("Các dòng cũ của nhat-ky.txt đã mất. Gõ redo để làm lại.")
     expect_text(room, "nhat-ky.txt", facts["_cu"] + facts["_dung"])
+    _seen(room)
 
 
 def setup_giua_duong(room, rng):

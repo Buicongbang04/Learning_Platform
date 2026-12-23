@@ -20,7 +20,7 @@ chu-thuong:
   wrong: [["cd may-quet", "for f in *.PDF; do mv \"$f\" \"${f%.PDF}.pdf\"; done"], ["cd may-quet", "for f in *; do mv \"$f\" \"${f,}\"; done"]]
 them-so-0:
   type: ["cd sach", "for f in chuong-*.txt; do n=${f#chuong-}; n=${n%.txt}; mv \"$f\" \"chuong-$(printf '%03d' \"$n\").txt\"; done"]
-  note: "Chạy lại dòng này lần nữa thì hỏng ở 008 và 009: số có 0 đứng đầu bị hiểu là hệ 8. Khi đó viết $((10#$n))."
+  note: "Đừng chạy lại dòng này lần nữa: printf hiểu số có 0 đứng đầu là hệ 8, nên 010 thành 008 và các chương đè lên nhau. Muốn chạy lại được thì viết $((10#$n)) thay cho $n, và luôn thêm mv -n."
   also: [["cd sach", "for n in {1..99}; do mv chuong-$n.txt chuong-$(printf %03d $n).txt; done"], ["cd sach", "for f in chuong-?.txt; do mv $f chuong-00${f#chuong-}; done", "for f in chuong-??.txt; do mv $f chuong-0${f#chuong-}; done"]]
   wrong: [["cd sach", "for f in chuong-*.txt; do mv $f chuong-00${f#chuong-}; done"], ["cd sach", "for f in chuong-?.txt; do mv $f chuong-0${f#chuong-}; done"]]
 khong-de:
@@ -32,4 +32,4 @@ nhieu-tang:
   type: ["shopt -s globstar", "for f in trang-web/**/*.htm; do [ -f \"$f\" ] && mv \"$f\" \"${f%.htm}.html\"; done"]
   note: "Kiểm [ -f ] vì có thư mục cũng mang đuôi .htm; đổi tên nó giữa chừng thì các đường dẫn bên trong không còn đúng."
   also: [["find trang-web -type f -name '*.htm' -exec bash -c 'mv \"$1\" \"${1%.htm}.html\"' _ {} \\;"], ["find trang-web -type f -name '*.htm' -print0 | while IFS= read -r -d '' f; do mv \"$f\" \"${f%.htm}.html\"; done"], ["find trang-web -type f -name '*.htm' -exec bash -c 'for f; do mv \"$f\" \"${f}l\"; done' _ {} +"]]
-  wrong: [["for f in trang-web/*.htm; do mv \"$f\" \"${f%.htm}.html\"; done"], ["for f in $(find trang-web -name '*.htm'); do mv $f ${f%.htm}.html; done"], ["find trang-web -type f -name '*.htm' -exec mv {} {}.html \\;"]]
+  wrong: [["shopt -s globstar", "for f in trang-web/**/*.htm; do mv \"$f\" \"${f%.htm}.html\"; done"], ["for f in trang-web/*.htm; do mv \"$f\" \"${f%.htm}.html\"; done"], ["for f in $(find trang-web -name '*.htm'); do mv $f ${f%.htm}.html; done"], ["find trang-web -type f -name '*.htm' -exec mv {} {}.html \\;"]]

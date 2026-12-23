@@ -20,4 +20,6 @@ for f in anh-quet/*.jpeg; do mv "$f" "${f%.jpeg}.jpg"; done
 - **Thiếu nháy quanh `$f`.** Tên có dấu cách bị tách thành nhiều tham số.
 - **`${f/.jpeg/.jpg}` thay cho `${f%.jpeg}`.** Nó thay chỗ khớp đầu tiên ở bất kỳ đâu, nên `mau.jpeg.txt` cũng bị đổi.
 - **Cắt đầu tên khi `$f` còn kèm thư mục.** `tai-ve/Copy of a` không bắt đầu bằng `Copy of`. `cd` vào trước cho gọn.
+- **Chạy lại vòng lặp thêm số 0.** `printf '%03d' 010` in ra `008`, vì số có 0 đứng đầu là hệ 8. Các chương sẽ đè lên nhau. Dùng `$((10#$n))` và `mv -n`.
+- **Đổi tên cả thư mục `cu.htm`.** Các đường dẫn bên trong nó lập tức sai. Thêm `[ -f "$f" ] &&` hoặc `-type f`.
 - **Lặp trên `$(ls)` hay `$(find ...)`.** Kết quả bị tách ở dấu cách. Lặp trên glob, hoặc dùng `-print0`.

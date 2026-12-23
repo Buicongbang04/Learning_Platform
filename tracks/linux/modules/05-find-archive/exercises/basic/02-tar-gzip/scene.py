@@ -110,7 +110,7 @@ def setup_bo_qua(room, rng):
             "du-an/web/anh/truy-cap.log": "x\n",
         }
     )
-    return {"_dung": want}
+    return {"_dung": want, "_truoc": tree(room, "du-an")}
 
 
 def check_bo_qua(room, facts, shell):
@@ -118,8 +118,8 @@ def check_bo_qua(room, facts, shell):
     if _kind(room, "gon.tar.xz") != "XZ":
         raise Miss("gon.tar.xz chưa được nén xz, chỉ mang tên .xz.")
     _inside(got, facts["_dung"], "gon.tar.xz")
-    if not room.exists("du-an/node_modules/a/index.js"):
-        raise Miss("node_modules đã bị xoá khỏi du-an. Đề chỉ yêu cầu bỏ nó khỏi gói. Gõ redo để làm lại.")
+    if tree(room, "du-an") != facts["_truoc"]:
+        raise Miss("Gói đúng rồi, nhưng thư mục du-an không còn nguyên như lúc đầu. Đề chỉ yêu cầu bỏ khỏi gói. Gõ redo để làm lại.")
 
 
 def setup_nen_tung_tep(room, rng):
@@ -144,4 +144,5 @@ def check_nen_tung_tep(room, facts, shell):
     room.run("rm -rf /run/zip; mkdir /run/zip; cd /run/zip; unzip -q ~hoc/nhat-ky.zip", check=False)
     packed = set(tree(room, "/run/zip/nhat-ky")) - {""}
     if packed != want:
-        raise Miss(f"nhat-ky.zip không chứa đúng thư mục nhat-ky sau khi nén: có {len(packed)} mục, cần {len(want)}.")
+        odd = min(packed ^ want)
+        raise Miss(f"nhat-ky.zip có thừa nhat-ky/{odd}." if odd in packed else f"nhat-ky.zip thiếu nhat-ky/{odd}.")

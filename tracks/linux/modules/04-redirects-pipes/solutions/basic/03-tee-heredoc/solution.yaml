@@ -1,13 +1,13 @@
 vua-xem-vua-luu:
   type: ["kiem-ke | tee kiem-ke.txt"]
   note: "Tên tee lấy từ ống nối chữ T: một đường vào, hai đường ra."
-  also: [["kiem-ke > kiem-ke.txt", "cat kiem-ke.txt"]]
-  wrong: [["kiem-ke", "kiem-ke > kiem-ke.txt"], ["kiem-ke"]]
+  also: [["kiem-ke > >(tee kiem-ke.txt); sleep 0.3"]]
+  wrong: [["kiem-ke > kiem-ke.txt", "cat kiem-ke.txt"], ["kiem-ke", "kiem-ke > kiem-ke.txt"], ["kiem-ke"]]
 noi-them:
   type: ["kiem-ke | tee -a nhat-ky.txt"]
   note: "-a (append) nối vào cuối."
   also: [["kiem-ke | tee /dev/tty >> nhat-ky.txt"]]
-  wrong: [["kiem-ke | tee nhat-ky.txt"], ["kiem-ke", "kiem-ke >> nhat-ky.txt"]]
+  wrong: [["kiem-ke >> nhat-ky.txt"], ["kiem-ke | tee nhat-ky.txt"], ["kiem-ke", "kiem-ke >> nhat-ky.txt"]]
 giua-duong:
   type: ["kiem-ke | tee goc.txt | sort > xep.txt"]
   note: "Đặt tee ở giữa còn dùng để soi dữ liệu khi một pipe dài cho kết quả lạ."

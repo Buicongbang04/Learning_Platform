@@ -148,7 +148,7 @@ flowchart TB
 
 **Vòng lặp**, khi mỗi tệp cần vài bước: xem phần sau.
 
-Trước mọi hành động xoá, hãy chạy riêng phần tìm và đọc danh sách. Thói quen này đáng giá hơn mọi bản sao lưu.
+Trước mọi hành động xoá, hãy chạy riêng phần tìm và đọc danh sách. Thói quen này tránh được phần lớn các lần xoá nhầm.
 
 ## 4. Đổi tên hàng loạt
 
@@ -186,6 +186,19 @@ $ printf '%03d\n' 7
 $ n=12; echo "chuong-$(printf '%03d' "$n").txt"
 chuong-012.txt
 ```
+
+Có tệp cần bỏ qua thì đặt điều kiện trước `&&`; vế sau chỉ chạy khi điều kiện đúng:
+
+```console
+$ for f in *; do [ -f "$f" ] && echo "$f là tệp"; done
+bia-1.jpg là tệp
+bia-2.jpg là tệp
+bia-3.jpg là tệp
+$ m=2026-08; [[ $m < 2026-09 ]] && echo "$m là tháng cũ"
+2026-08 là tháng cũ
+```
+
+`[ -f x ]` đúng khi `x` là tệp, `[ -d x ]` khi là thư mục, `[ -e x ]` khi có thứ gì mang tên đó. Trong `[[ … ]]`, `<` so hai chuỗi theo thứ tự từ điển. Module 14 học kỹ phần này.
 
 Ba điều cần nhớ khi đổi tên thật:
 
@@ -230,7 +243,7 @@ Chọn cách nén:
 | `gzip` (`.gz`) | Mặc định. Nhanh, máy nào cũng mở được |
 | `xz` (`.xz`) | Cần nhỏ nhất, chấp nhận nén chậm: bản phát hành, lưu lâu |
 | `zstd` (`.zst`) | Nhanh hơn gzip mà nhỏ hơn hoặc bằng; cần cài thêm trên máy cũ |
-| `zip` | Gửi cho người dùng Windows; vừa gom vừa nén, nhớ `-r` |
+| `zip` | Gửi cho người dùng Windows; vừa gom vừa nén, nhớ `-r`. Chạy lại thì nó thêm vào gói cũ |
 
 `gzip tep` thay `tep` bằng `tep.gz`; thêm `-k` để giữ bản gốc. `zcat`, `zless`, `zgrep` đọc thẳng tệp `.gz`. Ảnh JPEG, video, tệp `.docx` đã nén sẵn nên nén lần nữa gần như không nhỏ đi.
 

@@ -6,7 +6,7 @@ gom-theo-thang:
 nen-thang-cu:
   type: ["for d in ban-ghi/*/; do m=$(basename \"$d\"); if [[ $m < <<moc>> ]]; then tar -czf \"luu/$m.tar.gz\" -C ban-ghi \"$m\" && rm -r \"$d\"; fi; done", "ls luu ban-ghi"]
   note: "&& giữa tar và rm là phần quan trọng nhất: đĩa đầy hay gõ sai thì bản gốc vẫn còn."
-  also: [["cd ban-ghi", "for m in *; do [ \"$m\" = <<moc>> ] && break; tar czf ../luu/$m.tar.gz $m && rm -r $m; done"], ["cd ban-ghi", "ls | sort | sed '/<<moc>>/,$d' | xargs -I{} tar czf ../luu/{}.tar.gz --remove-files {}"]]
+  also: [["cd ban-ghi", "for m in *; do [[ $m < <<moc>> ]] && tar -czf ../luu/$m.tar.gz $m && rm -r $m; done"], ["cd ban-ghi", "for m in *; do [ \"$m\" = <<moc>> ] && break; tar czf ../luu/$m.tar.gz $m && rm -r $m; done"], ["cd ban-ghi", "ls | sort | sed '/<<moc>>/,$d' | xargs -I{} tar czf ../luu/{}.tar.gz --remove-files {}"]]
   wrong: [["for d in ban-ghi/*/; do m=$(basename \"$d\"); if [[ $m < <<moc>> ]]; then tar -czf \"luu/$m.tar.gz\" \"$d\" && rm -r \"$d\"; fi; done"], ["for d in ban-ghi/*/; do m=$(basename \"$d\"); if [[ $m < <<moc>> ]]; then tar -czf \"luu/$m.tar.gz\" -C ban-ghi \"$m\"; fi; done"], ["for d in ban-ghi/*/; do m=$(basename \"$d\"); if [[ ! $m > <<moc>> ]]; then tar -czf \"luu/$m.tar.gz\" -C ban-ghi \"$m\" && rm -r \"$d\"; fi; done"]]
 goi-hong:
   type: ["cd goi", "for g in *.tar.gz; do gzip -t \"$g\" 2> /dev/null || echo \"$g\"; done > ../hong.txt"]

@@ -6,6 +6,12 @@ case $1 in
   *) echo "tram-do: không có trạm '$1'" >&2; exit 1 ;;
 esac
 """
+STOCK = """#!/bin/bash
+kieu=im
+[ -t 1 ] && kieu=ket-qua
+[ -t 2 ] && kieu=loi
+echo $kieu >> /var/tmp/.lan-kiem
+"""
 SUM = """#!/bin/bash
 if [ $# -gt 0 ]; then echo "tinh-tong: không nhận tham số, chỉ đọc từ stdin" >&2; exit 2; fi
 if [ -t 0 ]; then echo "Gõ các số, mỗi số một dòng, Ctrl-D để kết thúc:" >&2; fi
@@ -26,8 +32,9 @@ def _stock(room, rng):
             lines.append((2, f"LỖI: kệ {number} không đọc được mã vạch"))
         else:
             lines.append((1, f"Kệ {number}: {rng.randint(1, 90)} cuốn"))
-    script = "#!/bin/bash\n" + "".join(f"echo '{text}'{' >&2' if way == 2 else ''}\n" for way, text in lines)
+    script = STOCK + "".join(f"echo '{text}'{' >&2' if way == 2 else ''}\n" for way, text in lines)
     _program(room, "kiem-kho", script)
+    room.run("install -m 666 /dev/null /var/tmp/.lan-kiem")
     return {
         "_ra": "".join(f"{text}\n" for way, text in lines if way == 1),
         "_loi": "".join(f"{text}\n" for way, text in lines if way == 2),
@@ -81,6 +88,7 @@ def check_bo_loi(room, facts, shell):
         raise Miss("gop.txt lẫn thông báo lỗi.")
     expect_text(room, "gop.txt", facts["_dung"])
     extra = sorted(set(tree(room, ".")) - set(facts["_truoc"]) - {"gop.txt"})
+    extra = [name for name in extra if not name.startswith(".")]
     if extra:
         raise Miss(f"gop.txt đã đúng, nhưng có thêm tệp {extra[0]}.")
 
@@ -104,3 +112,5 @@ def check_loi_vao_ong(room, facts, shell):
     if room.exists("loi.txt") and "Kệ" in room.read("loi.txt"):
         raise Miss("loi.txt lẫn cả kết quả.")
     expect_text(room, "loi.txt", facts["_loi"])
+    if "im" not in room.read("/var/tmp/.lan-kiem").split():
+        raise Miss("loi.txt đã đúng, nhưng lần nào kiem-kho cũng còn in ra màn hình.")

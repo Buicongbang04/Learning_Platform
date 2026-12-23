@@ -7,7 +7,7 @@ missions:
       - "> ghi đè tệp mỗi lần chạy. >> nối vào cuối."
   - id: tach-loi
     task: >-
-      Lệnh kiem-kho in kết quả lẫn thông báo lỗi. Chạy một lần sao cho kết quả vào ket-qua.txt và thông báo lỗi vào loi.txt.
+      Lệnh kiem-kho in kết quả lẫn thông báo lỗi. Chạy sao cho kết quả vào ket-qua.txt và thông báo lỗi vào loi.txt.
     hints:
       - "Mỗi lệnh có hai đường ra: số 1 cho kết quả, số 2 cho lỗi. > chỉ bắt đường số 1."
       - "2> tệp bắt đường số 2. Hai phép chuyển hướng viết được trên cùng một dòng."
@@ -19,7 +19,7 @@ missions:
       - "Vì vậy thứ tự viết quan trọng: chuyển đường 1 vào tệp trước, rồi mới nối đường 2 theo."
   - id: bo-loi
     task: >-
-      Trong thư mục kho có nhiều tệp, một số bạn không được đọc. Dùng cat ghép nội dung mọi tệp đọc được vào gop.txt, và không để thông báo lỗi nào hiện ra màn
+      Trong thư mục kho có nhiều tệp, một số bạn không được đọc. Dùng cat ghép nội dung mọi tệp đọc được vào gop.txt theo thứ tự tên tệp, và không để thông báo lỗi nào hiện ra màn
       hình hay lọt vào tệp. Ngoài gop.txt, đừng tạo thêm tệp nào.
     hints:
       - "/dev/null nhận mọi thứ và vứt đi."

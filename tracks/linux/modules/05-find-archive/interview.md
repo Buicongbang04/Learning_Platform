@@ -53,5 +53,5 @@ Xoá khi chưa chắc bản lưu dùng được. Thứ tự an toàn: đóng gó
 
 ## Tại sao thư mục có quyền 644 thì không vào được?
 
-Với thư mục, `r` cho phép liệt kê tên, còn `x` cho phép đi vào và mở tệp bên trong. `chmod -R 644` lấy mất `x` của mọi thư mục. Sửa: `find . -type d -exec chmod 755 {} +` cho thư mục, `-type f` với 644 cho tệp; hoặc `chmod -R u=rwX,go=rX .`, trong đó `X` chỉ thêm quyền chạy cho thư mục và cho tệp vốn đã
+Với thư mục, `r` cho phép liệt kê tên, còn `x` cho phép đi vào và mở tệp bên trong. `chmod -R 644` lấy mất `x` của mọi thư mục. Sửa: `find . -type d -exec chmod 755 {} \;` cho thư mục (dùng `\;` để thư mục cha được sửa xong rồi `find` mới đi vào trong), `-type f` với 644 cho tệp; hoặc `chmod -R u=rwX,go=rX .`, trong đó `X` chỉ thêm quyền chạy cho thư mục và cho tệp vốn đã
 có quyền chạy.

@@ -38,7 +38,7 @@ Mỗi phần của pipe chạy ở tiến trình con. Biến `n` tăng trong b�
 ## `<(lệnh)` là gì? Khi nào cần nó thay cho pipe?
 
 Process substitution: Bash chạy lệnh và thay `<(...)` bằng một đường dẫn, thường là `/dev/fd/N`, để lệnh khác đọc như tệp. Cần nó khi lệnh muốn nhiều đầu vào, ví dụ `diff <(a) <(b)`, vì pipe chỉ có một. Hạn chế: không phải tệp thật nên không đọc lại từ đầu được, là tính năng của Bash chứ không
-có trong `sh`, và exit code của lệnh bên trong không được báo ra.
+có trong `sh`, và exit code của lệnh bên trong không tự báo ra (phải `wait $!` ngay sau đó mới biết).
 
 ## Here-doc có nháy và không nháy khác nhau ra sao?
 

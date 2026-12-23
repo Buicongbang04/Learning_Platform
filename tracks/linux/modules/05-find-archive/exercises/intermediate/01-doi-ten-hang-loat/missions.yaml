@@ -36,7 +36,7 @@ missions:
       - "mv mặc định đè lên tệp trùng tên mà không hỏi. Tìm trong mv --help tuỳ chọn cấm đè."
   - id: nhieu-tang
     task: >-
-      Đổi đuôi .htm thành .html cho mọi tệp ở mọi tầng trong thư mục trang-web. Có thư mục và tệp chứa dấu cách trong tên.
+      Đổi đuôi .htm thành .html cho mọi tệp ở mọi tầng trong thư mục trang-web. Có tên chứa dấu cách, và có thư mục cũng mang đuôi .htm: giữ nguyên tên thư mục.
     hints:
-      - "shopt -s globstar cho phép viết trang-web/**/*.htm để khớp mọi tầng."
-      - "Cách khác: find … -exec bash -c 'mv \"$1\" \"${1%.htm}.html\"' _ {} \\;"
+      - "shopt -s globstar cho phép viết trang-web/**/*.htm để khớp mọi tầng. Trong vòng lặp, [ -f \"$f\" ] && … chỉ làm tiếp khi $f là tệp."
+      - "Cách khác: find … -type f … -exec bash -c 'mv \"$1\" \"${1%.htm}.html\"' _ {} \\;"

@@ -1,7 +1,7 @@
 theo-ten:
   type: ["find du-an -iname '*.<<duoi>>' > ds.txt", "head -3 ds.txt"]
   note: "find tự đi hết mọi tầng, kể cả thư mục ẩn."
-  also: [["cd du-an", "find ~/du-an -type f -iname '*.<<duoi>>' > ~/ds.txt"], ["shopt -s globstar nocaseglob", "ls du-an/**/*.<<duoi>> > ds.txt"]]
+  also: [["cd du-an", "find ~/du-an -type f -iname '*.<<duoi>>' > ~/ds.txt"], ["cd du-an", "find . -iname '*.<<duoi>>' > ../ds.txt"], ["shopt -s globstar nocaseglob", "ls du-an/**/*.<<duoi>> > ds.txt"]]
   wrong: [["find du-an -name '*.<<duoi>>' > ds.txt"], ["ls du-an/*.<<duoi>> > ds.txt"], ["find du-an -iname '*<<duoi>>*' > ds.txt"]]
 chi-tep:
   type: ["find du-an -type d -name '<<dau>>*' > ds.txt"]

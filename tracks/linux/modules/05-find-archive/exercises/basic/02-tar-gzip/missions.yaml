@@ -7,9 +7,10 @@ missions:
       - "tar: -c tạo, -z nén gzip, -f TÊN-GÓI. Tên gói đứng ngay sau -f, rồi mới tới thứ cần đóng."
   - id: xem-truoc
     task: >-
-      Gói la.tar.gz do người khác gửi. Không giải nén nó ra; đếm xem bên trong có bao nhiêu tệp .txt và ghi con số vào tra-loi.txt.
+      Gói la.tar.gz do người khác gửi. Không giải nén nó ra; đếm xem bên trong có bao nhiêu tệp đuôi .txt (tên như anh.txt.png không tính) và ghi con số vào tra-loi.txt.
     hints:
       - "-t liệt kê nội dung gói. Thay -c hoặc -x bằng -t."
+      - "grep -c '\\.txt$' đếm các dòng kết thúc bằng .txt: trong mẫu của grep, $ là cuối dòng, \\. là dấu chấm thật."
   - id: mo-dung-cho
     task: "Giải nén <<goi>> vào thư mục dich (đã có sẵn). Đừng để tệp nào rơi ra thư mục nhà."
     hints:

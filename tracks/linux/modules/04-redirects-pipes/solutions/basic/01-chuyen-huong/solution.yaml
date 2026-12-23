@@ -27,4 +27,4 @@ loi-vao-ong:
   type: ["kiem-kho 2> loi.txt > /dev/null"]
   note: "kiem-kho 2>&1 > cu.txt nối đường 2 ra màn hình trước (vì lúc đó đường 1 còn là màn hình), rồi mới dời đường 1."
   also: [["kiem-kho 2>&1 > /dev/null | cat > loi.txt"]]
-  wrong: [["kiem-kho > loi.txt 2> /dev/null"], ["kiem-kho &> loi.txt"]]
+  wrong: [["kiem-kho > loi.txt 2> /dev/null"], ["kiem-kho &> loi.txt"], ["kiem-kho 2> loi.txt"]]

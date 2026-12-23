@@ -22,9 +22,9 @@ bo-qua:
   type: ["tar -cJf gon.tar.xz --exclude=node_modules --exclude='*.log' du-an", "tar -tf gon.tar.xz"]
   note: "Bọc '*.log' trong nháy. Đặt --exclude sau tên thư mục thì có bản tar bỏ qua nó."
   also: [["tar --exclude node_modules --exclude '*.log' -c du-an | xz > gon.tar.xz"], ["cp -r du-an /tmp", "cd /tmp", "rm -r du-an/node_modules du-an/app/node_modules", "find du-an -name '*.log' -delete", "tar caf ~/gon.tar.xz du-an"]]
-  wrong: [["tar -cJf gon.tar.xz du-an"], ["tar -czf gon.tar.xz --exclude=node_modules --exclude='*.log' du-an"], ["tar -cJf gon.tar.xz --exclude=du-an/node_modules --exclude='*.log' du-an"]]
+  wrong: [["find du-an -name '*.log' -delete", "tar -cJf gon.tar.xz --exclude=node_modules du-an"], ["tar -cJf gon.tar.xz du-an"], ["tar -czf gon.tar.xz --exclude=node_modules --exclude='*.log' du-an"], ["tar -cJf gon.tar.xz --exclude=du-an/node_modules --exclude='*.log' du-an"]]
 nen-tung-tep:
   type: ["gzip nhat-ky/*.log", "zip -r nhat-ky.zip nhat-ky"]
-  note: "zcat, zgrep, zless đọc thẳng tệp .gz mà không cần giải nén. gzip -k giữ lại bản gốc."
+  note: "zcat, zgrep, zless đọc thẳng tệp .gz mà không cần giải nén. gzip -k giữ lại bản gốc. zip thêm vào gói đã có chứ không tạo lại từ đầu: làm lại thì xoá nhat-ky.zip trước."
   also: [["for f in nhat-ky/*.log; do gzip -9 \"$f\"; done", "zip -qr nhat-ky nhat-ky"]]
-  wrong: [["gzip -k nhat-ky/*.log", "zip -r nhat-ky.zip nhat-ky"], ["gzip nhat-ky/*.log", "zip nhat-ky.zip nhat-ky"], ["gzip -r nhat-ky", "zip -r nhat-ky.zip nhat-ky"]]
+  wrong: [["zip -r nhat-ky.zip nhat-ky", "gzip nhat-ky/*.log", "zip -r nhat-ky.zip nhat-ky"], ["gzip -k nhat-ky/*.log", "zip -r nhat-ky.zip nhat-ky"], ["gzip nhat-ky/*.log", "zip nhat-ky.zip nhat-ky"], ["gzip -r nhat-ky", "zip -r nhat-ky.zip nhat-ky"]]

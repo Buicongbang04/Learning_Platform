@@ -6,15 +6,18 @@ def _months(rng, count):
     return [f"{n // 12}-{n % 12 + 1:02}" for n in range(start, start + count)]
 
 
-def _compare(have, want, place):
+def _compare(have, want, place, source=True):
+    """`source`: `place` là dữ liệu gốc, mất nội dung ở đó thì chỉ còn cách làm lại."""
+    lost = source and any(value != "d" and value not in have.values() for value in want.values())
+    again = " Có dữ liệu đã mất, gõ redo để làm lại." if lost else ""
     missing, extra = sorted(set(want) - set(have)), sorted(set(have) - set(want))
     if missing:
-        raise Miss(f"{place} thiếu {len(missing)} mục, ví dụ \"{missing[0]}\"" + (f", trong khi có \"{extra[0]}\"." if extra else "."))
+        raise Miss(f"{place} thiếu {len(missing)} mục, ví dụ \"{missing[0]}\"" + (f", trong khi có \"{extra[0]}\"." if extra else ".") + again)
     if extra:
-        raise Miss(f"{place} có {len(extra)} mục không nên có, ví dụ \"{extra[0]}\".")
+        raise Miss(f"{place} có {len(extra)} mục không nên có, ví dụ \"{extra[0]}\".{again}")
     changed = sorted(name for name in want if have[name] != want[name])
     if changed:
-        raise Miss(f"\"{changed[0]}\" trong {place} không đúng nội dung.")
+        raise Miss(f"\"{changed[0]}\" trong {place} không đúng nội dung.{again}")
 
 
 def setup_gom_theo_thang(room, rng):
@@ -53,13 +56,14 @@ def check_nen_thang_cu(room, facts, shell):
         script = 'rm -rf /run/mo; mkdir /run/mo; gzip -t "$1" && tar xzf "$1" -C /run/mo && echo xong'
         if room.run(script, f"/home/hoc/luu/{month}.tar.gz", check=False) != "xong\n":
             raise Miss(f"luu/{month}.tar.gz không phải gói tar nén gzip dùng được.")
-        _compare(tree(room, "/run/mo"), {"": "d"} | files, f"luu/{month}.tar.gz")
+        _compare(tree(room, "/run/mo"), {"": "d"} | files, f"luu/{month}.tar.gz", source=False)
     _compare(tree(room, "ban-ghi"), facts["_giu"], "ban-ghi")
 
 
 def setup_goi_hong(room, rng):
     names = [f"goi {n}.tar.gz" if n % 4 == 0 else f"goi-{n}.tar.gz" for n in rng.sample(range(10, 99), 14)]
-    bad = rng.sample(names, 4)
+    names[0] = f"goi {rng.randint(100, 199)}.tar.gz"
+    bad = [names[0], *rng.sample(names[1:], 3)]
     script = """
     mkdir -p goi /run/tam && head -c 30000 /dev/urandom > /run/tam/du-lieu
     tar -czf /run/tam/tot.tar.gz -C /run/tam du-lieu

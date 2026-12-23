@@ -14,4 +14,5 @@
 - **Đặt tên `.gz` nhưng quên `z`.** Gói vẫn mở được vì `tar` tự nhận dạng, nhưng nó không hề được nén. `file gói` cho biết sự thật.
 - **Đóng gói bằng `*` từ bên trong.** Tệp ẩn bị bỏ sót, và người mở gói sẽ thấy tệp rơi khắp chỗ đang đứng.
 - **Đóng gói bằng đường dẫn tuyệt đối.** Gói chứa `home/hoc/...`, mở ra thành cả một nhánh thư mục.
+- **Chạy lại `zip` lên gói cũ.** `zip` cập nhật gói đã có và giữ những mục cũ trong đó. Muốn làm lại thì xoá gói trước.
 - **`zip` không có `-r`.** Chỉ có thư mục rỗng trong gói.

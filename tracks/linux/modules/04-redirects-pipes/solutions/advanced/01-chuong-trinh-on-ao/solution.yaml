@@ -17,9 +17,9 @@ giu-ma-thoat:
   type: ["cat > chay.sh << 'HET'\nmay-in 2>&1 | tee nhat-ky.txt\nexit ${PIPESTATUS[0]}\nHET", "bash chay.sh; echo $?"]
   note: "Nháy quanh HET giữ ${PIPESTATUS[0]} nguyên chữ trong tệp."
   also: [["printf 'set -o pipefail\\nmay-in |& tee nhat-ky.txt\\n' > chay.sh"], ["printf 'may-in &> nhat-ky.txt\\nma=$?\\ncat nhat-ky.txt\\nexit $ma\\n' > chay.sh"]]
-  wrong: [["echo 'may-in 2>&1 | tee nhat-ky.txt' > chay.sh"], ["printf 'may-in | tee nhat-ky.txt\\nexit ${PIPESTATUS[0]}\\n' > chay.sh"], ["printf 'may-in &> nhat-ky.txt\\n' > chay.sh"], ["printf 'may-in 2>&1 | tee nhat-ky.txt\\nexit <<_ma>>\\necho\\n' > chay.sh; sed -i 's/<<_ma>>/1/' chay.sh"]]
+  wrong: [["echo 'may-in 2>&1 | tee nhat-ky.txt' > chay.sh"], ["printf 'may-in | tee nhat-ky.txt\\nexit ${PIPESTATUS[0]}\\n' > chay.sh"], ["printf 'may-in &> nhat-ky.txt\\n' > chay.sh"], ["printf 'may-in 2>&1 | tee nhat-ky.txt\\nexit <<_ma>>\\necho\\n' > chay.sh; sed -i 's/<<_ma>>/1/' chay.sh"], ["printf 'may-in 2>&1 | tee nhat-ky.txt\\nexit <<_ma>>\\n' > chay.sh"]]
 im-lang-khi-tot:
   type: ["cat > im.sh << 'HET'\nra=$(\"$@\" 2>&1)\nma=$?\nif [ $ma -ne 0 ]; then echo \"$ra\"; fi\nexit $ma\nHET", "bash im.sh may-in --nhanh; echo $?"]
   note: "ma=$? phải đứng ngay sau phép gán: mọi lệnh sau đó, kể cả [ ], đều đổi $?."
   also: [["cat > im.sh << 'HET'\nif ra=$(\"$@\" 2>&1); then exit 0; else ma=$?; printf '%s\\n' \"$ra\"; exit $ma; fi\nHET"], ["cat > im.sh << 'HET'\nt=$(mktemp)\ntrap 'rm -f \"$t\"' EXIT\n\"$@\" > \"$t\" 2>&1 || { ma=$?; cat \"$t\"; exit $ma; }\nHET"]]
-  wrong: [["cat > im.sh << 'HET'\nra=$($@ 2>&1)\nma=$?\n[ $ma -ne 0 ] && echo \"$ra\"\nexit $ma\nHET"], ["cat > im.sh << 'HET'\nra=$(\"$@\" 2>&1)\nif [ $? -ne 0 ]; then echo \"$ra\"; fi\nexit $?\nHET"], ["cat > im.sh << 'HET'\n\"$@\" > /dev/null 2>&1\nHET"]]
+  wrong: [["cat > im.sh << 'HET'\nif ! \"$@\" > /dev/null 2>&1; then \"$@\"; exit $?; fi\nHET"], ["cat > im.sh << 'HET'\n\"$@\" > ~/ra.txt 2>&1\nma=$?\n[ $ma -eq 0 ] || cat ~/ra.txt\nexit $ma\nHET"], ["cat > im.sh << 'HET'\nra=$($@ 2>&1)\nma=$?\n[ $ma -ne 0 ] && echo \"$ra\"\nexit $ma\nHET"], ["cat > im.sh << 'HET'\nra=$(\"$@\" 2>&1)\nif [ $? -ne 0 ]; then echo \"$ra\"; fi\nexit $?\nHET"], ["cat > im.sh << 'HET'\n\"$@\" > /dev/null 2>&1\nHET"]]
