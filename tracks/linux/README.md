@@ -16,7 +16,7 @@ hay làm hỏng thứ gì thì chỉ hỏng phòng tập.
 flowchart LR
     A[Đọc một phần lý thuyết] --> B[Gõ thử trong phòng tự do]
     B --> C[Làm bộ bài: 5–8 nhiệm vụ]
-    C --> D[Bấm Run tests trong app]
+    C --> D[Bấm Chạy test trong app]
     D --> A
     C -. sau 1, 3, 7, 21 ngày .-> E[linuxkit review]
     E -. còn vướng .-> C

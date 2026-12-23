@@ -41,12 +41,18 @@ LAB_COMMANDS = ("task", "check", "hint", "redo", "skip", "quit")
 LEVELS = ("basic", "intermediate", "advanced")
 DETACH_KEYS = ",".join(["ctrl-^", "ctrl-\\"] * 3)
 PROMPT = b"\x1b]133;A\x07"
+PROMPT_WAIT = 30
+SCREEN_RESET = "\x1b[?1049l\x1b[?1l\x1b>\x1b[?25h\x1b[?2004l\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[m"
 MAX_READ = 5 * 1024 * 1024
+BLANK_ENTRY = {"passed": None, "fails": 0, "reveals": 0, "skips": 0, "seconds": [], "interval": None, "due": None}
 READ_ERRORS = {
     3: "Không có {path}.",
     4: "{path} là thư mục, cần một tệp.",
     5: "{path} không phải tệp thường.",
 }
+
+
+BROKEN_SET = "Lỗi của bộ bài, không phải lỗi của bạn: {!r}"
 
 
 class LabError(Exception):
@@ -370,11 +376,11 @@ class Results:
     def load(self) -> dict:
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
-            if isinstance(data["missions"], dict):
+            if all(set(entry) == set(BLANK_ENTRY) for entry in data["missions"].values()):
                 return data
         except FileNotFoundError:
             return {"missions": {}}
-        except (ValueError, KeyError, TypeError):
+        except (ValueError, KeyError, TypeError, AttributeError):
             pass
         aside = self.path.with_name(f"{self.path.name}.hong-{time.time_ns()}")
         self.path.rename(aside)
@@ -390,8 +396,7 @@ class Results:
         with open(self.path.with_suffix(".lock"), "w") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             data = self.load()
-            blank = {"passed": None, "fails": 0, "reveals": 0, "skips": 0, "seconds": [], "interval": None, "due": None}
-            entry = data["missions"].setdefault(f"{set_key}#{mission_id}", blank)
+            entry = data["missions"].setdefault(f"{set_key}#{mission_id}", {**BLANK_ENTRY, "seconds": []})
             if outcome in ("clean", "hinted"):
                 entry["passed"] = entry["passed"] or today.isoformat()
                 entry["seconds"].append(round(seconds))
@@ -454,9 +459,9 @@ def _solution_text(mission: Mission, facts: dict) -> str:
 class _Attempt:
     """Một nhiệm vụ đang chơi. Mỗi lần `redo` là một phòng mới, nhưng số gợi ý đã mở thì giữ nguyên."""
 
-    def __init__(self, key: str, mission: Mission, results: Results | None, label: str, seed: str, tty: int | None, watch):
+    def __init__(self, key: str, mission: Mission, results: Results | None, label: str, seed: str, tty: int | None, watch, stopped):
         self.key, self.mission, self.results, self.label = key, mission, results, label
-        self.seed, self.tty, self.watch = seed, tty, watch
+        self.seed, self.tty, self.watch, self.stopped = seed, tty, watch, stopped
         self.opened = 0
         self.missed = False
 
@@ -483,13 +488,13 @@ class _Attempt:
         self.watch("start", self.facts)
         shell = subprocess.Popen(room.shell_argv(), stdin=self.tty, stdout=self.tty, stderr=self.tty)
         try:
-            while request := room.request(lambda: shell.poll() is not None):
+            while request := room.request(lambda: shell.poll() is not None or self.stopped()):
                 command, state = request
                 action, text = self.handle(room, command, state)
                 if action:
                     room.close()
                     shell.wait()
-                    print(text, flush=True)
+                    print((SCREEN_RESET if sys.stdout.isatty() else "") + text, flush=True)
                     return action
                 room.reply(text)
             return "quit"
@@ -501,14 +506,17 @@ class _Attempt:
         if command == "task":
             return "", self.task
         if command == "hint":
-            return "", self.hint()
+            try:
+                return "", self.hint()
+            except Exception as error:
+                return "", BROKEN_SET.format(error)
         if command == "check":
             return self.check(room, state)
         if command == "redo":
             return "redo", "Dựng lại nhiệm vụ với dữ liệu mới."
         if command == "skip":
             self.record("skipped")
-            return "next", "Bỏ qua, nhiệm vụ này chưa đạt."
+            return "next", "Bỏ qua, sang nhiệm vụ sau."
         if command == "quit":
             return "quit", ""
         raise LabError(f"Lệnh phòng tập lạ: {command!r}")
@@ -523,7 +531,7 @@ class _Attempt:
             return "", f"✘ {miss}"
         except Exception as error:
             self.watch("error", repr(error))
-            return "", f"Lỗi của bộ bài, không phải lỗi của bạn: {error!r}"
+            return "", BROKEN_SET.format(error)
         self.watch("pass", "")
         took = _duration(time.monotonic() - self.started)
         if self.opened > len(self.mission.hints):
@@ -553,12 +561,13 @@ def play(
     seed: str | None = None,
     tty: int | None = None,
     watch: Callable[[str, object], None] = lambda event, data: None,
+    stopped: Callable[[], bool] = lambda: False,
 ) -> bool:
     """Chơi lần lượt các nhiệm vụ có chỉ số trong `todo` (mặc định là tất cả). Trả về False nếu người học thoát giữa chừng."""
     for index in range(len(missions)) if todo is None else todo:
         key, mission = missions[index]
         label = f"[{index + 1}/{len(missions)}] "
-        if _Attempt(key, mission, results, label, seed or secrets.token_hex(8), tty, watch).run() == "quit":
+        if _Attempt(key, mission, results, label, seed or secrets.token_hex(8), tty, watch, stopped).run() == "quit":
             return False
     return True
 
@@ -572,8 +581,8 @@ class _Typist:
         self.screen = b""
         self.error = ""
 
-    def wait_prompt(self, timeout: float = 30) -> None:
-        start, end = len(self.screen), time.monotonic() + timeout
+    def wait_prompt(self) -> None:
+        start, end = len(self.screen), time.monotonic() + PROMPT_WAIT
         while PROMPT not in self.screen[start:]:
             if not select.select([self.master], [], [], max(0, end - time.monotonic()))[0]:
                 raise LabError("chờ dấu nhắc quá lâu")
@@ -591,7 +600,9 @@ class _Typist:
             self.screen += os.read(self.master, 65536)
 
     def steps(self) -> None:
-        _, facts = self.wait_event()
+        event, facts = self.wait_event()
+        if event != "start":
+            raise LabError(str(facts))
         for text in (*self.mission.hints, _solution_text(self.mission, facts)):
             fill(text, facts)
         self.wait_prompt()
@@ -616,24 +627,28 @@ class _Typist:
     def drive(self) -> None:
         try:
             self.steps()
-        except (LabError, OSError, KeyError) as error:
+        except LabError as error:
             self.error = str(error)
+        except Exception as error:
+            self.error = repr(error)
         finally:
-            os.write(self.master, b"\x03quit\n")
+            self.typed.set()
             while not self.done.is_set():
                 self.drain(0.05)
 
+    def watch(self, event: str, detail: object) -> None:
+        self.events.put((event, detail))
+
     def run(self, seed: str) -> str:
         self.master, slave = pty.openpty()
-        self.done = threading.Event()
+        self.typed, self.done = threading.Event(), threading.Event()
         driver = threading.Thread(target=self.drive)
         driver.start()
         try:
             with tempfile.TemporaryDirectory() as home, contextlib.redirect_stdout(io.StringIO()):
-                play([(self.key, self.mission)], Results(Path(home)), None, seed, slave, lambda *event: self.events.put(event))
+                play([(self.key, self.mission)], Results(Path(home)), None, seed, slave, self.watch, self.typed.is_set)
         except LabError as error:
-            self.events.put(("error", str(error)))
-            self.error = str(error)
+            self.watch("error", str(error))
         finally:
             self.done.set()
             driver.join()
@@ -740,14 +755,16 @@ def _play_command(key: str | None) -> None:
     finished = _keep_terminal(lambda: play([(key, mission) for mission in chosen.missions], results, todo))
     missing = [mission.id for mission in chosen.missions if mission.id not in results.passed(key)]
     command = f"uv run python -m linuxkit play {key}"
-    if not finished:
+    if not finished and not missing:
+        print("Đã lưu. Bộ bài này bạn đã đạt từ trước.")
+    elif not finished:
         print(f"Đã lưu, đạt {len(chosen.missions) - len(missing)}/{len(chosen.missions)}. Làm tiếp: {command}")
     elif missing:
         print(f"Còn lại {len(missing)} nhiệm vụ chưa đạt: {', '.join(missing)}. Làm tiếp: {command}")
     elif key.startswith("m"):
         print("Đạt cả milestone. Mở app và đánh dấu hoàn thành milestone này.")
     else:
-        print("Đạt cả bộ bài. Mở app và bấm Run tests để ghi nhận.")
+        print("Đạt cả bộ bài. Mở app và bấm Chạy test để ghi nhận.")
 
 
 def _keep_terminal(action: Callable[[], bool]) -> bool:

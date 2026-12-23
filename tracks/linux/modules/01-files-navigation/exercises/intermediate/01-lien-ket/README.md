@@ -16,7 +16,7 @@ Tạo, đổi, dọn link đúng cách, và đoán được khi nào một link 
 
 ## Đề bài
 
-Mở terminal ở thư mục gốc của repo và gõ lệnh `play` ở trên. Bộ bài có 6 nhiệm vụ, dữ liệu đổi mỗi lần chơi:
+Mở terminal ở thư mục gốc của repo và gõ lệnh `play` trong mục "Chạy từ terminal". Bộ bài có 6 nhiệm vụ, dữ liệu đổi mỗi lần chơi:
 
 1. Trỏ `hien-tai` tới một bản phần mềm.
 2. Đổi `hien-tai` sang bản mới mà không làm bẩn thư mục bản cũ.
@@ -28,7 +28,7 @@ Mở terminal ở thư mục gốc của repo và gõ lệnh `play` ở trên. B
 ## Tiêu chí đạt
 
 - Cả 6 nhiệm vụ đã được `check` báo đạt, không phải nhờ xem lời giải.
-- Bấm **Run tests** để app ghi nhận.
+- Bấm **Chạy test** để app ghi nhận.
 
 ## Gợi ý
 

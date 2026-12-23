@@ -16,7 +16,7 @@ Viết được mẫu trúng đúng nhóm tệp cần, không thừa không thi�
 
 ## Đề bài
 
-Mở terminal ở thư mục gốc của repo và gõ lệnh `play` ở trên. Bộ bài có 6 nhiệm vụ, dữ liệu đổi mỗi lần chơi:
+Mở terminal ở thư mục gốc của repo và gõ lệnh `play` trong mục "Chạy từ terminal". Bộ bài có 6 nhiệm vụ, dữ liệu đổi mỗi lần chơi:
 
 1. Chép ảnh thuộc hai loại đuôi, bỏ qua các đuôi trông na ná.
 2. Lấy những tệp chỉ có một chữ số trong tên.
@@ -28,7 +28,7 @@ Mở terminal ở thư mục gốc của repo và gõ lệnh `play` ở trên. B
 ## Tiêu chí đạt
 
 - Cả 6 nhiệm vụ đã được `check` báo đạt, không phải nhờ xem lời giải.
-- Bấm **Run tests** để app ghi nhận.
+- Bấm **Chạy test** để app ghi nhận.
 
 ## Gợi ý
 

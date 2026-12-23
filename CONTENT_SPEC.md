@@ -654,7 +654,7 @@ Test cần stack mà chưa bật phải `skip` kèm lệnh bật (`require_stack
 ### Môi trường Python
 
 - Dependency mà test cần (mlflow, dvc, pandera, prefect…) nằm trong **môi trường mặc định** của
-  `pyproject.toml` để nút "Run tests" (`uv run pytest`) chạy được; ghim phiên bản phát hành ≥2 tuần trước ngày thêm.
+  `pyproject.toml` để nút "Chạy test" (`uv run pytest`) chạy được; ghim phiên bản phát hành ≥2 tuần trước ngày thêm.
 - Xung đột với pin hiện có (`numpy`, `pyarrow`, `grpcio`, `pandas`): (1) chọn phiên bản tương thích; (2) nếu không
   được, chạy công cụ đó **trong container** của stack `setup/mlops` và test gọi qua CLI/HTTP; (3) không bao giờ hạ
   pin làm hỏng track khác. Kết quả kiểm mỗi công cụ ghi ở đây khi thêm: `dvc[s3]` resolve cùng pin
@@ -832,7 +832,7 @@ Thêm hồ sơ mới: thêm YAML + `setup/fde/cloud-init/<hồ sơ>.sh`, đo `fa
 
 - Tối đa **2 VM cùng lúc** mỗi bài (capstone tối đa 3). VM phụ (proxy, registry, Keycloak, file share) ≤2048 MB; VM chạy
   quillo ≤5120 MB; tổng RAM VM trong một bài ≤8192 MB.
-- Mỗi bài ≤**300 s** kể cả boot VM (nút "Run tests" của app cắt pytest sau 300 s; không sửa timeout này). Golden image
+- Mỗi bài ≤**300 s** kể cả boot VM (nút "Chạy test" của app cắt pytest sau 300 s; không sửa timeout này). Golden image
   chuẩn bị trước bằng `fdekit prepare` và việc tải image/model/dữ liệu lần đầu không tính. Ngưỡng thời gian trong test
   chừa gấp đôi số đo. Bài vẫn vượt 300 s thì README bài ghi rõ chạy bằng terminal; frontmatter `run` vẫn phải đúng lệnh.
 - Việc nặng (dựng golden, build bundle, `SOLUTION=1` cả module) chạy với `nice -n 15`.

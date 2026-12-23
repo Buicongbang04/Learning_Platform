@@ -16,7 +16,7 @@ Ghép các lệnh đã học để đưa một kho tệp lộn xộn về đúng
 
 ## Đề bài
 
-Mở terminal ở thư mục gốc của repo và gõ lệnh `play` ở trên. Bộ bài có 5 nhiệm vụ, dữ liệu đổi mỗi lần chơi:
+Mở terminal ở thư mục gốc của repo và gõ lệnh `play` trong mục "Chạy từ terminal". Bộ bài có 5 nhiệm vụ, dữ liệu đổi mỗi lần chơi:
 
 1. Phân ảnh theo loại, trong khi tên tệp có dấu cách và dấu `-` ở đầu.
 2. Xoá những tệp có tên trông như tuỳ chọn của lệnh.
@@ -27,7 +27,7 @@ Mở terminal ở thư mục gốc của repo và gõ lệnh `play` ở trên. B
 ## Tiêu chí đạt
 
 - Cả 5 nhiệm vụ đã được `check` báo đạt, không phải nhờ xem lời giải.
-- Bấm **Run tests** để app ghi nhận.
+- Bấm **Chạy test** để app ghi nhận.
 
 ## Gợi ý
 

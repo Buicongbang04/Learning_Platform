@@ -1,5 +1,8 @@
+from hashlib import md5
+
 from linuxkit import Miss, tree
 
+EMPTY = md5(b"").hexdigest()
 SHOPS = ["quan-sach-cu", "tiem-hoa-mai", "xuong-gom", "nha-tranh-gio", "tra-dao"]
 
 
@@ -8,12 +11,16 @@ def setup_cay_du_an(room, rng):
 
 
 def check_cay_du_an(room, facts, shell):
-    for name in ["", "/src", "/docs", "/anh", f"/anh/{facts['nam']}"]:
-        path = facts["quan"] + name
-        if not room.exists(path):
+    want, have = ["", "src", "docs", "anh", f"anh/{facts['nam']}"], tree(room, facts["quan"])
+    for name in want:
+        path = f"{facts['quan']}/{name}".rstrip("/")
+        if name not in have:
             raise Miss(f"Chưa có {path} trong thư mục nhà.")
-        if tree(room, path).get("") != "d":
+        if have[name] != "d":
             raise Miss(f"{path} phải là thư mục.")
+    extra = sorted(set(have) - set(want))
+    if extra:
+        raise Miss(f"Có thêm {facts['quan']}/{extra[0]}, đề không yêu cầu.")
 
 
 def setup_loat_tep(room, rng):
@@ -23,13 +30,19 @@ def setup_loat_tep(room, rng):
 
 def check_loat_tep(room, facts, shell):
     want = {f"trang-{i}.html" for i in range(1, facts["so"] + 1)}
-    have = {name for name in tree(room, "web") if name.startswith("trang")}
+    found = tree(room, "web")
+    have = {name for name in found if name.startswith("trang")}
     if not have:
         raise Miss("Chưa có tệp trang-….html nào trong web.")
     if want - have:
         raise Miss(f"web còn thiếu {len(want - have)} tệp, ví dụ {min(want - have, key=len)}.")
     if have - want:
         raise Miss(f"web thừa {len(have - want)} tệp, ví dụ {min(have - want, key=len)}.")
+    for name in sorted(want):
+        if found[name] == "d":
+            raise Miss(f"web/{name} là thư mục, cần tệp.")
+        if found[name] != EMPTY:
+            raise Miss(f"web/{name} không trống.")
 
 
 def setup_chep_thu_muc(room, rng):
@@ -52,12 +65,16 @@ def check_chep_thu_muc(room, facts, shell):
     if not room.exists(copy):
         raise Miss(f"Chưa có {copy}.")
     got = tree(room, copy)
+    if got[""] != "d":
+        raise Miss(f"{copy} phải là một thư mục riêng, không phải link hay tệp.")
     if got == facts["_truoc"]:
         return
     if source in got:
         raise Miss(f"{copy} chứa thêm một tầng {source} bên trong, thay vì chứa thẳng nội dung.")
     missing = sorted(set(facts["_truoc"]) - set(got))
-    raise Miss(f"{copy} còn thiếu {missing[0]}." if missing else f"{copy} khác bản gốc.")
+    if missing:
+        raise Miss(f"{copy} còn thiếu {missing[0]}.")
+    raise Miss(f"{copy} khác bản gốc ở {next(name for name in sorted(got) if got[name] != facts['_truoc'].get(name))}.")
 
 
 def setup_ten_co_dau_cach(room, rng):
@@ -82,7 +99,7 @@ def setup_don_tep_tam(room, rng):
     keep = [f"{names[0]}.txt", f"{names[1]}.csv", f"{names[2]}.tmp.txt", "tmp", "luu/giu-lai.tmp"]
     drop = [f"{name}-{rng.randint(1, 99)}.tmp" for name in names[2:]]
     room.put({f"{folder}/{name}": f"{name}\n" for name in keep + drop})
-    return {"thu_muc": folder, "_giu": keep, "_xoa": drop}
+    return {"thu_muc": folder, "_giu": {name: tree(room, f"{folder}/{name}")[""] for name in keep}, "_xoa": drop}
 
 
 def check_don_tep_tam(room, facts, shell):
@@ -91,6 +108,9 @@ def check_don_tep_tam(room, facts, shell):
     lost = [name for name in facts["_giu"] if name not in have]
     if lost:
         raise Miss(f"Bạn xoá nhầm {folder}/{lost[0]}. Gõ redo để làm lại.")
+    changed = [name for name, digest in facts["_giu"].items() if have[name] != digest]
+    if changed:
+        raise Miss(f"Nội dung {folder}/{changed[0]} đã bị thay đổi. Gõ redo để làm lại.")
     left = [name for name in facts["_xoa"] if name in have]
     if left:
         raise Miss(f"Còn {len(left)} tệp .tmp trong {folder}, ví dụ {left[0]}.")

@@ -311,7 +311,7 @@ def test_finish_set_then_replay_from_start(game):
     g.do(f"mkdir {g.value(r'(kho-[0-9]+)')}")
     g.do("check")
     g.do(f"echo {g.value(r'Ghi ([0-9]+)')} > so.txt")
-    assert "Run tests" in g.finish("check\n", "Run tests")
+    assert "Chạy test" in g.finish("check\n", "Chạy test")
     assert linuxkit.Results().passed("90/basic/01") == {"tao", "ghi"}
     assert "[1/2]" in game().screen
 
@@ -418,7 +418,7 @@ def test_expect_text_messages(room):
             linuxkit.expect_text(room, path, "a\nb\n")
 
 
-@pytest.mark.parametrize("content", ["{hỏng", "[]", '{"missions": 3}'])
+@pytest.mark.parametrize("content", ["{hỏng", "[]", '{"missions": 3}', '{"missions": {"90/basic/01#tao": {}}}'])
 def test_broken_results_file_is_set_aside(lab, content, capsys):
     results = linuxkit.Results()
     results.path.parent.mkdir(parents=True)
@@ -457,6 +457,39 @@ def test_verify_set_plays_other_ways(image, lab):
     errors = linuxkit.verify_set("90/basic/01", seeds=[1])
     assert len(errors) == 2
     assert "also 2" in errors[0] and "wrong 2" in errors[1]
+
+
+@pytest.mark.parametrize("line", ['"vi x"', '"PS1=; unset PROMPT_COMMAND"', '{raw: "", show: x}', "[5]"])
+def test_verify_set_never_hangs(image, lab, line, monkeypatch):
+    monkeypatch.setattr(linuxkit, "PROMPT_WAIT", 2)
+    solution = Path(str(lab).replace("exercises", "solutions")) / "solution.yaml"
+    solution.write_text(SOLUTION.replace('"mkdir <<ten>>"', line))
+    errors = linuxkit.verify_set("90/basic/01", seeds=[1])
+    assert len(errors) == 1 and "tao" in errors[0]
+
+
+def test_verify_set_reports_setup_and_hint_errors(image, lab):
+    (lab / "scene.py").write_text(SCENE.replace('room.put({"san-co/x": ""})', "raise ValueError('hong-canh')"))
+    (lab / "missions.yaml").write_text(MISSIONS.replace("Dùng echo.", "Dùng <<soo>>."))
+    errors = linuxkit.verify_set("90/basic/01", seeds=[1])
+    assert "hong-canh" in errors[0] and "soo" in errors[1]
+
+
+def test_bad_hint_keeps_the_room_open(game, lab):
+    (lab / "missions.yaml").write_text(MISSIONS.replace("Có lệnh tạo thư mục.", "Dùng <<tenn>>."))
+    g = game()
+    assert "Lỗi của bộ bài" in g.do("hint")
+    assert "Tạo thư mục" in g.do("task")
+
+
+def test_screen_is_restored_after_passing_inside_tmux(game):
+    g = game()
+    name = g.value(r"(kho-[0-9]+)")
+    g.type("tmux")
+    time.sleep(1.5)
+    g.type(f"mkdir {name}; check")
+    screen = g.until(b"[2/2]")
+    assert screen.index("\x1b[?1049h") < screen.rindex("\x1b[?1049l") < screen.index("✔")
 
 
 def test_sample_set(image):

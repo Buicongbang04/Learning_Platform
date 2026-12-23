@@ -2,7 +2,7 @@ title: Tạo và dọn thư mục
 missions:
   - id: cay-du-an
     task: >-
-      Bạn sắp làm trang web cho quán <<quan>>. Tạo thư mục <<quan>>, bên trong có src, docs và anh/<<nam>>
+      Bạn sắp làm trang web cho quán <<quan>>. Trong thư mục nhà, tạo thư mục <<quan>>, bên trong có src, docs và anh/<<nam>>
       (<<nam>> nằm trong anh).
     hints:
       - "mkdir tạo được nhiều thư mục trong một lần gõ."
@@ -36,4 +36,4 @@ missions:
       Đâu đó trong thư mục kho có một thư mục tên <<ten>>. Đi tới đúng thư mục đó rồi gõ check khi đang đứng trong nó.
     hints:
       - "ls -R liệt kê cả các tầng bên trong. tree vẽ thành cây."
-      - "Gõ cd kèm đường dẫn đầy đủ từ chỗ đang đứng; phím Tab điền tên giúp bạn."
+      - "Gõ cd kèm đường dẫn tính từ chỗ đang đứng; phím Tab điền tên giúp bạn."

@@ -16,7 +16,7 @@ run:
 
 ## Đề bài
 
-Mở terminal ở thư mục gốc của repo và gõ lệnh `play` ở trên. Bộ bài có 6 nhiệm vụ, dữ liệu đổi mỗi lần chơi:
+Mở terminal ở thư mục gốc của repo và gõ lệnh `play` trong mục "Chạy từ terminal". Bộ bài có 6 nhiệm vụ, dữ liệu đổi mỗi lần chơi:
 
 1. Tới một thư mục ngoài thư mục nhà.
 2. Đứng ở một nhánh, chép tệp từ nhánh khác về.
@@ -28,7 +28,7 @@ Mở terminal ở thư mục gốc của repo và gõ lệnh `play` ở trên. B
 ## Tiêu chí đạt
 
 - Cả 6 nhiệm vụ đã được `check` báo đạt, không phải nhờ xem lời giải.
-- Bấm **Run tests** để app ghi nhận.
+- Bấm **Chạy test** để app ghi nhận.
 
 ## Gợi ý
 
