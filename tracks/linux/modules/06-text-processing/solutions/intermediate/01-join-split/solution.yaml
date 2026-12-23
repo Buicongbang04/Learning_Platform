@@ -7,7 +7,7 @@ mo-coi:
   type: ["join -t, -v 1 <(sort don.csv) <(sort khach.csv) | cut -d, -f1 | sort -u > mo-coi.txt"]
   note: "Một khách ma có thể có nhiều đơn, nên cần sort -u ở cuối."
   also: [["comm -23 <(cut -d, -f1 don.csv | sort -u) <(cut -d, -f1 khach.csv | sort) > mo-coi.txt"]]
-  wrong: [["join -t, -v 1 <(sort don.csv) <(sort khach.csv) | cut -d, -f1 > mo-coi.txt"], ["join -t, -v 2 <(sort don.csv) <(sort khach.csv) | cut -d, -f1 | sort -u > mo-coi.txt"], ["join -t, <(sort don.csv) <(sort khach.csv) | cut -d, -f1 | sort -u > mo-coi.txt"]]
+  wrong: [["cut -d, -f1 don.csv | grep -vFf <(cut -d, -f1 khach.csv) | sort -u > mo-coi.txt"], ["join -t, -v 1 <(sort don.csv) <(sort khach.csv) | cut -d, -f1 > mo-coi.txt"], ["join -t, -v 2 <(sort don.csv) <(sort khach.csv) | cut -d, -f1 | sort -u > mo-coi.txt"], ["join -t, <(sort don.csv) <(sort khach.csv) | cut -d, -f1 | sort -u > mo-coi.txt"]]
 giu-het:
   type: ["join -t, -a 1 -e 0 -o 0,1.2,2.2 <(sort khach.csv) <(sort diem.csv) > kq.csv"]
   note: "Trong SQL đây là LEFT JOIN kèm COALESCE."
@@ -16,7 +16,7 @@ giu-het:
 chia-dong:
   type: ["split -l <<so>> lon.csv phan/lon-", "wc -l phan/*"]
   note: "Đuôi aa, ab, ac xếp đúng thứ tự chữ cái nên cat phan/* ráp lại đúng."
-  also: [["cd phan", "split -d -a 3 -l <<so>> ../lon.csv"], ["split -n l/8 lon.csv phan/x"]]
+  also: [["cd phan", "split -d -a 3 -l <<so>> ../lon.csv"]]
   wrong: [["split lon.csv phan/lon-"], ["split -l <<so>> lon.csv"], ["head -n <<so>> lon.csv > phan/a"]]
 rap-lai:
   type: ["cat manh/* > phim.bin", "md5sum -c phim.md5"]

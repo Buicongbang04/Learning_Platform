@@ -9,7 +9,7 @@ missions:
     hints:
       - "grep '^2026-03' giữ các dòng bắt đầu bằng 2026-03."
   - id: khong-quay-lai
-    task: "Sổ so.csv có các cột: ngày, mã đơn, khách, sách, số lượng. Ghi vào roi.txt tên những khách có mua trong tháng <<t1>> nhưng không mua trong tháng <<t2>>, mỗi người một dòng, xếp theo sort."
+    task: "Sổ so.csv có các cột: ngày, mã đơn, khách, sách, số lượng. Ghi vào roi.txt tên những khách có mua trong tháng <<t1>> nhưng không mua trong tháng <<t2>>, mỗi người một dòng, theo thứ tự của lệnh sort."
     hints:
       - "Lập hai danh sách tên, mỗi tháng một danh sách, rồi so chúng với nhau."
       - "comm -23 giữ những dòng chỉ có ở danh sách đầu."
@@ -18,7 +18,7 @@ missions:
     hints:
       - "Đếm xong thì còn phải bỏ cột số lần. uniq -c đệm dấu cách ở đầu dòng."
   - id: nhap-trung
-    task: "Sổ so.csv có các cột: ngày, mã đơn, khách, sách, số lượng. Mỗi mã đơn đáng ra chỉ có một dòng. Ghi vào trung.txt những mã bị nhập nhiều hơn một lần, mỗi mã một dòng, xếp theo sort."
+    task: "Sổ so.csv có các cột: ngày, mã đơn, khách, sách, số lượng. Mỗi mã đơn đáng ra chỉ có một dòng. Ghi vào trung.txt những mã bị nhập nhiều hơn một lần, mỗi mã một dòng, theo thứ tự của lệnh sort."
     hints:
       - "Chỉ cần nhìn cột mã đơn."
   - id: don-lon

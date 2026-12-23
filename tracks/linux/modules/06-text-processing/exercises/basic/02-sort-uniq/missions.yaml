@@ -15,12 +15,12 @@ missions:
     hints:
       - "sort có kiểu so hiểu được 900K, 1.2M, 3G. Xem sort --help, tìm human."
   - id: bi-lap
-    task: "Tệp the.txt ghi mã thẻ, mỗi dòng một mã, có mã bị nhập nhiều lần. Ghi vào lap.txt các mã xuất hiện từ hai lần trở lên, mỗi mã một dòng, xếp theo sort."
+    task: "Tệp the.txt ghi mã thẻ, mỗi dòng một mã, có mã bị nhập nhiều lần. Ghi vào lap.txt các mã xuất hiện từ hai lần trở lên, mỗi mã một dòng, theo thứ tự của lệnh sort."
     hints:
       - "uniq chỉ thấy dòng trùng khi chúng nằm cạnh nhau."
       - "uniq -d chỉ in những dòng có lặp."
   - id: mot-lan
-    task: "Tệp vao-ra.txt ghi tên mỗi lần quẹt thẻ, vào một lần, ra một lần. Ai chỉ có một lần quẹt là còn ở trong toà nhà. Ghi tên những người đó vào con-lai.txt, xếp theo sort."
+    task: "Tệp vao-ra.txt ghi tên mỗi lần quẹt thẻ, vào một lần, ra một lần. Ai chỉ có một lần quẹt là còn ở trong toà nhà. Ghi tên những người đó vào con-lai.txt, theo thứ tự của lệnh sort."
     hints:
       - "uniq -u chỉ in những dòng không lặp."
   - id: dem-loai

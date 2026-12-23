@@ -25,4 +25,4 @@ missions:
     task: >-
       Đóng gói shop thành ban-giao.tar.gz trong thư mục nhà, mở ra có thư mục shop ở ngoài cùng. Không đưa vào gói: tệp .env, thư mục node_modules
       và tệp đuôi .bak, ở bất kỳ tầng nào. Rồi ghi ds.txt ở thư mục nhà: đường dẫn của mọi tệp có trong gói (không kể thư mục), mỗi dòng một tệp,
-      bắt đầu bằng shop/, xếp theo sort. Thư mục shop giữ nguyên.
+      bắt đầu bằng shop/, theo thứ tự của lệnh sort. Thư mục shop giữ nguyên.

@@ -33,7 +33,8 @@ def check_noi_bang(room, facts, shell):
 
 def setup_mo_coi(room, rng):
     people = _customers(rng, 25)
-    ghosts = [f"K{n}" for n in rng.sample(range(1000, 1999), 4)]
+    ghosts = [f"{next(iter(people))}{rng.randint(0, 9)}", *[f"K{n}" for n in rng.sample(range(1000, 1999), 3)]]
+    ghosts = sorted(set(ghosts))
     codes = rng.choices(list(people), k=30) + ghosts + ghosts[:2]
     room.put({"khach.csv": _lines(_shuffled(rng, [f"{c},{n}" for c, n in people.items()])), "don.csv": _lines(_shuffled(rng, [f"{c},{rng.randint(10, 900)}000" for c in codes]))})
     return {"_dung": _lines(sorted(ghosts))}
@@ -55,7 +56,10 @@ def check_giu_het(room, facts, shell):
 
 
 def _pieces(room, folder):
-    names = sorted(name for name in tree(room, folder) if name)
+    found = {name: kind for name, kind in tree(room, folder).items() if name}
+    if inner := sorted(name for name, kind in found.items() if kind == "d"):
+        raise Miss(f"Trong {folder} có thư mục con {inner[0]}, đáng ra chỉ có các mảnh.")
+    names = sorted(found)
     if not names:
         raise Miss(f"Thư mục {folder} đang trống.")
     return names

@@ -10,7 +10,7 @@ missions:
     hints:
       - "tr 'a-z' 'A-Z' đổi từng ký tự ở tập đầu thành ký tự cùng vị trí ở tập sau."
   - id: canh-cot
-    task: "Tệp bang.txt có ba cột được canh bằng nhiều dấu cách. Ghi vào bang.csv cùng dữ liệu, mỗi hai cột cách nhau đúng một dấu phẩy."
+    task: "Tệp bang.txt có ba cột được canh bằng nhiều dấu cách. Ghi vào bang.csv cùng dữ liệu, hai cột liền nhau cách nhau đúng một dấu phẩy."
     hints:
       - "tr -s ' ' nén nhiều dấu cách liền nhau thành một. Có thể vừa đổi vừa nén."
   - id: ghep-cot

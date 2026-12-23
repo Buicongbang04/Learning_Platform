@@ -14,4 +14,4 @@
 
 - **`tr ... < ds.txt > ds.txt`.** Shell làm rỗng tệp trước khi `tr` đọc.
 - **Nghĩ `tr` thay cả từ.** `tr 'abc' 'xyz'` đổi từng ký tự a thành x, b thành y, c thành z. Thay cả từ là việc của `sed`.
-- **`tr` với chữ có dấu.** Bản GNU làm theo byte, nên `tr 'đ' 'd'` cho ra ký tự hỏng. Dùng `sed 's/đ/d/g'`.
+- **`tr` với chữ có dấu.** Bản GNU làm theo byte, nên `tr 'đ' 'd'` biến `đ` thành `dd` và làm hỏng những chữ khác như `ă`. Dùng `sed 's/đ/d/g'`.

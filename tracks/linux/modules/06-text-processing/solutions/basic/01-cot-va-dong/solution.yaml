@@ -26,5 +26,5 @@ phan-cuoi:
 danh-so:
   type: ["nl -ba tho.txt > danh-so.txt"]
   note: "cat -n cũng đánh số mọi dòng. nl hơn ở chỗ chỉnh được dạng số và dấu ngăn cách."
-  also: [["cat -n tho.txt > danh-so.txt"]]
+  also: [["cat -n tho.txt > danh-so.txt"], ["grep -n '' tho.txt > danh-so.txt"], ["nl -ba -nrz -w3 -s'. ' tho.txt > danh-so.txt"]]
   wrong: [["nl tho.txt > danh-so.txt"], ["cat -b tho.txt > danh-so.txt"]]

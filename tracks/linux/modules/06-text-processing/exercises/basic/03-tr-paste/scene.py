@@ -75,9 +75,9 @@ def check_bo_tab(room, facts, shell):
 
 def setup_tu_nhieu_nhat(room, rng):
     top, *others = rng.sample(WORDS, 9)
-    words = [top] * 5 + [top.capitalize()] * 7 + [word for word in others for _ in range(rng.randint(3, 9))]
+    words = [top] * 5 + [top.capitalize()] * 7 + [others[0]] * 10 + [word for word in others[1:] for _ in range(rng.randint(3, 8))]
     rng.shuffle(words)
-    text = "".join(word + rng.choice([" ", " ", ", ", ". ", "\n", "; "]) for word in words)
+    text = "".join(word + rng.choice([", ", ". ", "; "] if word.lower() == top else [" ", " ", " ", "\n"]) for word in words)
     room.put({"bai.txt": text.rstrip() + ".\n"})
     return {"_dung": top}
 

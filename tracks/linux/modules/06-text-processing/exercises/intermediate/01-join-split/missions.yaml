@@ -6,7 +6,7 @@ missions:
       - "join cần hai tệp đã sort theo khoá. -t, chọn dấu ngăn cách."
       - "join -t, <(sort a) <(sort b)"
   - id: mo-coi
-    task: "don.csv có mã khách và số tiền, khach.csv có mã khách và tên. Có đơn ghi mã khách không tồn tại trong khach.csv. Ghi các mã đó vào mo-coi.txt, mỗi mã một dòng, không lặp, xếp theo sort."
+    task: "don.csv có mã khách và số tiền, khach.csv có mã khách và tên. Có đơn ghi mã khách không tồn tại trong khach.csv. Ghi các mã đó vào mo-coi.txt, mỗi mã một dòng, không lặp, theo thứ tự của lệnh sort."
     hints:
       - "join -v 1 chỉ in những dòng của tệp đầu không khớp với tệp sau."
   - id: giu-het
@@ -15,7 +15,7 @@ missions:
       - "-a 1 giữ cả dòng không khớp của tệp đầu."
       - "-e 0 điền chỗ thiếu, và chỉ có tác dụng khi có -o. -o 0,1.2,2.2 nghĩa là: khoá, cột 2 của tệp 1, cột 2 của tệp 2."
   - id: chia-dong
-    task: "Tệp lon.csv quá dài. Chia nó thành các tệp trong thư mục phan (đã có sẵn), mỗi tệp tối đa <<so>> dòng, sao cho ghép các tệp lại theo thứ tự tên thì ra đúng tệp gốc."
+    task: "Tệp lon.csv quá dài. Chia nó thành các tệp trong thư mục phan (đã có sẵn), mỗi tệp tối đa <<so>> dòng, dùng ít tệp nhất có thể, sao cho ghép các tệp lại theo thứ tự tên thì ra đúng tệp gốc."
     hints:
       - "split -l SỐ-DÒNG TỆP TIỀN-TỐ. Tiền tố có thể kèm đường dẫn thư mục."
   - id: rap-lai
@@ -23,7 +23,7 @@ missions:
     hints:
       - "cat nối các tệp theo thứ tự được đưa vào, và glob đã xếp theo tên."
   - id: chia-co
-    task: "Tệp sao-luu.bin nặng hơn giới hạn đính kèm. Chia nó thành các mảnh tối đa <<co>> KB (1 KB = 1024 byte) trong thư mục gui (đã có sẵn), tên kết thúc bằng số thứ tự như gui/p-00, gui/p-01."
+    task: "Tệp sao-luu.bin nặng hơn giới hạn đính kèm. Chia nó thành các mảnh tối đa <<co>> KB (1 KB = 1024 byte) trong thư mục gui (đã có sẵn), dùng ít mảnh nhất có thể, tên kết thúc bằng số thứ tự như gui/p-00, gui/p-01."
     hints:
       - "split -b nhận cỡ như 100K."
       - "Mặc định đuôi là chữ aa, ab. Tìm trong split --help cách dùng số."

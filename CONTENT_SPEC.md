@@ -1137,7 +1137,7 @@ modules/<id>/solutions/<level>/<NN-slug>/
   Chưa đạt thì `raise Miss("...")`, nói **sai ở đâu** và không nói cách sửa. Phần chấm chỉ đọc, không đổi phòng.
   Chấm trạng thái và kết quả, không so câu lệnh người học gõ.
 - Dùng `room.put`, `room.read`, `room.exists`, `room.run`, `linuxkit.tree`, `linuxkit.expect_text`, `linuxkit.expect_kept`, `linuxkit.fresh_shell`. Đường dẫn truyền làm tham số của `room.run`, không ghép vào script.
-- `shell` là trạng thái Bash lúc gõ `check`: `cwd`, `env`, `vars`, `aliases`, `functions`, `jobs` (PID -> `Running`, `Stopped`…), `history` (100 lệnh gần nhất; sáu lệnh của
+- `shell` là trạng thái Bash lúc gõ `check`: `cwd`, `env`, `vars`, `aliases`, `functions`, `jobs` (PID của tiến trình đầu mỗi job -> `Running`, `Stopped`…), `history` (100 lệnh gần nhất; sáu lệnh của
   phòng tập không vào lịch sử, nên `!!` luôn là lệnh thật cuối cùng).
 - `solution.yaml`: mỗi id có `type` (danh sách dòng gõ) và `note`. Phím thô viết `{raw: "\x12", show: "Ctrl-R"}`.
 - Kiểm bộ bài: `SOLUTION=1 uv run pytest <thư mục bài> -q`. Với 3 seed, mỗi nhiệm vụ phải trượt khi chưa làm gì và đạt khi gõ lời giải mẫu.

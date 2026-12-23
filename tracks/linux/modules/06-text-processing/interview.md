@@ -10,7 +10,7 @@
 
 ## `sort -k2` và `sort -k2,2` khác nhau ở đâu?
 
-`-k2` là khoá bắt đầu ở cột 2 và kéo tới cuối dòng. `-k2,2` chỉ gồm cột 2. Với `-n` thì thường không thấy khác, vì phép so số dừng ở ký tự không phải số; với so chữ, hoặc khi có khoá thứ hai, kết quả sẽ sai mà không báo lỗi.
+`-k2` là khoá bắt đầu ở cột 2 và kéo tới cuối dòng. `-k2,2` chỉ gồm cột 2. Khi so chữ hoặc khi có khoá thứ hai, kết quả sẽ sai mà không báo lỗi. Với `-n` cũng không an toàn trên CSV: ở locale như `en_US.UTF-8`, dấu phẩy được hiểu là dấu ngăn hàng nghìn, nên `9,5000` bị đọc thành 95000.
 
 Một chi tiết nữa: khi mọi khoá bằng nhau, `sort` so thêm cả dòng. Muốn giữ thứ tự ban đầu thì thêm `-s`.
 
@@ -30,13 +30,13 @@ Khi cột ngăn cách bằng số dấu cách không đều, khi cần đảo th
 
 CSV cho phép dấu phẩy và cả dấu xuống dòng nằm trong trường có nháy kép. `cut` không biết điều đó nên đếm lệch cột, và không báo lỗi. Dùng được khi bạn biết chắc dữ liệu không có nháy. Nếu không thì dùng công cụ hiểu CSV: Miller (`mlr`), `csvkit`, DuckDB, hoặc module `csv` của Python.
 
-## Script báo `/bin/bash^M: bad interpreter`. Chuyện gì xảy ra?
+## Script chép từ Windows sang báo `/bin/bash^M: bad interpreter`, hoặc `cannot execute: required file not found`. Chuyện gì xảy ra?
 
 Tệp có dấu xuống dòng `\r\n` của Windows. Kernel đọc dòng đầu và tìm chương trình tên `/bin/bash\r`. Xem bằng `cat -A` hoặc `file`, sửa bằng `sed -i 's/\r$//' script.sh` hay `dos2unix`. Để không lặp lại, đặt `* text=auto eol=lf` hoặc `*.sh text eol=lf` trong `.gitattributes`.
 
 ## Hai tệp trông giống hệt nhau nhưng `diff` báo khác. Bạn kiểm gì?
 
-Ký tự không nhìn thấy: `\r` cuối dòng, Tab thay cho dấu cách, dấu cách cuối dòng, thiếu dòng trống cuối tệp, dấu cách không ngắt (`U+00A0`), BOM ở đầu tệp. `cat -A` và `diff <(xxd a) <(xxd b)` cho thấy chúng. Với tiếng Việt còn có hai cách mã hoá cùng một chữ (dựng sẵn và tổ hợp): nhìn giống nhau nhưng khác byte.
+Ký tự không nhìn thấy: `\r` cuối dòng, Tab thay cho dấu cách, dấu cách cuối dòng, thiếu dấu xuống dòng ở cuối tệp, dấu cách không ngắt (`U+00A0`), BOM ở đầu tệp. `cat -A` và `diff <(xxd a) <(xxd b)` cho thấy chúng. Với tiếng Việt còn có hai cách mã hoá cùng một chữ (dựng sẵn và tổ hợp): nhìn giống nhau nhưng khác byte.
 
 ## Làm sao nối hai CSV theo mã khách trên dòng lệnh?
 
@@ -45,7 +45,7 @@ hơn.
 
 ## Gửi một tệp 10 GB qua kênh giới hạn 1 GB mỗi lần, bạn làm sao cho chắc?
 
-Tính mã băm trước: `sha256sum t > t.sha256`. Chia bằng `split -b 1000M -d -a 3 t t.phan-`. Bên nhận ráp bằng `cat t.phan-* > t`, rồi `sha256sum -c t.sha256`. Glob xếp theo tên nên thứ tự đúng, miễn số chữ số của đuôi bằng nhau. Nếu nối được trực tiếp giữa hai máy thì `rsync --partial` tiện hơn, vì nó
+Tính mã băm trước: `sha256sum t > t.sha256`. Chia bằng `split -b 900M -d -a 3 t t.phan-`. Bên nhận ráp bằng `cat t.phan-* > t`, rồi `sha256sum -c t.sha256`. Glob xếp theo tên nên thứ tự đúng, miễn số chữ số của đuôi bằng nhau. Nếu nối được trực tiếp giữa hai máy thì `rsync --partial` tiện hơn, vì nó
 gửi tiếp từ chỗ dở.
 
 ## `tr -d '"'` và `sed 's/"//g'` cùng bỏ dấu nháy. Chọn cái nào?
@@ -54,5 +54,5 @@ Với một ký tự thì cả hai đều đúng, `tr` ngắn và nhanh hơn. `t
 
 ## `cat t | wc -l` cho 99 dòng nhưng trình soạn thảo hiện 100. Ai đúng?
 
-Cả hai. `wc -l` đếm ký tự xuống dòng. Dòng cuối không kết thúc bằng xuống dòng thì không được đếm. Theo quy ước POSIX, mỗi dòng văn bản kết thúc bằng một dấu xuống dòng, nên tệp như vậy bị coi là thiếu. Điều này quan trọng với `while read`: vòng lặp bỏ qua dòng cuối thiếu dấu xuống dòng, trừ khi viết
+Cả hai. `wc -l` đếm ký tự xuống dòng. Dòng cuối không kết thúc bằng xuống dòng thì không được đếm. Theo quy ước POSIX, mỗi dòng văn bản kết thúc bằng một dấu xuống dòng, nên dòng cuối kiểu đó bị coi là chưa trọn. Chiều ngược lại cũng hay gặp: tệp kết thúc bằng dấu xuống dòng, và trình soạn thảo hiện thêm một dòng trống ở cuối mà `wc` không đếm. Điều này quan trọng với `while read`: vòng lặp bỏ qua dòng cuối thiếu dấu xuống dòng, trừ khi viết
 `while read -r x || [ -n "$x" ]`.

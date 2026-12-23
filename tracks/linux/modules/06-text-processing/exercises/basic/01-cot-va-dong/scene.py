@@ -1,3 +1,5 @@
+import re
+
 from linuxkit import Miss, expect_text
 
 PEOPLE = ["Lan Anh", "Bình", "Đức", "Hoà", "Khánh Linh", "Minh", "Ngọc", "Quỳnh", "Sơn", "Thảo"]
@@ -79,8 +81,8 @@ def check_danh_so(room, facts, shell):
     if len(got) != len(want):
         raise Miss(f"danh-so.txt có {len(got)} dòng, còn tho.txt có {len(want)}.")
     for number, (line, text) in enumerate(zip(got, want), 1):
-        parts = line.split(None, 1)
-        if not parts or parts[0].rstrip(".:)") != str(number):
+        found = re.match(r"\s*0*(\d+)[.:)]?(.*)$", line)
+        if not found or int(found[1]) != number:
             raise Miss(f"Dòng {number} của danh-so.txt là {line!r}, không bắt đầu bằng số {number}.")
-        if (parts[1].strip() if len(parts) > 1 else "") != text:
+        if found[2].strip() != text:
             raise Miss(f"Dòng {number} của danh-so.txt là {line!r}, phần chữ không giống tho.txt.")
