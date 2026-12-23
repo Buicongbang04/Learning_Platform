@@ -12,8 +12,12 @@ def _active(room):
 
 def _after_boot(room, name):
     """Tắt mọi swap rồi `swapon -a` như lúc khởi động."""
+    before = _active(room)
     room.run("systemctl daemon-reload; swapoff -a; swapon -a 2> /dev/null || true")
-    if name not in _active(room):
+    after = _active(room)
+    for lost in before.keys() - after.keys():
+        room.run('swapon "$1"', lost)
+    if name not in after:
         raise Miss(f"Thử tắt rồi bật lại theo /etc/fstab như lúc khởi động thì {name} không lên.")
 
 
@@ -49,7 +53,8 @@ def setup_dia_swap(room, rng):
 
 
 def check_dia_swap(room, facts, shell):
-    if "/dev/vdc" not in _active(room):
+    disk = next((name for name, size in _active(room).items() if name.startswith("/dev/vdc") and size > 450), None)
+    if not disk:
         raise Miss("/dev/vdc chưa được bật làm swap.")
     rows = [line.split() for line in room.read("/etc/fstab").splitlines() if line.strip() and not line.lstrip().startswith("#")]
     swaps = [row[0] for row in rows if len(row) > 2 and row[2] == "swap"]
@@ -57,7 +62,7 @@ def check_dia_swap(room, facts, shell):
         raise Miss("/etc/fstab chưa có dòng swap nào.")
     if any(name.startswith("/dev/vd") for name in swaps):
         raise Miss("/etc/fstab gọi đĩa bằng tên /dev/vd…, tên này có thể đổi.")
-    _after_boot(room, "/dev/vdc")
+    _after_boot(room, disk)
 
 
 def setup_bo_swap(room, rng):

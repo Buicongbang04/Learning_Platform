@@ -11,5 +11,5 @@
 ## Chỗ hay sai
 
 - **Nới volume mà quên nới filesystem.** `lvs` thấy rộng ra, `df` thì không. Luôn dùng `-r`.
-- **`-L 200M` thay cho `-L +200M`.** Bạn đang yêu cầu **thu nhỏ** xuống 200 MB. `lvextend` từ chối, nhưng `lvresize` thì làm thật.
+- **`-L 200M` thay cho `-L +200M`.** Bạn đang yêu cầu **thu nhỏ** xuống 200 MB. `lvextend` từ chối. `lvresize` thì chỉ hỏi một câu `[y/n]`: trả lời y là mất dữ liệu.
 - **`lvconvert --merge` khi chỉ cần một tệp.** Cả volume quay về lúc chụp.

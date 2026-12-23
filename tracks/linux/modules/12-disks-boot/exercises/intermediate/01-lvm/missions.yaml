@@ -20,7 +20,7 @@ missions:
   - id: them-dia
     task: "Volume anh cần có cỡ ít nhất 1300 MB, nhưng nhóm kho đã hết chỗ. Đĩa /dev/vdc còn trống. Làm cho /srv/anh rộng ra tới mức đó, không gỡ ra."
     hints:
-      - "vgextend NHÓM ĐĨA thêm một đĩa vào nhóm. vgs cho xem còn trống bao nhiêu."
+      - "vgextend NHÓM ĐĨA thêm một đĩa vào nhóm. sudo vgs cho xem còn trống bao nhiêu."
       - "Sau đó nới như bình thường."
   - id: cuu-tep
     task: "Ai đó vừa xoá /srv/anh/hop-dong.txt. May là trước đó có một snapshot của volume, tên anh-truoc. Lấy lại đúng tệp đó về chỗ cũ, giữ nguyên những tệp mới hơn trong /srv/anh. Xong thì xoá snapshot."

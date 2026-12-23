@@ -31,4 +31,4 @@ Mở terminal ở thư mục gốc của repo và gõ lệnh `play` trong mục 
 
 ## Gợi ý
 
-`pvs`, `vgs`, `lvs` cho xem ba tầng của LVM. Bộ này dùng phần 5 của lý thuyết.
+`sudo pvs`, `sudo vgs`, `sudo lvs` cho xem ba tầng của LVM. Bộ này dùng phần 5 của lý thuyết.

@@ -31,4 +31,4 @@ Mở terminal ở thư mục gốc của repo và gõ lệnh `play` trong mục 
 
 ## Gợi ý
 
-`swapon --show` và `free -h` cho xem swap đang dùng. Bộ này dùng phần 4 của lý thuyết.
+`sudo swapon --show` và `free -h` cho xem swap đang dùng. Bộ này dùng phần 4 của lý thuyết.

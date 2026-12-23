@@ -43,6 +43,8 @@ def setup_het_inode(room, rng):
 
 
 def check_het_inode(room, facts, shell):
+    if room.exists("tra-loi.txt") and room.read("tra-loi.txt").strip().rstrip("/") == facts["_dung"]:
+        return
     expect_text(room, "tra-loi.txt", facts["_dung"] + "\n")
 
 

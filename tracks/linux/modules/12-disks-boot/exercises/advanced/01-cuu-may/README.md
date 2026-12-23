@@ -31,4 +31,4 @@ Mở terminal ở thư mục gốc của repo và gõ lệnh `play` trong mục 
 
 ## Gợi ý
 
-Phòng mở ra đúng lúc máy đang khởi động lại, nên hãy nhìn màn hình. Mật khẩu root là `lab`, trừ bài quên mật khẩu. Các lệnh `check`, `hint`, `redo` dùng được cả trong shell cấp cứu. Kẹt không gõ được gì thì đóng cửa sổ và gõ lại lệnh `play`. Bộ này dùng phần 6 của lý thuyết.
+Phòng mở ra đúng lúc máy đang khởi động lại, nên hãy nhìn màn hình. Mật khẩu root là `lab`, trừ bài quên mật khẩu. Các lệnh `check`, `hint`, `redo` dùng được cả trong shell cấp cứu. Kẹt không gõ được gì thì bấm Ctrl-] ba lần để thoát, rồi gõ lại lệnh `play`. Bộ này dùng phần 6 của lý thuyết.

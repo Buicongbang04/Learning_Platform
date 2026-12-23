@@ -781,7 +781,7 @@ class _Typist:
             self.wait_prompt()
         for item in self.lines:
             if isinstance(item, dict) and "wait" in item:
-                self.wait_text(item["wait"])
+                self.wait_text(fill(item["wait"], facts))
                 continue
             keys = fill(item, facts) + "\n" if isinstance(item, str) else fill(item["raw"], facts)
             if not keys:
@@ -791,6 +791,8 @@ class _Typist:
                 self.wait_prompt()
             else:
                 self.settle()
+        while not self.events.empty():
+            self.events.get()
         os.write(self.master, b"check\n")
         event, detail = self.wait_event()
         if event != self.expected:

@@ -19,7 +19,7 @@ def _fstab(room, folder):
 
 
 def _survives(room, folder):
-    """Gỡ ra rồi `mount -a` như lúc khởi động; đòi gắn lại đúng chỗ, và fstab không có lỗi."""
+    """Thử `mount -a` như lúc khởi động trong một mount namespace riêng, nên thứ người học đang gắn không bị đụng tới."""
     before = _mounted(room, folder)
     rows = _fstab(room, folder)
     if not rows:
@@ -28,10 +28,11 @@ def _survives(room, folder):
         raise Miss(f"/etc/fstab có {len(rows)} dòng cho {folder}.")
     if rows[0][0].startswith("/dev/vd") or rows[0][0].startswith("/dev/sd"):
         raise Miss(f"/etc/fstab gọi đĩa bằng tên {rows[0][0]}. Tên này có thể đổi khi thêm bớt đĩa.")
-    out = room.run('systemctl daemon-reload; umount "$1" 2>&1; mount -a 2>&1; echo "ma=$?"', folder)
-    after = _mounted(room, folder)
-    if not out.endswith("ma=0\n") or not after or after[0] != before[0]:
-        raise Miss(f"Thử gỡ ra rồi gắn lại theo /etc/fstab thì {folder} không về đúng như cũ: {out.strip()[:200]}")
+    script = 'umount -l "$1"; mount -a 2>&1; echo "ma=$?"; findmnt -rno SOURCE -M "$1" || true'
+    out = room.run('systemctl daemon-reload; unshare -m bash -c "$2" bash "$1"', folder, script)
+    said, _, rest = out.rpartition("ma=")
+    if rest.split() != ["0", before[0]]:
+        raise Miss(f"Thử gắn lại theo /etc/fstab như lúc khởi động thì {folder} không về đúng như cũ: {said.strip()[:200] or 'không có gì được gắn'}")
 
 
 ONE = 'printf "label: gpt\\n,,L\\n" | sfdisk -q "$1"; udevadm settle'
@@ -86,6 +87,8 @@ def check_gan(room, facts, shell):
         raise Miss(f"Đang gắn ở /srv/kho là {found[0]}.")
     if not room.exists("/srv/kho/doc-toi.txt"):
         raise Miss("Dữ liệu trên đĩa đã mất. Gõ redo để làm lại.")
+    if _fstab(room, "/srv/kho"):
+        raise Miss("Đề chỉ cần gắn cho lần chạy này, mà /etc/fstab đã có dòng cho /srv/kho.")
 
 
 def setup_gan_mai(room, rng):
@@ -115,7 +118,7 @@ def check_go_ra(room, facts, shell):
         raise Miss("/dev/vdb1 vẫn đang được gắn.")
     if _sh(room, "pgrep -x ghi-hinh"):
         raise Miss("Chương trình dùng đĩa đó vẫn đang chạy.")
-    if _fstab(room, "/srv/cu"):
+    if any(len(row) < 4 or "noauto" not in row[3].split(",") for row in _fstab(room, "/srv/cu")):
         raise Miss("Khởi động lại máy thì đĩa lại được gắn: /etc/fstab vẫn còn dòng của nó.")
     if _sh(room, "mount -o ro /dev/vdb1 /mnt && ls /mnt/doc-toi.txt; umount /mnt") != "/mnt/doc-toi.txt":
         raise Miss("Dữ liệu trên đĩa đã mất. Gõ redo để làm lại.")

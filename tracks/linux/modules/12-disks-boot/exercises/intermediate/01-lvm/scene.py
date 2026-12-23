@@ -17,7 +17,7 @@ def _fstab(room, folder):
 
 
 def _survives(room, folder):
-    """Gỡ ra rồi `mount -a` như lúc khởi động; đòi gắn lại đúng chỗ, và fstab không có lỗi."""
+    """Thử `mount -a` như lúc khởi động trong một mount namespace riêng, nên thứ người học đang gắn không bị đụng tới."""
     before = _mounted(room, folder)
     rows = _fstab(room, folder)
     if not rows:
@@ -26,10 +26,11 @@ def _survives(room, folder):
         raise Miss(f"/etc/fstab có {len(rows)} dòng cho {folder}.")
     if rows[0][0].startswith("/dev/vd") or rows[0][0].startswith("/dev/sd"):
         raise Miss(f"/etc/fstab gọi đĩa bằng tên {rows[0][0]}. Tên này có thể đổi khi thêm bớt đĩa.")
-    out = room.run('systemctl daemon-reload; umount "$1" 2>&1; mount -a 2>&1; echo "ma=$?"', folder)
-    after = _mounted(room, folder)
-    if not out.endswith("ma=0\n") or not after or after[0] != before[0]:
-        raise Miss(f"Thử gỡ ra rồi gắn lại theo /etc/fstab thì {folder} không về đúng như cũ: {out.strip()[:200]}")
+    script = 'umount -l "$1"; mount -a 2>&1; echo "ma=$?"; findmnt -rno SOURCE -M "$1" || true'
+    out = room.run('systemctl daemon-reload; unshare -m bash -c "$2" bash "$1"', folder, script)
+    said, _, rest = out.rpartition("ma=")
+    if rest.split() != ["0", before[0]]:
+        raise Miss(f"Thử gắn lại theo /etc/fstab như lúc khởi động thì {folder} không về đúng như cũ: {said.strip()[:200] or 'không có gì được gắn'}")
 
 
 def _lvs(room):
@@ -44,7 +45,7 @@ def _volume(room, size, disk="/dev/vdb"):
 
 def _mount(room):
     room.run("mkfs.ext4 -q /dev/kho/anh; mkdir -p /srv/anh; echo '/dev/kho/anh /srv/anh ext4 defaults 0 2' >> /etc/fstab; systemctl daemon-reload; mount /srv/anh; head -c 20M /dev/urandom > /srv/anh/phim.bin; echo 'Hợp đồng số 7' > /srv/anh/hop-dong.txt; md5sum /srv/anh/phim.bin > /root/bam; date +%s > /srv/anh/.luc")
-    return room.run("stat -c %d:%i /srv/anh/phim.bin; awk '$5 == \"/srv/anh\" {print $1}' /proc/self/mountinfo")
+    return room.run("stat -c %i /srv/anh/phim.bin /sys/fs/ext4/$(basename $(readlink -f /dev/kho/anh))")
 
 
 def _kept(room, facts):
@@ -53,7 +54,7 @@ def _kept(room, facts):
         raise Miss("Volume anh không còn được gắn ở /srv/anh.")
     if "OK" not in _sh(room, "md5sum -c /root/bam 2> /dev/null"):
         raise Miss("Dữ liệu trong /srv/anh không còn nguyên. Gõ redo để làm lại.")
-    if room.run("stat -c %d:%i /srv/anh/phim.bin; awk '$5 == \"/srv/anh\" {print $1}' /proc/self/mountinfo") != facts["_gan"]:
+    if room.run("stat -c %i /srv/anh/phim.bin /sys/fs/ext4/$(basename $(readlink -f /dev/kho/anh))") != facts["_gan"]:
         raise Miss("/srv/anh đã bị gỡ ra rồi gắn lại, đề yêu cầu dùng liên tục. Gõ redo để làm lại.")
 
 

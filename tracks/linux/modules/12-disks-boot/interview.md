@@ -22,7 +22,7 @@ Tên `sdX` theo thứ tự kernel tìm thấy đĩa. Thêm một ổ, đổi c�
 
 ## Sau khi khởi động lại, máy đứng ở "Give root password for maintenance". Bạn xử lý ra sao?
 
-Đó là emergency mode, đa số do một dòng `fstab` sai. Đăng nhập root, đọc `systemctl --failed` và `journalctl -xb -p err`. Nếu ổ gốc đang chỉ đọc thì `mount -o remount,rw /`. Sửa dòng sai hoặc tạm thêm `#` ở đầu, `mount -a` để chắc không còn lỗi, rồi khởi động lại. Để lần sau không gặp: chạy `findmnt --verify` sau mỗi lần sửa và dùng `nofail` cho ổ phụ.
+Đó là emergency mode, đa số do một dòng `fstab` sai. Đăng nhập root, đọc `journalctl -xb -p err`, rồi `systemctl --failed`. Đĩa không tìm thấy chỉ hiện trong journal ("Timed out waiting for device"), không nằm trong danh sách `--failed`. Nếu ổ gốc đang chỉ đọc thì `mount -o remount,rw /`. Sửa dòng sai hoặc tạm thêm `#` ở đầu, `mount -a` để chắc không còn lỗi, rồi khởi động lại. Để lần sau không gặp: chạy `findmnt --verify` sau mỗi lần sửa và dùng `nofail` cho ổ phụ.
 
 ## Kể lại những gì xảy ra từ lúc bật máy tới lúc đăng nhập được.
 

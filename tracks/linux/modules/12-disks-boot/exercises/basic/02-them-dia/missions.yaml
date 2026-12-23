@@ -23,7 +23,7 @@ missions:
   - id: go-ra
     task: "Gỡ đĩa đang gắn ở /srv/cu để rút ra. Hiện nó báo target is busy: tìm chương trình đang dùng nó, dừng chương trình đó, rồi gỡ. Dữ liệu trên đĩa giữ nguyên, và khởi động lại máy cũng không được gắn lại nữa."
     hints:
-      - "fuser -vm /srv/cu hoặc lsof +f -- /srv/cu cho biết ai đang dùng."
+      - "sudo fuser -vm /srv/cu hoặc sudo lsof +f -- /srv/cu cho biết ai đang dùng. Thiếu sudo thì chỉ thấy chương trình của chính bạn."
       - "Nhớ dòng của nó trong /etc/fstab."
   - id: tron-bo
     task: "Đĩa /dev/vdc còn trống hoàn toàn. Làm cho nó thành nơi chứa của thư mục /srv/phim, dùng ext4, tự gắn mỗi lần khởi động, và user hoc ghi được vào đó."

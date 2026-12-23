@@ -23,5 +23,5 @@ missions:
   - id: it-swap
     task: "Đặt vm.swappiness thành <<muc>>, có hiệu lực ngay và giữ nguyên sau khi khởi động lại."
     hints:
-      - "sysctl vm.swappiness cho xem giá trị. sysctl -w đổi ngay nhưng mất khi khởi động lại."
-      - "Tệp trong /etc/sysctl.d/ có đuôi .conf được nạp mỗi lần khởi động. sysctl --system nạp lại tất cả."
+      - "sudo sysctl vm.swappiness cho xem giá trị. sudo sysctl -w đổi ngay nhưng mất khi khởi động lại."
+      - "Tệp trong /etc/sysctl.d/ có đuôi .conf được nạp mỗi lần khởi động. sudo sysctl --system nạp lại tất cả."

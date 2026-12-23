@@ -10,6 +10,6 @@
 
 ## Chỗ hay sai
 
-- **Xoá tệp swap khi chưa `swapoff`.** Dung lượng không được trả lại, vì kernel vẫn giữ tệp.
+- **Xoá tệp swap khi chưa `swapoff`.** Kernel khoá tệp đang dùng: `rm` báo "Operation not permitted", kể cả với root.
 - **Để tệp swap quyền 644.** Ai trên máy cũng đọc được bộ nhớ của chương trình khác. `swapon` có cảnh báo.
 - **Tin rằng swap thay được RAM.** Nó chậm hơn hàng trăm lần trở lên. Swap đầy lên liên tục nghĩa là máy thiếu RAM.

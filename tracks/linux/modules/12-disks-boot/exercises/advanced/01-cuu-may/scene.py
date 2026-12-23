@@ -19,7 +19,7 @@ def _fstab(room, folder):
 
 
 def _survives(room, folder):
-    """Gỡ ra rồi `mount -a` như lúc khởi động; đòi gắn lại đúng chỗ, và fstab không có lỗi."""
+    """Thử `mount -a` như lúc khởi động trong một mount namespace riêng, nên thứ người học đang gắn không bị đụng tới."""
     before = _mounted(room, folder)
     rows = _fstab(room, folder)
     if not rows:
@@ -28,10 +28,11 @@ def _survives(room, folder):
         raise Miss(f"/etc/fstab có {len(rows)} dòng cho {folder}.")
     if rows[0][0].startswith("/dev/vd") or rows[0][0].startswith("/dev/sd"):
         raise Miss(f"/etc/fstab gọi đĩa bằng tên {rows[0][0]}. Tên này có thể đổi khi thêm bớt đĩa.")
-    out = room.run('systemctl daemon-reload; umount "$1" 2>&1; mount -a 2>&1; echo "ma=$?"', folder)
-    after = _mounted(room, folder)
-    if not out.endswith("ma=0\n") or not after or after[0] != before[0]:
-        raise Miss(f"Thử gỡ ra rồi gắn lại theo /etc/fstab thì {folder} không về đúng như cũ: {out.strip()[:200]}")
+    script = 'umount -l "$1"; mount -a 2>&1; echo "ma=$?"; findmnt -rno SOURCE -M "$1" || true'
+    out = room.run('systemctl daemon-reload; unshare -m bash -c "$2" bash "$1"', folder, script)
+    said, _, rest = out.rpartition("ma=")
+    if rest.split() != ["0", before[0]]:
+        raise Miss(f"Thử gắn lại theo /etc/fstab như lúc khởi động thì {folder} không về đúng như cũ: {said.strip()[:200] or 'không có gì được gắn'}")
 
 
 MENU = """
@@ -91,8 +92,8 @@ def check_luon_sua_chua(room, facts, shell):
 
 
 def setup_dong_boot_sai(room, rng):
-    bad = rng.choice(["init=/bin/khong-co", "systemd.unit=khong-co.target"])
-    room.run('sed -i "s|^GRUB_CMDLINE_LINUX=\\"\\(.*\\)\\"|GRUB_CMDLINE_LINUX=\\"\\1 $1\\"|" /etc/default/grub', bad)
+    bad = rng.choice(["init=/bin/false", "root=/dev/khong-co"])
+    room.run('sed -i "s|^GRUB_CMDLINE_LINUX=\\"\\(.*\\)\\"|GRUB_CMDLINE_LINUX=\\"\\1 panic=5 $1\\"|" /etc/default/grub', bad)
     room.run(MENU, "30")
     return {"_sai": bad, "_xoa": "\x7f" * (len(bad) + 1)}
 
@@ -118,5 +119,7 @@ def check_cau_hinh_grub(room, facts, shell):
         if not times or times[-1] != str(facts["giay"]) and str(facts["giay"]) not in times:
             raise Miss(f"{after}thời gian chờ là {times[0] if times else 'không rõ'} giây.")
         lines = [line for line in text.splitlines() if re.match(r"\s*linux\s", line)]
+        if any("console=ttyS0,115200" not in line.split() for line in lines):
+            raise Miss(f"{after}dòng khởi động đã mất tham số có sẵn console=ttyS0,115200.")
         if any(facts["tham_so"] not in line.split() for line in lines if "recovery" not in line and " single" not in line):
             raise Miss(f"{after}dòng khởi động chưa có {facts['tham_so']}.")

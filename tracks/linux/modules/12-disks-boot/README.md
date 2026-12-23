@@ -170,7 +170,7 @@ $ sudo lvextend -q -r -L +200M /dev/bai/anh > /dev/null 2>&1; df -h --output=siz
 
 | Muốn | Gõ |
 | --- | --- |
-| Xem ba tầng | `pvs`, `vgs`, `lvs` |
+| Xem ba tầng | `sudo pvs`, `sudo vgs`, `sudo lvs` |
 | Nới, kèm filesystem | `lvextend -r -L +5G /dev/kho/anh` |
 | Lấy hết phần trống | `lvextend -r -l +100%FREE /dev/kho/anh` |
 | Thêm đĩa vào nhóm | `vgextend kho /dev/vdc` |
