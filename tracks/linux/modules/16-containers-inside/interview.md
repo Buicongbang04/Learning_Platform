@@ -14,7 +14,7 @@ Namespace quyết định tiến trình thấy gì: tiến trình nào, mạng n
 
 ## Vì sao `docker stop` luôn mất đúng 10 giây?
 
-SIGTERM chỉ gửi cho PID 1. Nếu số 1 là một shell chạy script, shell không chuyển tín hiệu cho con, và kernel bỏ qua tín hiệu mà PID 1 không đăng ký. Hết 10 giây thì SIGKILL. Sửa bằng `exec` ở cuối script, dùng `CMD` dạng danh sách, hoặc `--init`. Ứng dụng cũng phải tự bắt SIGTERM để đóng cho gọn.
+SIGTERM chỉ gửi cho PID 1. Nếu số 1 là một shell chạy script, shell không chuyển tín hiệu cho con, và kernel bỏ qua tín hiệu mà PID 1 không đăng ký. Hết 10 giây thì SIGKILL. Sửa bằng `exec` ở cuối script, và dùng `CMD` dạng danh sách. `--init` chỉ giúp khi ứng dụng là con trực tiếp của nó. Ứng dụng cũng phải tự bắt SIGTERM để đóng cho gọn.
 
 ## Ứng dụng trong container chạy tốt, `-p 8080:80` đã có, mà bên ngoài không vào được. Vì sao?
 
@@ -22,7 +22,7 @@ Hay gặp nhất: ứng dụng nghe ở `127.0.0.1` của container, trong khi g
 
 ## Image có nhiều lớp. Điều đó ảnh hưởng gì tới cách bạn viết Dockerfile?
 
-Mỗi lệnh tạo một lớp, và lớp dưới không bao giờ nhỏ đi. Nên tải, dùng và xoá phải nằm trong cùng một `RUN`. Thứ ít đổi (cài thư viện) đặt trên, thứ hay đổi (mã nguồn) đặt dưới, để dùng lại bộ nhớ đệm. Bí mật không được chạm vào lớp nào, kể cả khi xoá ngay sau đó: dùng `--mount=type=secret`. Build nhiều giai đoạn thì chỉ chép sản phẩm sang image cuối.
+Mỗi `RUN`, `COPY`, `ADD` tạo một lớp, và lớp dưới không bao giờ nhỏ đi. Nên tải, dùng và xoá phải nằm trong cùng một `RUN`. Thứ ít đổi (cài thư viện) đặt trên, thứ hay đổi (mã nguồn) đặt dưới, để dùng lại bộ nhớ đệm. Bí mật không được chạm vào lớp nào, kể cả khi xoá ngay sau đó: dùng `--mount=type=secret`. Build nhiều giai đoạn thì chỉ chép sản phẩm sang image cuối.
 
 ## Chạy root trong container có nguy hiểm không?
 
@@ -34,7 +34,7 @@ Từ bên ngoài: `nsenter -t PID -n` chạy công cụ của máy trong mạng 
 
 ## Trong container, `free` báo 64 GB trong khi trần là 512 MB. Hệ quả là gì?
 
-`free` đọc `/proc/meminfo`, vốn không biết cgroup. Chương trình tự chọn cỡ heap, số luồng hay số worker theo máy sẽ chọn quá lớn rồi bị giết. JVM đời mới và Go đời mới đọc được cgroup; nhiều thứ khác thì chưa, nên phải tự đặt tham số. Số thật nằm ở `/sys/fs/cgroup/memory.max` bên trong container.
+`free` đọc `/proc/meminfo`, vốn không biết cgroup. Chương trình tự chọn cỡ heap, số luồng hay số worker theo máy sẽ chọn quá lớn rồi bị giết. JVM đời mới đọc được trần RAM; Go chỉ đọc trần CPU, còn RAM phải tự đặt `GOMEMLIMIT`; nhiều thứ khác không đọc gì. Số thật nằm ở `/sys/fs/cgroup/memory.max` bên trong container.
 
 ## Dịch vụ trong container chậm bất thường nhưng CPU của máy còn rảnh. Bạn xem gì?
 

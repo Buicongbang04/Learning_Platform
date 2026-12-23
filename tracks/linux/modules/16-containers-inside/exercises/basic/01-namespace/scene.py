@@ -109,7 +109,7 @@ def setup_ten_rieng(room, rng):
 def check_ten_rieng(room, facts, shell):
     if _sh(room, "hostname") != "lab":
         raise Miss(f"Tên của máy thật đã đổi thành {_sh(room, 'hostname')}.")
-    pids = _sh(room, "pgrep -xf 'sleep 100000'").split()
+    pids = _sh(room, "for p in $(pgrep -x sleep); do grep -qz '^100000$' /proc/$p/cmdline && echo $p; done").split()
     if not pids:
         raise Miss("Không có tiến trình sleep 100000 nào đang chạy.")
     names = [_sh(room, 'nsenter -t "$1" -u hostname', pid) for pid in pids]

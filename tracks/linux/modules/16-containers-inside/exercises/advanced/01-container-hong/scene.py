@@ -53,6 +53,7 @@ cach_dung() { echo "Cách dùng: sudo hop ls | len TÊN | tat TÊN | log TÊN" >
 viec=$1 ten=$2 don_vi=hop-$2 o=/var/lib/hop/$2
 [ "$viec" = ls ] || [ -f "/etc/hop/$ten.conf" ] || cach_dung
 doc() { sed -n "s/^$1=//p" "${2:-/etc/hop/$ten.conf}"; }
+ma() { [ "$(systemctl show -p Result --value "$1")" = oom-kill ] && echo 137 || systemctl show -p ExecMainStatus --value "$1"; }
 so_mot() { for p in $(cat "/sys/fs/cgroup/system.slice/$don_vi.service/cgroup.procs" 2> /dev/null); do awk -v p="$p" '/^NSpid/ && NF == 3 && $3 == 1 {print p}' "/proc/$p/status" 2> /dev/null; done; }
 tat() {
     p=$(so_mot)
@@ -70,14 +71,14 @@ ls)
     printf '%-10s %-12s %-14s %-8s %s\n' TÊN TRẠNG-THÁI MÃ-THOÁT RAM ĐỊA-CHỈ
     for f in /etc/hop/*.conf; do
         n=$(basename "$f" .conf)
-        printf '%-10s %-12s %-14s %-8s %s\n' "$n" "$(systemctl is-active "hop-$n")" "$(systemctl show -p ExecMainStatus --value "hop-$n")" "$(doc ram "$f")" "$(doc dia_chi "$f")"
+        printf '%-10s %-12s %-14s %-8s %s\n' "$n" "$(systemctl is-active "hop-$n")" "$(ma "hop-$n")" "$(doc ram "$f")" "$(doc dia_chi "$f")"
     done ;;
-log) journalctl -u "$don_vi" -o cat --no-pager -n 30 ;;
+log) journalctl -u "$don_vi" -o cat --no-pager -n 30 | grep -v "sigprocmask unblock" ;;
 tat) tat ;;
 len)
     tat
     mountpoint -q "$o/goc" && umount -l "$o/goc"
-    rm -rf "$o"; mkdir -p "$o"/{lop-ghi,lop-tam,goc}
+    rm -rf --one-file-system "$o"; mkdir -p "$o"/{lop-ghi,lop-tam,goc}
     mount -t overlay overlay -o "lowerdir=$(doc anh),upperdir=$o/lop-ghi,workdir=$o/lop-tam" "$o/goc"
     ip link del "v-$ten" 2> /dev/null; ip netns del "$don_vi" 2> /dev/null; ip netns add "$don_vi"
     ip link add "v-$ten" type veth peer name eth0 netns "$don_vi"
@@ -96,7 +97,8 @@ len)
             if [ -n "$3" ]; then mkdir -p "$2/${3##*:}"; mount --bind "${3%%:*}" "$2/${3##*:}" || exit 125; fi
             mount -t proc proc "$2/proc"
             exec chroot "$2" "$4"' bash "$ten" "$o/goc" "$gan" "$(doc lenh)" || exit 1
-    sleep 0.5 ;;
+    sleep 0.5
+    systemctl is-active -q "$don_vi" || { echo "$ten đã dừng ngay, mã $(ma "$don_vi"). Xem: sudo hop log $ten" >&2; exit 1; } ;;
 *) cach_dung ;;
 esac
 """
@@ -147,7 +149,7 @@ def check_ma_137(room, facts, shell):
     _up(room, "kho-anh")
     time.sleep(3.5)
     if not _one(room, "kho-anh"):
-        raise Miss(f"Dựng lại thì kho-anh vẫn chết sau vài giây, mã {_sh(room, 'systemctl show -p ExecMainStatus --value hop-kho-anh')}.")
+        raise Miss(f"Dựng lại thì kho-anh vẫn chết sau vài giây, mã {_sh(room, "hop ls | awk '$1 == \"kho-anh\" {print $3}'")}.")
     limit = _sh(room, "cat /sys/fs/cgroup/system.slice/hop-kho-anh.service/memory.max")
     if not limit.isdigit() or int(limit) > 300 * 2**20:
         raise Miss(f"Trần RAM của kho-anh đang là {limit if not limit.isdigit() else str(int(limit) // 2**20) + 'M'}.")

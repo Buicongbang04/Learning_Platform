@@ -15,7 +15,7 @@ sudo-lam-gi:
   type: ["grep '^<<ngay>>' /var/log/auth.log | grep -E 'sudo: +<<ten>> : ' | grep -vE 'not allowed|incorrect password' | sed 's/.*COMMAND=//' > lenh.txt", "cat lenh.txt"]
   note: "Lệnh có thể chứa dấu chấm phẩy, nên cắt cột theo dấu ; là mất phần sau."
   also: [["awk -v n=<<ten>> '/^<<ngay>>/ && $3 == \"sudo:\" && $4 == n && $6 ~ /^TTY=/ {sub(/.*COMMAND=/, \"\"); print}' /var/log/auth.log > lenh.txt"]]
-  wrong: [["grep '^<<ngay>>' /var/log/auth.log | grep -E 'sudo: +<<ten>> : ' | sed 's/.*COMMAND=//' > lenh.txt"], ["grep '^<<ngay>>' /var/log/auth.log | grep -vE 'not allowed|incorrect password' | grep '<<ten>>' | grep COMMAND | sort -t= -k4 | sed 's/.*COMMAND=//' > lenh.txt"]]
+  wrong: [["grep '^<<ngay>>' /var/log/auth.log | grep -E 'sudo: +<<ten>> : ' | sed 's/.*COMMAND=//' > lenh.txt"], ["grep -E 'sudo: +<<ten>> : ' /var/log/auth.log | grep -vE 'not allowed|incorrect password' | sed 's/.*COMMAND=//' > lenh.txt"]]
 ngoai-gio:
   type: ["awk '/ Accepted / {g = substr($1, 12, 5); if (g < \"07:00\" || g > \"21:59\") print substr($1, 1, 10), g, $7, $9}' /var/log/auth.log > ngoai-gio.txt", "cat ngoai-gio.txt"]
   note: "Trong log có thật còn phải nhìn múi giờ: +07:00 ở cuối cho biết giờ này là giờ Việt Nam."

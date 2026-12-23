@@ -70,8 +70,6 @@ def check_lop_phu(room, facts, shell):
     options = _sh(room, "findmnt -rno FSTYPE,OPTIONS -M /srv/chay")
     if not options.startswith("overlay "):
         raise Miss("/srv/chay chưa phải là một điểm gắn overlay.")
-    if "lowerdir=/srv/goc" not in options or "upperdir=/srv/lop-ghi" not in options:
-        raise Miss(f"Các lớp chưa đúng: {', '.join(part for part in options.split(',') if 'dir=' in part)}")
     room.run("echo thu > /srv/chay/etc/thu-ghi; rm -f /srv/chay/etc/ten-he")
     wrote = _sh(room, "cat /srv/lop-ghi/etc/thu-ghi 2> /dev/null") == "thu"
     kept = _sh(room, "cat /srv/goc/etc/ten-he") == "Hop nho 1.0" and not room.exists("/srv/goc/etc/thu-ghi")
@@ -90,23 +88,36 @@ def setup_so_mot(room, rng):
     return {"ten": rng.choice(["hop-mot", "quan-nho", "thu-8"])}
 
 
+def _boxed(room, facts, pid):
+    """Điều đầu tiên chưa đúng của container có tiến trình `pid`, trống nếu đúng hết."""
+    if _sh(room, 'cat "/proc/$1/root/etc/ten-he" 2> /dev/null', pid) != "Hop nho 1.0":
+        return "Gốc của sleep 100000 không phải là /srv/chay."
+    inner = _sh(room, "awk '/^NSpid/ {print NF - 1, $NF}' \"/proc/$1/status\"", pid).split()
+    if inner[:1] == ["1"]:
+        return "sleep 100000 không ở trong PID namespace riêng."
+    if inner != ["2", "1"]:
+        return f"Trong container, sleep 100000 mang PID {inner[-1]}."
+    if _ns(room, pid, "uts") == _ns(room, "1", "uts") or _sh(room, 'nsenter -t "$1" -u hostname', pid) != facts["ten"]:
+        return f"Trong container, máy đang tên là {_sh(room, 'nsenter -t $1 -u hostname', pid)}."
+    seen = _sh(room, 'ls "/proc/$1/root/proc" | grep -E "^[0-9]+$"', pid).split()
+    if "1" not in seen or len(seen) > 5:
+        return f"/proc bên trong container đang thấy {len(seen)} tiến trình." if seen else "/proc bên trong container trống."
+    return ""
+
+
 def check_so_mot(room, facts, shell):
     pids = [pid for pid in _sh(room, "pgrep -x sleep").split() if "100000" in _sh(room, 'tr "\\0" " " < "/proc/$1/cmdline"', pid)]
     if not pids:
         raise Miss("Không có sleep 100000 nào đang chạy.")
-    pid = next((pid for pid in pids if _sh(room, 'readlink "/proc/$1/root"', pid) == "/srv/chay"), pids[0])
-    if _sh(room, 'readlink "/proc/$1/root"', pid) != "/srv/chay":
-        raise Miss(f"Gốc của sleep 100000 đang là {_sh(room, 'readlink /proc/$1/root', pid)}.")
-    inner = _sh(room, "awk '/^NSpid/ {print NF - 1, $NF}' \"/proc/$1/status\"", pid).split()
-    if inner != ["2", "1"]:
-        raise Miss("sleep 100000 không ở trong PID namespace riêng." if inner[0] == "1" else f"Trong container, sleep 100000 mang PID {inner[1]}.")
-    if _ns(room, pid, "uts") == _ns(room, "1", "uts") or _sh(room, 'nsenter -t "$1" -u hostname', pid) != facts["ten"]:
-        raise Miss(f"Trong container, máy đang tên là {_sh(room, 'nsenter -t $1 -u hostname', pid)}.")
+    said = ""
+    for pid in pids:
+        said = _boxed(room, facts, pid)
+        if not said:
+            break
+    if said:
+        raise Miss(said + (f" (Đang có {len(pids)} tiến trình sleep 100000: tắt những cái làm thử trước đó.)" if len(pids) > 1 else ""))
     if _sh(room, "hostname") != "lab":
         raise Miss("Tên của máy thật cũng đổi theo.")
-    seen = _sh(room, 'ls "/proc/$1/root/proc" | grep -E "^[0-9]+$"', pid).split()
-    if "1" not in seen or len(seen) > 5:
-        raise Miss(f"/proc bên trong container đang thấy {len(seen)} tiến trình." if seen else "/proc bên trong container trống.")
     if _sh(room, 'readlink /srv/chay/proc/1/exe') or _sh(room, "findmnt -rno TARGET -M /srv/chay/proc"):
         raise Miss("/proc của container cũng hiện ra trên máy: nó được gắn ở ngoài, không phải trong mount namespace riêng.")
 

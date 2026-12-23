@@ -64,7 +64,7 @@ net:[…]
 net:[…]
 ```
 
-Hai tiến trình có cùng số trong `/proc/PID/ns/…` là cùng một namespace.
+Hai tiến trình có cùng số trong `/proc/PID/ns/…` là cùng một namespace. `nsenter` không tự đổi thư mục gốc: với container dựng bằng `chroot`, thiếu `-r` thì `ps` vẫn đọc `/proc` của máy và cho thấy tiến trình của máy.
 
 **Nhìn vào từ bên ngoài**, dùng được cả khi container không có shell:
 
@@ -81,7 +81,7 @@ Hai tiến trình có cùng số trong `/proc/PID/ns/…` là cùng một namesp
 - Tín hiệu mà nó không đăng ký nhận thì bị bỏ qua, kể cả SIGTERM. Vì vậy `docker stop` hay phải chờ 10 giây rồi `kill -9`.
 - Nó phải nhận con mồ côi về nuôi. Không làm thì tiến trình zombie tích lại.
 
-Script khởi động nên kết thúc bằng `exec ứng-dụng`, để ứng dụng thay chỗ script làm số 1. Cần hơn thế thì `docker run --init`.
+Script khởi động nên kết thúc bằng `exec ứng-dụng`, để ứng dụng thay chỗ script làm số 1. `docker run --init` đặt một chương trình nhỏ làm số 1 để chuyển tín hiệu và nuôi con mồ côi, nhưng nó chỉ báo cho con trực tiếp: có script đứng giữa thì vẫn cần `exec`.
 
 ## 3. Mức trần: ulimit và cgroup
 
@@ -127,7 +127,7 @@ $ sudo journalctl -k -o cat --no-pager | grep -c 'Killed process'
 1
 ```
 
-`free` và `nproc` bên trong container thường vẫn cho thấy cả máy, vì chúng đọc `/proc`, không đọc cgroup. Chương trình tự chọn số luồng hay cỡ bộ nhớ theo máy sẽ chọn quá tay.
+`free` và `nproc` bên trong container thường vẫn cho thấy cả máy: `free` đọc `/proc/meminfo`, `nproc` đếm CPU được phép chạy, và cả hai không biết `memory.max` hay `cpu.max`. Chương trình tự chọn số luồng hay cỡ bộ nhớ theo máy sẽ chọn quá tay.
 
 ## 4. Hệ thống tệp và mạng
 
@@ -163,7 +163,7 @@ $ sudo umount chay
 | --- | --- |
 | Container ra ngoài | `net.ipv4.ip_forward=1`, và luật `masquerade` đổi địa chỉ nguồn thành địa chỉ của máy |
 | Bên ngoài vào container | Luật `dnat`: cổng 8080 của máy chuyển tới cổng 80 của container. Đó là `-p 8080:80` |
-| Container gọi nhau | Cùng một bridge; Docker cho thêm một máy chủ DNS nhỏ để gọi bằng tên |
+| Container gọi nhau | Cùng một bridge; với mạng do bạn tạo (`docker network create`), Docker thêm một máy chủ DNS nhỏ để gọi bằng tên |
 
 `127.0.0.1` trong container là của riêng nó. Ứng dụng nghe ở đó thì không ai bên ngoài vào được, dù đã mở cổng.
 
@@ -207,7 +207,7 @@ flowchart LR
 | Mọi namespace | `sudo lsns` |
 | Chạy với tên máy, tiến trình riêng | `sudo unshare -u -p -f --mount-proc bash` |
 | Vào mạng của container | `sudo nsenter -t PID -n bash` |
-| Vào mọi namespace | `sudo nsenter -t PID -a` |
+| Vào mọi namespace, và cả thư mục gốc của nó | `sudo nsenter -t PID -a -r` |
 | Tệp bên trong | `sudo ls /proc/PID/root/` |
 | cgroup của tiến trình | `cat /proc/PID/cgroup` |
 | Chạy một lệnh có trần | `sudo systemd-run --pty -p MemoryMax=200M LỆNH` |

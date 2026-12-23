@@ -92,6 +92,7 @@ def check_cpu_dich_vu(room, facts, shell):
     if quota() != f"{facts['pt']}%":
         raise Miss(f"Phần CPU mà nen-phim được dùng đang là: {quota()}.")
     room.run("rm -rf /run/systemd/system.control /run/systemd/system/nen-phim.service.d; systemctl daemon-reload; systemctl restart nen-phim; sleep 0.3")
+    facts["_pid"] = _show(room, "nen-phim", "MainPID")
     if quota() != f"{facts['pt']}%":
         raise Miss("Bây giờ thì đúng, nhưng khởi động lại máy là giới hạn đó mất.")
 
