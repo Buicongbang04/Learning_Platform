@@ -27,8 +27,8 @@ from tests.test_fde_track import (
 TRACK = Path(__file__).resolve().parents[1] / "tracks" / "linux"
 MODULES = TRACK / "modules"
 READY_MODULES = ["00-introduction", "01-files-navigation", "02-shell-essentials", "03-keyboard-speed", "04-redirects-pipes", "05-find-archive", "06-text-processing", "07-grep-sed-awk", "08-editors", "09-permissions-users", "10-processes", "11-services-packages", "12-disks-boot", "13-networking-remote", "14-shell-programming", "15-server-review-troubleshooting", "16-containers-inside"]
-READY_MILESTONES = ["m01", "m02", "m03", "m04"]
-MILESTONE_AFTER = {"m01": "05-find-archive", "m02": "08-editors", "m03": "11-services-packages", "m04": "13-networking-remote"}
+READY_MILESTONES = ["m01", "m02", "m03", "m04", "m05", "m06"]
+MILESTONE_AFTER = {"m01": "05-find-archive", "m02": "08-editors", "m03": "11-services-packages", "m04": "13-networking-remote", "m05": "14-shell-programming", "m06": "16-containers-inside"}
 SET_COUNTS = {"basic": (2, 3), "intermediate": (1, 2), "advanced": (1, 1)}
 TEST_FILE = "from linuxkit import check_set\n\n\ndef test_missions():\n    check_set(__file__)\n"
 QUICK_TABLE = re.compile(r"^#{2,3} .*Bảng tra nhanh", re.M)
@@ -49,8 +49,9 @@ def check_missions(folder: Path, answers: Path, hints: tuple[int, int]) -> list[
     solutions = yaml.safe_load(needed[2].read_text(encoding="utf-8"))
     functions = {node.name for node in ast.parse(needed[1].read_text(encoding="utf-8")).body if isinstance(node, ast.FunctionDef)}
     errors = [] if data.get("title") else [f"{folder}: thiếu title"]
-    if not 5 <= len(missions) <= 8:
-        errors.append(f"{folder}: có {len(missions)} nhiệm vụ, cần 5–8")
+    exam = folder.name == "m06"
+    if len(missions) != 1 if exam else not 5 <= len(missions) <= 8:
+        errors.append(f"{folder}: có {len(missions)} nhiệm vụ, cần {'1' if exam else '5–8'}")
     if len(set(ids)) != len(ids):
         errors.append(f"{folder}: id nhiệm vụ bị trùng")
     if set(solutions) != set(ids):

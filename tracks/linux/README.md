@@ -76,7 +76,7 @@ Track có 17 module, học theo thứ tự:
 
 ## Capstone
 
-[Tiếp quản máy chủ của người cũ](capstone/README.md): sáu buổi làm việc trên hệ thống của một cửa hàng sách, không có gợi ý. Đã có M01 tới M04 (sau module 05, 08, 11 và 13): `uv run python -m linuxkit play m01`.
+[Tiếp quản máy chủ của người cũ](capstone/README.md): sáu buổi làm việc trên hệ thống của một cửa hàng sách, không có gợi ý. Mỗi buổi làm sau một mốc của track (module 05, 08, 11, 13, 14, 16), buổi cuối là bài thi trên một máy hỏng ngẫu nhiên: `uv run python -m linuxkit play m01`.
 
 ## Sau track này
 

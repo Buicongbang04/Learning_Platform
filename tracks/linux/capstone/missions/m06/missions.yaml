@@ -1,0 +1,13 @@
+title: "M06: Bài thi cuối"
+room: vm
+disks: [0.5]
+missions:
+  - id: bai-thi
+    task: |-
+      Bạn nhận bàn giao một máy chủ. Người trực trước nói "mọi thứ vẫn ổn", nhưng có đúng <<so>> mục trong bản bàn giao đang không đúng với thực tế.
+      Tìm chúng và sửa. Mọi mục phải đúng ngay bây giờ và vẫn đúng sau khi khởi động lại máy.
+
+      Bản bàn giao nằm ở /srv/ban-giao.txt, gồm mười mục. Gõ less /srv/ban-giao.txt để đọc.
+
+      check chỉ cho biết còn bao nhiêu mục chưa đúng, không nói mục nào. Mỗi lần check mất khoảng mười giây. Đừng khởi động lại máy ảo: các máy khác trong bài là giả lập và sẽ mất.
+      Lần thi sau ra những chỗ hỏng khác.

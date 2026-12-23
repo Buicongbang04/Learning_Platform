@@ -253,6 +253,18 @@
         "title": "Đĩa, mạng và SSH",
         "after": "13-networking-remote",
         "doc": "capstone/milestones/m04-dia-mang-ssh.md"
+      },
+      {
+        "id": "m05",
+        "title": "Sao lưu và khám máy bằng script",
+        "after": "14-shell-programming",
+        "doc": "capstone/milestones/m05-sao-luu-kham-may.md"
+      },
+      {
+        "id": "m06",
+        "title": "Bài thi cuối",
+        "after": "16-containers-inside",
+        "doc": "capstone/milestones/m06-bai-thi-cuoi.md"
       }
     ]
   }
