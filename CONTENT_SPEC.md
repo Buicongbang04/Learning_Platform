@@ -1134,6 +1134,8 @@ modules/<id>/solutions/<level>/<NN-slug>/
 - `room: vm` ở mức bộ bài: phòng tập là máy ảo Debian 12 (`linuxvm.py`), có systemd, `sudo` và boot thật, không có card mạng. `disks: [1, 0.5]` gắn thêm đĩa trống
   (GB) thành `/dev/vdb`, `/dev/vdc`… Mỗi nhiệm vụ mở một máy mới, mất khoảng 6 giây. `sudo`, `without` và `clean_shell` không dùng với máy ảo. Kho `apt` nằm sẵn trong máy,
   xem `setup/linux/vm/kho-goi.sh`. Mật khẩu root là `lab`. Lý thuyết của module có bộ bài máy ảo cũng được gõ thử trong máy ảo.
+- `cold: true` ở một nhiệm vụ máy ảo: người học vào đúng lúc máy khởi động lại sau khi dựng cảnh, cho bài GRUB và cứu máy. Lời giải mẫu của bài như vậy dùng thêm
+  `{wait: "chữ"}` để chờ chữ hiện ra trên màn hình; bộ kiểm không thử "chưa làm gì" nên cần có `wrong`.
 - `without: [nano, perl]` ở mức bộ bài: gỡ các lệnh này khỏi phòng sau khi dựng cảnh, cho bài dạy riêng một công cụ.
 - `clean_shell: true` ở một nhiệm vụ: shell ban đầu không đọc `~/.bashrc`, cho bài mà cảnh dựng đã làm hỏng hoặc đổi tệp đó.
 - `scene.py`: với id `cay-du-an` cần `setup_cay_du_an(room, rng) -> dict` và `check_cay_du_an(room, facts, shell)`. Mọi thứ ngẫu nhiên lấy từ `rng`.

@@ -1,0 +1,30 @@
+phan-vung:
+  type: ["lsblk /dev/vdb", "sudo parted -s /dev/vdb mklabel gpt mkpart kho ext4 1MiB 100%", "lsblk /dev/vdb"]
+  note: "GPT dùng được cho đĩa trên 2 TB. Bắt đầu ở 1MiB để phân vùng khớp với khối vật lý của đĩa."
+  also: [["printf 'g\\nn\\n\\n\\n\\nw\\n' | sudo fdisk /dev/vdb"], ["sudo sgdisk -n 1:0:0 /dev/vdb"]]
+  wrong: [["sudo parted -s /dev/vdb mklabel msdos mkpart primary 1MiB 100%"], ["sudo parted -s /dev/vdb mklabel gpt mkpart kho ext4 1MiB 500MiB"], ["sudo mkfs.ext4 -q -F /dev/vdb"]]
+dinh-dang:
+  type: ["lsblk -f /dev/vdb", "sudo mkfs.ext4 -L <<nhan>> /dev/vdb1", "lsblk -f /dev/vdb"]
+  note: "Đặt nhãn sau cũng được: sudo e2label /dev/vdb1 NHÃN."
+  also: [["sudo mkfs -t ext4 -q /dev/vdb1", "sudo e2label /dev/vdb1 <<nhan>>"]]
+  wrong: [["sudo mkfs.ext4 /dev/vdb1"], ["sudo mkfs.xfs -L <<nhan>> /dev/vdb1; true"], ["sudo mkfs.ext4 -F -L <<nhan>> /dev/vdb"]]
+gan:
+  type: ["sudo mkdir /srv/kho", "sudo mount /dev/vdb1 /srv/kho", "ls /srv/kho; findmnt /srv/kho"]
+  note: "Thư mục gắn không cần trống, nhưng những gì có sẵn trong đó sẽ bị che cho tới khi gỡ đĩa."
+  also: [["sudo mount --mkdir /dev/vdb1 /srv/kho"]]
+  wrong: [["sudo mkdir /srv/kho"], ["sudo mkdir /srv/kho", "sudo mount /dev/vdb /srv/kho"], ["sudo mkfs.ext4 -q -F /dev/vdb1; sudo mkdir /srv/kho; sudo mount /dev/vdb1 /srv/kho"]]
+gan-mai:
+  type: ["lsblk -no UUID /dev/vdb1", "echo \"UUID=$(lsblk -no UUID /dev/vdb1) /srv/anh ext4 defaults 0 2\" | sudo tee -a /etc/fstab", "sudo findmnt --verify", "sudo systemctl daemon-reload; sudo mount -a"]
+  note: "Với đĩa không bắt buộc, thêm nofail để máy vẫn khởi động khi đĩa vắng mặt."
+  also: [["sudo e2label /dev/vdb1 ANH", "echo 'LABEL=ANH /srv/anh ext4 defaults,nofail 0 2' | sudo tee -a /etc/fstab"]]
+  wrong: [["echo '/dev/vdb1 /srv/anh ext4 defaults 0 2' | sudo tee -a /etc/fstab"], ["echo \"UUID=$(lsblk -no PARTUUID /dev/vdb1) /srv/anh ext4 defaults 0 2\" | sudo tee -a /etc/fstab"], ["echo \"UUID=$(lsblk -no UUID /dev/vdb1) /srv/anh2 ext4 defaults 0 2\" | sudo tee -a /etc/fstab"]]
+go-ra:
+  type: ["sudo umount /srv/cu", "sudo fuser -vm /srv/cu", "sudo pkill -x ghi-hinh", "sleep 0.5; sudo umount /srv/cu", "sudo sed -i '\\,/srv/cu ,d' /etc/fstab", "findmnt /srv/cu"]
+  note: "Shell của chính bạn đang đứng trong thư mục đó cũng làm nó bận. umount -l chỉ giấu vấn đề đi."
+  also: [["sudo fuser -km /srv/cu", "sleep 0.5; sudo umount /dev/vdb1", "sudo sed -i '/srv.cu/s/^/#/' /etc/fstab"]]
+  wrong: [["sudo umount -l /srv/cu", "sudo sed -i '\\,/srv/cu ,d' /etc/fstab"], ["sudo pkill -x ghi-hinh", "sleep 0.5; sudo umount /srv/cu"]]
+tron-bo:
+  type: ["sudo parted -s /dev/vdc mklabel gpt mkpart phim ext4 1MiB 100%", "sudo udevadm settle; sudo mkfs.ext4 -q /dev/vdc1", "sudo mkdir /srv/phim", "echo \"UUID=$(sudo blkid -s UUID -o value /dev/vdc1) /srv/phim ext4 defaults 0 2\" | sudo tee -a /etc/fstab", "sudo systemctl daemon-reload; sudo mount -a", "sudo chown hoc: /srv/phim", "findmnt /srv/phim; ls -ld /srv/phim"]
+  note: "Định dạng thẳng cả đĩa, không chia phân vùng, cũng chạy được. Có phân vùng thì công cụ khác nhìn vào biết đĩa đang được dùng."
+  also: [["sudo mkfs.ext4 -q -L PHIM /dev/vdc", "sudo mkdir /srv/phim", "echo 'LABEL=PHIM /srv/phim ext4 defaults 0 2' | sudo tee -a /etc/fstab", "sudo mount /srv/phim", "sudo chmod 1777 /srv/phim"]]
+  wrong: [["sudo mkfs.ext4 -q -L PHIM /dev/vdc", "sudo mkdir /srv/phim", "sudo chown hoc: /srv/phim", "echo 'LABEL=PHIM /srv/phim ext4 defaults 0 2' | sudo tee -a /etc/fstab", "sudo mount /srv/phim"], ["sudo mkfs.ext4 -q -L PHIM /dev/vdc", "sudo mkdir /srv/phim", "sudo mount /dev/vdc /srv/phim", "sudo chown hoc: /srv/phim"]]

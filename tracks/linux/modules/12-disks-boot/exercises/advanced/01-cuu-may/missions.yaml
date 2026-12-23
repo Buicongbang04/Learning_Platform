@@ -1,0 +1,33 @@
+title: "Cứu máy không khởi động được"
+room: vm
+disks: [1, 1]
+missions:
+  - id: fstab-hong
+    cold: true
+    task: "Sau khi ai đó sửa /etc/fstab, máy không lên bình thường nữa. Vào chế độ cấp cứu, sửa cho máy khởi động lại bình thường, và /srv/kho vẫn phải được gắn từ đĩa của nó."
+    hints:
+      - "Máy chờ đĩa vài giây rồi hỏi mật khẩu root. journalctl -xb và systemctl --failed cho biết đơn vị nào hỏng."
+      - "So UUID trong /etc/fstab với kết quả của lsblk -f. Sửa xong gõ systemctl reboot."
+  - id: quen-mat-khau
+    cold: true
+    task: "Không ai nhớ mật khẩu root, và user hoc đã mất quyền sudo. Máy đang khởi động lại, menu GRUB hiện trong 30 giây. Đặt lại mật khẩu root thành <<mk>>, rồi cho máy chạy bình thường."
+    hints:
+      - "Ở menu GRUB bấm e, tới dòng bắt đầu bằng linux, thêm init=/bin/bash vào cuối dòng, rồi Ctrl-X. Bạn có một shell root không hỏi mật khẩu."
+      - "Ổ gốc đang chỉ đọc: mount -o remount,rw / trước khi gõ passwd. Xong thì sync, rồi exec /sbin/init để khởi động tiếp."
+  - id: luon-sua-chua
+    cold: true
+    task: "Mỗi lần khởi động, máy dừng ở chế độ sửa chữa (rescue) và đòi mật khẩu root, dù không có gì hỏng. Làm cho nó khởi động vào chế độ bình thường, cả lần này lẫn các lần sau."
+    hints:
+      - "systemctl get-default cho biết mốc mà máy khởi động tới."
+      - "systemctl set-default multi-user.target, rồi khởi động lại."
+  - id: dong-boot-sai
+    cold: true
+    task: "Máy dừng ngay sau GRUB: ai đó thêm một tham số sai vào dòng khởi động của kernel. Sửa để máy khởi động bình thường, kể cả những lần sau."
+    hints:
+      - "Trước hết sửa tạm cho lần này: e ở menu GRUB, xoá tham số sai ở cuối dòng linux, Ctrl-X."
+      - "Sau đó sửa gốc: GRUB_CMDLINE_LINUX trong /etc/default/grub, rồi sudo update-grub."
+  - id: cau-hinh-grub
+    task: "Máy chạy bình thường. Đổi thời gian chờ của menu GRUB thành <<giay>> giây và thêm tham số kernel <<tham_so>>, sao cho lần khởi động sau có hiệu lực. Đừng sửa thẳng /boot/grub/grub.cfg: tệp đó được sinh ra, và lần cập nhật kernel sau sẽ ghi đè."
+    hints:
+      - "Sửa GRUB_TIMEOUT và GRUB_CMDLINE_LINUX trong /etc/default/grub, rồi update-grub."
+      - "Vẫn không ăn? /etc/default/grub.d/ có tệp đọc sau và đè lên."

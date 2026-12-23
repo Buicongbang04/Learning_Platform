@@ -1,0 +1,25 @@
+dia-trong:
+  type: ["lsblk -f", "echo <<_dung>> > tra-loi.txt"]
+  note: "Tên vda, vdb là của máy ảo. Máy thật thường là sda, sdb hoặc nvme0n1, và phân vùng của NVMe có chữ p: nvme0n1p1."
+  also: [["for d in vdb vdc; do [ $(lsblk -no NAME /dev/$d | wc -l) = 1 ] && echo $d; done > tra-loi.txt"]]
+  wrong: [["echo vda > tra-loi.txt"], ["lsblk -dno NAME > tra-loi.txt"]]
+chiem-cho:
+  type: ["sudo du -sh /srv/kho/* | sort -h", "echo <<_dung>> > tra-loi.txt"]
+  note: "Đi dần vào trong: chạy lại lệnh này trên thư mục lớn nhất. ncdu làm việc đó bằng giao diện."
+  also: [["sudo du -s /srv/kho/*/ | sort -n | tail -1 | awk '{print $2}' > tra-loi.txt"]]
+  wrong: [["du -s /srv/kho/* 2> /dev/null | sort -n | tail -1 | xargs -n1 basename | tail -1 > tra-loi.txt"], ["ls /srv/kho | head -1 > tra-loi.txt; echo >> tra-loi.txt"]]
+het-inode:
+  type: ["df -h /srv/*", "df -i /srv/*", "df --output=ipcent,target /srv/* | grep '100%' | awk '{print $2}' > tra-loi.txt"]
+  note: "Thủ phạm thường là hàng triệu tệp nhỏ: phiên đăng nhập, thư chờ gửi, bộ nhớ đệm. Số inode của ext4 cố định lúc định dạng."
+  also: [["for d in /srv/*; do touch $d/thu 2> /dev/null || sudo touch $d/thu 2> /dev/null || echo $d; done > tra-loi.txt"]]
+  wrong: [["df --output=pcent,target /srv/* | sort -n | tail -1 | awk '{print $2}' > tra-loi.txt"]]
+uuid:
+  type: ["lsblk -f", "lsblk -no UUID /dev/vdb1 > tra-loi.txt"]
+  note: "UUID nằm trong filesystem nên đi theo dữ liệu, dù đĩa đổi tên hay cắm sang máy khác. Định dạng lại thì có UUID mới."
+  also: [["sudo blkid -s UUID -o value /dev/vdb1 > tra-loi.txt"]]
+  wrong: [["sudo blkid /dev/vdb1 > tra-loi.txt"], ["lsblk -no PARTUUID /dev/vdb1 > tra-loi.txt"]]
+cung-inode:
+  type: ["ls -li /srv/chung/bao-cao.txt", "find /srv/chung -samefile /srv/chung/bao-cao.txt > ds.txt", "cat ds.txt"]
+  note: "Xoá một tên không giải phóng chỗ trống khi vẫn còn tên khác."
+  also: [["find /srv/chung -inum $(stat -c %i /srv/chung/bao-cao.txt) > ds.txt"]]
+  wrong: [["find /srv/chung -name bao-cao.txt > ds.txt"], ["find -L /srv/chung -samefile /srv/chung/bao-cao.txt > ds.txt"]]

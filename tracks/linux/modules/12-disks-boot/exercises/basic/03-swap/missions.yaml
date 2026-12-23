@@ -1,0 +1,27 @@
+title: "Swap: chỗ dự phòng cho RAM"
+room: vm
+disks: [1, 0.5]
+missions:
+  - id: tep-swap
+    task: "Tạo tệp /swapfile cỡ 256 MB và bật nó làm swap. Chỉ root được đọc tệp này."
+    hints:
+      - "Bốn bước: tạo tệp đủ cỡ (fallocate -l 256M), chmod 600, mkswap, swapon."
+      - "Swap chứa bộ nhớ của mọi chương trình, kể cả mật khẩu, nên quyền của tệp quan trọng."
+  - id: swap-mai
+    task: "Tệp /swapfile đang được dùng làm swap nhưng khởi động lại là mất. Làm cho nó tự bật mỗi lần khởi động."
+    hints:
+      - "/etc/fstab với swap: /swapfile none swap sw 0 0."
+  - id: dia-swap
+    task: "Dùng cả đĩa /dev/vdc làm swap, bật ngay và mỗi lần khởi động. Đừng phụ thuộc vào tên vdc."
+    hints:
+      - "mkswap in ra UUID của vùng swap. Dùng UUID đó trong fstab."
+      - "swapon -a bật mọi swap có trong fstab, dùng để thử."
+  - id: bo-swap
+    task: "Tệp /srv/swap-cu không cần nữa. Tắt nó, làm cho nó không bật lại khi khởi động, và xoá tệp."
+    hints:
+      - "swapoff trước, rồi sửa fstab, rồi mới xoá tệp."
+  - id: it-swap
+    task: "Đặt vm.swappiness thành <<muc>>, có hiệu lực ngay và giữ nguyên sau khi khởi động lại."
+    hints:
+      - "sysctl vm.swappiness cho xem giá trị. sysctl -w đổi ngay nhưng mất khi khởi động lại."
+      - "Tệp trong /etc/sysctl.d/ có đuôi .conf được nạp mỗi lần khởi động. sysctl --system nạp lại tất cả."

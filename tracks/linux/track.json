@@ -159,6 +159,19 @@
         "Snap, dnf",
         "Tìm lỗi dịch vụ"
       ]
+    },
+    {
+      "id": "12-disks-boot",
+      "title": "Đĩa và quá trình khởi động",
+      "summary": "Tìm chỗ đầy đĩa, thêm ổ mới, swap, LVM, và cứu máy không khởi động được. Phòng tập là máy ảo có thêm hai đĩa trống.",
+      "topics": [
+        "df, du, inode",
+        "Phân vùng, filesystem",
+        "fstab",
+        "Swap",
+        "LVM",
+        "GRUB, cứu máy"
+      ]
     }
   ],
   "capstone": {

@@ -1,0 +1,25 @@
+tep-swap:
+  type: ["sudo fallocate -l 256M /swapfile", "sudo chmod 600 /swapfile", "sudo mkswap /swapfile", "sudo swapon /swapfile", "swapon --show; free -h"]
+  note: "Trên vài filesystem (btrfs, XFS cũ), tệp tạo bằng fallocate không dùng làm swap được; khi đó dùng dd."
+  also: [["sudo dd if=/dev/zero of=/swapfile bs=1M count=256 status=none", "sudo chmod 0600 /swapfile", "sudo mkswap -q /swapfile && sudo swapon /swapfile"]]
+  wrong: [["sudo fallocate -l 256M /swapfile", "sudo mkswap /swapfile", "sudo swapon /swapfile"], ["sudo fallocate -l 256M /swapfile", "sudo chmod 600 /swapfile", "sudo mkswap /swapfile"]]
+swap-mai:
+  type: ["echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab", "sudo findmnt --verify"]
+  note: "Đường dẫn của tệp swap không đổi theo đĩa nên không cần UUID."
+  also: [["echo '/swapfile swap swap defaults 0 0' | sudo tee -a /etc/fstab"]]
+  wrong: [["echo '/swapfile /swap ext4 defaults 0 0' | sudo tee -a /etc/fstab"], ["sudo swapon /swapfile"]]
+dia-swap:
+  type: ["sudo mkswap /dev/vdc", "echo \"UUID=$(sudo blkid -s UUID -o value /dev/vdc) none swap sw 0 0\" | sudo tee -a /etc/fstab", "sudo swapon -a", "swapon --show"]
+  note: "Swap trên phân vùng và trên tệp nhanh như nhau với đĩa hiện nay. Tệp dễ đổi cỡ hơn."
+  also: [["sudo mkswap -L HOANDOI /dev/vdc", "echo 'LABEL=HOANDOI none swap sw 0 0' | sudo tee -a /etc/fstab", "sudo swapon /dev/vdc"]]
+  wrong: [["sudo mkswap /dev/vdc", "sudo swapon /dev/vdc"], ["sudo mkswap /dev/vdc", "echo '/dev/vdc none swap sw 0 0' | sudo tee -a /etc/fstab", "sudo swapon -a"]]
+bo-swap:
+  type: ["sudo swapoff /srv/swap-cu", "sudo sed -i '/swap-cu/d' /etc/fstab", "sudo rm /srv/swap-cu", "swapon --show"]
+  note: "swapoff phải chép mọi thứ đang nằm trong swap về RAM. Thiếu RAM thì nó báo lỗi."
+  also: [["sudo swapoff -a", "sudo sed -i '/swap-cu/s/^/# /' /etc/fstab", "sudo rm -f /srv/swap-cu"]]
+  wrong: [["sudo rm /srv/swap-cu"], ["sudo swapoff /srv/swap-cu", "sudo rm /srv/swap-cu"]]
+it-swap:
+  type: ["echo 'vm.swappiness = <<muc>>' | sudo tee /etc/sysctl.d/90-swap.conf", "sudo sysctl --system > /dev/null", "sysctl vm.swappiness"]
+  note: "Số thấp nghĩa là chỉ dùng swap khi thật cần. Mặc định 60. Đặt 0 không có nghĩa là tắt swap."
+  also: [["echo 'vm.swappiness=<<muc>>' | sudo tee -a /etc/sysctl.conf", "sudo sysctl -p"]]
+  wrong: [["sudo sysctl -w vm.swappiness=<<muc>>"], ["echo 'vm.swappiness = <<muc>>' | sudo tee /etc/sysctl.d/90-swap.conf"], ["echo 'vm.swappiness = <<muc>>' | sudo tee /etc/sysctl.d/90-swap", "sudo sysctl -w vm.swappiness=<<muc>>"]]

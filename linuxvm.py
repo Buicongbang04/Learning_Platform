@@ -160,11 +160,14 @@ def clean() -> list[str]:
 
 
 class VmRoom(Room):
-    """Một máy ảo dùng một lần. `disks`: cỡ (GB) của các đĩa trống gắn thêm, thành /dev/vdb, /dev/vdc…"""
+    """Một máy ảo dùng một lần. `disks`: cỡ (GB) của các đĩa trống gắn thêm, thành /dev/vdb, /dev/vdc…
+
+    `cold`: người học vào đúng lúc máy khởi động lại sau khi dựng cảnh, để thấy cả menu GRUB và quá trình boot.
+    """
 
     _numbers = itertools.count(1)
 
-    def __init__(self, disks: Sequence[float] = ()):
+    def __init__(self, disks: Sequence[float] = (), cold: bool = False):
         if not available():
             raise LabError(NEED_KVM)
         _need_memory()
@@ -173,6 +176,7 @@ class VmRoom(Room):
         self.dir.mkdir(parents=True)
         self._pending, self._answers, self._calls = b"", b"", itertools.count(1)
         self._console_ready, self._size, self._off = False, "", False
+        self.cold = cold
         self.process = None
         try:
             self._boot(disks)
@@ -296,7 +300,10 @@ class VmRoom(Room):
                 return False
             self._console_ready = True
             self._resize()
-            self._exec("systemctl start serial-getty@ttyS0")
+            if self.cold:
+                self._call("sync; systemctl reboot", (), "root", b"", 2)
+            else:
+                self._exec("systemctl start serial-getty@ttyS0")
         elif (self.dir / "size").read_text() != self._size:
             self._resize()
         return True

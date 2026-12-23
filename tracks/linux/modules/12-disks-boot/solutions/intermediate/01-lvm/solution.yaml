@@ -1,0 +1,25 @@
+dung-volume:
+  type: ["sudo pvcreate /dev/vdb", "sudo vgcreate <<nhom>> /dev/vdb", "sudo lvcreate -n <<vol>> -L <<co>>M <<nhom>>", "sudo lvs"]
+  note: "vgcreate tự chạy pvcreate nếu đĩa chưa được chuẩn bị."
+  also: [["sudo vgcreate <<nhom>> /dev/vdb && sudo lvcreate -L <<co>> -n <<vol>> <<nhom>>"]]
+  wrong: [["sudo pvcreate /dev/vdb", "sudo vgcreate <<nhom>> /dev/vdb"], ["sudo vgcreate <<nhom>> /dev/vdb && sudo lvcreate -l 100%FREE -n <<vol>> <<nhom>>"]]
+gan-volume:
+  type: ["sudo mkfs.ext4 -q /dev/kho/anh", "sudo mkdir /srv/anh", "echo '/dev/kho/anh /srv/anh ext4 defaults 0 2' | sudo tee -a /etc/fstab", "sudo systemctl daemon-reload; sudo mount -a", "findmnt /srv/anh"]
+  note: "Khác với /dev/vdb1, tên /dev/kho/anh do LVM đặt theo tên bạn chọn nên không đổi khi thêm đĩa."
+  also: [["sudo mkfs.ext4 -q /dev/kho/anh", "echo \"UUID=$(sudo blkid -s UUID -o value /dev/kho/anh) /srv/anh ext4 defaults 0 2\" | sudo tee -a /etc/fstab", "sudo mount --mkdir /dev/mapper/kho-anh /srv/anh"]]
+  wrong: [["sudo mkfs.ext4 -q /dev/kho/anh", "sudo mkdir /srv/anh", "sudo mount /dev/kho/anh /srv/anh"]]
+noi-rong:
+  type: ["df -h /srv/anh; sudo vgs", "sudo lvextend -r -L +<<them>>M /dev/kho/anh", "df -h /srv/anh"]
+  note: "Dấu + là thêm vào. Không có dấu + là đặt thành đúng cỡ đó. ext4 nới được khi đang dùng, còn thu nhỏ thì phải gỡ ra; XFS không thu nhỏ được."
+  also: [["sudo lvextend -L +<<them>>M kho/anh", "sudo resize2fs /dev/kho/anh"]]
+  wrong: [["sudo lvextend -L +<<them>>M /dev/kho/anh"], ["sudo lvextend -r -l +100%FREE /dev/kho/anh"], ["sudo umount /srv/anh; sudo lvextend -r -L +<<them>>M /dev/kho/anh; sudo mount /srv/anh"]]
+them-dia:
+  type: ["sudo vgs", "sudo vgextend kho /dev/vdc", "sudo lvextend -r -L 1400M /dev/kho/anh", "df -h /srv/anh"]
+  note: "Volume giờ nằm trên hai đĩa: hỏng một đĩa là mất cả volume. LVM không thay cho sao lưu."
+  also: [["sudo pvcreate /dev/vdc", "sudo vgextend kho /dev/vdc", "sudo lvextend -l +100%FREE kho/anh", "sudo resize2fs /dev/mapper/kho-anh"]]
+  wrong: [["sudo lvextend -r -L 1400M /dev/kho/anh"], ["sudo vgextend kho /dev/vdc"], ["sudo vgextend kho /dev/vdc", "sudo lvextend -L 1400M /dev/kho/anh"]]
+cuu-tep:
+  type: ["sudo lvs", "sudo mount -o ro /dev/kho/anh-truoc /mnt", "sudo cp -a /mnt/hop-dong.txt /srv/anh/", "sudo umount /mnt", "sudo lvremove -y kho/anh-truoc", "ls -l /srv/anh"]
+  note: "Snapshot chỉ giữ phần đã thay đổi, nên nhỏ. Khi phần đó vượt cỡ đã cấp thì snapshot hỏng: đừng để nó sống lâu."
+  also: [["sudo mkdir /tmp/cu; sudo mount /dev/mapper/kho-anh--truoc /tmp/cu", "sudo cp /tmp/cu/hop-dong.txt /srv/anh/hop-dong.txt", "sudo umount /tmp/cu", "sudo lvremove -f /dev/kho/anh-truoc"]]
+  wrong: [["sudo umount /srv/anh", "sudo lvconvert --merge kho/anh-truoc", "sleep 1; sudo mount /srv/anh"], ["sudo mount -o ro /dev/kho/anh-truoc /mnt", "sudo cp -a /mnt/hop-dong.txt /srv/anh/"], ["sudo lvremove -y kho/anh-truoc"]]

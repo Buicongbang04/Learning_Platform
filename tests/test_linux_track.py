@@ -26,7 +26,7 @@ from tests.test_fde_track import (
 
 TRACK = Path(__file__).resolve().parents[1] / "tracks" / "linux"
 MODULES = TRACK / "modules"
-READY_MODULES = ["00-introduction", "01-files-navigation", "02-shell-essentials", "03-keyboard-speed", "04-redirects-pipes", "05-find-archive", "06-text-processing", "07-grep-sed-awk", "08-editors", "09-permissions-users", "10-processes", "11-services-packages"]
+READY_MODULES = ["00-introduction", "01-files-navigation", "02-shell-essentials", "03-keyboard-speed", "04-redirects-pipes", "05-find-archive", "06-text-processing", "07-grep-sed-awk", "08-editors", "09-permissions-users", "10-processes", "11-services-packages", "12-disks-boot"]
 READY_MILESTONES = ["m01", "m02"]
 MILESTONE_AFTER = {"m01": "05-find-archive", "m02": "08-editors"}
 SET_COUNTS = {"basic": (2, 3), "intermediate": (1, 2), "advanced": (1, 1)}
@@ -66,7 +66,7 @@ def check_missions(folder: Path, answers: Path, hints: tuple[int, int]) -> list[
         if not solution.get("type") or not solution.get("note"):
             errors.append(f"{answers}: {mission['id']} thiếu type hoặc note")
         for item in [*(solution.get("type") or []), *sum(solution.get("also", []) + solution.get("wrong", []), [])]:
-            if not isinstance(item, str) and set(item) != {"raw", "show"}:
+            if not isinstance(item, str) and set(item) not in ({"raw", "show"}, {"wait"}):
                 errors.append(f"{answers}: {mission['id']} phím thô cần đúng raw và show")
     for field in ("also", "wrong"):
         if not any(solution.get(field) for solution in solutions.values()):

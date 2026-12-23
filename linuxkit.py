@@ -302,6 +302,7 @@ class Mission:
     without: list[str] = field(default_factory=list)
     vm: bool = False
     disks: list[float] = field(default_factory=list)
+    cold: bool = False
     also: list[list[str | dict]] = field(default_factory=list)
     wrong: list[list[str | dict]] = field(default_factory=list)
 
@@ -359,6 +360,7 @@ def load_set(key: str) -> MissionSet:
                 without=data.get("without", []),
                 vm=data.get("room") == "vm",
                 disks=data.get("disks", []),
+                cold=item.get("cold", False),
                 also=solution.get("also", []),
                 wrong=solution.get("wrong", []),
             )
@@ -375,7 +377,7 @@ def open_room(mission: Mission) -> Room:
         return Room(sudo=mission.sudo)
     import linuxvm
 
-    return linuxvm.VmRoom(disks=mission.disks)
+    return linuxvm.VmRoom(disks=mission.disks, cold=mission.cold)
 
 
 def ensure_rooms(missions: Iterable[Mission]) -> None:
@@ -588,7 +590,7 @@ def _duration(seconds: float) -> str:
 
 
 def _solution_text(mission: Mission, facts: dict) -> str:
-    lines = [item if isinstance(item, str) else item["show"] for item in mission.solution]
+    lines = [item if isinstance(item, str) else item["show"] for item in mission.solution if isinstance(item, str) or "show" in item]
     return "Lời giải:\n" + "\n".join(f"  {fill(line, facts)}" for line in lines) + f"\n{fill(mission.note, facts)}"
 
 
@@ -719,6 +721,7 @@ class _Typist:
         self.key, self.mission, self.lines, self.expected = key, mission, lines, expected
         self.events: queue.Queue = queue.Queue()
         self.screen = b""
+        self.seen = 0
         self.error = ""
 
     def wait_prompt(self) -> None:
@@ -727,6 +730,16 @@ class _Typist:
             if not select.select([self.master], [], [], max(0, end - time.monotonic()))[0]:
                 raise LabError("chờ dấu nhắc quá lâu")
             self.screen += os.read(self.master, 65536)
+
+    def wait_text(self, text: str) -> None:
+        """Chờ chữ này hiện ra sau lần chờ trước, dùng khi máy ảo đang khởi động."""
+        end = time.monotonic() + 2 * PROMPT_WAIT
+        while (at := self.screen.find(text.encode(), self.seen)) < 0:
+            if not select.select([self.master], [], [], max(0, end - time.monotonic()))[0]:
+                raise LabError(f"chờ mãi không thấy {text!r}: {self.screen[-400:].decode(errors='replace')}")
+            self.screen += os.read(self.master, 65536)
+        self.seen = at + len(text.encode())
+        self.drain(0.3)
 
     def wait_event(self) -> tuple[str, object]:
         try:
@@ -752,13 +765,17 @@ class _Typist:
             raise LabError(str(facts))
         for text in (*self.mission.hints, _solution_text(self.mission, facts)):
             fill(text, facts)
-        self.wait_prompt()
-        os.write(self.master, b"check\n")
-        event, detail = self.wait_event()
-        if event != "miss":
-            raise LabError("đạt khi chưa làm gì" if event == "pass" else f"bộ chấm lỗi: {detail}")
-        self.wait_prompt()
+        if not self.mission.cold:
+            self.wait_prompt()
+            os.write(self.master, b"check\n")
+            event, detail = self.wait_event()
+            if event != "miss":
+                raise LabError("đạt khi chưa làm gì" if event == "pass" else f"bộ chấm lỗi: {detail}")
+            self.wait_prompt()
         for item in self.lines:
+            if isinstance(item, dict) and "wait" in item:
+                self.wait_text(item["wait"])
+                continue
             keys = fill(item, facts) + "\n" if isinstance(item, str) else fill(item["raw"], facts)
             if not keys:
                 raise LabError("lời giải có dòng trống")
