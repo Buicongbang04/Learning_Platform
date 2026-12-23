@@ -1,0 +1,25 @@
+chuyen-muc:
+  type: [{"raw": "vim may-chu.conf\r", "show": "vim may-chu.conf"}, {"raw": "/^\\[<<muc>>\rd/^\\[\r?^\\[<<truoc>>\rP\u001b:wq\r", "show": "/^\\[<<muc>> Enter, d/^\\[ Enter, ?^\\[<<truoc>> Enter, P, Esc, :wq"}]
+  note: "Tìm kiếm cũng là một cách di chuyển, nên d, c, y đều ghép được với / và ?."
+  also: [[{"raw": "vim may-chu.conf\r", "show": "vim may-chu.conf"}, {"raw": "/^\\[<<muc>>\rV/^\\[\rkd?^\\[<<truoc>>\rP\u001b:wq\r", "show": "chọn bằng V rồi d, P, Esc, :wq"}]]
+  wrong: [[{"raw": "vim may-chu.conf\r", "show": "vim may-chu.conf"}, {"raw": "/^\\[<<muc>>\rd/^\\[\r?^\\[<<truoc>>\rp\u001b:wq\r", "show": "dán xuống dưới, Esc, :wq"}], [{"raw": "vim may-chu.conf\r", "show": "vim may-chu.conf"}, {"raw": "/^\\[<<muc>>\rdap\u001b:wq\r", "show": "xoá cả tệp vì không có dòng trống, Esc, :wq"}]]
+doi-dia-chi:
+  type: [{"raw": "vim may-chu.conf\r", "show": "vim may-chu.conf"}, {"raw": ":1,/^\\[luu-tru/s/10\\.0\\.0\\.5/<<moi>>/g\r:/^\\[luu-tru/+1\r:/^\\[/,$s/10\\.0\\.0\\.5/<<moi>>/g\r\u001b:wq\r", "show": ":1,/^\\[luu-tru/s/…/…/g, :/^\\[luu-tru/+1, :/^\\[/,$s/…/…/g, Esc, :wq"}]
+  note: "Địa chỉ /mẫu/ tính từ dòng con trỏ đang đứng, nên phải nhảy vào trong mục trước khi tìm mục kế tiếp."
+  also: [[{"raw": "vim may-chu.conf\r", "show": "vim may-chu.conf"}, {"raw": ":%s/10\\.0\\.0\\.5/<<moi>>/g\r:/^\\[luu-tru/\r:.,/^du_phong/s/<<moi>>/10.0.0.5/g\r\u001b:wq\r", "show": "thay hết rồi trả lại trong mục luu-tru, Esc, :wq"}]]
+  wrong: [[{"raw": "vim may-chu.conf\r", "show": "vim may-chu.conf"}, {"raw": ":%s/10\\.0\\.0\\.5/<<moi>>/g\r\u001b:wq\r", "show": "thay cả mục luu-tru, Esc, :wq"}], [{"raw": "vim may-chu.conf\r", "show": "vim may-chu.conf"}, {"raw": ":1,/^\\[luu-tru/s/10\\.0\\.0\\.5/<<moi>>/g\r\u001b:wq\r", "show": "quên phần sau, Esc, :wq"}], [{"raw": "vim may-chu.conf\r", "show": "vim may-chu.conf"}, {"raw": ":1,/^\\[luu-tru/s/10.0.0.5/<<moi>>/g\r:/^\\[luu-tru/+1\r:/^\\[/,$s/10.0.0.5/<<moi>>/g\r\u001b:wq\r", "show": "dấu chấm không có \\, Esc, :wq"}]]
+don-chu-thich:
+  type: [{"raw": "vim may-chu.conf\r", "show": "vim may-chu.conf"}, {"raw": ":g/^\\s*#.*TODO/d\r:g/^\\s*$/d\r\u001b:wq\r", "show": ":g/^\\s*#.*TODO/d, :g/^\\s*$/d, Esc, :wq"}]
+  note: "Muốn giữ một dòng trống giữa các mục thì ghép nhiều dòng trống thành một: :%!cat -s."
+  also: [[{"raw": "vim may-chu.conf\r", "show": "vim may-chu.conf"}, {"raw": ":%!grep -v '^\\s*\\#.*TODO' | grep '\\S'\r\u001b:wq\r", "show": ":%!grep …, Esc, :wq"}]]
+  wrong: [[{"raw": "vim may-chu.conf\r", "show": "vim may-chu.conf"}, {"raw": ":g/TODO/d\r:g/^\\s*$/d\r\u001b:wq\r", "show": "mất dòng cấu hình, Esc, :wq"}], [{"raw": "vim may-chu.conf\r", "show": "vim may-chu.conf"}, {"raw": ":g/^#.*TODO/d\r:g/^$/d\r\u001b:wq\r", "show": "sót dòng thụt vào, Esc, :wq"}]]
+canh-dau-bang:
+  type: [{"raw": "vim may-chu.conf\r", "show": "vim may-chu.conf"}, {"raw": ":v/^#/s/\\s*=\\s*/ = /\r\u001b:wq\r", "show": ":v/^#/s/\\s*=\\s*/ = /, Esc, :wq"}]
+  note: ":v chạy lệnh trên những dòng không khớp mẫu. Dòng [tên] không có dấu bằng nên không bị ảnh hưởng."
+  also: [[{"raw": "vim may-chu.conf\r", "show": "vim may-chu.conf"}, {"raw": ":%s/^\\(\\w\\+\\)\\s*=\\s*/\\1 = /\r\u001b:wq\r", "show": ":%s/^\\(\\w\\+\\)\\s*=\\s*/\\1 = /, Esc, :wq"}]]
+  wrong: [[{"raw": "vim may-chu.conf\r", "show": "vim may-chu.conf"}, {"raw": ":v/^#/s/\\s*=\\s*/ = /g\r\u001b:wq\r", "show": "thay cả dấu bằng trong giá trị, Esc, :wq"}], [{"raw": "vim may-chu.conf\r", "show": "vim may-chu.conf"}, {"raw": ":%s/\\s*=\\s*/ = /\r\u001b:wq\r", "show": "đổi cả chú thích, Esc, :wq"}], [{"raw": "vim may-chu.conf\r", "show": "vim may-chu.conf"}, {"raw": ":v/^#/s/=/ = /\r\u001b:wq\r", "show": "dấu cách dồn thêm, Esc, :wq"}]]
+chen-tep:
+  type: [{"raw": "vim may-chu.conf\r", "show": "vim may-chu.conf"}, {"raw": "/^\\[<<muc>>\r:r gioi-han.txt\r\u001b:wq\r", "show": "/^\\[<<muc>> Enter, :r gioi-han.txt, Esc, :wq"}]
+  note: ":r !lệnh chèn kết quả của một lệnh, ví dụ :r !date."
+  also: [[{"raw": "vim gioi-han.txt\r", "show": "vim gioi-han.txt"}, {"raw": "yG:e may-chu.conf\r/^\\[<<muc>>\rp\u001b:wq\r", "show": "yG, :e may-chu.conf, /^\\[<<muc>>, p, :wq"}]]
+  wrong: [[{"raw": "vim may-chu.conf\r", "show": "vim may-chu.conf"}, {"raw": ":r gioi-han.txt\r\u001b:wq\r", "show": "chèn ở đầu tệp, Esc, :wq"}], [{"raw": "vim may-chu.conf\r", "show": "vim may-chu.conf"}, {"raw": "/^\\[<<muc>>\rk:r gioi-han.txt\r\u001b:wq\r", "show": "chèn lên trên dòng mục, Esc, :wq"}]]

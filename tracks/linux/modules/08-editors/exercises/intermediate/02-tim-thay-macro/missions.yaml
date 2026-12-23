@@ -1,0 +1,31 @@
+title: "Vim: thay hàng loạt, cột và macro"
+without: [nano, sed, awk, perl]
+missions:
+  - id: thay-khoang
+    task: "Trong muc-luc.md, từ dòng <<a>> tới dòng <<b>>, đổi mọi chữ \"Chương\" thành \"Phần\". Các dòng ngoài khoảng đó giữ nguyên."
+    hints:
+      - ":s/cũ/mới/g thay trên dòng hiện tại, :%s trên cả tệp."
+      - ":10,20s/cũ/mới/g thay từ dòng 10 tới dòng 20."
+  - id: xoa-khop
+    task: "Trong chay.log, xoá mọi dòng có chữ DEBUG đứng thành một từ riêng, giữ các dòng khác. NODEBUG không phải là DEBUG."
+    hints:
+      - ":g/mẫu/d làm lệnh d trên mọi dòng khớp mẫu."
+      - "\\< và \\> trong mẫu là đầu từ và cuối từ."
+  - id: chu-thich-khoi
+    task: "Trong web.conf, thêm \"# \" vào đầu các dòng từ <<a>> tới <<b>> để tắt chúng đi."
+    hints:
+      - "Ctrl-V chọn theo khối chữ nhật. Chọn xuống nhiều dòng rồi I để chèn trước khối."
+      - "Gõ \"# \" rồi Esc: chữ hiện ra ở mọi dòng sau khi bấm Esc."
+  - id: macro
+    task: "Tệp ds.txt có <<so>> dòng dạng Tên,số. Biến mỗi dòng thành {\"ten\": \"Tên\", \"so\": số}, với dấu phẩy ở cuối dòng. Ví dụ Lan,5 thành {\"ten\": \"Lan\", \"so\": 5},"
+    hints:
+      - "qa bắt đầu ghi mọi phím vào ngăn a, q kết thúc. @a phát lại, 20@a phát lại 20 lần."
+      - "Kết thúc macro bằng j và 0 để lần phát sau bắt đầu ở đầu dòng kế."
+  - id: xep-khoang
+    task: "Trong mua.md, các dòng từ <<a>> tới <<b>> là một danh sách chưa có thứ tự. Xếp riêng các dòng đó theo bảng chữ cái, phần còn lại giữ nguyên."
+    hints:
+      - ":10,20sort xếp một khoảng dòng ngay trong Vim."
+  - id: danh-so
+    task: "Trong buoc.txt có <<so>> dòng đều bắt đầu bằng \"0. \". Đổi thành \"1. \", \"2. \", \"3. \"… theo thứ tự."
+    hints:
+      - "Chọn các dòng bằng V, rồi g Ctrl-A: dòng đầu cộng 1, dòng thứ hai cộng 2, cứ thế."

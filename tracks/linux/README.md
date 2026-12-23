@@ -61,8 +61,9 @@ Track được phát hành theo từng giai đoạn. Các module đã có:
 | 05 | [`05-find-archive`](modules/05-find-archive/README.md) Tìm và đóng gói tệp | Tìm tệp theo mọi tiêu chí, xử lý hàng loạt, đổi tên, đóng gói và nén |
 | 06 | [`06-text-processing`](modules/06-text-processing/README.md) Xử lý văn bản | Lấy cột, xếp, đếm, làm sạch, nối bảng và chia tệp |
 | 07 | [`07-grep-sed-awk`](modules/07-grep-sed-awk/README.md) grep, sed, awk và jq | Lọc, sửa, tính trên log và dữ liệu; đọc JSON |
+| 08 | [`08-editors`](modules/08-editors/README.md) Trình soạn thảo: Vim và Nano | Sửa tệp nhanh bằng Vim, đủ dùng bằng Nano |
 
-Sắp có: Vim, quyền và user, tiến trình, systemd và cài gói, đĩa và boot, mạng và SSH,
+Sắp có: quyền và user, tiến trình, systemd và cài gói, đĩa và boot, mạng và SSH,
 lập trình shell, tìm lỗi trên máy chủ, container nhìn từ bên trong.
 
 ## Capstone

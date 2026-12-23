@@ -1,0 +1,30 @@
+trong-nhay:
+  type: [{"raw": "vim app.js\r", "show": "vim app.js"}, {"raw": "/tieuDe\rci\"<<moi>>\u001b:wq\r", "show": "/tieuDe Enter, ci\", gõ, Esc, :wq"}]
+  note: "ca\" thì thay cả hai dấu nháy."
+  also: [[{"raw": "vim app.js\r", "show": "vim app.js"}, {"raw": "/Trang web\rct\"<<moi>>\u001b:wq\r", "show": "tới đầu chuỗi, ct\", gõ, Esc, :wq"}]]
+  wrong: [[{"raw": "vim app.js\r", "show": "vim app.js"}, {"raw": "/tieuDe\rca\"<<moi>>\u001b:wq\r", "show": "mất dấu nháy, Esc, :wq"}], [{"raw": "vim app.js\r", "show": "vim app.js"}, {"raw": "ci\"<<moi>>\u001b:wq\r", "show": "sửa nhầm dòng đầu, Esc, :wq"}]]
+trong-ngoac:
+  type: [{"raw": "vim goi.py\r", "show": "vim goi.py"}, {"raw": "/ham_<<so>>\rf(di(\u001b:wq\r", "show": "/ham_<<so>> Enter, f(, di(, Esc, :wq"}]
+  note: "di{, di[, di< cũng vậy. dib và diB là cách gõ tắt cho ( và {."
+  also: [[{"raw": "vim goi.py\r", "show": "vim goi.py"}, {"raw": "/ham_<<so>>\rf(ldt)\u001b:wq\r", "show": "f(, l, dt), Esc, :wq"}]]
+  wrong: [[{"raw": "vim goi.py\r", "show": "vim goi.py"}, {"raw": "/ham_<<so>>\rf(da(\u001b:wq\r", "show": "mất cả ngoặc, Esc, :wq"}], [{"raw": "vim goi.py\r", "show": "vim goi.py"}, {"raw": "/ham_<<so>>\rf(lD\u001b:wq\r", "show": "xoá tới hết dòng, Esc, :wq"}]]
+tu-thua:
+  type: [{"raw": "vim bai.txt\r", "show": "vim bai.txt"}, {"raw": "/<<tu>> <<tu>>\rdaw\u001b:wq\r", "show": "/<<tu>> <<tu>> Enter, daw, Esc, :wq"}]
+  note: "diw xoá từ mà để lại dấu cách, nên sẽ thừa một dấu cách."
+  also: [[{"raw": "vim bai.txt\r", "show": "vim bai.txt"}, {"raw": "/<<tu>> <<tu>>\rdw\u001b:wq\r", "show": "dw, Esc, :wq"}]]
+  wrong: [[{"raw": "vim bai.txt\r", "show": "vim bai.txt"}, {"raw": "/<<tu>> <<tu>>\rdiw\u001b:wq\r", "show": "thừa dấu cách, Esc, :wq"}]]
+xoa-doan:
+  type: [{"raw": "vim thu.txt\r", "show": "vim thu.txt"}, {"raw": "/Quảng cáo\rdap\u001b:wq\r", "show": "/Quảng cáo Enter, dap, Esc, :wq"}]
+  note: "} và { nhảy theo đoạn. dip xoá đoạn nhưng để lại dòng trống."
+  also: [[{"raw": "vim thu.txt\r", "show": "vim thu.txt"}, {"raw": "/Quảng cáo\rd}dd\u001b:wq\r", "show": "d}, dd, Esc, :wq"}]]
+  wrong: [[{"raw": "vim thu.txt\r", "show": "vim thu.txt"}, {"raw": "/Quảng cáo\rdip\u001b:wq\r", "show": "thừa dòng trống, Esc, :wq"}], [{"raw": "vim thu.txt\r", "show": "vim thu.txt"}, {"raw": "/Quảng cáo\rdd\u001b:wq\r", "show": "chỉ xoá một dòng, Esc, :wq"}]]
+the-html:
+  type: [{"raw": "vim trang.html\r", "show": "vim trang.html"}, {"raw": "/h1\rf>lcit<<moi>>\u001b:wq\r", "show": "/h1 Enter, f>, l, cit, gõ, Esc, :wq"}]
+  note: "dat xoá cả thẻ lẫn nội dung."
+  also: [[{"raw": "vim trang.html\r", "show": "vim trang.html"}, {"raw": "/Tiêu đề\rct<<<moi>>\u001b:wq\r", "show": "/Tiêu đề Enter, ct<, gõ, Esc, :wq"}]]
+  wrong: [[{"raw": "vim trang.html\r", "show": "vim trang.html"}, {"raw": "/Tiêu đề\rcat<<moi>>\u001b:wq\r", "show": "mất thẻ, Esc, :wq"}], [{"raw": "vim trang.html\r", "show": "vim trang.html"}, {"raw": "/Tiêu đề\rC<<moi>>\u001b:wq\r", "show": "mất thẻ đóng, Esc, :wq"}]]
+lap-lai:
+  type: [{"raw": "vim khai-bao.js\r", "show": "vim khai-bao.js"}, {"raw": "jA;\u001b<<_lap>>\u001b:wq\r", "show": "j, A;, Esc, rồi j. cho tới hết, Esc, :wq"}]
+  note: "Lần sửa được lặp lại là cả cụm A;Esc. Vì vậy hãy sửa theo cách lặp lại được."
+  also: [[{"raw": "vim khai-bao.js\r", "show": "vim khai-bao.js"}, {"raw": "/^let\rA;\u001b<<_tim>>\u001b:wq\r", "show": "/^let Enter, A;, Esc, rồi n., Esc, :wq"}], [{"raw": "vim khai-bao.js\r", "show": "vim khai-bao.js"}, {"raw": ":g/^let/s/$/;/\r\u001b:wq\r", "show": ":g/^let/s/$/;/, Esc, :wq"}]]
+  wrong: [[{"raw": "vim khai-bao.js\r", "show": "vim khai-bao.js"}, {"raw": "jA;\u001bj.\u001b:wq\r", "show": "mới thêm hai dòng, Esc, :wq"}], [{"raw": "vim khai-bao.js\r", "show": "vim khai-bao.js"}, {"raw": ":%s/$/;/\r\u001b:wq\r", "show": "thêm vào mọi dòng, Esc, :wq"}]]

@@ -1,0 +1,30 @@
+thay-khoang:
+  type: [{"raw": "vim muc-luc.md\r", "show": "vim muc-luc.md"}, {"raw": ":<<a>>,<<b>>s/Chương/Phần/g\r\u001b:wq\r", "show": ":<<a>>,<<b>>s/Chương/Phần/g, Esc, :wq"}]
+  note: "Thêm c ở cuối (/gc) thì Vim hỏi từng chỗ một."
+  also: [[{"raw": "vim muc-luc.md\r", "show": "vim muc-luc.md"}, {"raw": "<<a>>GV<<b>>G:s/Chương/Phần/g\r\u001b:wq\r", "show": "<<a>>G, V, <<b>>G, :s/Chương/Phần/g, Esc, :wq"}]]
+  wrong: [[{"raw": "vim muc-luc.md\r", "show": "vim muc-luc.md"}, {"raw": ":%s/Chương/Phần/g\r\u001b:wq\r", "show": "cả tệp, Esc, :wq"}], [{"raw": "vim muc-luc.md\r", "show": "vim muc-luc.md"}, {"raw": ":<<a>>,<<b>>s/Chương/Phần/\r\u001b:wq\r", "show": "thiếu g, Esc, :wq"}]]
+xoa-khop:
+  type: [{"raw": "vim chay.log\r", "show": "vim chay.log"}, {"raw": ":g/\\<DEBUG\\>/d\r\u001b:wq\r", "show": ":g/\\<DEBUG\\>/d, Esc, :wq"}]
+  note: ":v/mẫu/d thì ngược lại, xoá mọi dòng không khớp."
+  also: [["grep -vw DEBUG chay.log > a; mv a chay.log"], [{"raw": "vim chay.log\r", "show": "vim chay.log"}, {"raw": ":%!grep -vw DEBUG\r\u001b:wq\r", "show": ":%!grep -vw DEBUG, Esc, :wq"}]]
+  wrong: [[{"raw": "vim chay.log\r", "show": "vim chay.log"}, {"raw": ":g/DEBUG/d\r\u001b:wq\r", "show": "mất cả NODEBUG, Esc, :wq"}], [{"raw": "vim chay.log\r", "show": "vim chay.log"}, {"raw": ":g/ DEBUG /d\r\u001b:wq\r", "show": "sót DEBUG ở cuối dòng, Esc, :wq"}]]
+chu-thich-khoi:
+  type: [{"raw": "vim web.conf\r", "show": "vim web.conf"}, {"raw": "<<a>>G0\u0016<<_xuong>>jI# \u001b:wq\r", "show": "<<a>>G, 0, Ctrl-V, <<_xuong>>j, I, gõ \"# \", Esc, :wq"}]
+  note: "Bỏ chú thích: Ctrl-V chọn hai cột đầu rồi d."
+  also: [[{"raw": "vim web.conf\r", "show": "vim web.conf"}, {"raw": ":<<a>>,<<b>>s/^/# /\r\u001b:wq\r", "show": ":<<a>>,<<b>>s/^/# /, Esc, :wq"}], [{"raw": "vim web.conf\r", "show": "vim web.conf"}, {"raw": ":<<a>>,<<b>>norm I# \r\u001b:wq\r", "show": ":<<a>>,<<b>>norm I# , Esc, :wq"}]]
+  wrong: [[{"raw": "vim web.conf\r", "show": "vim web.conf"}, {"raw": ":%s/^/# /\r\u001b:wq\r", "show": "cả tệp, Esc, :wq"}], [{"raw": "vim web.conf\r", "show": "vim web.conf"}, {"raw": "<<a>>GI# \u001b:wq\r", "show": "một dòng, Esc, :wq"}]]
+macro:
+  type: [{"raw": "vim ds.txt\r", "show": "vim ds.txt"}, {"raw": "qaI{\"ten\": \"\u001bf,s\", \"so\": \u001bA},\u001bj0q<<_nua>>@a\u001b:wq\r", "show": "qa, I{\"ten\": \" Esc, f, s\", \"so\":  Esc, A}, Esc, j0, q, <<_nua>>@a, Esc, :wq"}]
+  note: "Macro dừng ngay khi một bước thất bại, ví dụ j ở dòng cuối. Vì vậy gõ 999@a cũng an toàn."
+  also: [[{"raw": "vim ds.txt\r", "show": "vim ds.txt"}, {"raw": ":%s/\\(.*\\),\\(.*\\)/{\"ten\": \"\\1\", \"so\": \\2},/\r\u001b:wq\r", "show": ":%s với nhóm \\1 và \\2, Esc, :wq"}]]
+  wrong: [[{"raw": "vim ds.txt\r", "show": "vim ds.txt"}, {"raw": "qaI{\"ten\": \"\u001bf,s\", \"so\": \u001bA},\u001bj0q\u001b:wq\r", "show": "ghi macro mà quên phát lại, Esc, :wq"}], [{"raw": "vim ds.txt\r", "show": "vim ds.txt"}, {"raw": ":%s/\\(.*\\),\\(.*\\)/{\"ten\": \"\\1\", \"so\": \"\\2\"},/\r\u001b:wq\r", "show": "số thành chuỗi, Esc, :wq"}]]
+xep-khoang:
+  type: [{"raw": "vim mua.md\r", "show": "vim mua.md"}, {"raw": ":<<a>>,<<b>>sort\r\u001b:wq\r", "show": ":<<a>>,<<b>>sort, Esc, :wq"}]
+  note: ":sort u bỏ dòng trùng, :sort n xếp theo số. Dấu ! đưa khoảng dòng qua một lệnh bên ngoài: :10,20!sort -r."
+  also: [[{"raw": "vim mua.md\r", "show": "vim mua.md"}, {"raw": ":<<a>>,<<b>>!sort\r\u001b:wq\r", "show": ":<<a>>,<<b>>!sort, Esc, :wq"}]]
+  wrong: [[{"raw": "vim mua.md\r", "show": "vim mua.md"}, {"raw": ":%sort\r\u001b:wq\r", "show": "cả tệp, Esc, :wq"}], [{"raw": "vim mua.md\r", "show": "vim mua.md"}, {"raw": ":<<a>>,<<b>>sort!\r\u001b:wq\r", "show": "xếp ngược, Esc, :wq"}]]
+danh-so:
+  type: [{"raw": "vim buoc.txt\r", "show": "vim buoc.txt"}, {"raw": "VGg\u0001\u001b:wq\r", "show": "V, G, g Ctrl-A, Esc, :wq"}]
+  note: "Không có g thì mọi dòng cùng cộng 1."
+  also: [[{"raw": "vim buoc.txt\r", "show": "vim buoc.txt"}, {"raw": ":let i=1 | g/^0/s/^0/\\=i/ | let i+=1\r\u001b:wq\r", "show": ":let i=1 | g/^0/s/^0/\\=i/ | let i+=1, Esc, :wq"}]]
+  wrong: [[{"raw": "vim buoc.txt\r", "show": "vim buoc.txt"}, {"raw": "VG\u0001\u001b:wq\r", "show": "mọi dòng thành 1, Esc, :wq"}], [{"raw": "vim buoc.txt\r", "show": "vim buoc.txt"}, {"raw": "jVGg\u0001\u001b:wq\r", "show": "sót dòng đầu, Esc, :wq"}]]

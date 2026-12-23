@@ -108,6 +108,19 @@
         "Gom nhóm, nối bảng",
         "jq"
       ]
+    },
+    {
+      "id": "08-editors",
+      "title": "Trình soạn thảo: Vim và Nano",
+      "summary": "Các chế độ của Vim, di chuyển, động từ và vật thể, sửa hàng loạt, macro; Nano cho những lần sửa nhỏ.",
+      "topics": [
+        "Vim: chế độ",
+        "Di chuyển",
+        "Operator, text object",
+        ":s, :g",
+        "Macro, khối",
+        "Nano"
+      ]
     }
   ],
   "capstone": {

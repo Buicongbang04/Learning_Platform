@@ -1,0 +1,30 @@
+title: "Vim: tới đúng chỗ cho nhanh"
+without: [nano, sed, awk, perl]
+missions:
+  - id: dong-so
+    task: "Máy báo lỗi ở dòng <<dong>> của chuong-trinh.py: chữ retrun phải là return. Sửa đúng dòng đó. Có những chỗ khác cũng viết retrun nhưng nằm trong lời giải thích, đừng sửa."
+    hints:
+      - "<<dong>>G hoặc :<<dong>> đưa con trỏ tới dòng đó. vim +<<dong>> tệp mở ra đứng sẵn ở đó."
+      - "Con trỏ đứng sẵn ở chữ đầu tiên của dòng. cw xoá từ đang đứng và cho gõ từ mới."
+  - id: tim-tu
+    task: "Trong danh-ba.txt (400 dòng), số của <<ten>> đã đổi thành <<so>>. Sửa số đó, các dòng khác để yên."
+    hints:
+      - "/ rồi gõ chữ cần tìm, Enter."
+      - "W sang cột kế (tính theo dấu cách), C xoá từ con trỏ tới hết dòng và cho gõ."
+  - id: cuoi-tep
+    task: "Thêm một dòng \"<<dong_moi>>\" vào cuối nhat-ky.txt."
+    hints:
+      - "G nhảy tới dòng cuối, gg về dòng đầu."
+  - id: toi-het
+    task: "Trong ban-nhap.txt, xoá dòng \"=== RÁC ===\" và mọi thứ sau nó tới hết tệp."
+    hints:
+      - "d kết hợp với cách di chuyển: dG xoá từ dòng này tới cuối tệp."
+  - id: tron-ham
+    task: "Trong kho.js, xoá trọn hàm tinhCu, từ dòng function tinhCu tới dấu } đóng của nó. Dòng trống trước và sau hàm để yên."
+    hints:
+      - "Đặt con trỏ lên dấu { rồi bấm %: con trỏ nhảy tới dấu } tương ứng."
+      - "V chọn cả dòng, di chuyển để chọn thêm, d xoá phần đã chọn."
+  - id: lan-ba
+    task: "Trong thu.txt, chữ \"<<chu>>\" xuất hiện nhiều lần. Đổi lần xuất hiện thứ ba, tính từ đầu tệp, thành \"<<moi>>\"."
+    hints:
+      - "Sau khi tìm bằng /, n sang chỗ khớp kế tiếp, N về chỗ trước."

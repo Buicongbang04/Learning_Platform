@@ -1,0 +1,30 @@
+dong-so:
+  type: [{"raw": "vim chuong-trinh.py\r", "show": "vim chuong-trinh.py"}, {"raw": "<<dong>>Gcwreturn\u001b:wq\r", "show": "<<dong>>G, cw, gõ return, Esc, :wq"}]
+  note: "G đặt con trỏ ở ký tự đầu tiên không phải dấu cách, tức là đúng chữ cần sửa. Phím ^ cũng về vị trí đó."
+  also: [[{"raw": "vim +<<dong>> chuong-trinh.py\r", "show": "vim +<<dong>>"}, {"raw": "^cereturn\u001b:x\r", "show": "^, ce, gõ return, Esc, :x"}], [{"raw": "vim chuong-trinh.py\r", "show": "vim chuong-trinh.py"}, {"raw": ":<<dong>>s/retrun/return/\r\u001b:wq\r", "show": ":<<dong>>s/retrun/return/, Esc, :wq"}]]
+  wrong: [[{"raw": "vim chuong-trinh.py\r", "show": "vim chuong-trinh.py"}, {"raw": ":%s/retrun/return/\r\u001b:wq\r", "show": "thay cả tệp, Esc, :wq"}], [{"raw": "vim chuong-trinh.py\r", "show": "vim chuong-trinh.py"}, {"raw": "/retrun\rcwreturn\u001b:wq\r", "show": "sửa chỗ tìm thấy đầu tiên, Esc, :wq"}]]
+tim-tu:
+  type: [{"raw": "vim danh-ba.txt\r", "show": "vim danh-ba.txt"}, {"raw": "/<<ten>>\rWC<<so>>\u001b:wq\r", "show": "/<<ten>> Enter, W, C, gõ số mới, Esc, :wq"}]
+  note: "Đứng sẵn trên một từ thì * tìm chính từ đó, khỏi gõ."
+  also: [[{"raw": "vim danh-ba.txt\r", "show": "vim danh-ba.txt"}, {"raw": "/<<ten>>\r$F lDa<<so>>\u001b:wq\r", "show": "$, F và dấu cách, l, D, a, Esc, :wq"}]]
+  wrong: [[{"raw": "vim danh-ba.txt\r", "show": "vim danh-ba.txt"}, {"raw": "/<<ten>>\rC<<so>>\u001b:wq\r", "show": "mất tên, Esc, :wq"}]]
+cuoi-tep:
+  type: [{"raw": "vim nhat-ky.txt\r", "show": "vim nhat-ky.txt"}, {"raw": "Go<<dong_moi>>\u001b:wq\r", "show": "G, o, gõ, Esc, :wq"}]
+  note: "Ctrl-D và Ctrl-U cuộn nửa màn hình khi muốn đọc lướt."
+  also: [["echo '<<dong_moi>>' >> nhat-ky.txt"]]
+  wrong: [[{"raw": "vim nhat-ky.txt\r", "show": "vim nhat-ky.txt"}, {"raw": "o<<dong_moi>>\u001b:wq\r", "show": "thêm sau dòng đầu, Esc, :wq"}], [{"raw": "vim nhat-ky.txt\r", "show": "vim nhat-ky.txt"}, {"raw": "GA<<dong_moi>>\u001b:wq\r", "show": "nối vào dòng cuối, Esc, :wq"}]]
+toi-het:
+  type: [{"raw": "vim ban-nhap.txt\r", "show": "vim ban-nhap.txt"}, {"raw": "/=== RÁC\rdG\u001b:wq\r", "show": "/=== RÁC Enter, dG, Esc, :wq"}]
+  note: "dgg xoá từ dòng này ngược lên đầu tệp."
+  also: [[{"raw": "vim ban-nhap.txt\r", "show": "vim ban-nhap.txt"}, {"raw": ":/=== RÁC/,$d\r\u001b:wq\r", "show": ":/=== RÁC/,$d, Esc, :wq"}], ["head -n $(($(grep -n '=== RÁC' ban-nhap.txt | cut -d: -f1) - 1)) ban-nhap.txt > a && mv a ban-nhap.txt"]]
+  wrong: [[{"raw": "vim ban-nhap.txt\r", "show": "vim ban-nhap.txt"}, {"raw": "/=== RÁC\rjdG\u001b:wq\r", "show": "còn dòng mốc, Esc, :wq"}], [{"raw": "vim ban-nhap.txt\r", "show": "vim ban-nhap.txt"}, {"raw": "/=== RÁC\rdd\u001b:wq\r", "show": "chỉ xoá một dòng, Esc, :wq"}]]
+tron-ham:
+  type: [{"raw": "vim kho.js\r", "show": "vim kho.js"}, {"raw": "/tinhCu(\rV$%d\u001b:wq\r", "show": "/tinhCu( Enter, V, $, %, d, Esc, :wq"}]
+  note: "$ đưa con trỏ lên dấu { ở cuối dòng, % sang dấu } đóng, V giữ cho phần chọn là trọn dòng."
+  also: [[{"raw": "vim kho.js\r", "show": "vim kho.js"}, {"raw": "/tinhCu(\r0d$ddV/^}\rd\u001b:wq\r", "show": "0, d$, dd, V, /^} Enter, d, Esc, :wq"}]]
+  wrong: [[{"raw": "vim kho.js\r", "show": "vim kho.js"}, {"raw": "/tinhCu\rV$%d\u001b:wq\r", "show": "trúng tinhCuoi hoặc sai hàm, Esc, :wq"}], [{"raw": "vim kho.js\r", "show": "vim kho.js"}, {"raw": "/tinhCu(\r5dd\u001b:wq\r", "show": "đếm dòng phỏng chừng, Esc, :wq"}]]
+lan-ba:
+  type: [{"raw": "vim thu.txt\r", "show": "vim thu.txt"}, {"raw": "/<<chu>>\rnncw<<moi>>\u001b:wq\r", "show": "/<<chu>> Enter, n, n, cw, gõ <<moi>>, Esc, :wq"}]
+  note: "3/chữ rồi Enter tới thẳng lần khớp thứ ba."
+  also: [[{"raw": "vim thu.txt\r", "show": "vim thu.txt"}, {"raw": "3/<<chu>>\rce<<moi>>\u001b:wq\r", "show": "3/<<chu>> Enter, ce, gõ, Esc, :wq"}]]
+  wrong: [[{"raw": "vim thu.txt\r", "show": "vim thu.txt"}, {"raw": "/<<chu>>\rncw<<moi>>\u001b:wq\r", "show": "mới là lần thứ hai, Esc, :wq"}], [{"raw": "vim thu.txt\r", "show": "vim thu.txt"}, {"raw": ":%s/<<chu>>/<<moi>>/\r\u001b:wq\r", "show": "thay tất cả, Esc, :wq"}]]
