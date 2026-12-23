@@ -123,7 +123,7 @@ uid=1000(hoc) gid=1000(hoc) groups=1000(hoc)
 | Tệp | Chứa |
 | --- | --- |
 | `/etc/passwd` | Tên, UID, GID, thư mục nhà, shell. Ai cũng đọc được |
-| `/etc/shadow` | Mật khẩu đã băm. Chỉ root đọc được |
+| `/etc/shadow` | Mật khẩu đã băm. Chỉ root và nhóm `shadow` đọc được |
 | `/etc/group` | Nhóm và thành viên |
 
 UID 0 là root. Trên Debian, 1–999 dành cho dịch vụ, từ 1000 là người. Tài khoản dịch vụ có shell `/usr/sbin/nologin` để không ai đăng nhập vào được.
@@ -151,7 +151,7 @@ lan L … 0 99999 7 -1
 - Nhóm mới chỉ có hiệu lực từ lần đăng nhập sau. `newgrp kho` cho dùng ngay trong một shell mới.
 - Khoá mật khẩu không chặn SSH key. Muốn chặn hẳn: `usermod -e 1 lan`.
 
-Người nghỉ việc: tìm và chuyển tệp của họ trước, rồi mới xoá tài khoản. Nếu không, tệp chỉ còn ghi UID, và người mới nhận trúng UID đó sẽ thành chủ của chúng. `find / -xdev -nouser` tìm những tệp mồ côi như vậy.
+Người nghỉ việc: tìm và chuyển tệp của họ trước, rồi mới xoá tài khoản. Nếu không, tệp chỉ còn ghi UID, và người mới nhận trúng UID đó sẽ thành chủ của chúng. `find / -xdev \( -nouser -o -nogroup \)` tìm những tệp mồ côi như vậy.
 
 ## 4. Chủ, nhóm và thư mục chung
 
@@ -214,7 +214,7 @@ lan  ALL=(root)  NOPASSWD:  /usr/local/bin/khoi-dong-web
 ai   ở máy nào=(làm ai)   có hỏi mật khẩu không   lệnh nào
 ```
 
-`%kho` thay cho tên là cả nhóm. Lệnh phải ghi đường dẫn đầy đủ. Có ghi tham số thì chỉ khớp đúng những tham số đó.
+`%kho` thay cho tên là cả nhóm. Lệnh phải ghi đường dẫn đầy đủ. Có ghi tham số thì chỉ khớp đúng những tham số đó; **không ghi thì cho phép mọi tham số**.
 
 ```console
 $ echo 'lan ALL=(root) NOPASSWD: /usr/bin/id' | sudo tee /etc/sudoers.d/lan
@@ -238,8 +238,9 @@ flowchart LR
 
 Các bẫy:
 
-- Luôn sửa bằng `visudo` hoặc kiểm bằng `visudo -c`. Sai cú pháp có thể khiến không ai dùng được `sudo`.
+- Luôn sửa bằng `visudo` hoặc kiểm bằng `visudo -c`. Dòng sai cú pháp bị bỏ qua; nếu đó là dòng cấp quyền cho chính bạn thì bạn mất `sudo`. Tệp mới tạo cần `chmod 440`, kể cả khi tạo bằng `visudo -f`.
 - Tệp trong `sudoers.d` có **dấu chấm** trong tên thì bị bỏ qua, không báo gì.
+- Dấu `*` trong tham số khớp cả dấu cách và `/`, nên rộng hơn nhiều so với vẻ ngoài. Tránh dùng nó.
 - Cho chạy `vim`, `less`, `find`, `tar`… là cho cả shell root, vì chúng gọi được lệnh khác.
 - Script được cấp quyền phải thuộc về root và người kia không sửa được, kể cả thư mục chứa nó.
 

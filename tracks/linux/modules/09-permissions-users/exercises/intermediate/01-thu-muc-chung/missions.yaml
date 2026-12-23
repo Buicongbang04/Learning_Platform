@@ -7,7 +7,7 @@ missions:
       - "Bình thường tệp mới thuộc về nhóm chính của người tạo. Bit setgid trên thư mục đổi điều đó: chmod g+s."
       - "Dạng số có thêm một chữ số ở đầu: 2770."
   - id: sua-cay
-    task: "Thư mục /srv/du-an có sẵn nhiều tệp và thư mục con của nhiều người. Làm cho cả cây thuộc nhóm <<nhom>>, người trong nhóm đọc và sửa được mọi tệp, vào được mọi thư mục, và tệp mới ở mọi tầng tự thuộc về nhóm. Không tệp nào tự dưng thành chạy được."
+    task: "Thư mục /srv/du-an có sẵn nhiều tệp và thư mục con của nhiều người. Làm cho cả cây thuộc nhóm <<nhom>>, người trong nhóm đọc và sửa được mọi tệp, vào được mọi thư mục, và tệp mới ở mọi tầng tự thuộc về nhóm. Người ngoài nhóm không được thêm quyền sửa. Tệp chạy được thì vẫn chạy được, tệp khác không tự dưng thành chạy được."
     hints:
       - "chmod -R g+rwX: X hoa chỉ thêm quyền x cho thư mục và cho thứ vốn đã chạy được."
       - "setgid chỉ đặt cho thư mục: dùng find -type d."

@@ -81,6 +81,8 @@ def check_duong_di(room, facts, shell):
     if not _can(room, facts["ten"], "-r", "/srv/kho/2026/bao-cao.txt"):
         raise Miss(f"{facts['ten']} vẫn chưa đọc được /srv/kho/2026/bao-cao.txt.")
     for path in ("/srv/kho", "/srv/kho/2026", "/srv/kho/2026/bao-cao.txt", "/srv/kho/bi-mat.txt"):
+        if not _stat(room, path):
+            raise Miss(f"Không còn {path}. Gõ redo để làm lại.")
         owner, _, mode = _stat(room, path)
         if owner != facts["_chu"]:
             raise Miss(f"{path} đã đổi chủ thành {owner}.")

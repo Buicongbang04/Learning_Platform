@@ -39,7 +39,7 @@ Khi mỗi dòng cần nhiều bước khác nhau, ví dụ cắt một phần �
 
 ## Vì sao dùng `visudo` thay cho `vim /etc/sudoers`?
 
-`visudo` khoá tệp để hai người không sửa cùng lúc, và kiểm cú pháp trước khi lưu. Sai cú pháp trong `sudoers` khiến không ai dùng được `sudo`, kể cả để sửa lại. Nó mở trình soạn thảo theo `EDITOR`, nên vẫn dùng Vim được.
+`visudo` khoá tệp để hai người không sửa cùng lúc, và kiểm cú pháp trước khi lưu. Dòng sai cú pháp trong `sudoers` bị bỏ qua, và nếu đó là dòng cấp quyền cho bạn thì bạn không còn `sudo` để sửa lại. Nó mở trình soạn thảo theo `EDITOR`, nên vẫn dùng Vim được.
 
 ## `git commit` mở Nano mà bạn muốn Vim. Đổi ở đâu?
 

@@ -7,7 +7,7 @@ sua-cay:
   type: ["sudo chgrp -R <<nhom>> /srv/du-an", "sudo chmod -R g+rwX /srv/du-an", "sudo find /srv/du-an -type d -exec chmod g+s {} +", "ls -lR /srv/du-an | head -20"]
   note: "Đặt nhóm trước rồi mới đặt setgid: với tệp thường, đổi chủ hay nhóm có thể xoá bit setuid và setgid."
   also: [["sudo chown -R :<<nhom>> /srv/du-an", "sudo find /srv/du-an -type d -exec chmod 2775 {} +", "sudo find /srv/du-an -type f -exec chmod g+rw {} +"]]
-  wrong: [["sudo chgrp -R <<nhom>> /srv/du-an", "sudo chmod -R 2775 /srv/du-an"], ["sudo chgrp -R <<nhom>> /srv/du-an", "sudo chmod -R g+rwX /srv/du-an"], ["sudo chgrp -R <<nhom>> /srv/du-an", "sudo chmod -R g+rwX /srv/du-an", "sudo chmod g+s /srv/du-an"]]
+  wrong: [["sudo chgrp -R <<nhom>> /srv/du-an", "sudo chmod -R g+rwXs /srv/du-an"], ["sudo chgrp -R <<nhom>> /srv/du-an", "sudo chmod -R a+rwX /srv/du-an", "sudo find /srv/du-an -type d -exec chmod g+s {} +"], ["sudo chgrp -R <<nhom>> /srv/du-an", "sudo find /srv/du-an -type d -exec chmod 2775 {} +", "sudo chmod g+rw /srv/du-an/* /srv/du-an/*/*"], ["sudo chgrp -R <<nhom>> /srv/du-an", "sudo chmod -R 2775 /srv/du-an"], ["sudo chgrp -R <<nhom>> /srv/du-an", "sudo chmod -R g+rwX /srv/du-an"], ["sudo chgrp -R <<nhom>> /srv/du-an", "sudo chmod -R g+rwX /srv/du-an", "sudo chmod g+s /srv/du-an"]]
 hop-thu:
   type: ["sudo mkdir /srv/hop-thu", "sudo chmod 1777 /srv/hop-thu", "ls -ld /srv/hop-thu"]
   note: "Chữ t ở cuối cột quyền là sticky bit. Chỉ chủ tệp, chủ thư mục và root xoá được."
@@ -17,7 +17,7 @@ chi-xem:
   type: ["sudo chgrp -R <<nhom>> /srv/bao-cao", "sudo chmod -R u=rwX,g=rX,o= /srv/bao-cao", "ls -lR /srv/bao-cao | head"]
   note: "X hoa cho phép dùng một lệnh cho cả tệp lẫn thư mục."
   also: [["sudo chown -R :<<nhom>> /srv/bao-cao", "sudo find /srv/bao-cao -type d -exec chmod 750 {} +", "sudo find /srv/bao-cao -type f -exec chmod 640 {} +"]]
-  wrong: [["sudo chmod -R u=rwX,g=rX,o= /srv/bao-cao"], ["sudo chgrp -R <<nhom>> /srv/bao-cao", "sudo chmod 750 /srv/bao-cao"], ["sudo chgrp -R <<nhom>> /srv/bao-cao", "sudo chmod -R 640 /srv/bao-cao"]]
+  wrong: [["sudo chmod -R u=rwX,g=rX,o= /srv/bao-cao"], ["sudo chgrp -R <<nhom>> /srv/bao-cao", "sudo chmod -R 750 /srv/bao-cao"], ["sudo chgrp -R <<nhom>> /srv/bao-cao", "sudo chmod 750 /srv/bao-cao"], ["sudo chgrp -R <<nhom>> /srv/bao-cao", "sudo chmod -R 640 /srv/bao-cao"]]
 setuid-la:
   type: ["for f in $(sudo find / -xdev -type f -perm -4000); do dpkg -S ${f#/usr/} > /dev/null 2>&1 || echo $f; done", "sudo chmod u-s <<_la>>"]
   note: "Trong thực tế, đừng vội xoá: giữ tệp lại để điều tra, ghi lại giờ tạo và chủ của nó trước."

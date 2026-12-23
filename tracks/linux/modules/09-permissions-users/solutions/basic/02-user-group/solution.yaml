@@ -7,7 +7,7 @@ tao-nhom:
   type: ["sudo groupadd <<nhom>>", "sudo usermod -aG <<nhom>> <<a>>", "sudo usermod -aG <<nhom>> <<b>>", "getent group <<nhom>>"]
   note: "Người đang đăng nhập phải đăng nhập lại mới nhận nhóm mới."
   also: [["sudo groupadd <<nhom>>", "sudo gpasswd -M <<a>>,<<b>> <<nhom>>"], ["sudo groupadd <<nhom>>", "sudo adduser <<a>> <<nhom>>", "sudo adduser <<b>> <<nhom>>"]]
-  wrong: [["sudo groupadd <<nhom>>"], ["sudo groupadd <<nhom>>", "sudo usermod -aG <<nhom>> <<a>>"]]
+  wrong: [["sudo groupadd <<nhom>>", "sudo usermod -g <<nhom>> <<a>>", "sudo usermod -g <<nhom>> <<b>>"], ["sudo groupadd <<nhom>>"], ["sudo groupadd <<nhom>>", "sudo usermod -aG <<nhom>> <<a>>"]]
 them-nhom:
   type: ["id <<ten>>", "sudo usermod -aG <<nhom>> <<ten>>", "id <<ten>>"]
   note: "Quên -a là lỗi kinh điển: mất nhóm sudo hay docker của chính mình mà không có cảnh báo nào."
@@ -25,6 +25,6 @@ dang-nhap-duoc:
   wrong: [["awk -F: '$3 >= 1000 && $3 <= 60000 {print $1}' /etc/passwd > ds.txt"], ["grep '/bin/bash$' /etc/passwd | cut -d: -f1 > ds.txt"], ["awk -F: '$7 !~ /(nologin|false)$/ {print $1}' /etc/passwd > ds.txt"]]
 ban-giao:
   type: ["sudo find /srv/du-an -user <<cu>> -exec chown <<moi>>: {} +", "sudo userdel -r <<cu>>", "ls -lR /srv/du-an | head"]
-  note: "find / -nouser tìm những tệp mồ côi còn sót lại sau khi xoá user."
-  also: [["sudo chown -R --from=<<cu>> <<moi>> /srv/du-an", "sudo userdel -r <<cu>>"], ["u=$(id -u <<cu>>)", "sudo userdel -r <<cu>>", "sudo find /srv/du-an -uid $u -exec chown <<moi>>: {} +"]]
+  note: "userdel có thể báo mail spool not found: user chưa từng nhận thư, vô hại. find / -nouser -o -nogroup tìm những tệp mồ côi còn sót lại."
+  also: [["sudo chown -R --from=<<cu>> <<moi>>: /srv/du-an", "sudo userdel -r <<cu>>"], ["u=$(id -u <<cu>>)", "sudo userdel -r <<cu>>", "sudo find /srv/du-an -uid $u -exec chown <<moi>>: {} +"]]
   wrong: [["sudo chown -R <<moi>>: /srv/du-an", "sudo userdel -r <<cu>>"], ["sudo userdel -r <<cu>>"], ["sudo find /srv/du-an -user <<cu>> -exec chown <<moi>>: {} +", "sudo userdel <<cu>>"]]

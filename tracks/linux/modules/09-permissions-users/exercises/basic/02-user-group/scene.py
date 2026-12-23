@@ -46,6 +46,8 @@ def check_tao_nhom(room, facts, shell):
     for name in (facts["a"], facts["b"]):
         if facts["nhom"] not in _groups(room, name):
             raise Miss(f"{name} chưa thuộc nhóm {facts['nhom']}.")
+        if name not in _groups(room, name):
+            raise Miss(f"{name} không còn thuộc nhóm riêng của mình: nhóm chính đã bị thay.")
 
 
 def setup_them_nhom(room, rng):

@@ -1,4 +1,6 @@
-from linuxkit import Miss
+import re
+
+from linuxkit import Miss, tree
 
 NAMES = ["lan", "binh", "duc", "hoa", "khanh", "minh", "ngoc", "quynh", "son", "thao"]
 
@@ -21,22 +23,37 @@ def _sudo(room, name, *command):
 def _valid(room, strict=False):
     """`strict`: đòi cả quyền 0440; không thì chỉ đòi đúng cú pháp."""
     lines = room.run("visudo -c 2>&1 || true").splitlines()
-    wrong = [line.strip() for line in lines if not line.endswith("parsed OK") and (strict or "bad permissions" not in line)]
+    wrong = [line.strip() for line in lines if not line.endswith("parsed OK") and not line.startswith("Warning:") and (strict or "bad permissions" not in line)]
     if wrong:
         raise Miss(f"visudo -c báo: {wrong[0]}")
     if _sudo(room, "hoc", "id", "-un") != (0, "root"):
         raise Miss("Chính bạn (user hoc) không còn dùng được sudo. Gõ redo để làm lại.")
 
 
-def _only(room, name, *allowed):
-    """`name` chạy được `allowed`, không chạy được các lệnh thử khác."""
-    code, text = _sudo(room, name, *allowed)
+def _rights(room, name):
+    """{(làm ai, lệnh)} theo sudo -l, gồm cả những luật đòi mật khẩu."""
+    listing = room.run('sudo -l -U "$1" 2>&1 || true', name).partition("may run the following commands")[2]
+    found = set()
+    for rule in re.split(r"\n    \(", listing)[1:]:
+        who, _, commands = " ".join(rule.split()).partition(") ")
+        found |= {(who, re.sub(r"^(?:[A-Z_]+: ?)*(?:sha\d+:\S+ )?", "", command)) for command in commands.split(", ")}
+    return found
+
+
+def _only(room, name, *command, runas="root"):
+    """`name` chạy được đúng lệnh này không cần mật khẩu; mọi luật khác của người đó đều là thừa."""
+    options = [] if runas == "root" else ["-u", runas]
+    code, text = _sudo(room, name, *options, *command)
     if code:
-        raise Miss(f"{name} chưa chạy được: sudo {' '.join(allowed)}")
-    for command in (["id"], ["bash", "-c", "true"], ["/usr/bin/cat", "/etc/shadow"]):
-        if _sudo(room, name, *command)[0] == 0:
-            raise Miss(f"{name} vẫn chạy được: sudo {' '.join(command)}")
-    return text
+        raise Miss(f"{name} chưa chạy được: sudo {' '.join([*options, *command])}")
+    if not text.endswith(runas) and command[0].startswith("/usr/local/"):
+        raise Miss(f"Lệnh chạy được nhưng không phải với quyền của {runas}.")
+
+
+def _nothing_else(room, name, commands, runas=("root", "ALL", "ALL : ALL")):
+    extra = sorted(f"({who}) {command}" for who, command in _rights(room, name) if command not in commands or who not in runas)
+    if extra:
+        raise Miss(f"{name} còn được cấp quyền: {extra[0]}")
 
 
 def setup_mot_lenh(room, rng):
@@ -44,15 +61,18 @@ def setup_mot_lenh(room, rng):
     room.run('useradd -m "$1"', name)
     _program(room, "khoi-dong-web")
     _program(room, "tat-may")
-    return {"ten": name}
+    return {"ten": name, "_goc": tree(room, "/etc/sudoers")}
 
 
 def check_mot_lenh(room, facts, shell):
     _valid(room)
-    if not _only(room, facts["ten"], "/usr/local/bin/khoi-dong-web").endswith("root"):
-        raise Miss("Lệnh chạy được nhưng không phải với quyền root.")
-    if _sudo(room, facts["ten"], "/usr/local/bin/tat-may")[0] == 0:
-        raise Miss(f"{facts['ten']} còn chạy được cả /usr/local/bin/tat-may bằng sudo.")
+    program = "/usr/local/bin/khoi-dong-web"
+    _only(room, facts["ten"], program)
+    _nothing_else(room, facts["ten"], {program})
+    if tree(room, "/etc/sudoers") != facts["_goc"]:
+        raise Miss("/etc/sudoers đã bị sửa. Đề yêu cầu một tệp riêng trong /etc/sudoers.d. Gõ redo để làm lại.")
+    if room.run("find /usr/local/bin/khoi-dong-web ! -user root -o -perm /022").strip():
+        raise Miss(f"{program} không thuộc về root hoặc người khác sửa được, tức là họ chạy được mọi thứ bằng root.")
 
 
 def setup_lam_user_khac(room, rng):
@@ -60,21 +80,25 @@ def setup_lam_user_khac(room, rng):
     room.run('groupadd van-kho; useradd -m kho; for u; do useradd -m "$u"; done; usermod -aG van-kho "$1"; usermod -aG van-kho "$2"', member, other, outsider)
     _program(room, "xuat-kho")
     _program(room, "nhap-kho")
-    return {"nhom": "van-kho", "_trong": [member, other], "_ngoai": outsider}
+    return {"nhom": "van-kho", "_a": member, "_b": other, "_trong": [member, other], "_ngoai": outsider}
 
 
 def check_lam_user_khac(room, facts, shell):
     _valid(room)
+    programs = {"/usr/local/bin/xuat-kho", "/usr/local/bin/nhap-kho"}
     for name in facts["_trong"]:
-        for program in ("xuat-kho", "nhap-kho"):
-            code, text = _sudo(room, name, "-u", "kho", f"/usr/local/bin/{program}")
-            if code or not text.endswith("kho"):
-                raise Miss(f"{name} chưa chạy được: sudo -u kho /usr/local/bin/{program}")
-        for command in (["/usr/local/bin/xuat-kho"], ["id"], ["-u", "kho", "bash", "-c", "true"]):
-            if _sudo(room, name, *command)[0] == 0:
-                raise Miss(f"{name} vẫn chạy được: sudo {' '.join(command)}")
-    if _sudo(room, facts["_ngoai"], "-u", "kho", "/usr/local/bin/xuat-kho")[0] == 0:
-        raise Miss(f"{facts['_ngoai']}, người ngoài nhóm, cũng chạy được.")
+        for program in sorted(programs):
+            _only(room, name, program, runas="kho")
+        _nothing_else(room, name, programs, runas=("kho",))
+    outsider = facts["_ngoai"]
+    if _rights(room, outsider):
+        raise Miss(f"{outsider}, người ngoài nhóm, cũng có quyền sudo.")
+    room.run('usermod -aG "$1" "$2"', facts["nhom"], outsider)
+    try:
+        if not _rights(room, outsider):
+            raise Miss(f"Luật chưa áp cho cả nhóm: người mới vào nhóm {facts['nhom']} không có quyền gì.")
+    finally:
+        room.run('gpasswd -d "$2" "$1"', facts["nhom"], outsider)
 
 
 def setup_sai_cu_phap(room, rng):
@@ -88,8 +112,8 @@ def setup_sai_cu_phap(room, rng):
 
 def check_sai_cu_phap(room, facts, shell):
     _valid(room, strict=True)
-    if not _only(room, facts["ten"], "/usr/local/bin/in-tem").endswith("root"):
-        raise Miss("in-tem chạy được nhưng không phải với quyền root.")
+    _only(room, facts["ten"], "/usr/local/bin/in-tem")
+    _nothing_else(room, facts["ten"], {"/usr/local/bin/in-tem"})
 
 
 def setup_qua_rong(room, rng):
@@ -103,9 +127,7 @@ def setup_qua_rong(room, rng):
 def check_qua_rong(room, facts, shell):
     _valid(room)
     _only(room, facts["ten"], "/usr/bin/tail", "-n", "100", "/var/log/ung-dung.log")
-    for command in (["/usr/bin/less", "/etc/shadow"], ["/usr/bin/tail", "-n", "100", "/etc/shadow"], ["/usr/bin/tail", "/var/log/khac.log"], ["/usr/bin/tail", "-n", "100", "/var/log/ung-dung.log", "/etc/shadow"]):
-        if _sudo(room, facts["ten"], *command)[0] == 0:
-            raise Miss(f"{facts['ten']} vẫn chạy được: sudo {' '.join(command)}")
+    _nothing_else(room, facts["ten"], {"/usr/bin/tail -n 100 /var/log/ung-dung.log"})
 
 
 def setup_thu_hoi(room, rng):

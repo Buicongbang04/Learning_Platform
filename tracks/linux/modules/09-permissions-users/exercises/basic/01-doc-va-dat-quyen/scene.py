@@ -96,6 +96,10 @@ def setup_mac_dinh(room, rng):
 
 
 def check_mac_dinh(room, facts, shell):
-    out = fresh_shell(room, "d=$(mktemp -d); cd $d; touch a; mkdir b; stat -c %a a b; rm -r $d").split()
-    if out[-2:] != ["600", "700"]:
+    room.run("rm -rf /tmp/thu-umask; mkdir -m 777 /tmp/thu-umask")
+    fresh_shell(room, "touch /tmp/thu-umask/a; mkdir /tmp/thu-umask/b")
+    out = room.run("stat -c %a /tmp/thu-umask/a /tmp/thu-umask/b 2> /dev/null || true").split()
+    if len(out) != 2:
+        raise Miss("Shell mới không tạo được tệp và thư mục. Có thể ~/.bashrc có lỗi.")
+    if out != ["600", "700"]:
         raise Miss(f"Shell mới tạo tệp với quyền {out[-2]}, thư mục với quyền {out[-1]}.")

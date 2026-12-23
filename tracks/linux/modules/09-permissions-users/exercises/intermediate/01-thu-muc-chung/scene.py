@@ -53,20 +53,28 @@ def setup_sua_cay(room, rng):
     for path, mode in paths.items():
         room.run('chown "$2:" -- "$1"; chmod "$3" -- "$1"', f"/srv/du-an/{path}", rng.choice([*facts["_trong"], facts["_ngoai"]]), mode)
     room.run('chmod 755 /srv/du-an /srv/du-an/*/; chmod 700 /srv/du-an/web/anh; chown "$1:" /srv/du-an/web', facts["_trong"][0])
-    return facts
+    room.run("chown root:root /srv/du-an/kho/.an")
+    return facts | {"_co": set(room.run("find /srv/du-an").splitlines())}
 
 
 def check_sua_cay(room, facts, shell):
     group, member = facts["nhom"], facts["_trong"][1]
     rows = room.run("find /srv/du-an -printf '%y|%g|%p\\n'").splitlines()
-    if len(rows) != 9:
-        raise Miss("Trong /srv/du-an có thứ bị thêm hoặc mất. Gõ redo để làm lại.")
+    if lost := facts["_co"] - {row.split("|", 2)[2] for row in rows}:
+        raise Miss(f"Mất {min(lost)}. Gõ redo để làm lại.")
     for kind, owner, path in (row.split("|", 2) for row in rows):
         if owner != group:
             raise Miss(f"{path} đang thuộc nhóm {owner}.")
         tests = 'test -r "$1" && test -w "$1"' + (' && test -x "$1"' if kind == "d" else "")
-        if not _try(room, member, tests, path):
-            raise Miss(f"{member}, người trong nhóm, chưa đọc và sửa được {path}.")
+        for person in facts["_trong"]:
+            if not _try(room, person, tests, path):
+                raise Miss(f"{person}, người trong nhóm, chưa đọc và sửa được {path}.")
+        if _try(room, facts["_ngoai"], 'test ! -O "$1" && test -w "$1"', path):
+            raise Miss(f"{facts['_ngoai']}, người ngoài nhóm, lại sửa được {path}.")
+    if special := room.run("find /srv/du-an -type f -perm /6000 | head -1").strip():
+        raise Miss(f"{special} là tệp thường mà lại mang bit setgid hoặc setuid.")
+    if not _try(room, member, "test -x /srv/du-an/chay.sh"):
+        raise Miss(f"{member} không chạy được chay.sh, tệp vốn chạy được.")
     runnable = room.run("find /srv/du-an -type f -perm /111 ! -name chay.sh | head -1").strip()
     if runnable:
         raise Miss(f"{runnable} bỗng thành chạy được.")
@@ -85,6 +93,8 @@ def setup_hop_thu(room, rng):
 def check_hop_thu(room, facts, shell):
     if room.run("stat -c %F /srv/hop-thu 2> /dev/null || true").strip() != "directory":
         raise Miss("Chưa có thư mục /srv/hop-thu.")
+    if room.run("stat -c %U /srv/hop-thu").strip() != "root":
+        raise Miss("Chủ của /srv/hop-thu không phải root, nên người đó xoá được tệp của mọi người.")
     path = "/srv/hop-thu/.thu-cua-a"
     try:
         for name in (facts["_a"], facts["_b"]):
@@ -104,13 +114,16 @@ def setup_chi_xem(room, rng):
     paths = ["quy-1.txt", "2026/thang 5.txt", "2026/chi-tiet/a.csv"]
     room.put({f"/srv/bao-cao/{path}": f"{path}\n" for path in paths}, owner="root")
     room.run('chown -R "$1:" /srv/bao-cao; find /srv/bao-cao -type d -exec chmod 777 {} +; find /srv/bao-cao -type f -exec chmod 666 {} +', owner)
-    return facts | {"chu": owner}
+    return facts | {"chu": owner, "_co": set(room.run("find /srv/bao-cao").splitlines())}
 
 
 def check_chi_xem(room, facts, shell):
     rows = [row.split("|", 1) for row in room.run("find /srv/bao-cao -printf '%y|%p\\n'").splitlines()]
-    if len(rows) != 6:
-        raise Miss("Trong /srv/bao-cao có thứ bị thêm hoặc mất. Gõ redo để làm lại.")
+    if lost := facts["_co"] - {path for _, path in rows}:
+        raise Miss(f"Mất {min(lost)}. Gõ redo để làm lại.")
+    rows = [(kind, path) for kind, path in rows if path in facts["_co"]]
+    if runnable := room.run("find /srv/bao-cao -type f -perm /111 | head -1").strip():
+        raise Miss(f"{runnable} là tệp dữ liệu mà lại thành chạy được.")
     owner, member, outsider = facts["chu"], facts["_trong"][0], facts["_ngoai"]
     for kind, path in rows:
         enter = ' && test -x "$1"' if kind == "d" else ""
