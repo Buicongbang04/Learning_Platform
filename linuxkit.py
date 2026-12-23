@@ -73,6 +73,10 @@ class SaveError(LabError):
     """Không đọc hay ghi được kết quả luyện tập."""
 
 
+class RoomLost(LabError):
+    """Phòng tập không trả lời: máy ảo đang khởi động lại hoặc đã tắt."""
+
+
 class Miss(LabError):
     """Nhiệm vụ chưa đạt; nội dung là câu báo cho người học."""
 
@@ -671,6 +675,9 @@ class _Attempt:
             self.missed = True
             self.watch("miss", str(miss))
             return "", f"✘ {miss}"
+        except RoomLost as error:
+            self.watch("error", repr(error))
+            return "", str(error)
         except Exception as error:
             self.watch("error", repr(error))
             return "", BROKEN_SET.format(error)

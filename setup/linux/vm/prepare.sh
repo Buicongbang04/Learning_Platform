@@ -1,6 +1,7 @@
 #!/bin/bash
 set -eux
 export DEBIAN_FRONTEND=noninteractive
+printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\n' > /etc/apt/apt.conf.d/90-lab
 
 rm -rf /etc/apt/sources.list.d/* /etc/apt/mirrors
 kho='[check-valid-until=no] http://snapshot.debian.org/archive'
@@ -40,6 +41,10 @@ systemctl disable ssh.service nftables.service || true
 rm -f /etc/netplan/* /etc/network/interfaces.d/*
 
 bash /opt/lab/kho-goi.sh
+echo GRUB_TIMEOUT=5 > /etc/default/grub.d/15_timeout.cfg
+update-grub
+sed -i 's/set timeout=5$/set timeout=0/' /boot/grub/grub.cfg
+rm -f /etc/apt/apt.conf.d/90-lab
 rm -rf /var/lib/cloud /root/.ssh
 journalctl --rotate
 journalctl --vacuum-size=1

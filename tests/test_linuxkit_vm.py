@@ -256,3 +256,50 @@ def test_silent_machine_is_reported(tmp_path, monkeypatch):
             room.run("sleep 5")
         monkeypatch.setattr(linuxvm, "CALL_WAIT", 20)
         assert room.run("echo con") == "con\n"
+
+
+def test_call_lost_by_a_restarted_agent_is_reported_soon(tmp_path, monkeypatch):
+    monkeypatch.setenv("LINUXKIT_HOME", str(tmp_path))
+    with linuxvm.VmRoom() as room:
+        began = time.monotonic()
+        with pytest.raises(linuxkit.RoomLost, match="không trả lời"):
+            room.run("systemctl restart lab-agent; sleep 60")
+        assert time.monotonic() - began < 20
+        assert room.run("echo con") == "con\n"
+
+
+def test_escape_key_leaves_a_dead_machine(game):
+    g = game()
+    g.type("sudo systemctl stop lab-agent; sudo rm -r /run/lab")
+    g.until()
+    assert "chưa sẵn sàng" in g.do("check")
+    for _ in range(3):
+        os.write(g.fd, b"\x1d")
+        time.sleep(0.1)
+    pid, g.pid = g.pid, None
+    assert os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]) == 0
+    gone(pid)
+
+
+def test_grub_menu_opens_on_reboot(game):
+    g = game()
+    g.type("sudo reboot")
+    g.until(b"GNU GRUB", timeout=60)
+    g.until(timeout=60)
+
+
+def test_interrupted_build_is_cleaned(tmp_path, monkeypatch):
+    monkeypatch.setenv("LINUXKIT_HOME", str(tmp_path / "home"))
+    monkeypatch.setattr(linuxvm, "GOLDENS", tmp_path)
+    (tmp_path / ".dung-99999999").mkdir()
+    (tmp_path / f".dung-{os.getpid()}").mkdir()
+    assert linuxvm.leftovers() == [".dung-99999999"]
+    linuxvm.clean()
+    assert linuxvm.leftovers() == [] and (tmp_path / f".dung-{os.getpid()}").is_dir()
+
+
+def test_full_disk_is_reported(tmp_path, monkeypatch):
+    monkeypatch.setenv("LINUXKIT_HOME", str(tmp_path))
+    monkeypatch.setattr(linuxvm.shutil, "disk_usage", lambda _: linuxvm.shutil._ntuple_diskusage(10, 10, 0))
+    with pytest.raises(linuxkit.LabError, match="Ổ đĩa"):
+        linuxvm.VmRoom()

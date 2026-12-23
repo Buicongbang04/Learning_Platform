@@ -63,6 +63,7 @@ def main():
     os.chmod("/run/lab/request", 0o622)
     threading.Thread(target=forward, daemon=True).start()
     port = open_port("lab.rpc")
+    send(port, b'\n{"hello": 1}\n')
     for line in lines(port):
         try:
             call = json.loads(line)

@@ -7,6 +7,7 @@ chạy khi máy ở chế độ cấp cứu.
 import base64
 import contextlib
 import ctypes
+import fcntl
 import hashlib
 import itertools
 import json
@@ -25,7 +26,7 @@ from pathlib import Path
 
 import fdekit
 import linuxkit
-from linuxkit import IMAGE_DIR, LabError, Room, Shell
+from linuxkit import IMAGE_DIR, LabError, Room, RoomLost, Shell
 
 VM_DIR = IMAGE_DIR / "vm"
 GOLDENS = fdekit.RAW / "linux-vm"
@@ -33,7 +34,11 @@ QEMU = "qemu-system-x86_64"
 MEMORY_MB = 1024
 BOOT_WAIT = 120
 CALL_WAIT = 120
+LOST_WAIT = 10
 BUILD_WAIT = 1800
+KEEP_DAYS = 7
+ESCAPE = b"\x1d" * 3
+ESCAPE_HELP = "Máy không còn phản ứng? Bấm Ctrl-] ba lần để thoát phòng tập."
 NEED_KVM = "Bài này cần máy ảo: /dev/kvm và QEMU. Trên Debian, Ubuntu: sudo apt install qemu-system-x86 qemu-utils, rồi thêm bạn vào nhóm kvm và đăng nhập lại."
 
 
@@ -42,7 +47,7 @@ def available() -> bool:
 
 
 def _sources() -> list[Path]:
-    return [*sorted(p for p in VM_DIR.rglob("*") if p.is_file()), IMAGE_DIR / "lab.bashrc"]
+    return [*sorted(p for p in VM_DIR.glob("*") if p.is_file()), IMAGE_DIR / "lab.bashrc"]
 
 
 def golden_path() -> Path:
@@ -66,7 +71,11 @@ def _start(args: Sequence[str], cwd: Path) -> subprocess.Popen:
 
 def _overlay(path: Path, base: Path) -> str:
     subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", "-F", "qcow2", "-b", str(base), str(path)], check=True)
-    return f"file={path},if=virtio,format=qcow2,discard=unmap"
+    return _drive(path)
+
+
+def _drive(path: Path, form: str = "qcow2,discard=unmap,werror=report") -> str:
+    return f"file={fdekit._opt(path)},if=virtio,format={form}"
 
 
 def ensure_golden() -> None:
@@ -76,10 +85,23 @@ def ensure_golden() -> None:
     golden = golden_path()
     if golden.is_file():
         return
-    print("Dựng máy ảo gốc lần đầu, mất vài phút và cần mạng...", flush=True)
     GOLDENS.mkdir(parents=True, exist_ok=True)
+    with open(GOLDENS / ".khoa", "w") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print("Một cửa sổ khác đang dựng máy ảo gốc, chờ nó xong...", flush=True)
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        if not golden.is_file():
+            _make_golden(golden)
+
+
+def _make_golden(golden: Path) -> None:
+    clean_builds()
+    _need_memory(2048)
+    _need_disk(GOLDENS, 4)
+    print("Dựng máy ảo gốc lần đầu, mất vài phút và cần mạng...", flush=True)
     work = GOLDENS / f".dung-{os.getpid()}"
-    shutil.rmtree(work, ignore_errors=True)
     work.mkdir()
     try:
         _build(golden, work, fdekit.fetch_image("debian-12").resolve())
@@ -88,12 +110,23 @@ def ensure_golden() -> None:
     finally:
         shutil.rmtree(work, ignore_errors=True)
     for old in GOLDENS.glob("debian-12-*.qcow2"):
-        if old != golden:
+        if old != golden and time.time() - old.stat().st_mtime > KEEP_DAYS * 86400:
             old.unlink()
 
 
+def _dead_builds() -> list[Path]:
+    return [p for p in GOLDENS.glob(".dung-*") if not Path(f"/proc/{p.name.split('-')[1]}").exists()]
+
+
+def clean_builds() -> list[str]:
+    found = _dead_builds()
+    for path in found:
+        shutil.rmtree(path, ignore_errors=True)
+    return [path.name for path in found]
+
+
 def _build(golden: Path, work: Path, image: Path) -> None:
-    targets = {path: f"/opt/lab/{path.relative_to(VM_DIR)}" for path in VM_DIR.rglob("*") if path.is_file()}
+    targets = {path: f"/opt/lab/{path.name}" for path in _sources()[:-1]}
     targets |= {
         VM_DIR / "login.sh": "/opt/lab/login",
         VM_DIR / "lab-agent.service": "/etc/systemd/system/lab-agent.service",
@@ -106,14 +139,22 @@ def _build(golden: Path, work: Path, image: Path) -> None:
     log = work / "cai-dat.log"
     process = _start(
         ["-m", "2048", "-serial", "null", "-serial", f"file:{log}", "-drive", _overlay(work / "disk.qcow2", image)]
-        + ["-drive", f"file={seed},if=virtio,format=raw,readonly=on", "-netdev", "user,id=n0", "-device", "virtio-net-pci,netdev=n0"],
+        + ["-drive", _drive(seed, "raw,readonly=on"), "-netdev", "user,id=n0", "-device", "virtio-net-pci,netdev=n0"],
         work,
     )
-    try:
-        process.communicate(timeout=BUILD_WAIT)
-    except subprocess.TimeoutExpired:
-        process.kill()
-        process.communicate()
+    began = time.monotonic()
+    while process.poll() is None:
+        try:
+            process.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            minutes = (time.monotonic() - began) / 60
+            if minutes > BUILD_WAIT / 60:
+                process.kill()
+                process.communicate()
+                raise RuntimeError(f"quá {BUILD_WAIT // 60} phút chưa xong, thường do mạng chậm. Thử lại lúc khác.") from None
+            last = (log.read_text(errors="replace").strip().splitlines() or [""])[-1] if log.exists() else ""
+            print(f"  {minutes:.1f} phút: {last[:100]}", flush=True)
+    process.communicate()
     text = log.read_text(errors="replace")
     if "LINUXKIT-XONG" not in text:
         raise RuntimeError("máy không cài xong. Cuối nhật ký cài đặt:\n" + "\n".join(text.splitlines()[-30:]))
@@ -135,11 +176,18 @@ def _dial(folder: Path, name: str) -> socket.socket:
         os.close(handle)
 
 
-def _need_memory() -> None:
+def _need_disk(folder: Path, gigabytes: float) -> None:
+    free = shutil.disk_usage(folder).free / 2**30
+    if free < gigabytes:
+        raise LabError(f"Ổ đĩa chứa {folder} còn trống {free:.1f} GB, cần khoảng {gigabytes} GB. Dọn bớt rồi thử lại.")
+
+
+def _need_memory(size: int | None = None) -> None:
+    size = size or MEMORY_MB
     fields = dict(line.split(":", 1) for line in Path("/proc/meminfo").read_text().splitlines())
     free = int(fields["MemAvailable"].split()[0]) // 1024
-    if free < MEMORY_MB + 512:
-        raise LabError(f"Máy còn trống {free} MB RAM, máy ảo cần khoảng {MEMORY_MB + 512} MB. Đóng bớt chương trình rồi thử lại.")
+    if free < size + 512:
+        raise LabError(f"Máy còn trống {free} MB RAM, máy ảo cần khoảng {size + 512} MB. Đóng bớt chương trình rồi thử lại.")
 
 
 def rooms_dir() -> Path:
@@ -149,11 +197,13 @@ def rooms_dir() -> Path:
 def leftovers() -> list[str]:
     """Thư mục phòng máy ảo mà tiến trình mở nó đã chết. QEMU chết theo tiến trình đó nên chỉ còn vài tệp nhỏ."""
     folders = rooms_dir().glob("linuxkit-vm-*") if rooms_dir().is_dir() else []
-    return sorted(p.name for p in folders if not Path(f"/proc/{p.name.split('-')[2]}").exists())
+    dead = [p.name for p in folders if not Path(f"/proc/{p.name.split('-')[2]}").exists()]
+    return sorted(dead + [p.name for p in _dead_builds()])
 
 
 def clean() -> list[str]:
     names = leftovers()
+    clean_builds()
     for name in names:
         shutil.rmtree(rooms_dir() / name, ignore_errors=True)
     return names
@@ -173,23 +223,26 @@ class VmRoom(Room):
         _need_memory()
         self.name = f"linuxkit-vm-{os.getpid()}-{next(self._numbers)}"
         self.dir = rooms_dir() / self.name
+        shutil.rmtree(self.dir, ignore_errors=True)
         self.dir.mkdir(parents=True)
         self._pending, self._answers, self._calls = b"", b"", itertools.count(1)
         self._console_ready, self._size, self._off = False, "", False
         self.cold = cold
         self.process = None
         try:
+            _need_disk(self.dir, 1.5)
             self._boot(disks)
         except BaseException:
             self.close()
             raise
 
     def _boot(self, disks: Sequence[float]) -> None:
+        os.utime(golden_path())
         drives = ["-drive", _overlay(self.dir / "disk.qcow2", golden_path())]
         for number, size in enumerate(disks):
             path = self.dir / f"them-{number}.qcow2"
             subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", str(path), f"{int(size * 1024)}M"], check=True)
-            drives += ["-drive", f"file={path},if=virtio,format=qcow2,discard=unmap"]
+            drives += ["-drive", _drive(path)]
         ports = ["-device", "virtio-serial-pci"]
         for name in ("rpc", "request", "console"):
             ports += ["-chardev", f"socket,id={name},path={name},server=on,wait=off"]
@@ -198,7 +251,7 @@ class VmRoom(Room):
         self.process = _start(["-name", self.name, "-m", str(MEMORY_MB), "-serial", "chardev:console", "-nic", "none", *ports, *drives], self.dir)
         self._rpc, self._requests = (self._connect(name) for name in ("rpc", "request"))
         self._wait_agent(BOOT_WAIT)
-        self.run("systemctl is-system-running --wait; systemctl stop serial-getty@ttyS0", check=False)
+        self.run("systemctl is-system-running --wait; systemctl stop serial-getty@ttyS0; sed -i 's/set timeout=0$/set timeout=5/' /boot/grub/grub.cfg", check=False)
         for path in self.dir.glob("*.qcow2"):
             path.unlink()
 
@@ -221,25 +274,42 @@ class VmRoom(Room):
         end = time.monotonic() + wait
         try:
             self._rpc.settimeout(wait)
-            self._rpc.sendall(json.dumps(call).encode() + b"\n")
+            self._rpc.sendall(b"\n" + json.dumps(call).encode() + b"\n")
             while True:
                 while b"\n" in self._answers:
-                    line, _, self._answers = self._answers.partition(b"\n")
-                    try:
-                        answer = json.loads(line)
-                    except ValueError:
-                        continue
-                    if answer["id"] == number:
+                    answer = self._next_answer()
+                    if answer.get("id") == number:
                         return answer
+                    if "hello" in answer:
+                        end = min(end, time.monotonic() + LOST_WAIT)
                 self._rpc.settimeout(max(0.01, end - time.monotonic()))
                 chunk = self._rpc.recv(65536)
                 if not chunk:
-                    raise LabError("Máy ảo đã tắt.")
+                    raise RoomLost("Máy ảo đã tắt.")
                 self._answers += chunk
         except TimeoutError:
             return None
         except OSError as error:
-            raise LabError("Máy ảo đã tắt.") from error
+            raise RoomLost("Máy ảo đã tắt.") from error
+
+    def _next_answer(self) -> dict:
+        """Dòng kế tiếp của agent, {} nếu dòng bị đứt. Lời chào nghĩa là agent vừa chạy lại: lệnh gửi trước đó có thể đã mất."""
+        line, _, self._answers = self._answers.partition(b"\n")
+        try:
+            answer = json.loads(line)
+        except ValueError:
+            return {}
+        if "hello" in answer:
+            self._size = ""
+        return answer
+
+    def _hear(self) -> None:
+        """Đọc lời chào của agent khi không có lệnh nào đang chờ."""
+        with contextlib.suppress(OSError):
+            if select.select([self._rpc], [], [], 0)[0]:
+                self._answers += self._rpc.recv(65536)
+        while b"\n" in self._answers:
+            self._next_answer()
 
     def booted(self, wait: float = 1) -> bool:
         return self._call("true", (), "root", b"", wait) is not None
@@ -266,7 +336,7 @@ class VmRoom(Room):
     def _exec(self, script: str, *args: str, user: str = "root", stdin: bytes | None = None, check: bool = True):
         answer = self._call(script, args, user, stdin or b"", CALL_WAIT)
         if answer is None:
-            raise LabError("Máy ảo không trả lời. Có thể nó đang khởi động lại; chờ một lát rồi thử lại, hoặc gõ redo.")
+            raise RoomLost("Máy ảo không trả lời. Có thể nó đang khởi động lại; chờ một lát rồi thử lại, hoặc gõ redo.")
         done = subprocess.CompletedProcess(script, answer["code"], base64.b64decode(answer["out"]), base64.b64decode(answer["err"]))
         if check and done.returncode:
             raise LabError(done.stderr.decode(errors="replace").strip() or f"lệnh trong máy ảo thoát với mã {done.returncode}")
@@ -304,15 +374,18 @@ class VmRoom(Room):
                 self._call("sync; systemctl reboot", (), "root", b"", 2)
             else:
                 self._exec("systemctl start serial-getty@ttyS0")
-        elif (self.dir / "size").read_text() != self._size:
-            self._resize()
+        else:
+            self._hear()
+            if (self.dir / "size").read_text() != self._size:
+                self._resize()
         return True
 
     def _resize(self) -> None:
-        self._size = (self.dir / "size").read_text()
-        rows, columns = self._size.split() if len(self._size.split()) == 2 else ("24", "80")
+        size = (self.dir / "size").read_text()
+        rows, columns = size.split()
         script = 'echo "rows $1 cols $2" > /opt/lab/size; stty -F /dev/ttyS0 rows "$1" cols "$2"'
-        self._call(script, (rows, columns), "root", b"", 3)
+        if self._call(script, (rows, columns), "root", b"", 3):
+            self._size = size
 
     def request(self, stopped: Callable[[], bool] = lambda: False) -> tuple[str, Shell] | None:
         while b"\n" not in self._pending:
@@ -344,6 +417,8 @@ def _console(folder: Path) -> None:
         temporary.write_text(f"{rows or 24} {columns or 80}")
         os.replace(temporary, size)
 
+    print(ESCAPE_HELP, flush=True)
+    typed = b""
     saved = termios.tcgetattr(0)
     tty.setraw(0)
     try:
@@ -359,7 +434,8 @@ def _console(folder: Path) -> None:
                     data = data[os.write(1, data) :]
             if 0 in ready:
                 data = os.read(0, 4096)
-                if not data:
+                typed = (typed + data)[-len(ESCAPE) :]
+                if not data or typed == ESCAPE:
                     return
                 link.sendall(data)
     except (OSError, FileNotFoundError):

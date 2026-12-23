@@ -19,6 +19,10 @@ __lab_state() {
 }
 
 __lab() (
+  if ! [ -p /run/lab/request ]; then
+    builtin echo "Phòng tập chưa sẵn sàng. Máy đang khởi động thì chờ một lát; muốn thoát hẳn thì bấm Ctrl-] ba lần."
+    builtin exit 1
+  fi
   __lab_jobs=$2
   __lab_reply=/run/lab/replies/$BASHPID-$SRANDOM
   builtin trap '/bin/rm -f "$__lab_reply"' EXIT
