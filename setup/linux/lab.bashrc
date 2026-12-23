@@ -11,6 +11,7 @@ __lab_state() {
   while IFS= builtin read -r __lab_name; do
     [[ $__lab_name == __lab* ]] || builtin printf '%s\0' function "$__lab_name" ""
   done < <(builtin compgen -A function)
+  builtin printf '%s\0' jobs "$__lab_jobs" ""
   builtin printf '%s\0' history "$(HISTTIMEFORMAT= builtin history 100)" ""
   for __lab_name in "${!BASH_ALIASES[@]}"; do
     builtin printf '%s\0' alias "$__lab_name" "${BASH_ALIASES[$__lab_name]}"
@@ -18,6 +19,7 @@ __lab_state() {
 }
 
 __lab() (
+  __lab_jobs=$2
   __lab_reply=/run/lab/replies/$BASHPID-$SRANDOM
   builtin trap '/bin/rm -f "$__lab_reply"' EXIT
   builtin trap 'builtin exit 130' INT
@@ -26,12 +28,12 @@ __lab() (
   /bin/cat "$__lab_reply"
 )
 
-task() { __lab task; }
-check() { __lab check; }
-hint() { __lab hint; }
-redo() { __lab redo; }
-skip() { __lab skip; }
-quit() { __lab quit; }
+task() { __lab task "$(builtin jobs -l)"; }
+check() { __lab check "$(builtin jobs -l)"; }
+hint() { __lab hint "$(builtin jobs -l)"; }
+redo() { __lab redo "$(builtin jobs -l)"; }
+skip() { __lab skip "$(builtin jobs -l)"; }
+quit() { __lab quit "$(builtin jobs -l)"; }
 
 HISTIGNORE='task:check:hint:redo:skip:quit:task :check :hint :redo :skip :quit '
 PROMPT_COMMAND+=('builtin printf "\e]133;A\a"')

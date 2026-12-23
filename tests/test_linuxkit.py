@@ -746,3 +746,45 @@ def test_stats_output(lab, capsys):
     assert "90/basic/01" in out and "1/2" in out
     assert "1 phút 30 giây" in out and "20 giây" in out
     assert "ghi" in out and "1 lần" in out
+
+
+def test_without_removes_tools(game, lab):
+    path = lab / "missions.yaml"
+    path.write_text(MISSIONS.replace("title: Bộ thử", "title: Bộ thử\nwithout: [vim, vi, sed]"))
+    g = game()
+    for tool in ("vim", "vi", "sed"):
+        assert f"{tool}: command not found" in g.do(f"{tool} --version")
+    assert "GNU nano" in g.do("nano --version")
+    assert "Chưa có kho-" in g.do("check")
+
+
+def test_without_unknown_tool_is_reported(lab, image, capsys):
+    (lab / "missions.yaml").write_text(MISSIONS.replace("title: Bộ thử", "title: Bộ thử\nwithout: [khong-co-lenh]"))
+    assert any("khong-co-lenh" in error for error in linuxkit.verify_set("90/basic/01", seeds=[1]))
+
+
+def test_shell_reports_jobs(room):
+    term = Terminal(room.shell_argv())
+    try:
+        term.until()
+        term.type("sleep 301 & sleep 302")
+        time.sleep(1)
+        os.write(term.fd, b"\x1a")
+        term.until()
+        term.type("check")
+        _, shell = room.request()
+        room.reply("ok")
+        term.until()
+    finally:
+        term.close()
+    commands = {pid: room.run(f"tr '\\0' ' ' < /proc/{pid}/cmdline").strip() for pid in shell.jobs}
+    assert {commands[pid]: state for pid, state in shell.jobs.items()} == {"sleep 301": "Running", "sleep 302": "Stopped"}
+
+
+def test_quit_with_running_jobs_leaves_nothing(game):
+    g = game()
+    g.do("nohup sleep 500 & sleep 501 &")
+    g.finish("quit\n", "Đã lưu")
+    os.waitpid(g.pid, 0)
+    assert not [n for n in rooms() if n.startswith(f"linuxkit-{g.pid}-")]
+    g.pid = None

@@ -53,6 +53,14 @@ READ_ERRORS = {
 }
 
 
+REMOVE_TOOLS = """
+gone=()
+for tool; do
+  path=$(type -P "$tool") || { echo "without: không có lệnh $tool" >&2; exit 1; }
+  gone+=("$path" "$(readlink -f "$path")")
+done
+rm -f "${gone[@]}"
+"""
 BROKEN_SET = "Lỗi của bộ bài, không phải lỗi của bạn: {!r}"
 
 
@@ -78,6 +86,7 @@ class Shell:
     aliases: dict[str, str] = field(default_factory=dict)
     functions: set[str] = field(default_factory=set)
     history: str = ""
+    jobs: dict[int, str] = field(default_factory=dict)
 
 
 def _docker_problem(stderr: bytes) -> str:
@@ -137,6 +146,9 @@ def _parse_request(line: bytes) -> tuple[str, Shell, str]:
             shell.functions.add(name)
         elif kind == "history":
             shell.history = name
+        elif kind == "jobs":
+            found = re.findall(r"^\[\d+\][-+ ]\s+(\d+) (\w+)", name, re.M)
+            shell.jobs = {int(pid): state for pid, state in found}
         elif kind == "end":
             reply = name
     if not re.fullmatch(r"\d+-\d+", reply):
@@ -276,6 +288,7 @@ class Mission:
     check: Callable[[Room, dict, Shell], None]
     sudo: bool = False
     clean_shell: bool = False
+    without: list[str] = field(default_factory=list)
     also: list[list[str | dict]] = field(default_factory=list)
     wrong: list[list[str | dict]] = field(default_factory=list)
 
@@ -330,6 +343,7 @@ def load_set(key: str) -> MissionSet:
                 check=getattr(scene, f"check_{name}"),
                 sudo=data.get("sudo", False),
                 clean_shell=item.get("clean_shell", False),
+                without=data.get("without", []),
                 also=solution.get("also", []),
                 wrong=solution.get("wrong", []),
             )
@@ -342,7 +356,9 @@ def fill(text: str, facts: dict) -> str:
 
 
 def build_scene(room: Room, key: str, mission: Mission, seed: str) -> dict:
-    return mission.setup(room, random.Random(f"{seed}:{key}:{mission.id}")) or {}
+    facts = mission.setup(room, random.Random(f"{seed}:{key}:{mission.id}")) or {}
+    room.run(REMOVE_TOOLS, *mission.without)
+    return facts
 
 
 def fresh_shell(room: Room, script: str, login: bool = False) -> str:
