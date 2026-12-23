@@ -61,16 +61,24 @@ def check_sao_luu(room, facts, shell):
     name = facts["_ten"]
     room.run("rm -rf /tmp/kho* /tmp/ra; mkdir -m 777 /tmp/ra")
     for source in (f"/srv/{name}", f"/srv/{name}/"):
+        old = {"ghi chú.txt": "x\n", f"{name}-20200101-000000.tar.gz": "bản cũ\n"}
         room.run("rm -rf '/tmp/kho sao'")
+        room.put({f"/tmp/kho sao/{key}": text for key, text in old.items()} if source.endswith("/") else {})
+        room.run("chown -R hoc: '/tmp/kho sao' 2> /dev/null || true")
+        kept = set(old) if source.endswith("/") else set()
+        goal = "/tmp/kho sao" if source.endswith("/") else "kho sao"
         today = room.run("date +%Y%m%d").strip()
-        code, out, err = _call(room, "sao-luu.sh", source, "/tmp/kho sao", where="/tmp")
-        say = _say("sao-luu.sh", [source, "/tmp/kho sao"])
+        code, out, err = _call(room, "sao-luu.sh", source, goal, where="/tmp")
+        say = _say("sao-luu.sh", [source, goal]) + " (gọi từ /tmp)"
         if code:
             raise Miss(f"{say} thoát với mã {code}. {err.strip()[:200]}")
         made = room.run("ls -A '/tmp/kho sao' 2> /dev/null || true").splitlines()
+        if lost := kept - set(made):
+            raise Miss(f"{say} xoá mất {sorted(lost)[0]} có sẵn trong đích.")
+        made = [row for row in made if row not in kept]
         if len(made) != 1 or not re.fullmatch(re.escape(name) + r"-\d{8}-\d{6}\.tar\.gz", made[0]) or today not in made[0]:
             raise Miss(f"{say} để lại trong đích: {made or 'không có gì'}.")
-        if out != f"/tmp/kho sao/{made[0]}\n":
+        if out not in (f"/tmp/kho sao/{made[0]}\n", f"{goal}/{made[0]}\n"):
             raise Miss(f"{say} in ra {out[:150]!r}.")
         room.run('rm -rf /tmp/ra/*; tar -xzf "$1" -C /tmp/ra 2>&1 || true', f"/tmp/kho sao/{made[0]}")
         if room.run('diff -r "/srv/$1" "/tmp/ra/$1" 2>&1 || true', name):
@@ -85,11 +93,15 @@ def check_sao_luu(room, facts, shell):
             raise Miss(f"{source} không phải thư mục, vậy mà sao-luu.sh thoát với mã {code}, luồng lỗi {err.strip()[:80]!r}.")
         if left := room.run("ls -A /tmp/kho2").split():
             raise Miss(f"Sao lưu hỏng mà trong đích vẫn có {left[0]}.")
-    room.run('rm -rf /tmp/kho3; mkdir -m 777 /tmp/kho3; mkdir -p /srv/hong; echo x > /srv/hong/a; chmod 000 /srv/hong/a; chown root: /srv/hong/a')
+    room.run('rm -rf /tmp/kho3; mkdir -m 777 /tmp/kho3; mkdir -p /srv/hong; echo x > /srv/hong/a; chmod 000 /srv/hong/a; chown root: /srv/hong/a; echo x > /tmp/kho3/cu.tar.gz; chown hoc: /tmp/kho3/cu.tar.gz')
     code, out, err = _call(room, "sao-luu.sh", "/srv/hong", "/tmp/kho3")
     left = room.run("ls -A /tmp/kho3; rm -rf /srv/hong").split()
-    if code == 0 or left:
-        raise Miss(f"Trong nguồn có tệp không đọc được: sao-luu.sh thoát với mã {code}, trong đích có {left or 'không có gì'}. Bản thiếu tệp không phải là bản sao lưu.")
+    if left[:1] != ["cu.tar.gz"]:
+        raise Miss("Lần sao lưu hỏng xoá luôn bản cũ đang có trong đích.")
+    if code == 0 or len(left) > 1:
+        raise Miss(f"Trong nguồn có tệp không đọc được: sao-luu.sh thoát với mã {code}, trong đích có thêm {left[1:] or 'không có gì'}. Bản thiếu tệp không phải là bản sao lưu.")
+    if not err.strip():
+        raise Miss("Trong nguồn có tệp không đọc được mà sao-luu.sh không báo gì ra luồng lỗi.")
 
 
 def _stamps(rng, count):
@@ -133,7 +145,7 @@ def check_don_ban_cu(room, facts, shell):
         if code:
             raise Miss(f"{say} thoát với mã {code}. {err.strip()[:150]}")
     _fill(room, [*mine, *other])
-    for bad in ("0", "abc", "-1", ""):
+    for bad in ("0", "abc", "2abc", "-1", ""):
         code, out, err = _call(room, "don.sh", "/srv/sao luu", name, bad)
         if len(room.run("ls -A1 '/srv/sao luu'").splitlines()) != len(mine) + len(other):
             raise Miss(f"SỐ là {bad!r} mà don.sh vẫn xoá tệp.")
@@ -189,11 +201,11 @@ def check_kham(room, facts, shell):
     minutes = facts["_phut"]
     used = int(room.run("df --output=pcent / | tail -1").strip().rstrip("%"))
     room.run("pkill -x ban-sach; pkill -x ban-sach-phu; setsid ban-sach-phu > /dev/null 2>&1 < /dev/null & rm -f /tmp/.bi-chay; mkdir -p '/srv/ban sao'; touch -d \"-$((" + str(minutes) + " + 3)) min\" '/srv/ban sao/cu.gz'; touch -d \"-$((" + str(minutes) + " - 3)) min\" '/srv/ban sao/vua.gz'; sleep 0.3")
-    every = [("dia=/:100", 1), (f"dia=/:{max(used - 1, 0)}", used <= max(used - 1, 0)), (f"dia=/:{used}", 1), ("tien-trinh=ban-sach", 0), ("tien-trinh=ban-sach-phu", 1), (f"tep=/srv/ban sao/cu.gz:{minutes}", 0), (f"tep=/srv/ban sao/vua.gz:{minutes}", 1), ("tep=/srv/khong co:9", 0), ("tien-trinh=$(touch /tmp/.bi-chay)", 0)]
+    every = [("dia=/:100", 1), ("dia=/dev/shm:0", 1), (f"dia=/:{max(used - 1, 0)}", used <= max(used - 1, 0)), (f"dia=/:{used}", 1), ("tien-trinh=ban-sach", 0), ("tien-trinh=ban-sach-phu", 1), (f"tep=/srv/ban sao/cu.gz:{minutes}", 0), (f"tep=/srv/ban sao/vua.gz:{minutes}", 1), ("tep=/srv/khong co:9", 0), ("tien-trinh=$(touch /tmp/.bi-chay)", 0)]
     good = [row for row in every if row[1]]
     try:
         for rows in (every, good, every[3:4]):
-            room.put({"/etc/kham.conf": "# dòng chú thích\n\n" + "\n".join(line for line, _ in rows) + "\n"}, owner="root")
+            room.put({"/etc/kham.conf": "# dòng chú thích\n\n" + "\n".join(line for line, _ in rows) + ("\n" if rows is every else "")}, owner="root")
             code, out, err = _call(room, "kham.sh")
             if room.exists("/tmp/.bi-chay"):
                 raise Miss("kham.sh đã chạy lệnh nằm trong tệp cấu hình.")
@@ -230,7 +242,7 @@ CALLS = ["chup-du-lieu 1:--tat-ca", "sao-luu-dem 2:/srv /kho dem", "gui-ban-sao 
 def setup_dem_khuya(room, rng):
     room.put({"dem.sh": NIGHT}, mode=0o755)
     room.put({f"/usr/local/bin/{call.split()[0]}": STEP for call in CALLS}, owner="root", mode=0o755)
-    return {"_ma": rng.randint(3, 60), "_hong": rng.choice([0, 1])}
+    return {"_ma": rng.randint(3, 60), "_hong": rng.choice([0, 1, 2])}
 
 
 def check_dem_khuya(room, facts, shell):
@@ -240,7 +252,7 @@ def check_dem_khuya(room, facts, shell):
     def log():
         text = room.run("cat /tmp/.nhat-ky 2> /dev/null; rm -f /tmp/.nhat-ky").splitlines()
         if "mất tệp tạm" in text:
-            raise Miss("Trong lúc ba lệnh chạy, /tmp/dem.tam không còn.")
+            raise Miss("Trong lúc ba lệnh chạy, không có /tmp/dem.tam.")
         return text
 
     def clean(when):
@@ -261,6 +273,10 @@ def check_dem_khuya(room, facts, shell):
     if code != facts["_ma"]:
         raise Miss(f"{CALLS[broken].split()[0]} thoát với mã {facts['_ma']}, còn dem.sh thoát với mã {code}.")
     clean("Sau khi một lệnh hỏng")
+    room.put({"/tmp/.cho-chup-du-lieu": "2\n"})
+    room.run('cd; setsid ./dem.sh > /dev/null 2>&1 < /dev/null & p=$!; for i in $(seq 40); do grep -q chup /tmp/.nhat-ky 2> /dev/null && break; sleep 0.1; done; kill -TERM -- "-$p"; for i in $(seq 40); do kill -0 "$p" 2> /dev/null || break; sleep 0.1; done; true', user="hoc")
+    room.run("rm -f /tmp/.cho-* /tmp/.nhat-ky")
+    clean("Dừng dem.sh giữa chừng bằng kill")
     room.put({"/tmp/.cho-sao-luu-dem": "3\n"})
     group = room.run("cd; setsid ./dem.sh > /dev/null 2>&1 < /dev/null & echo $!; for i in $(seq 40); do grep -q sao-luu /tmp/.nhat-ky 2> /dev/null && break; sleep 0.1; done", user="hoc").strip()
     began = time.monotonic()

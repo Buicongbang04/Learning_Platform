@@ -45,4 +45,4 @@ missions:
       - /tmp/dem.tam nằm lại sau khi script dừng, dù bình thường hay vì lỗi
 
       Sửa dem.sh: dừng ngay ở lệnh hỏng đầu tiên và thoát với mã của chính lệnh đó; đang có một bản chạy thì bản mới thoát ngay với mã 75, không gọi lệnh nào và không đụng tới
-      tệp tạm của bản kia; tệp tạm luôn được dọn. Ba lệnh vẫn được gọi đúng thứ tự, với cùng tham số.
+      tệp tạm của bản kia; tệp tạm luôn được dọn, kể cả khi script bị kill. Ba lệnh vẫn được gọi đúng thứ tự, với cùng tham số. Cả ba đều đọc /tmp/dem.tam nên tên đó giữ nguyên.

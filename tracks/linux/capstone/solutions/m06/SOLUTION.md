@@ -32,7 +32,7 @@ sudo ss -tlnp; ps aux --sort=-%cpu | head -4                                    
 | 3 | `ls -ld /srv/chung` thiếu chữ s ở nhóm, và người khác vào được | `sudo chmod 2770 /srv/chung` |
 | 3 | `id lan` không có nhóm chung | `sudo usermod -aG chung lan` |
 | 4 | `sshd -T`: passwordauthentication yes. Tệp 05-tam.conf đọc trước 10-quan.conf | `sudo rm /etc/ssh/sshd_config.d/05-tam.conf; sudo systemctl restart ssh` |
-| 4 | giao bị hỏi mật khẩu; ~giao/.ssh có quyền 777 | `sudo chmod 700 /home/giao/.ssh` |
+| 4 | giao bị từ chối (publickey); `journalctl -u ssh`: bad ownership or modes for directory /home/giao/.ssh | `sudo chmod 700 /home/giao/.ssh` |
 | 4 | ssh đang chạy nhưng disabled | `sudo systemctl enable ssh` |
 | 5 | `nft list ruleset` trống, nftables disabled | `sudo systemctl enable nftables; sudo systemctl restart nftables` |
 | 5 | Cổng 5432 có trong luật accept | `sudo sed -i 's/, 5432//' /etc/nftables.conf; sudo systemctl restart nftables` |
@@ -49,6 +49,7 @@ sudo ss -tlnp; ps aux --sort=-%cpu | head -4                                    
 
 ## Chỗ hay sai
 
-- **Dừng khi thấy nó chạy.** Khoảng một phần ba số chỗ hỏng chỉ lộ ra ở lần khởi động sau: dịch vụ chưa enable, đĩa chưa có trong `fstab`, `sysctl` bị tệp khác đè.
+- **Dừng khi thấy nó chạy.** Có chỗ hỏng chỉ lộ ra ở lần khởi động sau: dịch vụ chưa enable, đĩa chưa có trong `fstab`.
+- **Thêm `vm.swappiness` vào `/etc/sysctl.conf` khi còn `99-tam.conf`.** `sysctl -p` báo đúng, nhưng lúc khởi động `99-tam.conf` đọc sau và thắng.
 - **Đọc cấu hình mà không thử thật.** Tệp `10-quan.conf` của SSH hoàn toàn đúng; tệp `05-tam.conf` đọc trước nó mới là thứ có tác dụng.
 - **Sửa mục này làm hỏng mục kia.** Con số mà `check` báo tăng lên là dấu hiệu đó. Nhớ lại thay đổi vừa rồi.

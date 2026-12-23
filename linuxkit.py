@@ -997,7 +997,7 @@ def main(argv: list[str] | None = None) -> int:
     prepare.add_argument("--vm", action="store_true", help="dựng thêm máy ảo gốc, cần từ module 11")
     play_parser = commands.add_parser("play", help="mở phòng tập")
     play_parser.add_argument("set", nargs="?", help="vd. 01/basic/01 hoặc m01; bỏ trống để vào phòng tự do")
-    play_parser.add_argument("--vm", action="store_true", help="phòng tự do là máy ảo, cho lý thuyết module 11-13, 15, 16, 15, 16")
+    play_parser.add_argument("--vm", action="store_true", help="phòng tự do là máy ảo, cho lý thuyết module 11-13, 15, 16")
     review = commands.add_parser("review", help="ôn tối đa 10 nhiệm vụ tới hạn")
     review.add_argument("--vm", action="store_true", help="ôn cả nhiệm vụ máy ảo")
     commands.add_parser("stats", help="xem tiến bộ của mình")

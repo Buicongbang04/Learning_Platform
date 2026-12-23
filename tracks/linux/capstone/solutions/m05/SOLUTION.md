@@ -85,7 +85,7 @@ done < /etc/kham.conf
 exit "$ma"
 ```
 
-Hai bẫy: `pgrep -f ban-sach` khớp cả `ban-sach-phu`, và khớp cả chính lệnh đang tìm. Đường dẫn có thể chứa dấu hai chấm nên cắt từ bên phải: `%:*` và `##*:`.
+Hai bẫy: `pgrep -f ban-sach` khớp cả `ban-sach-phu`, và `ps aux | grep ban-sach` khớp cả chính lệnh `grep`. Đường dẫn có thể chứa dấu hai chấm nên cắt từ bên phải: `%:*` và `##*:`.
 
 ## 5. Script đêm
 
