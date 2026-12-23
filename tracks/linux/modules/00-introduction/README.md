@@ -39,8 +39,8 @@ Bạn sẽ gặp ba shell này. Track dùng Bash; phần lớn thứ học đư�
 | --- | --- | --- | --- |
 | Hay gặp ở | Mặc định trên Debian, Ubuntu, RHEL và hầu hết máy chủ | Mặc định trên macOS | Tự cài |
 | Tệp cấu hình | `~/.bashrc` | `~/.zshrc` | `~/.config/fish/config.fish` |
-| Script viết cho Bash | Chạy được | Phần lớn chạy được, có chỗ khác | Không chạy được, cú pháp riêng |
-| Điểm mạnh | Máy nào cũng có | Completion và giao diện tuỳ biến nhiều | Gợi ý lệnh, tô màu ngay khi cài |
+| Dán lệnh viết cho Bash vào | Chạy được | Phần lớn chạy được, có chỗ khác | Hay hỏng, vì cú pháp riêng |
+| Điểm mạnh | Hầu như máy Linux nào cũng có | Completion và giao diện tuỳ biến nhiều | Gợi ý lệnh, tô màu ngay khi cài |
 
 **Bản phân phối** (distribution, gọi tắt là distro) là kernel Linux đóng gói cùng hàng nghìn phần mềm, một công cụ cài đặt và một
 lịch phát hành. Hai họ bạn hay gặp nhất:

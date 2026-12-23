@@ -142,7 +142,7 @@ def check_luu_nhat_ky(room, facts, shell):
     have = tree(room, "shop")
     packed = {name: value for name, value in _unpack(room, "shop/luu/nhat-ky-cu.tar.gz").items() if value != "d"}
     if gone := sorted(set(facts["_goi"].values()) - set(packed.values()) - set(have.values())):
-        raise Miss(f"{len(gone)} tệp nhật ký có nội dung không còn trong shop/nhat-ky mà cũng không có trong gói. Có dữ liệu đã mất, gõ redo để làm lại.")
+        raise Miss(f"{len(gone)} tệp nhật ký có nội dung không còn trong shop/nhat-ky mà cũng không có trong gói. Nếu bạn không cất chúng ở chỗ khác thì dữ liệu đã mất, gõ redo để làm lại.")
     _compare({name.removeprefix("./"): value for name, value in packed.items()}, facts["_goi"], "nhat-ky-cu.tar.gz", source=False)
     archive = {name: have.pop(name) for name in ("luu", "luu/nhat-ky-cu.tar.gz")}
     if archive["luu"] != "d":

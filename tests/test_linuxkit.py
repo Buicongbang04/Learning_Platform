@@ -437,7 +437,7 @@ def test_expect_text_messages(room):
             linuxkit.expect_text(room, path, "a\nb\n")
 
 
-@pytest.mark.parametrize("content", ["{hỏng", "[]", '{"missions": 3}', '{"missions": {"90/basic/01#tao": {"seconds": 3}}}'])
+@pytest.mark.parametrize("content", ["{hỏng", "[]", '{"missions": 3}', '{"missions": {"90/basic/01#tao": {"seconds": 3}}}', '{"missions": {"90/basic/01#tao": {"fails": "3"}}}', '{"missions": {"90/basic/01#tao": {"due": 5}}}', '{"missions": {"90/basic/01#tao": {"interval": 5}}}'])
 def test_broken_results_file_is_set_aside(lab, content, capsys):
     results = linuxkit.Results()
     results.path.parent.mkdir(parents=True)
@@ -469,6 +469,28 @@ def test_unwritable_results_are_reported(lab):
     finally:
         results.path.parent.chmod(0o700)
     assert results.passed("90/basic/01") == {"tao"}
+
+
+def test_unreadable_results_are_reported(lab, capsys):
+    results = linuxkit.Results()
+    results.record("90/basic/01", "tao", "clean", 3)
+    results.path.chmod(0)
+    for command in ("stats", "review"):
+        assert linuxkit.main([command]) == 1
+        assert "results.json" in capsys.readouterr().err
+    results.path.chmod(0o600)
+    results.path.write_text("{hỏng")
+    results.path.parent.chmod(0o500)
+    try:
+        assert linuxkit.main(["stats"]) == 1
+    finally:
+        results.path.parent.chmod(0o700)
+    assert "results.json" in capsys.readouterr().err
+
+
+def test_room_errors_are_not_docker_problems(room):
+    with pytest.raises(linuxkit.LabError, match="Permission denied"):
+        room.run("cat /etc/shadow", user="hoc")
 
 
 def test_full_disk_keeps_old_results(lab, monkeypatch):
@@ -505,6 +527,7 @@ def test_playground_order_is_fixed(monkeypatch):
     "error,message",
     [
         ("permission denied while trying to connect to the docker API at unix:///var/run/docker.sock", "nhóm docker"),
+        ("failed to connect to the docker API at unix:///var/run/docker.sock: check if the path is correct: no such file or directory", "chưa chạy"),
         ("Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?", "chưa chạy"),
     ],
 )

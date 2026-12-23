@@ -61,7 +61,7 @@ class LabError(Exception):
 
 
 class SaveError(LabError):
-    """Không ghi được kết quả luyện tập."""
+    """Không đọc hay ghi được kết quả luyện tập."""
 
 
 class Miss(LabError):
@@ -82,9 +82,12 @@ class Shell:
 
 def _docker_problem(stderr: bytes) -> str:
     text = stderr.decode(errors="replace").strip()
-    if "permission denied" in text.lower():
+    lower = text.lower()
+    if "docker api" not in lower and "docker daemon" not in lower:
+        return text
+    if "permission denied" in lower:
         return "Tài khoản của bạn chưa được dùng Docker. Thêm nó vào nhóm docker rồi đăng xuất và đăng nhập lại, xem setup/SETUP.md."
-    if "cannot connect to the docker daemon" in text.lower():
+    if "connect to the docker" in lower:
         return "Docker chưa chạy. Mở Docker Desktop, hoặc trên Linux: sudo systemctl start docker"
     return text
 
@@ -406,6 +409,12 @@ def tree(room: Room, path: str) -> dict[str, str]:
     return found
 
 
+def _valid_entry(entry: dict) -> bool:
+    counts = all(type(entry[name]) is int for name in ("fails", "reveals", "skips"))
+    dates = all(entry[name] is None or isinstance(entry[name], str) for name in ("passed", "due"))
+    return counts and dates and entry["interval"] in (None, 1, 3, 7, 21) and isinstance(entry["seconds"], list)
+
+
 def next_interval(outcome: str, interval: int | None) -> int | None:
     """Số ngày tới lần ôn sau; None là thôi ôn."""
     if outcome == "clean":
@@ -424,14 +433,19 @@ class Results:
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
             missions = {ref: {**BLANK_ENTRY, "seconds": [], **entry} for ref, entry in data["missions"].items()}
-            if all(isinstance(entry["seconds"], list) for entry in missions.values()):
+            if all(map(_valid_entry, missions.values())):
                 return {**data, "missions": missions}
         except FileNotFoundError:
             return {"missions": {}}
+        except OSError as error:
+            raise SaveError(f"Không đọc được {self.path}: {error.strerror}. Kiểm quyền và chủ sở hữu tệp.") from error
         except (ValueError, KeyError, TypeError, AttributeError):
             pass
         aside = self.path.with_name(f"{self.path.name}.hong-{time.time_ns()}")
-        self.path.rename(aside)
+        try:
+            self.path.rename(aside)
+        except OSError as error:
+            raise SaveError(f"{self.path} bị hỏng mà không cất sang tên khác được: {error.strerror}.") from error
         print(f"Tệp kết quả bị hỏng, đã cất sang {aside} và bắt đầu tệp mới.")
         return {"missions": {}}
 
@@ -446,8 +460,8 @@ class Results:
             raise SaveError(f"Không ghi được kết quả vào {self.path.parent}: {error.strerror}. Kiểm chủ sở hữu thư mục và ổ đĩa còn trống.") from error
 
     def check_writable(self) -> None:
-        with self._locked(), tempfile.TemporaryFile(dir=self.path.parent):
-            pass
+        with self._locked(), tempfile.TemporaryFile(dir=self.path.parent) as probe:
+            probe.write(bytes(2**20))
 
     def record(
         self, set_key: str, mission_id: str, outcome: str, seconds: float, missed: bool = False, today: date | None = None
