@@ -1,0 +1,27 @@
+title: "Gửi tín hiệu"
+missions:
+  - id: dung-nhe
+    task: "Dừng chương trình soan-thao. Nó cần được báo để kịp lưu bài vào bai-luu.txt trước khi thoát."
+    hints:
+      - "kill PID gửi tín hiệu TERM: yêu cầu dừng, chương trình có cơ hội dọn dẹp. kill -9 thì không."
+  - id: cung-dau
+    task: "Chương trình bi-treo không phản ứng với lệnh kill thường. Dừng hẳn nó. Chương trình hang-xom phải tiếp tục chạy."
+    hints:
+      - "Tín hiệu KILL (số 9) do kernel xử lý, chương trình không chặn được."
+  - id: nap-lai
+    task: "Chương trình bao-gia đọc bao-gia.conf lúc khởi động và ghi giá đang dùng vào dang-dung.txt. Sửa bao-gia.conf thành gia=<<gia>>, rồi báo cho chương trình nạp lại mà không dừng nó."
+    hints:
+      - "Nhiều chương trình chạy nền dùng tín hiệu HUP với nghĩa: đọc lại cấu hình."
+  - id: tam-dung
+    task: "Chương trình nen-phim đang chiếm máy lúc bạn cần làm việc khác. Tạm dừng nó mà không làm mất phần đã làm."
+    hints:
+      - "Tín hiệu STOP làm tiến trình đứng yên, CONT cho chạy tiếp. Cột STAT của ps hiện T khi đang bị dừng."
+  - id: chay-tiep
+    task: "Ai đó đã tạm dừng chương trình dong-bo và quên mất. Cho nó chạy tiếp."
+    hints:
+      - "Cùng họ với STOP: kill -CONT PID."
+  - id: theo-tham-so
+    task: "Có nhiều tiến trình cùng tên tho, một số chạy với --loai=cu, số khác với --loai=moi. Dừng mọi tiến trình loại cu, giữ nguyên loại moi."
+    hints:
+      - "pkill gửi tín hiệu theo tên, và có tuỳ chọn -f để so với cả dòng lệnh."
+      - "Chạy pgrep -af 'loai=cu' trước để xem nó trúng ai."

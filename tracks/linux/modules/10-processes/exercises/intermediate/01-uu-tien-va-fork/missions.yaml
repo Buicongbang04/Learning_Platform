@@ -1,0 +1,25 @@
+title: "Độ ưu tiên và cây tiến trình"
+missions:
+  - id: chay-nhuong
+    task: "Chạy chương trình nen-anh ở nền với độ nice là <<muc>>, để nó nhường CPU cho việc khác."
+    hints:
+      - "nice -n SỐ LỆNH. Số càng lớn càng nhường."
+  - id: ha-uu-tien
+    task: "Chương trình quet-kho đang chạy và có ba tiến trình con tên tho-quet. Đặt độ nice của cả bốn thành 10."
+    hints:
+      - "renice đổi độ ưu tiên của tiến trình đang chạy: renice -n 10 -p PID… nhận nhiều PID."
+      - "Đổi ở cha không lan sang những con đã có sẵn."
+  - id: ca-nhom
+    task: "Chương trình xuong đang chạy cùng các con của nó, tên la tho-may. Dừng xuong thì các con vẫn chạy tiếp. Dừng tất cả, trừ một tho-may không thuộc xuong."
+    hints:
+      - "ps -eo pid,ppid,pgid,comm cho thấy cả nhà cùng một PGID."
+      - "kill -- -PGID (có dấu trừ trước số) gửi tín hiệu tới cả nhóm."
+  - id: mo-coi
+    task: "Có nhiều tiến trình tên lac-loai. Một số có cha đã chết nên được tiến trình số 1 nhận nuôi. Ghi PID của những tiến trình mồ côi đó vào ds.txt, mỗi dòng một số, thứ tự tuỳ ý. Đừng dừng tiến trình nào."
+    hints:
+      - "Tiến trình mồ côi có PPID là 1."
+  - id: zombie
+    task: "Trên máy có một zombie: tiến trình đã chết mà cha chưa đọc kết quả của nó. Ghi tên của tiến trình cha vào cha.txt, rồi làm cho zombie biến mất."
+    hints:
+      - "Cột STAT là Z, ps ghi thêm <defunct>."
+      - "Không giết được thứ đã chết. Khi cha chết, zombie được tiến trình số 1 nhận và dọn."

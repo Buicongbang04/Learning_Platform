@@ -63,8 +63,9 @@ Track được phát hành theo từng giai đoạn. Các module đã có:
 | 07 | [`07-grep-sed-awk`](modules/07-grep-sed-awk/README.md) grep, sed, awk và jq | Lọc, sửa, tính trên log và dữ liệu; đọc JSON |
 | 08 | [`08-editors`](modules/08-editors/README.md) Trình soạn thảo: Vim và Nano | Sửa tệp nhanh bằng Vim, đủ dùng bằng Nano |
 | 09 | [`09-permissions-users`](modules/09-permissions-users/README.md) Quyền và người dùng | Cấp đúng quyền cho đúng người, quản lý tài khoản, viết luật sudo |
+| 10 | [`10-processes`](modules/10-processes/README.md) Tiến trình | Tìm và điều khiển tiến trình, chạy nền, lần ra thủ phạm làm máy chậm |
 
-Sắp có: tiến trình, systemd và cài gói, đĩa và boot, mạng và SSH,
+Sắp có: systemd và cài gói, đĩa và boot, mạng và SSH,
 lập trình shell, tìm lỗi trên máy chủ, container nhìn từ bên trong.
 
 ## Capstone

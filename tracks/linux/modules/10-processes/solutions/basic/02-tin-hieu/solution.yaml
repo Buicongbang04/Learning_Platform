@@ -1,0 +1,30 @@
+dung-nhe:
+  type: ["kill $(pgrep -x soan-thao)", "sleep 1", "cat bai-luu.txt"]
+  note: "kill không kèm tên tín hiệu là gửi TERM."
+  also: [["pkill -x soan-thao", "sleep 0.5"], ["killall soan-thao", "sleep 0.5"]]
+  wrong: [["kill -9 $(pgrep -x soan-thao)"], ["kill -HUP $(pgrep -x soan-thao)", "sleep 0.5"]]
+cung-dau:
+  type: ["kill $(pgrep -x bi-treo)", "pgrep -a bi-treo", "kill -9 $(pgrep -x bi-treo)"]
+  note: "Thử TERM trước, chờ vài giây, rồi mới dùng KILL. Tiến trình ở trạng thái D (chờ đĩa) thì KILL cũng phải đợi."
+  also: [["pkill -KILL -x bi-treo"]]
+  wrong: [["kill $(pgrep -x bi-treo)"], ["kill -9 $(pgrep -x bi-treo) $(pgrep -x hang-xom)"]]
+nap-lai:
+  type: ["echo 'gia=<<gia>>' > bao-gia.conf", "pkill -HUP -x bao-gia", "sleep 0.5", "cat dang-dung.txt"]
+  note: "Nginx, sshd và nhiều dịch vụ khác cũng nạp lại bằng HUP. Đọc man của từng chương trình, vì chương trình không xử lý HUP thì sẽ chết."
+  also: [["sed -i 's/gia=.*/gia=<<gia>>/' bao-gia.conf", "kill -1 $(pgrep -x bao-gia)", "sleep 0.5"]]
+  wrong: [["echo 'gia=<<gia>>' > bao-gia.conf"], ["echo 'gia=<<gia>>' > bao-gia.conf", "pkill -x bao-gia", "setsid bao-gia > /dev/null 2>&1 &", "sleep 0.5"], ["echo '<<gia>>' > dang-dung.txt"]]
+tam-dung:
+  type: ["kill -STOP $(pgrep -x nen-phim)", "ps -o pid,stat,comm -C nen-phim"]
+  note: "Tiến trình bị dừng không dùng CPU nhưng vẫn giữ RAM. TSTP là tín hiệu của Ctrl-Z: chương trình có thể bỏ qua nó, còn STOP thì không."
+  also: [["pkill -STOP -x nen-phim"], ["kill -19 $(pgrep -x nen-phim)"]]
+  wrong: [["kill -TSTP $(pgrep -x nen-phim)", "sleep 0.3"], ["kill $(pgrep -x nen-phim)", "sleep 0.3"], ["kill -CONT $(pgrep -x nen-phim)"]]
+chay-tiep:
+  type: ["ps -o pid,stat,comm -C dong-bo", "kill -CONT $(pgrep -x dong-bo)"]
+  note: "kill -l liệt kê mọi tín hiệu kèm số."
+  also: [["kill -18 $(pgrep -x dong-bo)"]]
+  wrong: [["kill $(pgrep -x dong-bo)"], ["kill -9 $(pgrep -x dong-bo)"]]
+theo-tham-so:
+  type: ["pgrep -af 'loai=cu'", "pkill -f 'loai=cu'", "pgrep -a tho"]
+  note: "-f khớp cả những tiến trình chỉ nhắc tới chuỗi đó trong tham số, ví dụ trình soạn thảo đang mở tệp cùng tên. Luôn pgrep trước."
+  also: [["for p in $(pgrep -x tho); do grep -q 'loai=cu' /proc/$p/cmdline && kill $p; done"]]
+  wrong: [["pkill tho"], ["pkill -x 'loai=cu'"], ["kill $(pgrep -f 'loai=cu' | head -1)"]]

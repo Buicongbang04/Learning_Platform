@@ -1,0 +1,30 @@
+title: "Tìm và đọc tiến trình"
+missions:
+  - id: tim-pid
+    task: "Có một chương trình tên may-in đang chạy. Ghi PID của nó vào tra-loi.txt. Coi chừng những tiến trình có tên gần giống."
+    hints:
+      - "pgrep tìm theo tên và in PID. Mặc định nó khớp cả một phần của tên."
+      - "-x đòi khớp trọn tên. -a in kèm dòng lệnh để bạn kiểm."
+  - id: tham-so
+    task: "Chương trình phuc-vu đang chạy với tham số --cong=SỐ. Số đó là bao nhiêu? Ghi vào tra-loi.txt."
+    hints:
+      - "ps -ef hoặc pgrep -a in cả dòng lệnh kèm tham số."
+  - id: ton-ram
+    task: "Trong các tiến trình có tên bắt đầu bằng kho-, tiến trình nào dùng nhiều RAM nhất? Ghi tên của nó vào tra-loi.txt."
+    hints:
+      - "Cột RSS của ps aux là RAM đang dùng, tính bằng KB."
+      - "ps có --sort=-rss: xếp theo RAM, lớn trước."
+  - id: ton-cpu
+    task: "Có sáu tiến trình cùng tên tinh-toan. Một trong số đó đang ngốn CPU. Ghi PID của nó vào tra-loi.txt."
+    hints:
+      - "ps aux --sort=-%cpu xếp theo CPU. top cho xem trực tiếp, bấm q để thoát."
+      - "ps -C TÊN chỉ lấy tiến trình có tên đó, -o chọn cột: ps -C tinh-toan -o pid,%cpu."
+  - id: tien-trinh-cha
+    task: "Tiến trình bi-goi do một chương trình khác khởi động. Ghi tên chương trình đó vào tra-loi.txt."
+    hints:
+      - "Cột PPID của ps -ef là PID của tiến trình cha."
+      - "pstree -p vẽ cả cây."
+  - id: dang-ghi
+    task: "Chương trình ghi-so đang ghi vào một tệp nào đó trong thư mục nhà. Ghi đường dẫn đầy đủ của tệp đó vào tra-loi.txt."
+    hints:
+      - "ls -l /proc/PID/fd liệt kê mọi tệp mà tiến trình đang mở. lsof -p PID cũng vậy."

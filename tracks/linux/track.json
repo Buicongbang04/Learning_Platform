@@ -133,6 +133,19 @@
         "setgid, sticky, setuid",
         "sudoers"
       ]
+    },
+    {
+      "id": "10-processes",
+      "title": "Tiến trình",
+      "summary": "Tìm tiến trình theo tên, CPU, RAM, tệp, cổng; tín hiệu; chạy nền; độ ưu tiên; mồ côi và zombie.",
+      "topics": [
+        "ps, pgrep, top",
+        "Tín hiệu, kill",
+        "jobs, fg, bg, nohup",
+        "nice",
+        "fork, zombie",
+        "lsof"
+      ]
     }
   ],
   "capstone": {

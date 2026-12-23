@@ -1,0 +1,25 @@
+chay-nen:
+  type: ["xu-ly &", "jobs -l"]
+  note: "Số trong ngoặc vuông là số việc trong shell này, số sau nó là PID."
+  also: [[{"raw": "xu-ly\r", "show": "xu-ly"}, {"raw": "\u001a", "show": "Ctrl-Z"}, "bg"], ["xu-ly > /dev/null 2>&1 &"]]
+  wrong: [[{"raw": "xu-ly\r", "show": "xu-ly"}, {"raw": "\u001a", "show": "Ctrl-Z"}], [{"raw": "xu-ly\r", "show": "xu-ly"}, {"raw": "\u0003", "show": "Ctrl-C"}]]
+hoi-roi-chay:
+  type: [{"raw": "nhap-lieu\r", "show": "nhap-lieu"}, {"raw": "<<ma>>\r", "show": "gõ <<ma>>"}, {"raw": "\u001a", "show": "Ctrl-Z"}, "bg", "jobs -l"]
+  note: "fg đưa nó trở lại phía trước. Nhiều việc thì fg %2."
+  also: [["echo <<ma>> | nhap-lieu &"]]
+  wrong: [["nhap-lieu &"], [{"raw": "nhap-lieu\r", "show": "nhap-lieu"}, {"raw": "\u001a", "show": "Ctrl-Z"}, "bg"], [{"raw": "nhap-lieu\r", "show": "nhap-lieu"}, {"raw": "<<ma>>\r", "show": "gõ mã"}, {"raw": "\u001a", "show": "Ctrl-Z"}]]
+mot-trong-ba:
+  type: ["tai 1 & tai 2 & tai 3 &", "sleep 1; jobs", "kill %2", "jobs"]
+  note: "%% hoặc %+ là việc gần nhất, %tai là việc có tên bắt đầu bằng tai."
+  also: [["tai 1 &", "tai 2 &", "tai 3 &", "sleep 1; pkill -f 'tai 2$'"], ["tai 1 & tai 2 & tai 3 &", "sleep 1; kill $(pgrep -f 'tai 2')"]]
+  wrong: [["tai 1 & tai 2 & tai 3 &"], ["tai 1 & tai 3 &"], ["tai 1 & tai 2 & tai 3 &", "sleep 0.3; pkill -x tai"], ["tai 1 & tai 2 & tai 3 &", "sleep 0.3; kill -STOP %2"]]
+song-tiep:
+  type: ["nohup dem-gio > dem-gio.log 2>&1 &", "jobs -l"]
+  note: "Không chuyển hướng thì nohup ghi vào nohup.out. Cần xem lại và gõ tiếp vào chương trình thì dùng tmux (module 13)."
+  also: [["dem-gio > dem-gio.log 2>&1 &", "disown"], ["setsid dem-gio > dem-gio.log 2>&1 &"]]
+  wrong: [["dem-gio > dem-gio.log 2>&1 &"], ["nohup dem-gio &"]]
+cho-het:
+  type: ["ve-tranh 1 & ve-tranh 2 & ve-tranh 3 & wait; touch xong.txt"]
+  note: "wait PID chờ riêng một việc và trả về exit code của nó."
+  also: [["for i in 1 2 3; do ve-tranh $i & done; wait; echo xong > xong.txt"], ["printf '%s\\n' 1 2 3 | xargs -P3 -n1 ve-tranh && touch xong.txt"]]
+  wrong: [["ve-tranh 1 & ve-tranh 2 & ve-tranh 3 & touch xong.txt", "sleep 4"], ["ve-tranh 1; ve-tranh 2; ve-tranh 3; touch xong.txt"]]

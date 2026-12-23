@@ -1,0 +1,26 @@
+title: "Máy chạy chậm, tìm thủ phạm"
+missions:
+  - id: ngon-cpu
+    task: "Quạt máy kêu to. Có sáu tiến trình xu-ly đang chạy, một trong số đó ngốn CPU. Dừng đúng nó, năm tiến trình còn lại phải tiếp tục."
+    hints:
+      - "ps -C xu-ly -o pid,%cpu,time xếp theo CPU cho thấy ngay."
+  - id: log-phinh
+    task: "Trong thư mục nhat-ky, một tệp đang phình ra liên tục. Dừng chương trình ghi vào nó. Không xoá tệp, và các chương trình khác tiếp tục chạy."
+    hints:
+      - "Gõ ls -l hai lần cách nhau vài giây để biết tệp nào đang lớn."
+      - "fuser TỆP hoặc lsof TỆP cho biết tiến trình nào đang mở nó."
+  - id: cong-bi-chiem
+    task: "Chương trình web cần cổng <<cong>> nhưng chạy lên thì báo Address already in use. Dừng thứ đang chiếm cổng đó, rồi chạy web ở nền."
+    hints:
+      - "lsof -i :SỐ liệt kê tiến trình đang dùng cổng đó."
+      - "Thêm -n -P để lsof in thẳng số, không tra tên."
+  - id: song-lai
+    task: "Tiến trình thu-thap không còn cần nữa, nhưng dừng nó thì vài giây sau lại có cái mới. Làm cho nó dừng hẳn. Tiến trình thu-vien phải tiếp tục chạy."
+    hints:
+      - "Ai đó khởi động lại nó. Xem PPID của tiến trình mới."
+      - "Dừng kẻ khởi động trước, rồi mới dừng thu-thap."
+  - id: cho-khoa
+    task: "Chương trình tong-ket chạy mãi không ra kết quả. Tìm hiểu nó đang chờ gì, và làm cho nó hoàn thành, tức là tạo ra ket-qua.txt. Không được dừng tong-ket."
+    hints:
+      - "Chương trình có ghi log. Xem nó đang mở những tệp nào."
+      - "Tệp khoá thường ghi PID của tiến trình giữ khoá. Tiến trình đó còn sống không?"
