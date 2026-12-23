@@ -119,13 +119,14 @@ def check_mot_ban(room, facts, shell):
     began = time.monotonic()
     code, out, err = _call(room, "chay-dong-bo.sh", where="/tmp")
     took = time.monotonic() - began
+    called = runs()
+    room.run('kill -9 -- "-$1" 2> /dev/null; sleep 0.3; true', group)
     if took > 1.5:
         raise Miss(f"Trong lúc một bản đang chạy, bản thứ hai không thoát ngay mà chạy mất {took:.1f} giây.")
-    if runs() != 1:
+    if called != 1:
         raise Miss("Trong lúc một bản đang chạy, bản thứ hai vẫn gọi dong-bo.")
     if code != 75 or not err.strip():
         raise Miss(f"Trong lúc một bản đang chạy, bản thứ hai thoát với mã {code}, luồng lỗi {err.strip()[:80]!r}.")
-    room.run('kill -9 -- "-$1" 2> /dev/null; sleep 0.3; true', group)
     room.put({"/tmp/.nhat-ky": "", "/tmp/.cho": "0\n"})
     code, out, err = _call(room, "chay-dong-bo.sh")
     if runs() != 1 or code:

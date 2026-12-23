@@ -2,6 +2,7 @@
 
 ## Chấp nhận, không sửa
 
+- `04/basic/01#loi-vao-ong`: `kiem-kho 2>&1 > /dev/null | tee loi.txt` vẫn in lỗi ra màn hình mà đạt. `tee` dạy sau đó hai bộ, nên người mới khó gặp.
 - `04/basic/01` nhiệm vụ `bo-loi`: không phát hiện được khi người học để thông báo lỗi của `cat` hiện ra màn hình, vì `cat` không ghi lại được điều đó.
 - `02/intermediate/02` nhiệm vụ `lam-nguoi-khac`: không phân biệt được tệp tạo bằng `sudo -u` với tệp được `chown` sau đó.
 - `00/intermediate/01` nhiệm vụ `khong-co-tep`: đề nói chép, nhưng chuyển bằng `mv` cũng được tính đạt.

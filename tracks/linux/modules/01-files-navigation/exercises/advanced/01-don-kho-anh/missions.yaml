@@ -28,6 +28,6 @@ missions:
   - id: ban-moi-nhat
     task: >-
       Trong xuat-ban có nhiều bản sao lưu. Tạo soft link xuat-ban/moi-nhat trỏ tới bản có thời gian sửa gần đây nhất.
-      Tên bản không nói lên thời gian. Link phải còn đúng khi cả xuat-ban được chuyển đi nơi khác.
+      Tên bản không nói lên thời gian. Link phải còn đúng khi cả xuat-ban được chuyển đi nơi khác và mang tên mới.
     hints:
       - "ls -lt xuat-ban xếp các bản theo giờ sửa, mới nhất ở đầu."

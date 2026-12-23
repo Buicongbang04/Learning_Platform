@@ -84,5 +84,5 @@ def check_danh_so(room, facts, shell):
         found = re.match(r"\s*0*(\d+)[.:)]?(.*)$", line)
         if not found or int(found[1]) != number:
             raise Miss(f"Dòng {number} của danh-so.txt là {line!r}, không bắt đầu bằng số {number}.")
-        if found[2].strip() != text:
+        if text not in (found[2].strip(), re.sub(r"^\s*[-.:)|]\s*", "", found[2]).strip()):
             raise Miss(f"Dòng {number} của danh-so.txt là {line!r}, phần chữ không giống tho.txt.")

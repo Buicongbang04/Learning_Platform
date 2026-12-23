@@ -96,10 +96,11 @@ def check_sao_luu(room, facts, shell):
     room.run('rm -rf /tmp/kho3; mkdir -m 777 /tmp/kho3; mkdir -p /srv/hong; echo x > /srv/hong/a; chmod 000 /srv/hong/a; chown root: /srv/hong/a; echo x > /tmp/kho3/cu.tar.gz; chown hoc: /tmp/kho3/cu.tar.gz')
     code, out, err = _call(room, "sao-luu.sh", "/srv/hong", "/tmp/kho3")
     left = room.run("ls -A /tmp/kho3; rm -rf /srv/hong").split()
-    if left[:1] != ["cu.tar.gz"]:
+    if "cu.tar.gz" not in left:
         raise Miss("Lần sao lưu hỏng xoá luôn bản cũ đang có trong đích.")
-    if code == 0 or len(left) > 1:
-        raise Miss(f"Trong nguồn có tệp không đọc được: sao-luu.sh thoát với mã {code}, trong đích có thêm {left[1:] or 'không có gì'}. Bản thiếu tệp không phải là bản sao lưu.")
+    left.remove("cu.tar.gz")
+    if code == 0 or left:
+        raise Miss(f"Trong nguồn có tệp không đọc được: sao-luu.sh thoát với mã {code}, trong đích có thêm {left or 'không có gì'}. Bản thiếu tệp không phải là bản sao lưu.")
     if not err.strip():
         raise Miss("Trong nguồn có tệp không đọc được mà sao-luu.sh không báo gì ra luồng lỗi.")
 

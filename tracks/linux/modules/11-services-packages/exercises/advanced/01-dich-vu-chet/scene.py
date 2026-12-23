@@ -64,7 +64,7 @@ def check_khong_bat(room, facts, shell):
     pid = _running(room, "cua-hang")
     if _owner(room, pid) == "root":
         raise Miss("cua-hang đang chạy bằng root.")
-    if "/opt/cua-hang/chay.py" not in room.run('xargs -0 -n 1 readlink -f -- < "/proc/$1/cmdline" || true', pid).split():
+    if "/opt/cua-hang/chay.py" not in room.run('cd "/proc/$1/cwd" && xargs -0 -n 1 readlink -f -- < "/proc/$1/cmdline" || true', pid).split():
         raise Miss("cua-hang đang chạy một chương trình khác.")
 
 

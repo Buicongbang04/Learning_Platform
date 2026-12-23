@@ -94,6 +94,7 @@ def check_cpu_dich_vu(room, facts, shell):
     room.run("rm -rf /run/systemd/system.control /run/systemd/system/nen-phim.service.d; systemctl daemon-reload; systemctl restart nen-phim; sleep 0.3")
     facts["_pid"] = _show(room, "nen-phim", "MainPID")
     if quota() != f"{facts['pt']}%":
+        room.run('systemctl set-property --runtime nen-phim "CPUQuota=$1%"', str(facts["pt"]))
         raise Miss("Bây giờ thì đúng, nhưng khởi động lại máy là giới hạn đó mất.")
 
 

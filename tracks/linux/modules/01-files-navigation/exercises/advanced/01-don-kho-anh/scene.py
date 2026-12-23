@@ -117,4 +117,4 @@ def check_ban_moi_nhat(room, facts, shell):
     if real != f"/home/hoc/xuat-ban/{facts['_dung']}":
         raise Miss(f"{link} trỏ tới {real}, đó không phải bản sửa gần đây nhất.")
     if text.strip("/").removeprefix("./") != facts["_dung"] or text.startswith("/"):
-        raise Miss(f"Link chứa '{text}'. Chuyển xuat-ban đi nơi khác thì link này gãy.")
+        raise Miss(f"Link chứa '{text}'. Chuyển xuat-ban đi nơi khác và đổi tên nó thì link này gãy.")

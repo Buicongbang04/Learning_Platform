@@ -81,6 +81,8 @@ def setup_vong_lap_mat_bien(room, rng):
     lines, count = _results(rng)
     room.put({"kq.txt": _lines(lines), "dem.sh": LOOP})
     other, other_count = _results(rng)
+    while other_count == count:
+        other, other_count = _results(rng)
     return {"_dung": count, "_khac": _lines(other), "_dem_khac": other_count}
 
 
