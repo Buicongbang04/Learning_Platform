@@ -20,5 +20,5 @@ bi-ham:
 dang-cho:
   type: ["journalctl -u doi-soat -n 3 -o cat --no-pager", "sudo ss -tnp | grep doi-soat", "sudo ss -Htnp state syn-sent | awk '{print $4}' | head -1 > tra-loi.txt", "cat tra-loi.txt"]
   note: "Chương trình gọi mạng mà không đặt thời hạn sẽ chờ như vậy rất lâu. Lỗi nằm ở cả hai phía: cổng bị chặn, và chương trình không biết bỏ cuộc."
-  also: [["sudo timeout 3 strace -f -e trace=network -p $(systemctl show -p MainPID --value doi-soat) 2>&1 | head -2; echo <<_dung>> > tra-loi.txt"]]
+  also: [["sudo lsof -nP -p $(systemctl show -p MainPID --value doi-soat) | grep SYN_SENT | grep -oP '(?<=->)[0-9.:]+' > tra-loi.txt"]]
   wrong: [["sudo ss -Htnp state established | grep doi-soat | awk '{print $4}' > tra-loi.txt"]]

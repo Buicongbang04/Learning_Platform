@@ -131,6 +131,7 @@ def check_vua_cai(room, facts, shell):
 
 def setup_bao_cao(room, rng):
     names = sorted(rng.sample(["sao-luu", "gui-thu", "doi-soat", "in-tem", "dong-bo"], rng.randint(1, 3)))
+    room.run("systemctl reset-failed")
     for name in names:
         room.run('printf "[Service]\\nType=oneshot\\nExecStart=/bin/false\\n" > "/etc/systemd/system/$1.service"; systemctl daemon-reload; systemctl start "$1" 2> /dev/null || true', name)
     host = rng.choice(["quan-01", "web-cu", "kho-hn"])

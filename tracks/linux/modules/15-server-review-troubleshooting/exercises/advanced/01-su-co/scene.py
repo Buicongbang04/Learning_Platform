@@ -36,9 +36,10 @@ class T(http.server.BaseHTTPRequestHandler):
     def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b'sach')
     def log_message(self, *_): pass
 print('kho mở cổng 5001'); http.server.HTTPServer(('127.0.0.1', 5001), T).serve_forever()"""
-UNG_DUNG = """import http.server, sys, time, urllib.request
+UNG_DUNG = """import http.server, os, sys, time, urllib.request
 ch = dict(d.strip().split('=', 1) for d in open('/etc/ban-sach/ung-dung.conf') if '=' in d)
-open('/var/lib/ban-sach/phien', 'a').write('mo\\n')
+with open('/var/lib/ban-sach/phien.moi', 'wb') as f: f.write(bytes(300000))
+os.replace('/var/lib/ban-sach/phien.moi', '/var/lib/ban-sach/phien')
 class T(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         try: hang = urllib.request.urlopen(ch['kho'], timeout=2).read().decode()
@@ -117,9 +118,9 @@ ch = dict(d.strip().split('=', 1) for d in open('/etc/theo-doi.conf') if '=' in 
 f = open('/var/lib/ban-sach/theo-doi/chi-tiet.log', 'a')
 while True:
     try:
-        f.write('kiểm tra: tốt\\\\n' if ch['muc'] != 'debug' else 'x' * 4000000); f.flush()
+        f.write('kiểm tra: tốt\\n' if ch['muc'] != 'debug' else 'x' * 4000000); f.flush()
     except OSError: pass
-    time.sleep(1)"""
+    time.sleep(float(ch['cho']))"""
 
 
 def setup_dia_day_lai(room, rng):
@@ -127,11 +128,13 @@ def setup_dia_day_lai(room, rng):
     _shop(room)
     room.run("cd /var/lib/ban-sach; head -c 9M /dev/urandom > don-hang.db; for i in 1 2 3; do head -c 2M /dev/urandom > anh/$i.jpg; done; md5sum don-hang.db anh/* > /root/bam")
     level = rng.choice(["debug"])
-    room.put({"/etc/theo-doi.conf": f"# mức ghi: info hoặc debug\nmuc={level}\ncho=1\n"}, owner="root")
+    room.put({"/etc/theo-doi.conf": f"# mức ghi: info hoặc debug\nmuc={level}\n# số giây giữa hai lần kiểm tra\ncho=1\n"}, owner="root")
     _program(room, "theo-doi", NOISY)
     room.run("head -c 200M /dev/zero > /var/lib/ban-sach/theo-doi/chi-tiet.log.1 2> /dev/null; head -c 1M /dev/zero | tr '\\\\0' x > /dev/null; true")
     _unit(room, "theo-doi")
-    room.run("systemctl restart ung-dung; sleep 1.5; true")
+    room.run("systemctl restart ung-dung; sleep 2; true")
+    if _sh(room, "curl -s -m 5 http://127.0.0.1/") == "san sang sach":
+        raise RuntimeError("đĩa đầy mà trang vẫn mở được")
     return {}
 
 
@@ -151,7 +154,7 @@ def check_dia_day_lai(room, facts, shell):
     if used() - before > 2048:
         raise Miss(f"Chỗ trống đang mất dần: {(used() - before) // 1024} MB trong bốn giây. Vài phút nữa lại đầy.")
     if _show(room, "theo-doi", "ActiveState") != "active":
-        raise Miss("Dịch vụ theo-doi đã bị tắt. Công ty vẫn cần nó, chỉ không cần nó ghi quá nhiều.")
+        raise Miss("Dịch vụ theo-doi không chạy. Công ty vẫn cần nó, chỉ không cần nó ghi quá nhiều.")
     room.run("systemctl restart theo-doi")
     before = used()
     time.sleep(3)
@@ -180,7 +183,7 @@ def setup_sau_khoi_dong(room, rng):
 def check_sau_khoi_dong(room, facts, shell):
     if _sh(room, "cat /var/lib/ban-sach/don-hang.db") != "đơn 1":
         raise Miss("/var/lib/ban-sach không có dữ liệu cũ: ứng dụng đang nhìn vào một thư mục trống.")
-    room.run("systemctl stop ung-dung cua-truoc kho-hang; umount /var/lib/ban-sach; systemctl daemon-reload; mount -a 2> /dev/null || true")
+    room.run("systemctl stop ung-dung cua-truoc kho-hang; sleep 0.3; umount -l /var/lib/ban-sach; systemctl daemon-reload; mount -a 2> /dev/null; u=$(systemd-escape -p --suffix=mount /var/lib/ban-sach); [ \"$(systemctl is-enabled $u 2> /dev/null)\" != enabled ] || systemctl start $u || true")
     kept = _sh(room, "cat /var/lib/ban-sach/don-hang.db 2> /dev/null") == "đơn 1"
     if not kept:
         room.run("mount -o loop /var/lib/ban-sach.img /var/lib/ban-sach")
@@ -217,6 +220,10 @@ def check_lai_hong(room, facts, shell):
     room.run("systemctl restart ung-dung; sleep 0.5")
     if (out := _page(room)) != "san sang sach":
         raise Miss("Cho đồng bộ chạy thêm một lần thì trang lại hỏng.")
+    pid = _show(room, "ung-dung", "MainPID")
+    time.sleep(9)
+    if _show(room, "ung-dung", "MainPID") != pid:
+        raise Miss("Trang mở được, nhưng cứ mỗi lần đồng bộ là ung-dung lại bị khởi động lại.")
 
 
 def setup_hong_dau_tien(room, rng):

@@ -6,7 +6,7 @@
 | Hết tệp | `LimitNOFILE=` trong drop-in | Sửa mức mặc định rồi `daemon-reexec` |
 | Đĩa bận | `sudo pidstat -d 1` | So `/proc/PID/io` hai lần |
 | Bị hãm | `CPUQuota=`, `cpu.stat` | Đặt mức cao hơn trong chính drop-in đó |
-| Đang chờ | `sudo ss -tnp state syn-sent` | `sudo strace -p PID` |
+| Đang chờ | `sudo ss -tnp state syn-sent` | `sudo lsof -nP -p PID`, `sudo strace -p PID` |
 
 ## Chỗ hay sai
 

@@ -23,7 +23,7 @@ missions:
   - id: vua-cai
     task: "Trang bán hàng bắt đầu lỗi lúc <<luc>> ngày <<ngay>>. Trong 30 phút trước đó có đúng một gói được nâng cấp. Ghi vào tra-loi.txt: TÊN-GÓI BẢN-CŨ BẢN-MỚI"
     hints:
-      - "/var/log/dpkg.log ghi mọi thay đổi gói kèm giờ, /var/log/apt/history.log ghi ai chạy lệnh gì."
+      - "/var/log/dpkg.log ghi mọi thay đổi gói kèm giờ."
       - "Trong dpkg.log, dòng có chữ upgrade mang cả hai bản. Tên gói có thể kèm :all hay :amd64: chỉ ghi tên."
   - id: bao-cao
     task: |-

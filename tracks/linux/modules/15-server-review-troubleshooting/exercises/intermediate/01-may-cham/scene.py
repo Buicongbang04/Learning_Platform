@@ -83,6 +83,8 @@ def check_het_tep(room, facts, shell):
     if _show(room, "nhan-anh", "NeedDaemonReload") == "yes":
         raise Miss("Tệp cấu hình đã sửa nhưng systemd vẫn đang dùng bản cũ.")
     _steady(room, "nhan-anh", 1)
+    if "/run/systemd/" in _show(room, "nhan-anh", "DropInPaths"):
+        raise Miss("Chỗ sửa đang nằm trong /run, khởi động lại máy là mất.")
     room.run("systemctl restart nhan-anh")
     _steady(room, "nhan-anh", 1.5)
     if _show(room, "nhan-anh", "UnitFileState") != "enabled":
@@ -131,7 +133,7 @@ def setup_dang_cho(room, rng):
     systemd-run -q --collect --unit=nghe-xa -p NetworkNamespacePath=/run/netns/xa nc -lk 8088
     """
     _net(room, script, head, str(me), str(far), str(port))
-    _program(room, "doi-soat", f"import socket, time\nprint('bat dau')\nkhac = socket.create_connection(('{head}.{far}', {open_port}))\nwhile True:\n    s = socket.socket(); s.settimeout(3600)\n    try: s.connect(('{head}.{far}', {port}))\n    except OSError: time.sleep(1)")
+    _program(room, "doi-soat", f"import socket, time\nprint('bat dau')\nkhac = socket.create_connection(('{head}.{far}', {open_port}))\nwhile True:\n    s = socket.socket()\n    try: s.connect(('{head}.{far}', {port}))\n    except OSError: time.sleep(1)")
     room.run("chmod 700 /usr/local/bin/doi-soat; for i in $(seq 50); do ip netns exec xa ss -Htln | grep -q 8088 && break; sleep 0.1; done")
     _unit(room, "doi-soat")
     time.sleep(0.5)

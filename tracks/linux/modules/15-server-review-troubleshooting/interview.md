@@ -18,7 +18,7 @@ Chưa chắc. Nhìn cột `available`: phần lớn RAM "đã dùng" là bộ nh
 
 ## Trang web trả 502. Bạn làm gì?
 
-502 là cửa trước (nginx) sống nhưng không nói chuyện được với tầng sau. Đọc log lỗi của nginx: "connection refused" là ứng dụng không chạy hoặc sai cổng, "timed out" là nó treo. Gọi thẳng ứng dụng bằng `curl` từ chính máy đó. Rồi `systemctl status` và log của ứng dụng. Không khởi động lại nginx: nó không phải chỗ hỏng.
+502 là cửa trước (nginx) sống nhưng không nói chuyện được với tầng sau. Đọc log lỗi của nginx: "connection refused" là ứng dụng không chạy hoặc sai cổng, "prematurely closed connection" là nó chết giữa chừng. Nếu nó treo thì nginx thường trả 504 chứ không phải 502. Gọi thẳng ứng dụng bằng `curl` từ chính máy đó. Rồi `systemctl status` và log của ứng dụng. Không khởi động lại nginx: nó không phải chỗ hỏng.
 
 ## Dịch vụ chậm nhưng CPU, RAM, đĩa của máy đều thảnh thơi. Còn lý do nào?
 

@@ -45,7 +45,7 @@ $ systemctl --failed --no-legend | wc -l
 
 **RAM.** Kernel dùng RAM trống làm bộ nhớ đệm cho đĩa và trả lại ngay khi cần. Vì vậy cột `free` thấp là bình thường. Cột `available` mới là chỗ còn dùng được.
 
-**Khởi động lại.** `last -x` cho thấy cả lần tắt máy. Một dòng `reboot` không có `shutdown` đứng trước là máy sập hoặc mất điện.
+**Khởi động lại.** `last -x` cho thấy cả lần tắt máy. Nó in lần mới nhất ở trên, nên một dòng `reboot` mà ngay bên dưới không phải `shutdown` là máy sập hoặc mất điện.
 
 **Chương trình lạ.** Tên trong `ps` do chương trình tự đặt. Hỏi kernel:
 

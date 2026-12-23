@@ -25,4 +25,4 @@ missions:
     task: "Dịch vụ doi-soat vẫn active nhưng không làm gì, log dừng ở dòng bat dau. Nó đang chờ một máy khác trả lời. Máy nào, cổng nào? Ghi ĐỊA-CHỈ:CỔNG vào tra-loi.txt."
     hints:
       - "sudo ss -tnp in cả những kết nối đang mở dở. SYN-SENT là đã gọi mà chưa ai trả lời."
-      - "sudo strace -p PID cho thấy tiến trình đang kẹt ở lời gọi nào."
+      - "sudo lsof -nP -p PID cũng liệt kê các kết nối. sudo strace -p PID cho thấy tiến trình đang kẹt ở lời gọi nào."

@@ -9,13 +9,13 @@ missions:
   - id: dia-day-lai
     task: "Trang lỗi vì /var/lib/ban-sach đầy. Ai đó đã dọn hai lần trong tuần, vài giờ sau lại đầy. Lần này chữa tận gốc: lấy lại chỗ trống, và tắt thứ sinh ra dữ liệu thừa. Tệp don-hang.db và mọi thứ trong anh/ phải còn nguyên. Trang phải mở lại được."
     hints:
-      - "du -ah /var/lib/ban-sach | sort -h cho biết tệp nào to. fuser hoặc lsof cho biết ai ghi nó."
+      - "du -ah /var/lib/ban-sach | sort -h cho biết tệp nào to. sudo lsof +D THƯ-MỤC cho biết ai đang mở tệp trong thư mục đó."
       - "Tệp to đó do một dịch vụ khác sinh ra. Đọc cấu hình của dịch vụ đó."
   - id: sau-khoi-dong
     task: "Đêm qua máy khởi động lại, từ đó trang bán sách không mở được. Trước đó nó chạy tốt nhiều tháng. Tìm thứ đã không quay lại sau khi khởi động, đưa nó về, và làm sao để lần khởi động sau không gặp nữa."
     hints:
       - "Hỏi: cái gì đang chạy được chỉ vì từng có người gõ tay? Dịch vụ chưa enable, đĩa chưa có trong fstab, tham số chưa ghi vào tệp."
-      - "ghi-chu.txt trong thư mục nhà của người trực cũ có thể giúp: /srv/ghi-chu.txt."
+      - "Người trực cũ để lại /srv/ghi-chu.txt. Một tệp .img gắn được như một ổ đĩa: trong fstab ghi đường dẫn của nó ở cột đầu, loại ext4, tuỳ chọn loop."
   - id: lai-hong
     task: "Trang lỗi vì /etc/ban-sach/ung-dung.conf ghi sai cổng của kho hàng. Bạn sửa lại là chạy, nhưng khoảng mười giây sau nó hỏng y như cũ. Tìm thứ đang phá, và sửa để trang chạy ổn định. Việc đồng bộ cấu hình của công ty vẫn phải hoạt động, vì nó còn quản các tệp khác."
     hints:
