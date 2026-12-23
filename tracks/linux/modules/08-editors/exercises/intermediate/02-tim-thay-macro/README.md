@@ -1,5 +1,5 @@
 ---
-title: Vim: thay hàng loạt, cột và macro
+title: "Vim: thay hàng loạt, cột và macro"
 level: intermediate
 services: []
 files:

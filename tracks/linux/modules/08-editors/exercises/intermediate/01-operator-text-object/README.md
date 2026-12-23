@@ -1,5 +1,5 @@
 ---
-title: Vim: động từ và danh từ
+title: "Vim: động từ và danh từ"
 level: intermediate
 services: []
 files:

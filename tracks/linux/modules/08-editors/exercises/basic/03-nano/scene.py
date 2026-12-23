@@ -11,10 +11,10 @@ def _edited(room, path, before, want):
 
 
 def setup_sua_gia_tri(room, rng):
-    old, new = rng.sample(range(2, 60), 2)
+    old, new = rng.sample(range(10, 60), 2)
     rows = ["ten = may-in-1", f"so_ban = {old}", "hai_mat = co", f"so_ban_toi_da = {old}"]
     room.put({"may-in.conf": _lines(rows)})
-    return {"so": new, "_lui": len(str(old)), "_truoc": _lines(rows), "_dung": _lines(row if row != f"so_ban = {old}" else f"so_ban = {new}" for row in rows)}
+    return {"so": new, "_truoc": _lines(rows), "_dung": _lines(row if row != f"so_ban = {old}" else f"so_ban = {new}" for row in rows)}
 
 
 def check_sua_gia_tri(room, facts, shell):

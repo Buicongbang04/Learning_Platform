@@ -1,5 +1,5 @@
 ---
-title: Nano: sửa nhanh một tệp cấu hình
+title: "Nano: sửa nhanh một tệp cấu hình"
 level: basic
 services: []
 files:
