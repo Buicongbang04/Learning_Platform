@@ -17,12 +17,12 @@ Sau module này bạn làm được:
 
 ```console
 $ find webshop -name '*.md'
-webshop/docs/doi-tra.md
 webshop/docs/giao hang.md
+webshop/docs/doi-tra.md
 $ find webshop -type d
 webshop
-webshop/docs
 webshop/nhat-ky
+webshop/docs
 webshop/anh
 $ find webshop -iname 'BIA*' -name '*[12].jpg'
 webshop/anh/bia-2.jpg
@@ -67,8 +67,8 @@ webshop/docs/giao hang.md
 webshop/nhat-ky/app.log
 webshop/sach.csv
 $ find webshop \( -name '*.csv' -o -name '*.log' \) -size -1000c
-webshop/nhat-ky/app.log
 webshop/sach.csv
+webshop/nhat-ky/app.log
 ```
 
 Thiếu ngoặc, `A -o B -size …` được hiểu là `A, hoặc (B và -size …)`, vì phép **và** được ghép trước.
@@ -92,11 +92,11 @@ Có ba cách đưa kết quả cho lệnh khác.
 
 ```console
 $ find webshop -name '*.md' -exec wc -l {} \;
-1 webshop/docs/doi-tra.md
 1 webshop/docs/giao hang.md
+1 webshop/docs/doi-tra.md
 $ find webshop -name '*.md' -exec wc -l {} +
- 1 webshop/docs/doi-tra.md
  1 webshop/docs/giao hang.md
+ 1 webshop/docs/doi-tra.md
  2 total
 ```
 
@@ -112,9 +112,9 @@ nhóm: e
 $ find webshop -name '*.jpg' | xargs ls -s
 4 webshop/anh/bia-1.jpg  4 webshop/anh/bia-2.jpg  4 webshop/anh/bia-3.jpg
 $ find webshop -name '*.md' | xargs wc -l
- 1 webshop/docs/doi-tra.md
 wc: webshop/docs/giao: No such file or directory
 wc: hang.md: No such file or directory
+ 1 webshop/docs/doi-tra.md
  1 total
 ```
 
@@ -122,8 +122,8 @@ Lệnh cuối hỏng, vì `xargs` tách ở cả dấu cách nên `giao hang.md`
 
 ```console
 $ find webshop -name '*.md' -print0 | xargs -0 wc -l
- 1 webshop/docs/doi-tra.md
  1 webshop/docs/giao hang.md
+ 1 webshop/docs/doi-tra.md
  2 total
 ```
 
@@ -214,9 +214,9 @@ Ba điều cần nhớ khi đổi tên thật:
 $ tar -czf shop.tar.gz webshop
 $ tar -tzf shop.tar.gz | head -4
 webshop/
-webshop/docs/
-webshop/docs/doi-tra.md
-webshop/docs/giao hang.md
+webshop/sach.csv
+webshop/nhat-ky/
+webshop/nhat-ky/app.log
 $ mkdir mo && tar -xf shop.tar.gz -C mo
 $ ls mo
 webshop

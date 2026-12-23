@@ -40,8 +40,9 @@ LABEL = "linuxkit.pid"
 LAB_COMMANDS = ("task", "check", "hint", "redo", "skip", "quit")
 LEVELS = ("basic", "intermediate", "advanced")
 DETACH_KEYS = ",".join(["ctrl-^", "ctrl-\\"] * 3)
-PROMPT = b"\x1b]133;A\x07"
+PROMPT = b"\x1b]133;A\x07\x1b[?2004h"
 PROMPT_WAIT = 30
+MIN_RAM = 3.5
 SCREEN_RESET = "\x1b[?1049l\x1b[?1l\x1b>\x1b[?25h\x1b[?2004l\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[m"
 MAX_READ = 5 * 1024 * 1024
 BLANK_ENTRY = {"passed": None, "fails": 0, "reveals": 0, "skips": 0, "seconds": [], "interval": None, "due": None}
@@ -57,6 +58,10 @@ BROKEN_SET = "Lỗi của bộ bài, không phải lỗi của bạn: {!r}"
 
 class LabError(Exception):
     pass
+
+
+class SaveError(LabError):
+    """Không ghi được kết quả luyện tập."""
 
 
 class Miss(LabError):
@@ -75,13 +80,22 @@ class Shell:
     history: str = ""
 
 
+def _docker_problem(stderr: bytes) -> str:
+    text = stderr.decode(errors="replace").strip()
+    if "permission denied" in text.lower():
+        return "Tài khoản của bạn chưa được dùng Docker. Thêm nó vào nhóm docker rồi đăng xuất và đăng nhập lại, xem setup/SETUP.md."
+    if "cannot connect to the docker daemon" in text.lower():
+        return "Docker chưa chạy. Mở Docker Desktop, hoặc trên Linux: sudo systemctl start docker"
+    return text
+
+
 def _docker(*args: str, stdin: bytes | None = None, check: bool = True) -> subprocess.CompletedProcess:
     try:
         done = subprocess.run(["docker", *args], input=stdin if stdin is not None else b"", capture_output=True)
     except FileNotFoundError:
         raise LabError("Chưa có Docker. Cách cài: https://docs.docker.com/engine/install/") from None
     if check and done.returncode:
-        raise LabError(done.stderr.decode(errors="replace").strip() or f"docker {args[0]} thoát với mã {done.returncode}")
+        raise LabError(_docker_problem(done.stderr) or f"docker {args[0]} thoát với mã {done.returncode}")
     return done
 
 
@@ -277,7 +291,8 @@ def _track() -> Path:
 def set_dirs() -> dict[str, tuple[Path, Path]]:
     """Mọi bộ bài: khoá -> (thư mục bộ bài, thư mục lời giải)."""
     found = {}
-    for path in sorted(_track().glob("modules/*/exercises/*/*/missions.yaml")):
+    paths = _track().glob("modules/*/exercises/*/*/missions.yaml")
+    for path in sorted(paths, key=lambda p: (p.parents[3].name, LEVELS.index(p.parents[1].name), p.parent.name)):
         folder = path.parent
         module, level = folder.parents[2], folder.parent.name
         found[f"{module.name[:2]}/{level}/{folder.name[:2]}"] = (folder, module / "solutions" / level / folder.name)
@@ -408,8 +423,9 @@ class Results:
     def load(self) -> dict:
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
-            if all(set(entry) == set(BLANK_ENTRY) for entry in data["missions"].values()):
-                return data
+            missions = {ref: {**BLANK_ENTRY, "seconds": [], **entry} for ref, entry in data["missions"].items()}
+            if all(isinstance(entry["seconds"], list) for entry in missions.values()):
+                return {**data, "missions": missions}
         except FileNotFoundError:
             return {"missions": {}}
         except (ValueError, KeyError, TypeError, AttributeError):
@@ -419,14 +435,26 @@ class Results:
         print(f"Tệp kết quả bị hỏng, đã cất sang {aside} và bắt đầu tệp mới.")
         return {"missions": {}}
 
+    @contextlib.contextmanager
+    def _locked(self):
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            with open(self.path.with_suffix(".lock"), "w") as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                yield
+        except OSError as error:
+            raise SaveError(f"Không ghi được kết quả vào {self.path.parent}: {error.strerror}. Kiểm chủ sở hữu thư mục và ổ đĩa còn trống.") from error
+
+    def check_writable(self) -> None:
+        with self._locked(), tempfile.TemporaryFile(dir=self.path.parent):
+            pass
+
     def record(
         self, set_key: str, mission_id: str, outcome: str, seconds: float, missed: bool = False, today: date | None = None
     ) -> None:
         """`missed`: lượt này đã trượt ít nhất một lần trước khi đạt, nên vẫn hẹn ôn vào ngày mai."""
         today = today or date.today()
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        with open(self.path.with_suffix(".lock"), "w") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
+        with self._locked():
             data = self.load()
             entry = data["missions"].setdefault(f"{set_key}#{mission_id}", {**BLANK_ENTRY, "seconds": []})
             if outcome in ("clean", "hinted"):
@@ -540,6 +568,8 @@ class _Attempt:
         if command == "hint":
             try:
                 return "", self.hint()
+            except SaveError:
+                raise
             except Exception as error:
                 return "", BROKEN_SET.format(error)
         if command == "check":
@@ -718,7 +748,7 @@ def verify_set(key: str, seeds: Iterable[int] = (1, 2, 3)) -> list[str]:
 
 def _playground(room: Room, rng: random.Random) -> dict:
     folder = ROOT / "tracks" / "linux" / "playground"
-    room.put({str(path.relative_to(folder)): path.read_bytes() for path in folder.rglob("*") if path.is_file()})
+    room.put({str(path.relative_to(folder)): path.read_bytes() for path in sorted(folder.rglob("*")) if path.is_file()})
     return {}
 
 
@@ -753,6 +783,7 @@ def _review_command() -> None:
         print(f"Hôm nay không có nhiệm vụ nào tới hạn ôn. {later}")
         return
     _need_terminal()
+    results.check_writable()
     ensure_image()
     print(f"Lượt ôn {len(missions)} nhiệm vụ. Lệnh trong phòng tập: {', '.join(LAB_COMMANDS)}")
     finished = _keep_terminal(lambda: play(missions, results))
@@ -792,6 +823,7 @@ def _play_command(key: str | None) -> None:
     chosen = load_set(key)
     ensure_image()
     results = Results()
+    results.check_writable()
     passed = results.passed(key)
     todo = [i for i, mission in enumerate(chosen.missions) if mission.id not in passed] or None
     print(f"{chosen.title} ({len(chosen.missions)} nhiệm vụ). Lệnh trong phòng tập: {', '.join(LAB_COMMANDS)}")
@@ -821,13 +853,18 @@ def _keep_terminal(action: Callable[[], bool]) -> bool:
 def _doctor() -> bool:
     ram = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 2**30
     free = shutil.disk_usage(ROOT).free / 2**30
-    docker = shutil.which("docker") is not None and not _docker("info", check=False).returncode
-    print(f"{'✔' if docker else '✘'} Docker" + ("" if docker else ": chưa cài hoặc chưa chạy, xem https://docs.docker.com/engine/install/"))
-    print(f"{'✔' if ram >= 4 else '✘'} RAM {ram:.0f} GB, cần từ 4 GB")
-    print(f"{'✔' if free >= 5 else '✘'} Ổ đĩa còn trống {free:.0f} GB, cần từ 5 GB")
+    enough = ram >= MIN_RAM
+    try:
+        _docker("info")
+        problem = ""
+    except LabError as error:
+        problem = str(error)
+    print(f"✘ Docker: {problem}" if problem else "✔ Docker")
+    print(f"{'✔' if enough else '✘'} RAM {ram:.1f} GB, cần máy từ 4 GB")
+    print(f"{'✔' if free >= 5 else '✘'} Ổ đĩa còn trống {free:.1f} GB, cần từ 5 GB")
     kvm = os.access("/dev/kvm", os.R_OK | os.W_OK)
     print(f"{'✔' if kvm else '-'} KVM" + ("" if kvm else ": chưa dùng được, chỉ cần từ module 11"))
-    return docker and ram >= 4 and free >= 5
+    return not problem and enough and free >= 5
 
 
 def main(argv: list[str] | None = None) -> int:

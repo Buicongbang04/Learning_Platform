@@ -38,7 +38,7 @@ cd shop/du-lieu
 for f in *" ("*").csv"; do cmp -s "$f" "${f% (*}.csv" && rm "$f"; done
 ```
 
-So nội dung, không tin vào tên.
+So nội dung, không tin vào tên hay cỡ tệp: bản khác một chữ số vẫn có cùng số byte.
 
 ## 4. Sửa link gãy
 

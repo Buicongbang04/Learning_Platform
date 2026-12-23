@@ -67,6 +67,12 @@ def check_ten_anh(room, facts, shell):
     _compare(tree(room, "shop/anh"), facts["_can"], "shop/anh")
 
 
+def _one_digit_off(text, rng):
+    """Bản khác đúng một chữ số, cùng độ dài, để so cỡ tệp không phát hiện được."""
+    place = rng.choice([i for i, letter in enumerate(text) if letter.isdigit()])
+    return text[:place] + str((int(text[place]) + rng.randint(1, 9)) % 10) + text[place + 1 :]
+
+
 def setup_ban_trung(room, rng):
     texts = {name: "".join(f"{rng.randint(1, 9999)},{rng.random():.4f}\n" for _ in range(30)) for name in TABLES}
     files, drop = {f"{name}.csv": text for name, text in texts.items()}, []
@@ -74,7 +80,7 @@ def setup_ban_trung(room, rng):
         for number in rng.sample(range(1, 12), rng.randint(2, 4)):
             copy = f"{name} ({number}).csv"
             same = index == 0 or (index > 1 and rng.random() < 0.6)
-            files[copy] = texts[name] if same else texts[name][:-2] + f"{rng.randint(10, 99)}\n"
+            files[copy] = texts[name] if same else _one_digit_off(texts[name], rng)
             drop += [copy] if same else []
     files["doc (ky).txt"] = "Đừng xoá don-hang.csv\n"
     room.put({f"shop/du-lieu/{name}": text for name, text in files.items()})
@@ -135,6 +141,8 @@ def setup_luu_nhat_ky(room, rng):
 def check_luu_nhat_ky(room, facts, shell):
     have = tree(room, "shop")
     packed = {name: value for name, value in _unpack(room, "shop/luu/nhat-ky-cu.tar.gz").items() if value != "d"}
+    if gone := sorted(set(facts["_goi"].values()) - set(packed.values()) - set(have.values())):
+        raise Miss(f"{len(gone)} tệp nhật ký có nội dung không còn trong shop/nhat-ky mà cũng không có trong gói. Có dữ liệu đã mất, gõ redo để làm lại.")
     _compare({name.removeprefix("./"): value for name, value in packed.items()}, facts["_goi"], "nhat-ky-cu.tar.gz", source=False)
     archive = {name: have.pop(name) for name in ("luu", "luu/nhat-ky-cu.tar.gz")}
     if archive["luu"] != "d":

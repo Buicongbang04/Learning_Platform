@@ -12,7 +12,7 @@ ban-trung:
   type: ["cd shop/du-lieu", "for f in *\" (\"*\").csv\"; do cmp -s \"$f\" \"${f% (*}.csv\" && rm \"$f\"; done", "ls"]
   note: "${f% (*} cắt từ dấu cách trước ngoặc tới hết, còn lại tên bản gốc."
   also: [["cd shop/du-lieu", "for g in don-hang khach-hang kho nhap-hang tra-hang gia-ban; do for f in \"$g (\"*; do diff -q \"$g.csv\" \"$f\" > /dev/null && rm \"$f\"; done; done"]]
-  wrong: [["cd shop/du-lieu", "rm *\"(\"*"], ["cd shop/du-lieu", "for f in *\" (\"*\").csv\"; do cmp -s \"$f\" \"${f% (*}.csv\" || rm \"$f\"; done"], ["cd shop/du-lieu", "for f in don-hang*; do cmp -s \"$f\" don-hang.csv && rm \"$f\"; done"]]
+  wrong: [["cd shop/du-lieu", "for f in *\" (\"*\").csv\"; do [ $(wc -c < \"$f\") = $(wc -c < \"${f% (*}.csv\") ] && rm \"$f\"; done"], ["cd shop/du-lieu", "rm *\"(\"*"], ["cd shop/du-lieu", "for f in *\" (\"*\").csv\"; do cmp -s \"$f\" \"${f% (*}.csv\" || rm \"$f\"; done"], ["cd shop/du-lieu", "for f in don-hang*; do cmp -s \"$f\" don-hang.csv && rm \"$f\"; done"]]
 link-gay:
   type: ["cd shop/web/noi-bat", "ls -l", "for l in *; do [ -e \"$l\" ] || ln -sf \"$(find ../../anh -name \"$l\")\" \"$l\"; done", "ls -l"]
   note: "Đứng ngay ở thư mục chứa link thì đường dẫn tương đối mà find in ra đúng luôn cho link. [ -e ] đi theo link nên link gãy bị coi là không có."

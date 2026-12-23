@@ -1,5 +1,6 @@
 """Test linuxkit: phòng tập container, vòng chơi, kết quả. Cần Docker; thiếu thì các test mở phòng tự skip."""
 
+import json
 import os
 import re
 import signal
@@ -436,7 +437,7 @@ def test_expect_text_messages(room):
             linuxkit.expect_text(room, path, "a\nb\n")
 
 
-@pytest.mark.parametrize("content", ["{hỏng", "[]", '{"missions": 3}', '{"missions": {"90/basic/01#tao": {}}}'])
+@pytest.mark.parametrize("content", ["{hỏng", "[]", '{"missions": 3}', '{"missions": {"90/basic/01#tao": {"seconds": 3}}}'])
 def test_broken_results_file_is_set_aside(lab, content, capsys):
     results = linuxkit.Results()
     results.path.parent.mkdir(parents=True)
@@ -445,6 +446,83 @@ def test_broken_results_file_is_set_aside(lab, content, capsys):
     assert results.passed("90/basic/01") == {"tao"}
     assert [p.read_text() for p in results.path.parent.glob("results.json.hong-*")] == [content]
     assert "hỏng" in capsys.readouterr().out
+
+
+def test_old_results_gain_new_fields(lab):
+    results = linuxkit.Results()
+    results.record("90/basic/01", "tao", "clean", 3)
+    data = json.loads(results.path.read_text())
+    del data["missions"]["90/basic/01#tao"]["reveals"]
+    results.path.write_text(json.dumps(data))
+    assert results.passed("90/basic/01") == {"tao"}
+    assert results.load()["missions"]["90/basic/01#tao"]["reveals"] == 0
+
+
+def test_unwritable_results_are_reported(lab):
+    results = linuxkit.Results()
+    results.record("90/basic/01", "tao", "clean", 3)
+    results.path.parent.chmod(0o500)
+    try:
+        for action in (results.check_writable, lambda: results.record("90/basic/01", "vao", "clean", 3)):
+            with pytest.raises(linuxkit.LabError, match="Không ghi được kết quả"):
+                action()
+    finally:
+        results.path.parent.chmod(0o700)
+    assert results.passed("90/basic/01") == {"tao"}
+
+
+def test_full_disk_keeps_old_results(lab, monkeypatch):
+    results = linuxkit.Results()
+    results.record("90/basic/01", "tao", "clean", 3)
+
+    def full(*_, **__):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(Path, "write_text", full)
+    with pytest.raises(linuxkit.LabError, match="No space left"):
+        results.record("90/basic/01", "vao", "clean", 3)
+    assert results.passed("90/basic/01") == {"tao"}
+
+
+def test_sets_are_listed_in_learning_order():
+    keys = list(linuxkit.set_dirs())
+    assert keys[0] == "00/basic/01" and keys[-1].startswith("m")
+    assert keys.index("01/basic/03") < keys.index("01/intermediate/01") < keys.index("01/advanced/01") < keys.index("02/basic/01")
+
+
+def test_playground_order_is_fixed(monkeypatch):
+    class Recorder:
+        def put(self, files):
+            self.names = list(files)
+
+    real, room = Path.rglob, Recorder()
+    monkeypatch.setattr(Path, "rglob", lambda self, pattern: reversed(sorted(real(self, pattern))))
+    linuxkit._playground(room, None)
+    assert room.names == sorted(room.names, key=lambda name: name.split("/"))
+
+
+@pytest.mark.parametrize(
+    "error,message",
+    [
+        ("permission denied while trying to connect to the docker API at unix:///var/run/docker.sock", "nhóm docker"),
+        ("Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?", "chưa chạy"),
+    ],
+)
+def test_docker_problems_are_explained(tmp_path, monkeypatch, capsys, error, message):
+    fake = tmp_path / "docker"
+    fake.write_text(f"#!/bin/sh\necho '{error}' >&2\nexit 1\n")
+    fake.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+    assert linuxkit.main(["prepare"]) == 1
+    assert message in capsys.readouterr().err
+    assert linuxkit.main(["doctor"]) == 1
+    assert message in capsys.readouterr().out
+
+
+def test_doctor_accepts_four_gb_machine(image, monkeypatch, capsys):
+    monkeypatch.setattr(linuxkit.os, "sysconf", lambda name: 4096 if name == "SC_PAGE_SIZE" else int(3.8 * 2**30 / 4096))
+    linuxkit.main(["doctor"])
+    assert "✔ RAM" in capsys.readouterr().out
 
 
 def test_two_writers_keep_both_results(lab):
