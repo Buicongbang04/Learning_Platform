@@ -2,6 +2,7 @@
 
 import os
 import pty
+import re
 import select
 import signal
 import subprocess
@@ -57,11 +58,9 @@ class Terminal:
         os.write(self.fd, line.encode() + b"\n")
 
     def close(self) -> None:
-        try:
+        if self.pid:
             os.kill(self.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-        os.waitpid(self.pid, 0)
+            os.waitpid(self.pid, 0)
         os.close(self.fd)
 
 
@@ -179,3 +178,266 @@ def test_leftovers_and_clean_only_touch_dead_owners(room):
         assert room.run("echo con-song") == "con-song\n"
     finally:
         subprocess.run(["docker", "rm", "-f", name], capture_output=True)
+
+
+MISSIONS = """
+title: Bộ thử
+missions:
+  - id: tao
+    task: "Tạo thư mục <<ten>>."
+    hints: ["Có lệnh tạo thư mục."]
+  - id: ghi
+    task: "Ghi <<so>> vào so.txt."
+    hints: ["Dùng echo.", "Dùng dấu lớn hơn."]
+"""
+SCENE = """
+from linuxkit import Miss, expect_text
+
+
+def setup_tao(room, rng):
+    room.put({"san-co/x": ""})
+    return {"ten": f"kho-{rng.randrange(10**6)}"}
+
+
+def check_tao(room, facts, shell):
+    if not room.exists(facts["ten"]):
+        raise Miss(f"Chưa có {facts['ten']}.")
+
+
+def setup_ghi(room, rng):
+    return {"so": rng.randrange(10**6)}
+
+
+def check_ghi(room, facts, shell):
+    expect_text(room, "so.txt", f"{facts['so']}\\n")
+"""
+SOLUTION = """
+tao: {type: ["mkdir <<ten>>"], note: "Tạo thư mục."}
+ghi: {type: ["echo <<so>> > so.txt"], note: "Ghi đè tệp."}
+"""
+
+
+@pytest.fixture
+def lab(tmp_path, monkeypatch):
+    base = tmp_path / "track" / "modules" / "90-thu"
+    exercise, solution = base / "exercises/basic/01-bo-thu", base / "solutions/basic/01-bo-thu"
+    exercise.mkdir(parents=True)
+    solution.mkdir(parents=True)
+    (exercise / "missions.yaml").write_text(MISSIONS)
+    (exercise / "scene.py").write_text(SCENE)
+    (solution / "solution.yaml").write_text(SOLUTION)
+    monkeypatch.setenv("LINUXKIT_TRACK", str(tmp_path / "track"))
+    monkeypatch.setenv("LINUXKIT_HOME", str(tmp_path / "home"))
+    return exercise
+
+
+class Game(Terminal):
+    def __init__(self, *args):
+        super().__init__([sys.executable, "-m", "linuxkit", "play", *args])
+        self.screen = self.until()
+
+    def do(self, line: str) -> str:
+        self.type(line)
+        self.screen = self.until()
+        return self.screen
+
+    def value(self, pattern: str) -> str:
+        return re.search(pattern, self.screen).group(1)
+
+    def finish(self, line: str, text: str) -> str:
+        os.write(self.fd, line.encode())
+        return self.until(text.encode())
+
+
+@pytest.fixture
+def game(image, lab):
+    games = []
+
+    def start(*args):
+        games.append(Game(*(args or ("90/basic/01",))))
+        return games[-1]
+
+    yield start
+    for one in games:
+        one.close()
+
+
+def test_load_set_and_wrong_key(lab):
+    loaded = linuxkit.load_set("90/basic/01")
+    assert (loaded.key, loaded.title, [m.id for m in loaded.missions]) == ("90/basic/01", "Bộ thử", ["tao", "ghi"])
+    for wrong in ["90/basic/02", "90/basic/1", "linh tinh", "../x"]:
+        with pytest.raises(linuxkit.LabError, match="90/basic/01"):
+            linuxkit.load_set(wrong)
+
+
+def test_same_seed_same_scene(room, lab):
+    mission = linuxkit.load_set("90/basic/01").missions[0]
+    facts = [linuxkit.build_scene(room, "90/basic/01", mission, seed) for seed in ("5", "5", "6")]
+    assert facts[0] == facts[1] != facts[2]
+
+
+def test_play_all_commands(game):
+    g = game()
+    assert "[1/2]" in g.screen and "Bộ thử" in g.screen
+    first = g.value(r"(kho-\d+)")
+    assert first in g.do("task")
+    assert f"Chưa có {first}" in g.do("check")
+    assert "Có lệnh tạo thư mục" in g.do("hint")
+    g.do("redo")
+    second = g.value(r"(kho-\d+)")
+    assert second != first and "[1/2]" in g.screen
+    g.do(f"mkdir {second}")
+    assert "[2/2]" in g.do("check")
+    results = linuxkit.Results()
+    assert results.passed("90/basic/01") == {"tao"}
+    assert "chưa đạt" in g.finish("skip\n", "Còn lại")
+    entry = results.load()["missions"]
+    assert entry["90/basic/01#tao"]["fails"] == 1 and entry["90/basic/01#ghi"]["skips"] == 1
+
+
+def test_finish_set_then_replay_from_start(game):
+    g = game()
+    g.do(f"mkdir {g.value(r'(kho-[0-9]+)')}")
+    g.do("check")
+    g.do(f"echo {g.value(r'Ghi ([0-9]+)')} > so.txt")
+    assert "Run tests" in g.finish("check\n", "Run tests")
+    assert linuxkit.Results().passed("90/basic/01") == {"tao", "ghi"}
+    assert "[1/2]" in game().screen
+
+
+@pytest.mark.parametrize("leave", ["quit\n", "exit\n", "\x04"])
+def test_leave_saves_and_resumes(game, leave):
+    g = game()
+    g.do(f"mkdir {g.value(r'(kho-[0-9]+)')}")
+    g.do("check")
+    g.finish(leave, "Đã lưu")
+    os.waitpid(g.pid, 0)
+    assert not [n for n in rooms() if n.startswith(f"linuxkit-{g.pid}-")]
+    g.pid = None
+    assert "[2/2]" in game().screen
+
+
+def rooms() -> list[str]:
+    out = subprocess.run(["docker", "ps", "-a", "--format", "{{.Names}}"], capture_output=True, text=True, check=True)
+    return out.stdout.split()
+
+
+def test_kill_mid_mission_keeps_earlier_passes(game):
+    g = game()
+    g.do(f"mkdir {g.value(r'(kho-[0-9]+)')}")
+    g.do("check")
+    os.kill(g.pid, signal.SIGKILL)
+    end = time.monotonic() + 5
+    while [n for n in rooms() if n.startswith(f"linuxkit-{g.pid}-")]:
+        assert time.monotonic() < end
+        time.sleep(0.2)
+    assert linuxkit.Results().passed("90/basic/01") == {"tao"}
+
+
+def test_check_survives_deleted_home_and_custom_prompt(game):
+    g = game()
+    g.do("rm -rf ~/* ~/.[a-z]*; mkdir /tmp/xoa; cd /tmp/xoa; rmdir /tmp/xoa")
+    assert "Chưa có" in g.do("check")
+    g.do("set -u; set -o noclobber; IFS=a; PATH=")
+    assert "Chưa có" in g.do("check")
+    os.write(g.fd, b"PS1='>'; unset PROMPT_COMMAND\ncheck\n")
+    g.until("Chưa có".encode())
+    os.write(g.fd, b"redo\n")
+    assert "[1/2]" in g.until("Tạo thư mục".encode())
+
+
+def test_interrupted_command_does_not_block_next(game):
+    g = game()
+    os.write(g.fd, b"check\n\x03")
+    g.until()
+    time.sleep(4)
+    assert "Tạo thư mục" in g.do("task")
+
+
+def test_revealed_is_not_passed(game):
+    g = game()
+    g.do("hint")
+    assert "chưa tính là đạt" in g.screen
+    g.do("hint")
+    g.do(f"mkdir {g.value(r'mkdir (kho-[0-9]+)')}")
+    g.do("check")
+    assert "[2/2]" in g.screen
+    assert linuxkit.Results().passed("90/basic/01") == set()
+
+
+def test_broken_scene_is_not_learners_fault(game, lab):
+    (lab / "scene.py").write_text(SCENE.replace('raise Miss(f"Chưa có {facts[\'ten\']}.")', "raise KeyError('hong')"))
+    g = game()
+    assert "Lỗi của bộ bài" in g.do("check")
+    assert linuxkit.Results().load()["missions"] == {}
+
+
+def test_free_room(image, lab):
+    g = Game()
+    try:
+        assert "Phòng tự do" in g.screen
+        assert "không chấm" in g.do("check")
+        assert "webshop" in g.do("ls")
+    finally:
+        g.close()
+
+
+def test_play_needs_terminal(lab):
+    done = subprocess.run([sys.executable, "-m", "linuxkit", "play", "90/basic/01"], cwd=ROOT, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    assert done.returncode == 1 and "terminal" in done.stderr and "Traceback" not in done.stderr
+
+
+def test_tree(room):
+    room.put({"kho/a b/-x\ny": "1", "kho/z": "1", "tep": "1"})
+    room.run("ln -s z kho/lk; ln -s /khong-co kho/gay; mkdir kho/rong", user="hoc")
+    found = linuxkit.tree(room, "kho")
+    digest = found["z"]
+    assert len(digest) == 32
+    assert found == {"": "d", "a b": "d", "a b/-x\ny": digest, "z": digest, "lk": "-> z", "gay": "-> /khong-co", "rong": "d"}
+    assert linuxkit.tree(room, "tep") == {"": digest}
+    assert linuxkit.tree(room, "khong-co") == {}
+
+
+def test_expect_text_messages(room):
+    room.put({"dung": "a\nb", "rong": "", "dao": "b\na\n", "khac": "a\nc\n", "thieu": "a\n", "crlf": "a\r\nb\r\n", "nhi": b"\xff\x00", "d/x": ""})
+    linuxkit.expect_text(room, "dung", "a\nb\n")
+    cases = {"khong-co": "Không có", "rong": "trống", "dao": "thứ tự", "khac": "Dòng 2", "thieu": "1 dòng", "crlf": "CRLF", "nhi": "văn bản", "d": "thư mục"}
+    for path, words in cases.items():
+        with pytest.raises(linuxkit.Miss, match=words):
+            linuxkit.expect_text(room, path, "a\nb\n")
+
+
+@pytest.mark.parametrize("content", ["{hỏng", "[]", '{"missions": 3}'])
+def test_broken_results_file_is_set_aside(lab, content, capsys):
+    results = linuxkit.Results()
+    results.path.parent.mkdir(parents=True)
+    results.path.write_text(content)
+    results.record("90/basic/01", "tao", "clean", 3)
+    assert results.passed("90/basic/01") == {"tao"}
+    assert [p.read_text() for p in results.path.parent.glob("results.json.hong-*")] == [content]
+    assert "hỏng" in capsys.readouterr().out
+
+
+def test_two_writers_keep_both_results(lab):
+    code = "import linuxkit,sys\nfor i in range(40): linuxkit.Results().record(sys.argv[1], f'm{i}', 'clean', 1)"
+    writers = [subprocess.Popen([sys.executable, "-c", code, key], cwd=ROOT) for key in ("x", "y")]
+    assert [w.wait() for w in writers] == [0, 0]
+    assert len(linuxkit.Results().passed("x")) == len(linuxkit.Results().passed("y")) == 40
+
+
+def test_verify_set_accepts_good_set(image, lab):
+    assert linuxkit.verify_set("90/basic/01", seeds=[1]) == []
+
+
+def test_verify_set_catches_bad_set(image, lab):
+    scene, solution = lab / "scene.py", Path(str(lab).replace("exercises", "solutions")) / "solution.yaml"
+    scene.write_text(SCENE.replace("if not room.exists", "if False and not room.exists"))
+    solution.write_text(SOLUTION.replace("> so.txt", "> sai.txt"))
+    errors = linuxkit.verify_set("90/basic/01", seeds=[1])
+    assert len(errors) == 2
+    assert "tao" in errors[0] and "chưa làm gì" in errors[0]
+    assert "ghi" in errors[1] and "Không có so.txt" in errors[1]
+
+
+def test_sample_set(image):
+    assert linuxkit.verify_set("01/basic/01") == []

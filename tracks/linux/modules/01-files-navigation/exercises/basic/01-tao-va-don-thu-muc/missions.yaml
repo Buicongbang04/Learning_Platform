@@ -1,0 +1,39 @@
+title: Tạo và dọn thư mục
+missions:
+  - id: cay-du-an
+    task: >-
+      Bạn sắp làm trang web cho quán <<quan>>. Tạo thư mục <<quan>>, bên trong có src, docs và anh/<<nam>>
+      (<<nam>> nằm trong anh).
+    hints:
+      - "mkdir tạo được nhiều thư mục trong một lần gõ."
+      - "Mặc định mkdir từ chối khi thư mục cha chưa có. Tìm trong `man mkdir` tuỳ chọn tạo luôn thư mục cha."
+  - id: loat-tep
+    task: >-
+      Trong thư mục <<thu_muc>>, tạo <<so>> tệp trống tên trang-1.html, trang-2.html… tới trang-<<so>>.html.
+      Đừng gõ từng tên.
+    hints:
+      - "touch tạo tệp trống và nhận nhiều tên cùng lúc."
+      - "Bash tự viết ra dãy số từ dạng {1..3}."
+  - id: chep-thu-muc
+    task: >-
+      Trước khi sửa <<goc>>, bạn muốn có bản dự phòng. Chép cả thư mục <<goc>> thành <<goc>>-du-phong, giữ nguyên bản gốc.
+    hints:
+      - "cp mặc định chỉ chép tệp, bỏ qua thư mục."
+      - "Tìm trong `man cp` tuỳ chọn chép đệ quy (recursive)."
+  - id: ten-co-dau-cach
+    task: "Đổi tên tệp \"<<cu>>\" thành <<moi>>."
+    hints:
+      - "Đổi tên và di chuyển là cùng một lệnh."
+      - "Shell tách tham số ở dấu cách. Bọc tên trong dấu nháy để nó là một tham số."
+  - id: don-tep-tam
+    task: >-
+      Thư mục <<thu_muc>> lẫn nhiều tệp tạm. Xoá mọi tệp có đuôi .tmp nằm ngay trong đó, giữ nguyên các tệp khác.
+    hints:
+      - "Dấu * thay cho một đoạn tên bất kỳ."
+      - "Dùng ls với mẫu trước để xem sẽ trúng những tệp nào, rồi mới đổi ls thành rm."
+  - id: di-toi-noi
+    task: >-
+      Đâu đó trong thư mục kho có một thư mục tên <<ten>>. Đi tới đúng thư mục đó rồi gõ check khi đang đứng trong nó.
+    hints:
+      - "ls -R liệt kê cả các tầng bên trong. tree vẽ thành cây."
+      - "Gõ cd kèm đường dẫn đầy đủ từ chỗ đang đứng; phím Tab điền tên giúp bạn."

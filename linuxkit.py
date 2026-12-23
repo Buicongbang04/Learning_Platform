@@ -1,22 +1,45 @@
 """Phòng tập terminal của track Linux: mỗi nhiệm vụ chạy trong một container riêng, chấm bằng trạng thái để lại."""
 
+import argparse
 import base64
+import contextlib
+import difflib
+import fcntl
 import hashlib
+import importlib.util
 import io
 import itertools
+import json
 import os
 import posixpath
+import pty
+import queue
+import random
+import re
+import secrets
+import select
+import shutil
 import subprocess
+import sys
 import tarfile
+import tempfile
+import termios
+import threading
 import time
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
+
+import yaml
 
 ROOT = Path(__file__).resolve().parent
 IMAGE_DIR = ROOT / "setup" / "linux"
 HOME = "/home/hoc"
 LABEL = "linuxkit.pid"
 LAB_COMMANDS = ("task", "check", "hint", "redo", "skip", "quit")
+LEVELS = ("basic", "intermediate", "advanced")
+PROMPT = b"\x1b]133;A\x07"
 MAX_READ = 5 * 1024 * 1024
 READ_ERRORS = {
     3: "Không có {path}.",
@@ -27,6 +50,10 @@ READ_ERRORS = {
 
 class LabError(Exception):
     pass
+
+
+class Miss(LabError):
+    """Nhiệm vụ chưa đạt; nội dung là câu báo cho người học."""
 
 
 @dataclass
@@ -102,8 +129,9 @@ class Room:
         argv += ["--tmpfs", f"{HOME}:rw,exec,nosuid,nodev,size=64m,uid=1000,gid=1000,mode=755"]
         argv += [image_tag(), "/opt/lab/agent", "sudo" if sudo else "user"]
         self.process = subprocess.Popen(
-            argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True
+            argv, bufsize=0, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True
         )
+        self._pending = b""
         if self.process.stdout.readline() != b"ready\n":
             _, error = self.process.communicate()
             raise LabError(f"Không mở được phòng tập: {error.decode(errors='replace').strip()}")
@@ -151,7 +179,7 @@ class Room:
         script = f'[ -e "$1" ] || exit 3; [ -d "$1" ] && exit 4; [ -f "$1" ] || exit 5; head -c {MAX_READ} -- "$1"'
         done = self._exec(script, posixpath.join(HOME, path), check=False)
         if done.returncode in READ_ERRORS:
-            raise LabError(READ_ERRORS[done.returncode].format(path=path))
+            raise Miss(READ_ERRORS[done.returncode].format(path=path))
         if done.returncode:
             raise LabError(done.stderr.decode(errors="replace").strip())
         try:
@@ -159,7 +187,7 @@ class Room:
         except UnicodeDecodeError:
             text = "\0"
         if "\0" in text:
-            raise LabError(f"{path} không phải tệp văn bản UTF-8.")
+            raise Miss(f"{path} không phải tệp văn bản UTF-8.")
         return text
 
     def exists(self, path: str) -> bool:
@@ -168,11 +196,21 @@ class Room:
     def shell_argv(self) -> list[str]:
         return ["docker", "exec", "-it", "-u", "hoc", "-w", HOME, "-e", "TERM=xterm-256color", self.name, "bash", "-l"]
 
-    def request(self) -> tuple[str, Shell]:
-        line = self.process.stdout.readline()
-        if not line:
-            raise LabError("Phòng tập đã đóng.")
-        return _parse_request(line)
+    def request(self, stopped: Callable[[], bool] = lambda: False) -> tuple[str, Shell] | None:
+        """Chờ một lệnh phòng tập. None khi `stopped()` đúng hoặc phòng đã đóng; lệnh rỗng khi yêu cầu bị cắt ngang."""
+        while b"\n" not in self._pending:
+            if stopped():
+                return None
+            if select.select([self.process.stdout], [], [], 0.1)[0]:
+                chunk = os.read(self.process.stdout.fileno(), 65536)
+                if not chunk:
+                    return None
+                self._pending += chunk
+        line, _, self._pending = self._pending.partition(b"\n")
+        try:
+            return _parse_request(line)
+        except ValueError:
+            return "", Shell()
 
     def reply(self, text: str) -> None:
         self._exec("timeout 3 bash -c 'cat > /run/lab/reply'", stdin=(text + "\n").encode(), check=False)
@@ -189,3 +227,455 @@ def clean() -> list[str]:
     for name in names:
         _docker("rm", "-f", name, check=False)
     return names
+
+
+@dataclass
+class Mission:
+    id: str
+    task: str
+    hints: list[str]
+    solution: list[str | dict]
+    note: str
+    setup: Callable[[Room, random.Random], dict]
+    check: Callable[[Room, dict, Shell], None]
+    sudo: bool = False
+
+
+@dataclass
+class MissionSet:
+    key: str
+    title: str
+    missions: list[Mission]
+
+
+def _track() -> Path:
+    return Path(os.environ.get("LINUXKIT_TRACK") or ROOT / "tracks" / "linux")
+
+
+def set_dirs() -> dict[str, tuple[Path, Path]]:
+    """Mọi bộ bài: khoá -> (thư mục bộ bài, thư mục lời giải)."""
+    found = {}
+    for path in sorted(_track().glob("modules/*/exercises/*/*/missions.yaml")):
+        folder = path.parent
+        module, level = folder.parents[2], folder.parent.name
+        found[f"{module.name[:2]}/{level}/{folder.name[:2]}"] = (folder, module / "solutions" / level / folder.name)
+    for path in sorted(_track().glob("capstone/missions/*/missions.yaml")):
+        found[path.parent.name] = (path.parent, _track() / "capstone" / "solutions" / path.parent.name)
+    return found
+
+
+def load_set(key: str) -> MissionSet:
+    sets = set_dirs()
+    if key not in sets:
+        near = difflib.get_close_matches(key, sets, n=3, cutoff=0.5) or list(sets)
+        raise LabError(f"Không có bộ bài '{key}'. Có thể bạn cần: {', '.join(near)}")
+    folder, answers = sets[key]
+    data = yaml.safe_load((folder / "missions.yaml").read_text(encoding="utf-8"))
+    solutions = yaml.safe_load((answers / "solution.yaml").read_text(encoding="utf-8"))
+    spec = importlib.util.spec_from_file_location("linuxkit_scene_" + re.sub(r"\W", "_", key), folder / "scene.py")
+    scene = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(scene)
+    missions = []
+    for item in data["missions"]:
+        name = item["id"].replace("-", "_")
+        solution = solutions[item["id"]]
+        missions.append(
+            Mission(
+                id=item["id"],
+                task=item["task"].strip(),
+                hints=item.get("hints", []),
+                solution=solution["type"],
+                note=solution["note"],
+                setup=getattr(scene, f"setup_{name}"),
+                check=getattr(scene, f"check_{name}"),
+                sudo=data.get("sudo", False),
+            )
+        )
+    return MissionSet(key, data["title"], missions)
+
+
+def fill(text: str, facts: dict) -> str:
+    return re.sub(r"<<(\w+)>>", lambda match: str(facts[match.group(1)]), text)
+
+
+def build_scene(room: Room, key: str, mission: Mission, seed: str) -> dict:
+    return mission.setup(room, random.Random(f"{seed}:{key}:{mission.id}")) or {}
+
+
+def expect_text(room: Room, path: str, expected: str) -> None:
+    """So nội dung một tệp theo dòng; bỏ qua việc thiếu dấu xuống dòng ở cuối tệp."""
+    text = room.read(path)
+    if not text.strip() and expected.strip():
+        raise Miss(f"{path} đang trống.")
+    got, want = text.split("\n"), expected.split("\n")
+    for lines in (got, want):
+        if lines[-1] == "":
+            lines.pop()
+    if got == want:
+        return
+    if [line.removesuffix("\r") for line in got] == want:
+        raise Miss(f"{path} dùng dấu xuống dòng CRLF của Windows, cần LF.")
+    if len(got) != len(want):
+        raise Miss(f"{path} có {len(got)} dòng, chưa đúng số dòng cần có.")
+    if sorted(got) == sorted(want):
+        raise Miss(f"{path} đủ dòng nhưng sai thứ tự.")
+    number = next(i for i, (a, b) in enumerate(zip(got, want), 1) if a != b)
+    raise Miss(f"Dòng {number} của {path} đang là {got[number - 1][:200]!r}, chưa đúng.")
+
+
+def tree(room: Room, path: str) -> dict[str, str]:
+    """Mọi thứ dưới `path`: đường dẫn tương đối -> "d", "-> đích" hoặc mã băm nội dung. Khoá "" là chính `path`."""
+    script = """
+    cd -- "$(dirname -- "$1")" || exit
+    find "./$(basename -- "$1")" -printf '%y\\0%P\\0-> %l\\0'
+    printf 'sums\\0'
+    find "./$(basename -- "$1")" -type f -print0 | xargs -0r md5sum -z
+    """
+    listing, _, sums = room.run(script, posixpath.join(HOME, path), check=False).partition("sums\0")
+    parts = listing.split("\0")[:-1]
+    found = {name: link if kind == "l" else kind for kind, name, link in itertools.batched(parts, 3)}
+    root = "./" + posixpath.basename(path.rstrip("/"))
+    for row in sums.split("\0")[:-1]:
+        digest, name = row.split("  ", 1)
+        found[name.removeprefix(root).lstrip("/")] = digest
+    return found
+
+
+class Results:
+    """Kết quả luyện tập trong một tệp JSON; mỗi lần ghi đều khoá, đọc lại rồi thay tệp."""
+
+    def __init__(self, home: Path | None = None):
+        folder = home or Path(os.environ.get("LINUXKIT_HOME") or ROOT / ".linux-lab")
+        self.path = folder / "results.json"
+
+    def load(self) -> dict:
+        try:
+            data = json.loads(self.path.read_text(encoding="utf-8"))
+            if isinstance(data["missions"], dict):
+                return data
+        except FileNotFoundError:
+            return {"missions": {}}
+        except (ValueError, KeyError, TypeError):
+            pass
+        aside = self.path.with_name(f"{self.path.name}.hong-{time.time_ns()}")
+        self.path.rename(aside)
+        print(f"Tệp kết quả bị hỏng, đã cất sang {aside} và bắt đầu tệp mới.")
+        return {"missions": {}}
+
+    def record(self, set_key: str, mission_id: str, outcome: str, seconds: float) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with open(self.path.with_suffix(".lock"), "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            data = self.load()
+            entry = data["missions"].setdefault(
+                f"{set_key}#{mission_id}", {"passed": None, "fails": 0, "reveals": 0, "skips": 0, "seconds": []}
+            )
+            if outcome in ("clean", "hinted"):
+                entry["passed"] = entry["passed"] or date.today().isoformat()
+                entry["seconds"].append(round(seconds))
+            else:
+                entry[{"failed": "fails", "revealed": "reveals", "skipped": "skips"}[outcome]] += 1
+            temporary = self.path.with_suffix(".tmp")
+            temporary.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+            os.replace(temporary, self.path)
+
+    def passed(self, set_key: str) -> set[str]:
+        missions = self.load()["missions"]
+        return {ref.partition("#")[2] for ref, entry in missions.items() if ref.startswith(f"{set_key}#") and entry["passed"]}
+
+
+def _duration(seconds: float) -> str:
+    minutes, rest = divmod(round(seconds), 60)
+    return f"{minutes} phút {rest} giây" if minutes else f"{rest} giây"
+
+
+def _solution_text(mission: Mission, facts: dict) -> str:
+    lines = [item if isinstance(item, str) else item["show"] for item in mission.solution]
+    return "Lời giải:\n" + "\n".join(f"  {fill(line, facts)}" for line in lines) + f"\n{fill(mission.note, facts)}"
+
+
+class _Attempt:
+    """Một nhiệm vụ đang chơi. Mỗi lần `redo` là một phòng mới, nhưng số gợi ý đã mở thì giữ nguyên."""
+
+    def __init__(self, key: str, mission: Mission, results: Results | None, label: str, seed: str, tty: int | None, watch):
+        self.key, self.mission, self.results, self.label = key, mission, results, label
+        self.seed, self.tty, self.watch = seed, tty, watch
+        self.opened = 0
+
+    def record(self, outcome: str) -> None:
+        if self.results:
+            self.results.record(self.key, self.mission.id, outcome, time.monotonic() - self.started)
+
+    def run(self) -> str:
+        """Trả về next, redo hoặc quit."""
+        for number in itertools.count():
+            self.started = time.monotonic()
+            with Room(sudo=self.mission.sudo) as room:
+                action = self.play_room(room, f"{self.seed}:{number}")
+            if action != "redo":
+                return action
+
+    def play_room(self, room: Room, seed: str) -> str:
+        try:
+            self.facts = build_scene(room, self.key, self.mission, seed)
+            self.task = f"{self.label}{fill(self.mission.task, self.facts)}"
+        except Exception as error:
+            raise LabError(f"Lỗi của bộ bài {self.key}, nhiệm vụ {self.mission.id}: {error!r}") from error
+        print(f"\n{self.task}", flush=True)
+        self.watch("start", self.facts)
+        shell = subprocess.Popen(room.shell_argv(), stdin=self.tty, stdout=self.tty, stderr=self.tty)
+        try:
+            while request := room.request(lambda: shell.poll() is not None):
+                command, state = request
+                action, text = self.handle(room, command, state)
+                if action:
+                    room.close()
+                    shell.wait()
+                    print(text, flush=True)
+                    return action
+                room.reply(text)
+            return "quit"
+        finally:
+            shell.kill()
+            shell.wait()
+
+    def handle(self, room: Room, command: str, state: Shell) -> tuple[str, str]:
+        if command == "task":
+            return "", self.task
+        if command == "hint":
+            return "", self.hint()
+        if command == "check":
+            return self.check(room, state)
+        if command == "redo":
+            return "redo", "Dựng lại nhiệm vụ với dữ liệu mới."
+        if command == "skip":
+            self.record("skipped")
+            return "next", "Bỏ qua, nhiệm vụ này chưa đạt."
+        if command == "quit":
+            return "quit", ""
+        return "", "Lệnh bị cắt ngang, gõ lại nhé."
+
+    def check(self, room: Room, state: Shell) -> tuple[str, str]:
+        try:
+            self.mission.check(room, self.facts, state)
+        except Miss as miss:
+            self.record("failed")
+            self.watch("miss", str(miss))
+            return "", f"✘ {miss}"
+        except Exception as error:
+            self.watch("error", repr(error))
+            return "", f"Lỗi của bộ bài, không phải lỗi của bạn: {error!r}"
+        self.watch("pass", "")
+        took = _duration(time.monotonic() - self.started)
+        if self.opened > len(self.mission.hints):
+            return "next", f"✔ Đúng sau {took}. Vì đã xem lời giải nên nhiệm vụ này chưa tính là đạt."
+        self.record("hinted" if self.opened else "clean")
+        return "next", f"✔ Đạt sau {took}, {f'dùng {self.opened} gợi ý' if self.opened else 'không dùng gợi ý'}."
+
+    def hint(self) -> str:
+        hints = self.mission.hints
+        if not hints:
+            return "Nhiệm vụ này không có gợi ý."
+        self.opened += 1
+        if self.opened > len(hints):
+            if self.opened == len(hints) + 1:
+                self.record("revealed")
+            return _solution_text(self.mission, self.facts)
+        text = f"Gợi ý {self.opened}: {fill(hints[self.opened - 1], self.facts)}"
+        if self.opened == len(hints):
+            text += "\nGõ hint lần nữa để xem lời giải; khi đó nhiệm vụ chưa tính là đạt."
+        return text
+
+
+def play(
+    missions: list[tuple[str, Mission]],
+    results: Results | None,
+    todo: list[int] | None = None,
+    seed: str | None = None,
+    tty: int | None = None,
+    watch: Callable[[str, object], None] = lambda event, data: None,
+) -> bool:
+    """Chơi lần lượt các nhiệm vụ có chỉ số trong `todo` (mặc định là tất cả). Trả về False nếu người học thoát giữa chừng."""
+    for index in range(len(missions)) if todo is None else todo:
+        key, mission = missions[index]
+        label = f"[{index + 1}/{len(missions)}] "
+        if _Attempt(key, mission, results, label, seed or secrets.token_hex(8), tty, watch).run() == "quit":
+            return False
+    return True
+
+
+class _Typist:
+    """Gõ lời giải mẫu vào phòng tập qua terminal giả, như một người học."""
+
+    def __init__(self, key: str, mission: Mission):
+        self.key, self.mission = key, mission
+        self.events: queue.Queue = queue.Queue()
+        self.screen = b""
+        self.error = ""
+
+    def wait_prompt(self, timeout: float = 30) -> None:
+        start, end = len(self.screen), time.monotonic() + timeout
+        while PROMPT not in self.screen[start:]:
+            if not select.select([self.master], [], [], max(0, end - time.monotonic()))[0]:
+                raise LabError("chờ dấu nhắc quá lâu")
+            self.screen += os.read(self.master, 65536)
+
+    def wait_event(self) -> tuple[str, object]:
+        try:
+            return self.events.get(timeout=60)
+        except queue.Empty:
+            raise LabError("không nhận được kết quả chấm") from None
+
+    def drain(self, seconds: float) -> None:
+        end = time.monotonic() + seconds
+        while select.select([self.master], [], [], max(0, end - time.monotonic()))[0]:
+            self.screen += os.read(self.master, 65536)
+
+    def steps(self) -> None:
+        _, facts = self.wait_event()
+        self.wait_prompt()
+        os.write(self.master, b"check\n")
+        event, detail = self.wait_event()
+        if event != "miss":
+            raise LabError("đạt khi chưa làm gì" if event == "pass" else f"bộ chấm lỗi: {detail}")
+        self.wait_prompt()
+        for item in self.mission.solution:
+            keys = fill(item, facts) + "\n" if isinstance(item, str) else fill(item["raw"], facts)
+            os.write(self.master, keys.encode())
+            if keys[-1] in "\r\n":
+                self.wait_prompt()
+            else:
+                self.drain(0.3)
+        os.write(self.master, b"check\n")
+        event, detail = self.wait_event()
+        if event != "pass":
+            screen = self.screen.replace(PROMPT, b"").decode(errors="replace")[-600:]
+            raise LabError(f"lời giải mẫu không đạt: {detail}\n{screen}")
+
+    def drive(self) -> None:
+        try:
+            self.steps()
+        except (LabError, OSError, KeyError) as error:
+            self.error = str(error)
+        finally:
+            os.write(self.master, b"\x03quit\n")
+            self.drain(1)
+
+    def run(self, seed: str) -> str:
+        self.master, slave = pty.openpty()
+        driver = threading.Thread(target=self.drive)
+        driver.start()
+        try:
+            with tempfile.TemporaryDirectory() as home, contextlib.redirect_stdout(io.StringIO()):
+                play([(self.key, self.mission)], Results(Path(home)), None, seed, slave, lambda *event: self.events.put(event))
+        except LabError as error:
+            self.events.put(("error", str(error)))
+            self.error = str(error)
+        finally:
+            driver.join()
+            os.close(slave)
+            os.close(self.master)
+        return self.error
+
+
+def verify_set(key: str, seeds: Iterable[int] = (1, 2, 3)) -> list[str]:
+    """Chơi thật từng nhiệm vụ: chưa làm gì phải trượt, gõ lời giải mẫu phải đạt. Trả về danh sách lỗi."""
+    ensure_image()
+    errors = []
+    for mission in load_set(key).missions:
+        for seed in seeds:
+            if error := _Typist(key, mission).run(str(seed)):
+                errors.append(f"{key}#{mission.id} seed {seed}: {error}")
+    return errors
+
+
+def _playground(room: Room, rng: random.Random) -> dict:
+    folder = ROOT / "tracks" / "linux" / "playground"
+    room.put({str(path.relative_to(folder)): path.read_bytes() for path in folder.rglob("*") if path.is_file()})
+    return {}
+
+
+def _no_grading(room: Room, facts: dict, shell: Shell) -> None:
+    raise Miss("Phòng tự do không chấm. Muốn làm bài: linuxkit play 01/basic/01")
+
+
+def _play_command(key: str | None) -> None:
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        raise LabError("Hãy chạy lệnh này trong một cửa sổ terminal.")
+    if key is None:
+        ensure_image()
+        task = "Phòng tự do: gõ thử thoải mái, máy của bạn không bị ảnh hưởng. Gõ quit để thoát."
+        _keep_terminal(lambda: play([("", Mission("", task, [], [], "", _playground, _no_grading, True))], None))
+        return
+    chosen = load_set(key)
+    ensure_image()
+    results = Results()
+    passed = results.passed(key)
+    todo = [i for i, mission in enumerate(chosen.missions) if mission.id not in passed] or None
+    print(f"{chosen.title} ({len(chosen.missions)} nhiệm vụ). Lệnh trong phòng tập: {', '.join(LAB_COMMANDS)}")
+    finished = _keep_terminal(lambda: play([(key, mission) for mission in chosen.missions], results, todo))
+    missing = [mission.id for mission in chosen.missions if mission.id not in results.passed(key)]
+    command = f"uv run python -m linuxkit play {key}"
+    if not finished:
+        print(f"Đã lưu, đạt {len(chosen.missions) - len(missing)}/{len(chosen.missions)}. Làm tiếp: {command}")
+    elif missing:
+        print(f"Còn lại {len(missing)} nhiệm vụ chưa đạt: {', '.join(missing)}. Làm tiếp: {command}")
+    elif key.startswith("m"):
+        print("Đạt cả milestone. Mở app và đánh dấu hoàn thành milestone này.")
+    else:
+        print("Đạt cả bộ bài. Mở app và bấm Run tests để ghi nhận.")
+
+
+def _keep_terminal(action: Callable[[], bool]) -> bool:
+    saved = termios.tcgetattr(sys.stdin)
+    try:
+        return action()
+    finally:
+        termios.tcsetattr(sys.stdin, termios.TCSADRAIN, saved)
+
+
+def _doctor() -> bool:
+    ram = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 2**30
+    free = shutil.disk_usage(ROOT).free / 2**30
+    docker = shutil.which("docker") is not None and not _docker("info", check=False).returncode
+    print(f"{'✔' if docker else '✘'} Docker" + ("" if docker else ": chưa cài hoặc chưa chạy, xem https://docs.docker.com/engine/install/"))
+    print(f"{'✔' if ram >= 4 else '✘'} RAM {ram:.0f} GB, cần từ 4 GB")
+    print(f"{'✔' if free >= 5 else '✘'} Ổ đĩa còn trống {free:.0f} GB, cần từ 5 GB")
+    kvm = os.access("/dev/kvm", os.R_OK | os.W_OK)
+    print(f"{'✔' if kvm else '-'} KVM" + ("" if kvm else ": chưa dùng được, chỉ cần từ module 11"))
+    return docker and ram >= 4 and free >= 5
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="linuxkit", description="Phòng tập terminal của track Linux")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("doctor", help="kiểm máy có đủ điều kiện không")
+    commands.add_parser("prepare", help="dựng image phòng tập, cần mạng một lần")
+    commands.add_parser("play", help="mở phòng tập").add_argument("set", nargs="?", help="vd. 01/basic/01 hoặc m01; bỏ trống để vào phòng tự do")
+    commands.add_parser("leftovers", help="liệt kê phòng tập còn sót")
+    commands.add_parser("clean", help="dọn phòng tập còn sót")
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "doctor":
+            return 0 if _doctor() else 1
+        if args.command == "prepare":
+            ensure_image()
+            print("Phòng tập đã sẵn sàng.")
+        elif args.command == "play":
+            _play_command(args.set)
+        elif args.command == "leftovers":
+            print("\n".join(leftovers()), end="\n" if leftovers() else "")
+        else:
+            print(f"Đã dọn {len(clean())} phòng tập.")
+    except LabError as error:
+        print(error, file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        return 130
+    return 0
+
+
+if __name__ == "__main__":
+    import linuxkit
+
+    sys.exit(linuxkit.main())
