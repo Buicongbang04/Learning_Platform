@@ -16,6 +16,10 @@ Lý do hay gặp nhất: nó nghe ở `127.0.0.1`. `ss -tln` cho thấy ngay. Đ
 
 24 bit đầu là phần mạng, còn 8 bit cho máy: 256 địa chỉ, 254 máy dùng được. Với `/22`, số thứ ba đi theo nhóm bốn: 4, 5, 6, 7 là một mạng, nên `10.0.5.200` và `10.0.7.10` cùng mạng `10.0.4.0/22`. Trên máy, `ip route get` trả lời luôn: không có `via` là cùng mạng.
 
+## Một máy tự nhiên có địa chỉ `169.254.10.7`. Chuyện gì xảy ra?
+
+Máy được đặt để xin địa chỉ qua DHCP mà không ai trả lời, nên nó tự đặt một địa chỉ chỉ dùng trong mạng đó. Kiểm dây và cổng switch, VLAN, rồi máy chủ DHCP: có chạy không, còn địa chỉ để cấp không. `sudo tcpdump -ni eth0 port 67 or port 68` cho thấy câu hỏi có đi ra và có câu trả lời về không.
+
 ## Máy có hai đường: `10.0.0.0/8 via A` và `10.1.0.0/16 via B`. Gói tới `10.1.2.3` đi đâu?
 
 Qua B. Đường có phần mạng dài nhất thắng, không phụ thuộc thứ tự trong bảng. Metric chỉ dùng để chọn giữa hai đường có cùng mạng.

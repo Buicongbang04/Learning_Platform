@@ -16,7 +16,7 @@ missions:
     hints:
       - "Tạo thư mục trước, rồi mount THIẾT-BỊ THƯ-MỤC."
   - id: gan-mai
-    task: "/dev/vdb1 đang gắn ở /srv/anh, nhưng khởi động lại máy là mất. Làm cho nó tự gắn vào đó mỗi lần khởi động, và không phụ thuộc vào tên vdb."
+    task: "/dev/vdb1 đang gắn ở /srv/anh, nhưng khởi động lại máy là mất. Thêm nó vào /etc/fstab để nó tự gắn vào đó mỗi lần khởi động, và không phụ thuộc vào tên vdb."
     hints:
       - "/etc/fstab: thiết bị, thư mục, loại, tuỳ chọn, 0, 2. Thiết bị viết dạng UUID=…"
       - "Kiểm bằng sudo mount -a và findmnt --verify trước khi khởi động lại: fstab sai có thể khiến máy không lên."

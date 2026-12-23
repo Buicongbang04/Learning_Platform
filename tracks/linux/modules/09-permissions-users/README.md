@@ -257,6 +257,7 @@ Các bẫy:
 | Đổi chủ cả cây | `chown -R lan:kho dir` |
 | Mặc định riêng tư | `umask 077` |
 | Tạo user, thêm vào nhóm | `useradd -m -s /bin/bash lan`, `usermod -aG kho lan` |
+| Tạo tài khoản cho một chương trình, không đăng nhập được | `useradd -r -s /usr/sbin/nologin dichvu` |
 | Khoá, xem trạng thái | `usermod -L lan`, `passwd -S lan` |
 | Tệp của một người | `find / -xdev -user lan` |
 | Tệp mồ côi | `find / -xdev -nouser` |

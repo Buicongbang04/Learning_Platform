@@ -154,10 +154,10 @@ def _build(golden: Path, work: Path, image: Path) -> None:
                 raise RuntimeError(f"quá {BUILD_WAIT // 60} phút chưa xong, thường do mạng chậm. Thử lại lúc khác.") from None
             last = (log.read_text(errors="replace").strip().splitlines() or [""])[-1] if log.exists() else ""
             print(f"  {minutes:.1f} phút: {last[:100]}", flush=True)
-    process.communicate()
-    text = log.read_text(errors="replace")
+    said = process.communicate()[1].decode(errors="replace").strip()
+    text = log.read_text(errors="replace") if log.exists() else said
     if "LINUXKIT-XONG" not in text:
-        raise RuntimeError("máy không cài xong. Cuối nhật ký cài đặt:\n" + "\n".join(text.splitlines()[-30:]))
+        raise RuntimeError("máy không cài xong. Cuối nhật ký cài đặt:\n" + "\n".join([*text.splitlines()[-30:], said]))
     done = work / "xong.qcow2"
     subprocess.run(["qemu-img", "convert", "-O", "qcow2", "-c", str(work / "disk.qcow2"), str(done)], check=True)
     os.replace(done, golden)
@@ -227,11 +227,16 @@ class VmRoom(Room):
         self.dir.mkdir(parents=True)
         self._pending, self._answers, self._calls = b"", b"", itertools.count(1)
         self._console_ready, self._size, self._off = False, "", False
-        self.cold = cold
+        self.cold, self._volatile = cold, ""
         self.process = None
         try:
             _need_disk(self.dir, 1.5)
             self._boot(disks)
+        except RoomLost as error:
+            self.process.kill()
+            said = self.process.communicate()[1].decode(errors="replace").strip()
+            self.close()
+            raise LabError(f"Không mở được máy ảo: {said or error}") from error
         except BaseException:
             self.close()
             raise
@@ -354,6 +359,16 @@ class VmRoom(Room):
     def shell_argv(self, clean: bool = False) -> list[str]:
         return [sys.executable, str(linuxkit.ROOT / "linuxvm.py"), str(self.dir)]
 
+    def settled(self) -> None:
+        """Nhớ xem cảnh có thứ gì chỉ sống tới lần khởi động lại: máy giả lập, dịch vụ tạm của systemd-run."""
+        script = "[ -n \"$(ls /run/netns /run/systemd/transient/*.service 2> /dev/null)\" ] && cat /proc/sys/kernel/random/boot_id || true"
+        self._volatile = "" if self.cold else self.run(script)
+
+    def notice(self) -> str:
+        if self._volatile and self.run("cat /proc/sys/kernel/random/boot_id") != self._volatile:
+            return "Máy đã khởi động lại nên những máy và dịch vụ giả lập của nhiệm vụ này không còn. Gõ redo để làm lại; bộ chấm tự thử việc khởi động lại."
+        return ""
+
     def _hung_up(self) -> bool:
         """QEMU đã đóng cổng điều khiển, tức là máy ảo đã tắt."""
         with contextlib.suppress(OSError):
@@ -361,7 +376,7 @@ class VmRoom(Room):
         return True
 
     def ended(self) -> str:
-        return "Máy ảo đã tắt nên phòng tập đóng lại. Làm lại nhiệm vụ này: gõ lệnh play lần nữa." if self._off else ""
+        return "Máy ảo đã tắt nên phòng tập đóng lại. Làm lại nhiệm vụ này: gõ lệnh play lần nữa." if self._off or self._hung_up() else ""
 
     def follow_console(self) -> bool:
         """Mở shell của người học khi console đã nối, và giữ cỡ màn hình trong máy ảo khớp với terminal thật."""

@@ -90,7 +90,8 @@ def check_vao_bang_khoa(room, facts, shell):
         return
     script = 'cd; ssh -G kho | sed -n "s/^identityfile //p" | while read -r f; do f="${f/#\\~/$HOME}"; [ -f "$f" ] || continue; ssh-keygen -y -P "" -f "$f" > /dev/null 2>&1 || cut -d" " -f2 "$f.pub" 2> /dev/null; done; true'
     locked = room.run(script, user="hoc").split()
-    if any(key in allowed for key in locked):
+    strict = room.run('cd "$1/home/hoc" && find . .ssh .ssh/authorized_keys -maxdepth 0 -perm /022 | wc -l', FAR).strip() == "0"
+    if strict and any(key in allowed for key in locked):
         return
     raise Miss(f"Thử ssh kho mà không gõ mật khẩu: {text.splitlines()[-1] if text else 'không vào được'}")
 

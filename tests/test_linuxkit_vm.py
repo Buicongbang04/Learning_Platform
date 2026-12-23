@@ -178,7 +178,7 @@ def test_reboot_keeps_the_room(game):
     name = g.screen.split("Tạo thư mục ")[1].split(".")[0]
     g.do(f"mkdir {name}; sync")
     g.type("sudo reboot")
-    time.sleep(1)
+    g.until(b"GNU GRUB", timeout=60)
     g.until(timeout=60)
     assert "[2/2]" in g.do("check", timeout=90)
 
@@ -210,7 +210,7 @@ def test_rescue_from_broken_fstab(game):
     g.until()
     g.do("sed -i /khong-co/d /etc/fstab")
     g.type("reboot")
-    time.sleep(1)
+    g.until(b"GNU GRUB", timeout=60)
     g.until(timeout=60)
     assert "Chưa có" in g.do("check")
 
@@ -303,3 +303,29 @@ def test_full_disk_is_reported(tmp_path, monkeypatch):
     monkeypatch.setattr(linuxvm.shutil, "disk_usage", lambda _: linuxvm.shutil._ntuple_diskusage(10, 10, 0))
     with pytest.raises(linuxkit.LabError, match="Ổ đĩa"):
         linuxvm.VmRoom()
+
+
+def test_reboot_that_loses_simulated_machines_is_explained(lab, game):
+    scene = lab / "scene.py"
+    scene.write_text(SCENE.replace("def setup_tao(room, rng):\n", "def setup_tao(room, rng):\n    room.run('ip netns add kho')\n"))
+    g = game()
+    g.type("sudo reboot")
+    g.until(b"GNU GRUB", timeout=60)
+    g.until(timeout=60)
+    assert "Gõ redo" in g.do("check", timeout=60)
+
+
+def test_poweroff_while_checking_ends_the_play(lab, game):
+    (lab / "scene.py").write_text(SCENE.replace("def check_tao(room, facts, shell):\n", "def check_tao(room, facts, shell):\n    room.run('systemctl poweroff --force; sleep 30')\n"))
+    g = game()
+    g.type("check")
+    g.until("Làm lại nhiệm vụ này".encode(), timeout=90)
+
+
+def test_qemu_error_is_shown(tmp_path, monkeypatch):
+    monkeypatch.setenv("LINUXKIT_HOME", str(tmp_path))
+    monkeypatch.setattr(linuxvm, "_need_memory", lambda *_: None)
+    monkeypatch.setattr(linuxvm, "MEMORY_MB", 10**9)
+    with pytest.raises(linuxkit.LabError, match="Không mở được máy ảo: .*(memory|RAM)"):
+        linuxvm.VmRoom()
+    assert not list((tmp_path / "vm").iterdir())

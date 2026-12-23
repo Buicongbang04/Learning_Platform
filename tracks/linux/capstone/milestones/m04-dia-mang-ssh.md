@@ -22,7 +22,7 @@ Có năm việc, mỗi việc một máy ảo. Đề đầy đủ hiện trong p
 4. **Đặt tường lửa** cho hai mạng, sống qua khởi động lại.
 5. **Giữ một bản sao giống hệt** trên máy khác.
 
-Trong phòng tường lửa có các máy `kho`, `quay` (trong nhà) và `khach` (bên ngoài). Thử từ phía chúng: `sudo ip netns exec khach nc -vz -w 2 ĐỊA-CHỈ CỔNG`.
+Các máy khác được giả lập, khởi động lại máy ảo là chúng biến mất: đừng `reboot`, bộ chấm tự thử việc đó. Trong phòng tường lửa có các máy `kho`, `quay` (trong nhà) và `khach` (bên ngoài). Thử từ phía chúng: `sudo ip netns exec khach nc -vz -w 2 ĐỊA-CHỈ CỔNG`.
 
 Không có gợi ý. Kẹt thì mở lại bảng tra nhanh của [module 12](../../modules/12-disks-boot/README.md) và [module 13](../../modules/13-networking-remote/README.md).
 
