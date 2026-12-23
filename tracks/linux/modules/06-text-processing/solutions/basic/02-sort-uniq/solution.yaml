@@ -1,0 +1,30 @@
+cot-so:
+  type: ["sort -t, -k2,2nr ton.csv > kq.csv"]
+  note: "-k2 không có điểm cuối nghĩa là từ cột 2 tới hết dòng. Viết -k2,2 cho đúng một cột."
+  also: [["sort -t ',' -k 2 -n -r ton.csv > kq.csv"], ["sort -t, -k2,2n ton.csv | tac > kq.csv"]]
+  wrong: [["sort -t, -k2,2r ton.csv > kq.csv"], ["sort -nr ton.csv > kq.csv"], ["sort -t, -k2,2n ton.csv > kq.csv"]]
+hai-cot:
+  type: ["sort -k1,1 -k3,3nr diem.txt > kq.txt"]
+  note: "Mặc định sort tách cột ở khoảng trắng nên không cần -t."
+  also: [["sort -k3,3nr diem.txt | sort -s -k1,1 > kq.txt"]]
+  wrong: [["sort -k1,1 -k3,3r diem.txt > kq.txt"], ["sort -k3,3nr -k1,1 diem.txt > kq.txt"], ["sort diem.txt > kq.txt"]]
+dung-luong:
+  type: ["sort -hr du.txt | head -3 > kq.txt"]
+  note: "Cặp hay dùng: du -h | sort -h. Với -n thì 900K lớn hơn 3G."
+  also: [["sort -h du.txt | tail -3 | tac > kq.txt"]]
+  wrong: [["sort -nr du.txt | head -3 > kq.txt"], ["sort -h du.txt | tail -3 > kq.txt"], ["sort -r du.txt | head -3 > kq.txt"]]
+bi-lap:
+  type: ["sort the.txt | uniq -d > lap.txt"]
+  note: "uniq -c rồi nhìn số cũng được, nhưng -d cho ra danh sách dùng tiếp được."
+  also: [["sort the.txt | uniq -c | grep -v '^ *1 ' | sed 's/^ *[0-9]* //' > lap.txt"]]
+  wrong: [["uniq -d the.txt > lap.txt"], ["sort the.txt | uniq -D > lap.txt"], ["sort -u the.txt > lap.txt"]]
+mot-lan:
+  type: ["sort vao-ra.txt | uniq -u > con-lai.txt"]
+  note: "uniq không có tuỳ chọn thì in mỗi tên một lần, kể cả tên đã lặp. -u mới chỉ in tên không lặp."
+  also: [["sort vao-ra.txt | uniq -c | grep '^ *1 ' | sed 's/^ *1 //' > con-lai.txt"]]
+  wrong: [["sort vao-ra.txt | uniq > con-lai.txt"], ["sort -u vao-ra.txt > con-lai.txt"], ["sort vao-ra.txt | uniq -d > con-lai.txt"]]
+dem-loai:
+  type: ["cut -d, -f2 ban.csv | sort | uniq -c | sort -nr > loai.txt"]
+  note: "Sắp xếp hai lần với hai mục đích khác nhau: lần đầu để gom, lần sau để xếp hạng."
+  also: [["cut -d, -f2 ban.csv | sort | uniq -c | sort -n | tac > loai.txt"]]
+  wrong: [["cut -d, -f2 ban.csv | uniq -c | sort -nr > loai.txt"], ["sort -t, -k2,2 ban.csv | uniq -c | sort -nr > loai.txt"], ["cut -d, -f2 ban.csv | sort | uniq -c > loai.txt"]]

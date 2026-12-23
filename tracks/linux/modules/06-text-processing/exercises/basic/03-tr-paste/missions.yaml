@@ -1,0 +1,32 @@
+title: "Đổi ký tự và ghép cột"
+missions:
+  - id: windows
+    task: "Tệp ds.txt được gửi từ máy Windows nên cuối mỗi dòng có thêm một ký tự lạ. cat -A ds.txt cho thấy nó. Bỏ ký tự đó đi, kết quả vẫn nằm trong ds.txt."
+    hints:
+      - "cat -A in ^M cho ký tự \\r. tr -d xoá mọi ký tự được nêu."
+      - "Ghi thẳng đè lên tệp đang đọc sẽ làm mất nội dung. Ghi ra tệp khác rồi mv."
+  - id: chu-hoa
+    task: "Tệp ma.txt có các mã viết lẫn hoa thường. Ghi vào hoa.txt cùng các mã đó, viết hoa hết."
+    hints:
+      - "tr 'a-z' 'A-Z' đổi từng ký tự ở tập đầu thành ký tự cùng vị trí ở tập sau."
+  - id: canh-cot
+    task: "Tệp bang.txt có ba cột được canh bằng nhiều dấu cách. Ghi vào bang.csv cùng dữ liệu, mỗi hai cột cách nhau đúng một dấu phẩy."
+    hints:
+      - "tr -s ' ' nén nhiều dấu cách liền nhau thành một. Có thể vừa đổi vừa nén."
+  - id: ghep-cot
+    task: "Tệp ten.txt và gia.txt có cùng số dòng, dòng nào ứng với dòng đó. Ghi vào bang-gia.csv dạng tên,giá."
+    hints:
+      - "paste ghép các tệp theo từng dòng. -d chọn dấu ngăn cách."
+  - id: mot-dong
+    task: "Tệp email.txt có mỗi dòng một địa chỉ. Ghi vào gui.txt tất cả trên một dòng, cách nhau bằng dấu phẩy, không thừa dấu phẩy ở cuối."
+    hints:
+      - "paste -s ghép các dòng của cùng một tệp lại."
+  - id: bo-tab
+    task: "Tệp chinh.py thụt đầu dòng bằng Tab. Ghi vào sach.py cùng nội dung, mỗi Tab đầu dòng thay bằng bốn dấu cách."
+    hints:
+      - "expand đổi Tab thành dấu cách, mặc định mỗi Tab rộng 8 cột. Tìm tuỳ chọn đổi độ rộng."
+  - id: tu-nhieu-nhat
+    task: "Tệp bai.txt là một đoạn văn không dấu, có cả chữ hoa, dấu chấm, dấu phẩy. Ghi vào tu.txt từ xuất hiện nhiều nhất, viết thường, không phân biệt hoa thường."
+    hints:
+      - "Đưa mỗi từ xuống một dòng rồi dùng bộ sort | uniq -c | sort."
+      - "tr -cs 'a-zA-Z' '\\n': -c là mọi ký tự không thuộc tập, -s nén liền nhau."

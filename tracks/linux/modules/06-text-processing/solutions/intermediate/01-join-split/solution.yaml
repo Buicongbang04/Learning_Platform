@@ -1,0 +1,30 @@
+noi-bang:
+  type: ["join -t, <(sort khach.csv) <(sort diem.csv) > kq.csv"]
+  note: "Khoá mặc định là cột 1 của cả hai tệp. Khoá ở cột khác thì dùng -1 và -2."
+  also: [["sort khach.csv > /tmp/k; sort diem.csv > /tmp/d; join -t , /tmp/k /tmp/d > kq.csv"], ["join -t, <(sort -t, -k1,1 khach.csv) <(sort -t, -k1,1 diem.csv) > kq.csv"]]
+  wrong: [["join -t, khach.csv diem.csv > kq.csv"], ["join <(sort khach.csv) <(sort diem.csv) > kq.csv"], ["paste -d, <(sort khach.csv) <(sort diem.csv) > kq.csv"]]
+mo-coi:
+  type: ["join -t, -v 1 <(sort don.csv) <(sort khach.csv) | cut -d, -f1 | sort -u > mo-coi.txt"]
+  note: "Một khách ma có thể có nhiều đơn, nên cần sort -u ở cuối."
+  also: [["comm -23 <(cut -d, -f1 don.csv | sort -u) <(cut -d, -f1 khach.csv | sort) > mo-coi.txt"]]
+  wrong: [["join -t, -v 1 <(sort don.csv) <(sort khach.csv) | cut -d, -f1 > mo-coi.txt"], ["join -t, -v 2 <(sort don.csv) <(sort khach.csv) | cut -d, -f1 | sort -u > mo-coi.txt"], ["join -t, <(sort don.csv) <(sort khach.csv) | cut -d, -f1 | sort -u > mo-coi.txt"]]
+giu-het:
+  type: ["join -t, -a 1 -e 0 -o 0,1.2,2.2 <(sort khach.csv) <(sort diem.csv) > kq.csv"]
+  note: "Trong SQL đây là LEFT JOIN kèm COALESCE."
+  also: [["{ join -t, <(sort khach.csv) <(sort diem.csv); join -t, -v1 <(sort khach.csv) <(sort diem.csv) | sed 's/$/,0/'; } | sort > kq.csv"]]
+  wrong: [["join -t, <(sort khach.csv) <(sort diem.csv) > kq.csv"], ["join -t, -a 1 -e 0 <(sort khach.csv) <(sort diem.csv) > kq.csv"]]
+chia-dong:
+  type: ["split -l <<so>> lon.csv phan/lon-", "wc -l phan/*"]
+  note: "Đuôi aa, ab, ac xếp đúng thứ tự chữ cái nên cat phan/* ráp lại đúng."
+  also: [["cd phan", "split -d -a 3 -l <<so>> ../lon.csv"], ["split -n l/8 lon.csv phan/x"]]
+  wrong: [["split lon.csv phan/lon-"], ["split -l <<so>> lon.csv"], ["head -n <<so>> lon.csv > phan/a"]]
+rap-lai:
+  type: ["cat manh/* > phim.bin", "md5sum -c phim.md5"]
+  note: "Glob xếp theo tên. Đừng dùng ls -t: giờ sửa của các mảnh không theo thứ tự."
+  also: [["for f in manh/*; do cat \"$f\"; done > phim.bin"]]
+  wrong: [["cat $(ls -t manh/*) > phim.bin"], ["cat manh/*0* > phim.bin"]]
+chia-co:
+  type: ["split -b <<co>>K -d sao-luu.bin gui/p-", "ls -l gui"]
+  note: "-a 3 cho đuôi ba chữ số khi có hơn 100 mảnh. 100K là 102400 byte, 100KB là 100000 byte."
+  also: [["split --bytes=$((<<co>> * 1024)) --numeric-suffixes sao-luu.bin gui/p-"]]
+  wrong: [["split -b <<co>>K sao-luu.bin gui/p-"], ["split -b <<co>> -d -a 6 sao-luu.bin gui/p-"], ["split -l <<co>> -d sao-luu.bin gui/p-"]]

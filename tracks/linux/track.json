@@ -82,6 +82,19 @@
         "gzip, xz, zip",
         "Kiểm gói"
       ]
+    },
+    {
+      "id": "06-text-processing",
+      "title": "Xử lý văn bản",
+      "summary": "Lấy dòng và cột, xếp, đếm, đổi ký tự, ghép tệp, nối hai bảng theo khoá, chia tệp lớn rồi ráp lại.",
+      "topics": [
+        "head, tail, wc, nl",
+        "cut",
+        "sort, uniq",
+        "tr, paste, expand",
+        "join",
+        "split"
+      ]
     }
   ],
   "capstone": {

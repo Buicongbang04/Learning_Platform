@@ -1,0 +1,30 @@
+hai-cot:
+  type: ["head -3 don.csv", "cut -d, -f<<a>>,<<b>> don.csv > kq.csv"]
+  note: "cut luôn in cột theo thứ tự trong tệp: -f3,1 cho kết quả giống -f1,3. Muốn đảo cột thì dùng awk."
+  also: [["paste -d, <(cut -d, -f<<a>> don.csv) <(cut -d, -f<<b>> don.csv) > kq.csv"], ["awk -F, '{print $<<a>> \",\" $<<b>>}' don.csv > kq.csv"]]
+  wrong: [["cut -d, -f<<a>>-<<b>> don.csv > kq.csv"], ["cut -f<<a>>,<<b>> don.csv > kq.csv"], ["tail -n +2 don.csv | cut -d, -f<<a>>,<<b>> > kq.csv"]]
+giua-tep:
+  type: ["head -n <<den>> truyen.txt | tail -n +<<tu>> > doan.txt"]
+  note: "sed -n '40,60p' tệp làm việc này trong một lệnh, học ở module 07."
+  also: [["sed -n '<<tu>>,<<den>>p' truyen.txt > doan.txt"], ["tail -n +<<tu>> truyen.txt | head -n $((<<den>> - <<tu>> + 1)) > doan.txt"]]
+  wrong: [["head -n <<den>> truyen.txt | tail -n <<tu>> > doan.txt"], ["tail -n +<<tu>> truyen.txt | head -n $((<<den>> - <<tu>>)) > doan.txt"]]
+bo-dau-cuoi:
+  type: ["tail -n +2 bao-cao.csv | head -n -1 > ruot.csv"]
+  note: "tail -n +2 nghĩa là bắt đầu từ dòng 2, tức bỏ một dòng."
+  also: [["sed '1d;$d' bao-cao.csv > ruot.csv"], ["grep '^quay-' bao-cao.csv > ruot.csv"]]
+  wrong: [["tail -n +1 bao-cao.csv | head -n -1 > ruot.csv"], ["tail -n +2 bao-cao.csv > ruot.csv"]]
+vi-tri:
+  type: ["cut -c<<tu>>-<<den>> ma-vach.txt > kho.txt"]
+  note: "Với chữ có dấu, cut -c trên Debian đếm byte chứ không đếm chữ, nên có thể cắt đôi một chữ."
+  also: [["while read -r x; do echo \"${x:<<tu>>-1:<<den>>-<<tu>>+1}\"; done < ma-vach.txt > kho.txt"]]
+  wrong: [["cut -c<<tu>>,<<den>> ma-vach.txt > kho.txt"], ["cut -c<<tu>>- ma-vach.txt > kho.txt"]]
+phan-cuoi:
+  type: ["rev duong-dan.txt | cut -d/ -f1 | rev > ten.txt"]
+  note: "basename -a cũng làm được, nhưng phải đưa tên qua xargs -d '\\n'."
+  also: [["xargs -d '\\n' basename -a < duong-dan.txt > ten.txt"], ["sed 's,.*/,,' duong-dan.txt > ten.txt"], ["while read -r p; do echo \"${p##*/}\"; done < duong-dan.txt > ten.txt"]]
+  wrong: [["cut -d/ -f2 duong-dan.txt > ten.txt"], ["cut -d/ -f2- duong-dan.txt > ten.txt"], ["for p in $(cat duong-dan.txt); do basename $p; done > ten.txt"]]
+danh-so:
+  type: ["nl -ba tho.txt > danh-so.txt"]
+  note: "cat -n cũng đánh số mọi dòng. nl hơn ở chỗ chỉnh được dạng số và dấu ngăn cách."
+  also: [["cat -n tho.txt > danh-so.txt"]]
+  wrong: [["nl tho.txt > danh-so.txt"], ["cat -b tho.txt > danh-so.txt"]]

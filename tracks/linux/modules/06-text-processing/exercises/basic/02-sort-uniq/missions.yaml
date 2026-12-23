@@ -1,0 +1,29 @@
+title: "Sắp xếp và đếm"
+missions:
+  - id: cot-so
+    task: "Tệp ton.csv có hai cột: tên sách và số lượng. Ghi vào kq.csv các dòng xếp theo số lượng, lớn nhất đứng đầu."
+    hints:
+      - "sort -t',' chọn dấu ngăn cách, -k2,2 xếp theo cột 2."
+      - "-n so theo số, -r đảo ngược. Viết gộp được: -k2,2nr."
+  - id: hai-cot
+    task: "Tệp diem.txt có ba cột cách nhau bằng dấu cách: lớp, tên, điểm. Ghi vào kq.txt các dòng xếp theo lớp (A trước), trong cùng lớp thì điểm cao đứng trước."
+    hints:
+      - "sort nhận nhiều -k, khoá viết trước quan trọng hơn."
+      - "Mỗi khoá có kiểu so riêng: -k1,1 -k3,3nr."
+  - id: dung-luong
+    task: "Tệp du.txt là kết quả của du -h: dung lượng, rồi tên thư mục. Ghi vào kq.txt ba dòng nặng nhất, nặng nhất đứng đầu."
+    hints:
+      - "sort có kiểu so hiểu được 900K, 1.2M, 3G. Xem sort --help, tìm human."
+  - id: bi-lap
+    task: "Tệp the.txt ghi mã thẻ, mỗi dòng một mã, có mã bị nhập nhiều lần. Ghi vào lap.txt các mã xuất hiện từ hai lần trở lên, mỗi mã một dòng, xếp theo sort."
+    hints:
+      - "uniq chỉ thấy dòng trùng khi chúng nằm cạnh nhau."
+      - "uniq -d chỉ in những dòng có lặp."
+  - id: mot-lan
+    task: "Tệp vao-ra.txt ghi tên mỗi lần quẹt thẻ, vào một lần, ra một lần. Ai chỉ có một lần quẹt là còn ở trong toà nhà. Ghi tên những người đó vào con-lai.txt, xếp theo sort."
+    hints:
+      - "uniq -u chỉ in những dòng không lặp."
+  - id: dem-loai
+    task: "Tệp ban.csv có các cột mã, loại, giá. Ghi vào loai.txt mỗi loại một dòng gồm số lần và tên loại, loại nhiều nhất đứng đầu."
+    hints:
+      - "Cắt lấy cột loại trước, rồi dùng bộ sort | uniq -c | sort."

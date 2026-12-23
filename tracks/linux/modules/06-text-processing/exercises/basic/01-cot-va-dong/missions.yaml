@@ -1,0 +1,28 @@
+title: "Lấy đúng cột, đúng dòng"
+missions:
+  - id: hai-cot
+    task: "Tệp don.csv có các cột mã, khách, thành phố, số tiền, ngăn cách bằng dấu phẩy. Ghi vào kq.csv cột <<a>> và cột <<b>>, vẫn ngăn cách bằng dấu phẩy, giữ mọi dòng kể cả dòng tiêu đề."
+    hints:
+      - "cut -d',' chọn dấu ngăn cách, -f chọn cột. -f nhận nhiều cột: -f1,3 hoặc -f2-4."
+  - id: giua-tep
+    task: "Ghi vào doan.txt các dòng từ <<tu>> tới <<den>> của truyen.txt."
+    hints:
+      - "head -n N lấy N dòng đầu. tail -n +N lấy từ dòng N trở đi."
+      - "Cắt phần cuối trước bằng head, rồi cắt phần đầu bằng tail."
+  - id: bo-dau-cuoi
+    task: "Tệp bao-cao.csv có dòng đầu là tiêu đề, dòng cuối là dòng tổng. Ghi vào ruot.csv phần còn lại."
+    hints:
+      - "head -n -1 in tất cả trừ dòng cuối."
+  - id: vi-tri
+    task: "Mỗi dòng của ma-vach.txt là một mã liền nhau, trong đó ký tự <<tu>> tới <<den>> là mã kho. Ghi mã kho của từng dòng vào kho.txt, giữ thứ tự."
+    hints:
+      - "cut -c chọn theo vị trí ký tự, đếm từ 1."
+  - id: phan-cuoi
+    task: "Mỗi dòng của duong-dan.txt là một đường dẫn, sâu nông khác nhau. Ghi vào ten.txt phần sau dấu / cuối cùng của từng dòng, giữ thứ tự."
+    hints:
+      - "cut chỉ đếm cột từ trái sang. Lệnh rev đảo ngược từng dòng."
+      - "Đảo, lấy cột 1, rồi đảo lại."
+  - id: danh-so
+    task: "Ghi vào danh-so.txt nội dung của tho.txt, mỗi dòng có số thứ tự đứng trước. Dòng trống cũng phải được đánh số."
+    hints:
+      - "nl đánh số dòng nhưng mặc định bỏ qua dòng trống. Tìm trong nl --help cách đánh số mọi dòng."
