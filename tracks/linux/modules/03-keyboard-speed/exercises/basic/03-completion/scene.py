@@ -86,6 +86,6 @@ def setup_tuy_chon_dai(room, rng):
 
 
 def check_tuy_chon_dai(room, facts, shell):
-    answer = room.read("tra-loi.txt").strip().split("=")[0]
+    answer = room.read("tra-loi.txt").strip().removeprefix(facts["lenh"]).strip().split("=")[0]
     if answer != facts["_dung"]:
         raise Miss(f"{answer[:80]!r} không phải tên đầy đủ của tuỳ chọn đó.")

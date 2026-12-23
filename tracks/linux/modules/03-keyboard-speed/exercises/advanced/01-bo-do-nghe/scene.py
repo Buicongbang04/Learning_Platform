@@ -103,9 +103,9 @@ def check_di_va_nhin(room, facts, shell):
     out = fresh_shell(room, "cd /tmp/thu; cdl khong-co 2> /dev/null; echo \"ma=$?\"; pwd").strip().split("\n")
     if out[-1] != "/tmp/thu":
         raise Miss("cdl với thư mục không tồn tại vẫn đổi chỗ đứng.")
-    if len(out) > 2:
+    if any("co-san" in line for line in out):
         raise Miss("cdl với thư mục không tồn tại vẫn liệt kê.")
-    if out[0] == "ma=0":
+    if out[-2] == "ma=0":
         raise Miss("cdl với thư mục không tồn tại có exit code 0.")
 
 
@@ -115,7 +115,7 @@ def setup_dau_nhac(room, rng):
 
 
 def check_dau_nhac(room, facts, shell):
-    expect_kept(room, ".bashrc", facts["_truoc"])
+    expect_kept(room, ".bashrc", facts["_truoc"], editable="PS1=")
     got = fresh_shell(room, "cd /usr/bin; printf '%s\\n' \"${PS1@P}\"").rstrip("\n").replace("\x01", "").replace("\x02", "")
     if got != facts["_vi_du"]:
         raise Miss(f"Shell mới, đứng ở /usr/bin, có dấu nhắc {got!r}.")

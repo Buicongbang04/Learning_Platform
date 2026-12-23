@@ -21,7 +21,7 @@ Cùng lúc. Kernel giữ một vùng đệm có hạn giữa hai lệnh: đầy 
 
 ## Exit code của một pipe là gì? Trong script nên làm gì với nó?
 
-Mặc định là mã của lệnh cuối, nên `tải | giải-nén | sort` có thể báo thành công dù việc tải hỏng. Bật `set -o pipefail` để pipe trả về mã khác 0 cuối cùng tính từ phải sang. Cần biết lệnh nào hỏng thì đọc `PIPESTATUS` ngay sau pipe.
+Mặc định là mã của lệnh cuối, nên `tải | giải-nén | sort` có thể báo thành công dù việc tải hỏng. Bật `set -o pipefail` để pipe trả về mã của lệnh hỏng nằm gần cuối nhất. Cần biết lệnh nào hỏng thì đọc `PIPESTATUS` ngay sau pipe.
 
 Lưu ý `pipefail` với `head`: lệnh phía trước có thể chết vì SIGPIPE với mã 141, và đó không phải lỗi.
 

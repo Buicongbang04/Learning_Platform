@@ -103,7 +103,7 @@ Shell giữ lịch sử trong bộ nhớ và ghi vào `~/.bash_history` khi đó
 | `HISTSIZE`, `HISTFILESIZE` | Số lệnh giữ trong bộ nhớ, trong tệp |
 | `HISTCONTROL=ignoreboth` | Bỏ lệnh trùng liền kề và lệnh **bắt đầu bằng dấu cách** |
 | `HISTTIMEFORMAT='%F %T '` | `history` in kèm ngày giờ |
-| `shopt -s histappend` | Nối vào tệp thay vì ghi đè |
+| `shopt -s histappend` | Luôn nối vào tệp khi đóng shell (Debian đã bật) |
 
 Debian đặt sẵn `ignoreboth`. Vì vậy thêm một dấu cách phía trước là lệnh không vào lịch sử, hữu ích khi buộc phải gõ mật khẩu hay khoá. Lỡ gõ rồi thì `history -d SỐ`.
 
@@ -118,8 +118,8 @@ Debian đặt sẵn `ignoreboth`. Vì vậy thêm một dấu cách phía trư�
 | Sau `--` của lệnh quen | Tuỳ chọn, nhờ gói `bash-completion` |
 
 - **Một khả năng**: Tab điền hết và thêm dấu cách (hoặc dấu `/` nếu là thư mục).
-- **Nhiều khả năng**: Tab điền tới chỗ còn chắc chắn. Bấm lần nữa để xem danh sách, gõ thêm một hai chữ, Tab tiếp.
-- **Bấm hai lần vẫn không có gì**: không có tên nào như vậy. Bạn gõ sai từ trước đó.
+- **Nhiều khả năng**: Tab điền tới chỗ còn chắc chắn. Bấm thêm hai lần để xem danh sách, gõ thêm một hai chữ, Tab tiếp.
+- **Bấm hai lần vẫn không có gì**: gần như chắc chắn không có tên nào như vậy, bạn đã gõ sai từ trước đó. Ngoại lệ: tên có dấu `$` khi bạn đang mở nháy kép.
 
 Tab còn thêm `\` trước dấu cách và ký tự đặc biệt, nên tên khó gõ tới đâu cũng đi qua được.
 

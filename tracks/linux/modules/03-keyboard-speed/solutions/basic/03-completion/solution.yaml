@@ -15,7 +15,7 @@ duong-sau:
   wrong: [["cd cay/*/"]]
 ten-kho-go:
   type: [{raw: "mv tai-ve/\\[\t", show: "mv tai-ve/\\[ rồi Tab"}, {raw: "tai-ve/sach.txt\r", show: "tai-ve/sach.txt"}]
-  note: "Mở ngoặc kép rồi Tab, hoặc bấm Tab hai lần để xem, cũng được. cd tai-ve trước thì đỡ phải gõ đường dẫn hai lần."
+  note: "Mở nháy đơn rồi Tab cũng được. Với nháy kép, Tab không điền nổi tên này vì trong tên có dấu $. cd tai-ve trước thì đỡ phải gõ đường dẫn hai lần."
   also: [["mv tai-ve/*Truy* tai-ve/sach.txt"], ["cd tai-ve", "mv ./[[]* sach.txt"]]
   wrong: [["cp tai-ve/*Truy* tai-ve/sach.txt"], ["mv tai-ve/khac.txt tai-ve/sach.txt"]]
 ten-lenh:
@@ -26,5 +26,5 @@ ten-lenh:
 tuy-chon-dai:
   type: [{raw: "<<lenh>> <<dau>>\t", show: "<<lenh>> <<dau>> rồi Tab"}, {raw: "\x03", show: "Ctrl-C bỏ dòng"}, "echo ' <<_dung>>' > tra-loi.txt"]
   note: "Thay cho gõ lại: Ctrl-A, thêm echo và nháy phía trước. Tuỳ chọn cần giá trị thì Tab thêm luôn dấu =."
-  also: [["echo \" $(<<lenh>> --help | grep -oe '<<dau>>[a-z-]*' | head -1)\" > tra-loi.txt"]]
-  wrong: [["echo ' <<dau>>' > tra-loi.txt"]]
+  also: [[{raw: "<<lenh>> <<dau>>\t", show: "Tab"}, {raw: "' > tra-loi.txt\x01echo '\r", show: "bọc trong echo"}], ["echo \" $(<<lenh>> --help | grep -oe '<<dau>>[a-z-]*' | head -1)\" > tra-loi.txt"]]
+  wrong: [["echo ' <<dau>>' > tra-loi.txt"], ["echo <<lenh>> > tra-loi.txt"]]

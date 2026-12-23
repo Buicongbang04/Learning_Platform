@@ -27,7 +27,8 @@ Lần sau: để chương trình tự hỏi, dùng `read -rs`, đọc từ tệp
 
 ## Mở hai terminal, lịch sử của cái này không thấy ở cái kia. Vì sao? Sửa thế nào?
 
-Mỗi shell giữ lịch sử trong bộ nhớ và chỉ ghi ra `~/.bash_history` khi đóng. Nếu không bật `histappend`, shell đóng sau còn đè lên phần của shell đóng trước. Cách hay dùng: bật `shopt -s histappend` và đặt `PROMPT_COMMAND='history -a'` để ghi ngay sau mỗi lệnh. Muốn đọc phần mới của
+Mỗi shell giữ lịch sử trong bộ nhớ và chỉ ghi ra `~/.bash_history` khi đóng. Nếu không bật `histappend`, một phiên dài vượt quá `HISTSIZE` sẽ ghi đè cả tệp khi đóng và làm mất phần của shell khác; Debian đã bật sẵn tuỳ chọn này.
+Cách hay dùng: giữ `shopt -s histappend` và đặt `PROMPT_COMMAND='history -a'` để ghi ngay sau mỗi lệnh. Muốn đọc phần mới của
 cửa sổ khác thì `history -n`.
 
 ## Alias và function khác nhau thế nào? Khi nào dùng script?

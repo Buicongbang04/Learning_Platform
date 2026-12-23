@@ -33,5 +33,5 @@ redo() { __lab redo; }
 skip() { __lab skip; }
 quit() { __lab quit; }
 
-HISTIGNORE=task:check:hint:redo:skip:quit
+HISTIGNORE='task:check:hint:redo:skip:quit:task :check :hint :redo :skip :quit '
 PROMPT_COMMAND+=('builtin printf "\e]133;A\a"')

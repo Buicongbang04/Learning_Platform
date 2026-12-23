@@ -356,11 +356,11 @@ def expect_text(room: Room, path: str, expected: str) -> None:
     raise Miss(f"Dòng {number} của {path} đang là {got[number - 1][:200]!r}, chưa đúng.")
 
 
-def expect_kept(room: Room, path: str, before: str) -> None:
-    """Mọi dòng cũ của tệp phải còn, đúng thứ tự; được thêm dòng ở bất kỳ đâu."""
+def expect_kept(room: Room, path: str, before: str, editable: str = r"(?!)") -> None:
+    """Mọi dòng cũ của tệp phải còn, đúng thứ tự; được thêm dòng ở bất kỳ đâu và sửa các dòng khớp regex `editable`."""
     lines = iter(room.read(path).split("\n"))
     for old in before.rstrip("\n").split("\n"):
-        if old not in lines:
+        if old.strip() and not re.search(editable, old) and old not in lines:
             raise Miss(f"{path} không còn dòng có sẵn: {old.strip()!r}. Gõ redo để làm lại.")
 
 

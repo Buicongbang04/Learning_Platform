@@ -412,7 +412,8 @@ def test_tree(room):
 
 def test_expect_kept(room):
     room.put({"a": "1\nmoi\n2\n3\n", "b": "2\n1\n3\n"})
-    linuxkit.expect_kept(room, "a", "1\n2\n3\n")
+    linuxkit.expect_kept(room, "a", "1\n\n2\n3\n")
+    linuxkit.expect_kept(room, "a", "1\nPS1=x\n2\n", editable="PS1=")
     with pytest.raises(linuxkit.Miss, match="'2'"):
         linuxkit.expect_kept(room, "b", "1\n2\n3\n")
 
@@ -591,6 +592,8 @@ def test_lab_commands_stay_out_of_history(game):
     g = game()
     g.do("echo mot-hai")
     g.do("check")
+    assert g.do("!!").count("mot-hai") >= 2
+    g.do("check ")
     assert g.do("!!").count("mot-hai") >= 2
 
 

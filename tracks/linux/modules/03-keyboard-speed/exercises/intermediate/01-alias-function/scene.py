@@ -12,7 +12,7 @@ def setup_alias_dau_tien(room, rng):
 
 
 def check_alias_dau_tien(room, facts, shell):
-    expect_kept(room, ".bashrc", facts["_truoc"])
+    expect_kept(room, ".bashrc", facts["_truoc"], editable=r"^\s*#?\s*alias ")
     name = facts["ten"]
     _defined(room, name)
     lines = fresh_shell(room, f"{name} thu").splitlines()
@@ -43,6 +43,9 @@ def check_alias_an_toan(room, facts, shell):
         raise Miss("Trả lời y mà xoa vẫn không xoá tệp.")
     if out != "a het":
         raise Miss("Trả lời n mà xoa vẫn xoá mất tệp.")
+    script = "d=$(mktemp -d); touch $d/a $d/b; printf 'n\\ny\\n' | xoa $d/a $d/b > /dev/null 2>&1; ls $d | tr '\\n' ' '; echo het"
+    if fresh_shell(room, script).strip() != "a het":
+        raise Miss("Đưa hai tệp, trả lời n cho tệp đầu và y cho tệp sau, thì kết quả không đúng như đã trả lời.")
 
 
 def setup_bo_qua_alias(room, rng):
@@ -59,7 +62,8 @@ def check_bo_qua_alias(room, facts, shell):
         raise Miss("Alias ls của shell này đã bị đổi hoặc bị bỏ.")
     if "\x1b" in room.read("ds.txt"):
         raise Miss("ds.txt còn lẫn mã màu (cat -v ds.txt sẽ thấy).")
-    expect_text(room, "ds.txt", facts["_dung"])
+    if sorted(room.read("ds.txt").splitlines()) != sorted(facts["_dung"].splitlines()):
+        expect_text(room, "ds.txt", facts["_dung"])
 
 
 def setup_tao_va_vao(room, rng):

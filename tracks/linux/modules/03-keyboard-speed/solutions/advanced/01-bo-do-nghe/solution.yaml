@@ -16,10 +16,10 @@ khung-du-an:
 di-va-nhin:
   type: ["echo 'cdl() { cd \"${1:-$HOME}\" && ls -A; }' >> ~/.bashrc"]
   note: "Khi cd hỏng, && bỏ qua ls và exit code của cd trở thành exit code của function."
-  also: [["echo 'cdl() { cd \"$@\" || return; ls -la; }' >> ~/.bashrc"]]
+  also: [["echo 'cdl() { cd \"$@\" || return; ls -la; }' >> ~/.bashrc"], ["echo 'cdl() { cd \"${1:-$HOME}\" 2> /dev/null || { echo \"Không có thư mục $1\"; return 1; }; ls -A; }' >> ~/.bashrc"]]
   wrong: [["echo 'cdl() { cd \"$1\"; ls -A; }' >> ~/.bashrc"], ["echo 'cdl() { cd \"$1\" && ls -A; }' >> ~/.bashrc"], ["echo 'cdl() { cd \"${1:-$HOME}\" && ls; }' >> ~/.bashrc"]]
 dau-nhac:
   type: ["echo \"PS1='<<_ps1>>'\" >> ~/.bashrc", "tail -1 ~/.bashrc"]
   note: "\\w là đường dẫn đầy đủ, \\W chỉ tên thư mục, \\u người dùng, \\h tên máy."
-  also: [["printf '%s\\n' \"export PS1='<<_ps1>>'\" >> ~/.bashrc"]]
-  wrong: [["PS1='<<_ps1>>'"], ["echo \"PS1='<<vi_du>> '\" >> ~/.bashrc"]]
+  also: [["printf '%s\\n' \"export PS1='<<_ps1>>'\" >> ~/.bashrc"], ["cat > /tmp/moi << 'HET'\nPS1='<<_ps1>>'\nHET", "sed -i -e '/PS1=/{r /tmp/moi' -e 'd}' ~/.bashrc"]]
+  wrong: [["sed -i '/PS1=/d' ~/.bashrc", "echo \"PS1='<<_ps1>>'\" >> ~/.bashrc"], ["PS1='<<_ps1>>'"], ["echo \"PS1='<<vi_du>> '\" >> ~/.bashrc"]]

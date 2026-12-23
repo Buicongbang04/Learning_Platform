@@ -1,3 +1,5 @@
+import posixpath
+
 from linuxkit import Miss, expect_text
 
 NOW = """#!/bin/bash
@@ -9,7 +11,8 @@ echo "Đã ghi ~/ket-qua.txt"
 def _finds(room, shell, name):
     """Đường dẫn mà shell của người học sẽ chạy khi gõ `name`, hoặc rỗng."""
     script = 'cd "$1"; PATH=$2; hash -r; type -P -- "$3"'
-    return room.run(script, "/", shell.vars.get("PATH", ""), name, user="hoc", check=False).strip()
+    found = room.run(script, "/", shell.vars.get("PATH", ""), name, user="hoc", check=False).strip()
+    return posixpath.normpath(found) if found else ""
 
 
 def _no_shadow(shell, name):
