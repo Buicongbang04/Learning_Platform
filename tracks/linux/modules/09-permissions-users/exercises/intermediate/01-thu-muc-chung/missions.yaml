@@ -1,0 +1,27 @@
+title: "Thư mục làm việc chung"
+sudo: true
+missions:
+  - id: theo-nhom
+    task: "Tạo thư mục /srv/chung cho nhóm <<nhom>>: người trong nhóm tạo và xem được tệp trong đó, người ngoài không vào được. Tệp mới do ai trong nhóm tạo ra cũng phải tự thuộc về nhóm <<nhom>>."
+    hints:
+      - "Bình thường tệp mới thuộc về nhóm chính của người tạo. Bit setgid trên thư mục đổi điều đó: chmod g+s."
+      - "Dạng số có thêm một chữ số ở đầu: 2770."
+  - id: sua-cay
+    task: "Thư mục /srv/du-an có sẵn nhiều tệp và thư mục con của nhiều người. Làm cho cả cây thuộc nhóm <<nhom>>, người trong nhóm đọc và sửa được mọi tệp, vào được mọi thư mục, và tệp mới ở mọi tầng tự thuộc về nhóm. Không tệp nào tự dưng thành chạy được."
+    hints:
+      - "chmod -R g+rwX: X hoa chỉ thêm quyền x cho thư mục và cho thứ vốn đã chạy được."
+      - "setgid chỉ đặt cho thư mục: dùng find -type d."
+  - id: hop-thu
+    task: "Tạo thư mục /srv/hop-thu để mọi user trên máy bỏ tệp vào được, nhưng không ai xoá hay đổi tên được tệp của người khác."
+    hints:
+      - "Quyền ghi vào thư mục cho phép xoá mọi tệp trong đó, kể cả của người khác. /tmp giải quyết việc này thế nào? Xem ls -ld /tmp."
+      - "Sticky bit: chmod +t, dạng số là 1777."
+  - id: chi-xem
+    task: "Thư mục /srv/bao-cao đang mở cho mọi người. Sửa để: chủ <<chu>> làm được mọi thứ, người trong nhóm <<nhom>> chỉ xem được danh sách và đọc tệp, người ngoài nhóm không xem được gì. Áp cho cả những tệp bên trong."
+    hints:
+      - "Đặt nhóm cho cả cây trước, rồi đặt quyền: thư mục cần r và x, tệp chỉ cần r."
+  - id: setuid-la
+    task: "Trên máy có một chương trình mang bit setuid của root mà không thuộc gói phần mềm nào. Tìm nó và bỏ bit đó đi, không xoá tệp. Các chương trình setuid của hệ thống giữ nguyên."
+    hints:
+      - "find / -xdev -perm -4000 -type f liệt kê mọi tệp có bit setuid."
+      - "dpkg -S bin/mount cho biết gói chứa tệp đó. Trên Debian 12, gói có thể ghi /bin/mount dù find in ra /usr/bin/mount, nên hãy bỏ phần /usr/ ở đầu khi hỏi. Bỏ bit bằng chmod u-s."

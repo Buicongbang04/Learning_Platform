@@ -1,0 +1,29 @@
+title: "Cấp quyền sudo vừa đủ"
+sudo: true
+missions:
+  - id: mot-lenh
+    task: "Cho user <<ten>> chạy /usr/local/bin/khoi-dong-web với quyền root, không cần mật khẩu, và không chạy được lệnh nào khác bằng sudo. Đặt luật vào một tệp riêng trong /etc/sudoers.d."
+    hints:
+      - "Dạng một luật: AI  MÁY=(LÀM-NGƯỜI-NÀO) NOPASSWD: LỆNH. Lệnh phải viết đường dẫn đầy đủ."
+      - "sudo visudo -f /etc/sudoers.d/TÊN mở trình soạn thảo và kiểm cú pháp khi lưu."
+  - id: lam-user-khac
+    task: "Mọi người trong nhóm <<nhom>> phải chạy được /usr/local/bin/xuat-kho và /usr/local/bin/nhap-kho với tư cách user kho, không cần mật khẩu. Họ không được chạy gì với quyền root."
+    hints:
+      - "%TÊN ở đầu luật nghĩa là một nhóm."
+      - "(kho) trong ngoặc là user mà lệnh sẽ chạy dưới tên. Nhiều lệnh thì ngăn cách bằng dấu phẩy."
+  - id: sai-cu-phap
+    task: "sudo cứ báo lỗi cú pháp mỗi lần chạy. Sửa tệp hỏng trong /etc/sudoers.d sao cho sudo visudo -c báo mọi tệp đều ổn, và user <<ten>> chạy được /usr/local/bin/in-tem với quyền root, không cần mật khẩu, như người viết đã định."
+    hints:
+      - "sudo visudo -c in tên tệp và số dòng có lỗi."
+  - id: qua-rong
+    task: |-
+      User <<ten>> được cấp sudo để đọc log, nhưng luật hiện tại cho chạy less với bất kỳ tệp nào, và từ less gõ ! là mở được shell của root. Sửa để người này chỉ chạy được đúng lệnh sau với quyền root, không cần mật khẩu:
+
+      /usr/bin/tail -n 100 /var/log/ung-dung.log
+    hints:
+      - "Luật có ghi tham số thì chỉ khớp đúng tham số đó. Tìm luật hiện có bằng sudo grep -r TÊN /etc/sudoers /etc/sudoers.d."
+  - id: thu-hoi
+    task: "User <<ten>> chuyển sang bộ phận khác. Thu hồi mọi quyền sudo của người này, nhưng giữ tài khoản. Quyền của user <<khac>> giữ nguyên."
+    hints:
+      - "sudo -l -U TÊN liệt kê mọi quyền còn lại."
+      - "Quyền có thể đến từ nhiều nơi: nhóm sudo, tệp trong /etc/sudoers.d, và một dòng nằm chung với người khác."

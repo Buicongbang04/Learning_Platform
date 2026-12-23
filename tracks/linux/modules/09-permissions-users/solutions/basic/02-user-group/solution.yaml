@@ -1,0 +1,30 @@
+tao-user:
+  type: ["sudo useradd -m -s /bin/bash <<ten>>", "getent passwd <<ten>>"]
+  note: "Trên Debian còn có adduser, hỏi từng bước và đặt luôn mật khẩu."
+  also: [["sudo useradd <<ten>>", "sudo mkdir /home/<<ten>>", "sudo chown <<ten>>: /home/<<ten>>", "sudo usermod -s /bin/bash <<ten>>"], ["sudo adduser --disabled-password --gecos '' <<ten>>"]]
+  wrong: [["sudo useradd <<ten>>"], ["sudo useradd -m <<ten>>"], ["useradd -m -s /bin/bash <<ten>>"]]
+tao-nhom:
+  type: ["sudo groupadd <<nhom>>", "sudo usermod -aG <<nhom>> <<a>>", "sudo usermod -aG <<nhom>> <<b>>", "getent group <<nhom>>"]
+  note: "Người đang đăng nhập phải đăng nhập lại mới nhận nhóm mới."
+  also: [["sudo groupadd <<nhom>>", "sudo gpasswd -M <<a>>,<<b>> <<nhom>>"], ["sudo groupadd <<nhom>>", "sudo adduser <<a>> <<nhom>>", "sudo adduser <<b>> <<nhom>>"]]
+  wrong: [["sudo groupadd <<nhom>>"], ["sudo groupadd <<nhom>>", "sudo usermod -aG <<nhom>> <<a>>"]]
+them-nhom:
+  type: ["id <<ten>>", "sudo usermod -aG <<nhom>> <<ten>>", "id <<ten>>"]
+  note: "Quên -a là lỗi kinh điển: mất nhóm sudo hay docker của chính mình mà không có cảnh báo nào."
+  also: [["sudo gpasswd -a <<ten>> <<nhom>>"]]
+  wrong: [["sudo usermod -G <<nhom>> <<ten>>"], ["sudo usermod -g <<nhom>> <<ten>>"]]
+khoa:
+  type: ["sudo usermod -L <<ten>>", "sudo passwd -S <<ten>>"]
+  note: "Khoá mật khẩu không chặn đăng nhập bằng SSH key. Muốn chặn hẳn thì thêm sudo usermod -e 1 TÊN (tài khoản hết hạn)."
+  also: [["sudo passwd -l <<ten>>"]]
+  wrong: [["sudo userdel <<ten>>"], ["sudo usermod -s /usr/sbin/nologin <<ten>>"], ["sudo passwd -d <<ten>>"]]
+dang-nhap-duoc:
+  type: ["awk -F: '$3 >= 1000 && $3 <= 60000 && $7 !~ /(nologin|false)$/ {print $1}' /etc/passwd > ds.txt", "cat ds.txt"]
+  note: "nobody có UID 65534 nên nằm ngoài khoảng."
+  also: [["getent passwd | grep -vE '(nologin|false)$' | awk -F: '$3 >= 1000 && $3 <= 60000 {print $1}' > ds.txt"]]
+  wrong: [["awk -F: '$3 >= 1000 && $3 <= 60000 {print $1}' /etc/passwd > ds.txt"], ["grep '/bin/bash$' /etc/passwd | cut -d: -f1 > ds.txt"], ["awk -F: '$7 !~ /(nologin|false)$/ {print $1}' /etc/passwd > ds.txt"]]
+ban-giao:
+  type: ["sudo find /srv/du-an -user <<cu>> -exec chown <<moi>>: {} +", "sudo userdel -r <<cu>>", "ls -lR /srv/du-an | head"]
+  note: "find / -nouser tìm những tệp mồ côi còn sót lại sau khi xoá user."
+  also: [["sudo chown -R --from=<<cu>> <<moi>> /srv/du-an", "sudo userdel -r <<cu>>"], ["u=$(id -u <<cu>>)", "sudo userdel -r <<cu>>", "sudo find /srv/du-an -uid $u -exec chown <<moi>>: {} +"]]
+  wrong: [["sudo chown -R <<moi>>: /srv/du-an", "sudo userdel -r <<cu>>"], ["sudo userdel -r <<cu>>"], ["sudo find /srv/du-an -user <<cu>> -exec chown <<moi>>: {} +", "sudo userdel <<cu>>"]]

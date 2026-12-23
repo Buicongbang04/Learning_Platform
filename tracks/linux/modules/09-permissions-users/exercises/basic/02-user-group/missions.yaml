@@ -1,0 +1,29 @@
+title: "Tạo và quản lý tài khoản"
+sudo: true
+missions:
+  - id: tao-user
+    task: "Tạo user <<ten>> có thư mục nhà /home/<<ten>> và shell đăng nhập /bin/bash."
+    hints:
+      - "useradd -m tạo thư mục nhà, -s chọn shell. Cần sudo."
+  - id: tao-nhom
+    task: "Tạo nhóm <<nhom>>, rồi thêm hai user có sẵn là <<a>> và <<b>> vào nhóm đó."
+    hints:
+      - "groupadd tạo nhóm. usermod -aG NHÓM USER thêm một người vào nhóm."
+  - id: them-nhom
+    task: "User <<ten>> đang thuộc vài nhóm phụ. Thêm người này vào nhóm <<nhom>>, và không làm mất nhóm nào đang có."
+    hints:
+      - "usermod -G thay toàn bộ danh sách nhóm phụ. Thêm -a để nối vào danh sách."
+  - id: khoa
+    task: "User <<ten>> tạm nghỉ. Khoá mật khẩu của tài khoản này để không đăng nhập bằng mật khẩu được, nhưng không xoá user và tệp của họ."
+    hints:
+      - "passwd -l hoặc usermod -L. Xem trạng thái bằng sudo passwd -S TÊN: L là khoá, P là dùng được."
+  - id: dang-nhap-duoc
+    task: "Ghi vào ds.txt tên những tài khoản có UID từ 1000 tới 60000 và có shell đăng nhập thật, tức shell không phải nologin hay false. Mỗi dòng một tên, thứ tự tuỳ ý."
+    hints:
+      - "/etc/passwd có bảy cột ngăn cách bằng dấu hai chấm: tên, x, UID, GID, mô tả, thư mục nhà, shell."
+      - "awk -F: '$3 >= 1000 && …' /etc/passwd"
+  - id: ban-giao
+    task: "User <<cu>> đã nghỉ hẳn. Chuyển mọi thứ thuộc về người này trong /srv/du-an sang cho user <<moi>>, rồi xoá user <<cu>> cùng thư mục nhà. Tệp của người khác trong /srv/du-an giữ nguyên chủ."
+    hints:
+      - "find có điều kiện -user TÊN. Kết hợp với -exec chown."
+      - "userdel -r xoá cả thư mục nhà. Làm sau khi đã chuyển tệp: xoá rồi thì tệp chỉ còn ghi số UID."

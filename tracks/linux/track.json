@@ -121,6 +121,18 @@
         "Macro, khối",
         "Nano"
       ]
+    },
+    {
+      "id": "09-permissions-users",
+      "title": "Quyền và người dùng",
+      "summary": "Đọc và đặt quyền, umask, user và nhóm, thư mục dùng chung, setuid, cấp quyền sudo vừa đủ.",
+      "topics": [
+        "chmod, umask",
+        "chown, chgrp",
+        "User, nhóm",
+        "setgid, sticky, setuid",
+        "sudoers"
+      ]
     }
   ],
   "capstone": {

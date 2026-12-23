@@ -11,7 +11,8 @@ RUN rm -f /etc/dpkg/dpkg.cfg.d/docker* /etc/apt/sources.list.d/* \
  && mandb -cq \
  && rm -rf /var/lib/apt/lists/* \
  && useradd -m -s /bin/bash hoc \
- && echo 'Defaults !lecture' > /etc/sudoers.d/lab
+ && echo 'Defaults !lecture' > /etc/sudoers.d/lab \
+ && chmod 440 /etc/sudoers.d/lab
 
 COPY agent.sh /opt/lab/agent
 COPY lab.bashrc /opt/lab/lab.bashrc

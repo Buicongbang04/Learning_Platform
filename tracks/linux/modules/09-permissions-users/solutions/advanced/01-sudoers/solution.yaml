@@ -1,0 +1,24 @@
+mot-lenh:
+  type: ["echo '<<ten>> ALL=(root) NOPASSWD: /usr/local/bin/khoi-dong-web' | sudo tee /etc/sudoers.d/khoi-dong-web", "sudo chmod 440 /etc/sudoers.d/khoi-dong-web", "sudo visudo -c", "sudo -l -U <<ten>>"]
+  note: "Tên tệp trong sudoers.d không được có dấu chấm hay kết thúc bằng ~, nếu không sudo bỏ qua nó."
+  also: [["echo '<<ten>> ALL=NOPASSWD: /usr/local/bin/khoi-dong-web' > /tmp/luat", "sudo EDITOR='cp /tmp/luat' visudo -f /etc/sudoers.d/web"]]
+  wrong: [["echo '<<ten>> ALL=(root) NOPASSWD: ALL' | sudo tee /etc/sudoers.d/web"], ["echo '<<ten>> ALL=(root) /usr/local/bin/khoi-dong-web' | sudo tee /etc/sudoers.d/web"], ["echo '<<ten>> ALL=(root) NOPASSWD: /usr/local/bin/khoi-dong-web' | sudo tee /etc/sudoers.d/web.conf"], ["sudo usermod -aG sudo <<ten>>"], ["echo '<<ten>> ALL=(root) NOPASSWD: /usr/local/bin/' | sudo tee /etc/sudoers.d/web"]]
+lam-user-khac:
+  type: ["echo '%<<nhom>> ALL=(kho) NOPASSWD: /usr/local/bin/xuat-kho, /usr/local/bin/nhap-kho' | sudo tee /etc/sudoers.d/kho", "sudo visudo -c"]
+  note: "Chạy bằng một user thường thay vì root là cách giảm thiệt hại rẻ nhất."
+  also: [["printf '%s\\n' 'Cmnd_Alias KHO = /usr/local/bin/xuat-kho, /usr/local/bin/nhap-kho' '%<<nhom>> ALL=(kho) NOPASSWD: KHO' | sudo tee /etc/sudoers.d/kho"]]
+  wrong: [["echo '%<<nhom>> ALL=(ALL) NOPASSWD: /usr/local/bin/xuat-kho, /usr/local/bin/nhap-kho' | sudo tee /etc/sudoers.d/kho"], ["echo '<<nhom>> ALL=(kho) NOPASSWD: /usr/local/bin/xuat-kho, /usr/local/bin/nhap-kho' | sudo tee /etc/sudoers.d/kho"], ["echo '%<<nhom>> ALL=(kho) NOPASSWD: ALL' | sudo tee /etc/sudoers.d/kho"]]
+sai-cu-phap:
+  type: ["sudo visudo -c", "sudo cat $(sudo grep -l in-tem -r /etc/sudoers.d)", "echo '<<ten>> ALL=(root) NOPASSWD: /usr/local/bin/in-tem' | sudo tee $(sudo grep -l in-tem -r /etc/sudoers.d)", "sudo visudo -c"]
+  note: "Luôn để một cửa sổ root khác đang mở khi sửa sudoers trên máy thật, phòng khi tự khoá mình ở ngoài."
+  also: [["f=$(sudo grep -l in-tem -r /etc/sudoers.d)", "sudo rm $f", "echo '<<ten>> ALL=NOPASSWD: /usr/local/bin/in-tem' | sudo tee /etc/sudoers.d/moi", "sudo chmod 440 /etc/sudoers.d/moi"]]
+  wrong: [["sudo rm $(sudo grep -l in-tem -r /etc/sudoers.d)"], ["echo '<<ten>> ALL=(root) NOPASSWD: ALL' | sudo tee $(sudo grep -l in-tem -r /etc/sudoers.d)"]]
+qua-rong:
+  type: ["sudo grep -r <<ten>> /etc/sudoers.d", "echo '<<ten>> ALL=(root) NOPASSWD: /usr/bin/tail -n 100 /var/log/ung-dung.log' | sudo tee $(sudo grep -rl <<ten>> /etc/sudoers.d)", "sudo -l -U <<ten>>"]
+  note: "less, vim, find, awk, tar, man đều mở được shell. Trang GTFOBins liệt kê những chương trình như vậy."
+  wrong: [["echo '<<ten>> ALL=(root) NOPASSWD: /usr/bin/tail' | sudo tee $(sudo grep -rl <<ten>> /etc/sudoers.d)"], ["echo '<<ten>> ALL=(root) NOPASSWD: /usr/bin/tail -n 100 /var/log/ung-dung.log' | sudo tee /etc/sudoers.d/them"], ["echo '<<ten>> ALL=(root) NOPASSWD: /usr/bin/tail -n 100 /var/log/*' | sudo tee $(sudo grep -rl <<ten>> /etc/sudoers.d)"]]
+thu-hoi:
+  type: ["sudo -l -U <<ten>>", "sudo gpasswd -d <<ten>> sudo", "sudo rm /etc/sudoers.d/90-tam", "sudo sed -i 's/^<<ten>>, //' /etc/sudoers.d/sao-luu", "sudo visudo -c", "sudo -l -U <<ten>>"]
+  note: "Kết thúc bằng sudo -l -U là bước không nên bỏ: nó cho biết còn sót gì, dù quyền đến từ đâu."
+  also: [["sudo deluser <<ten>> sudo", "sudo sed -i '/^<<ten>> /d' /etc/sudoers.d/90-tam", "echo '<<khac>> ALL=(root) NOPASSWD: /usr/local/bin/sao-luu' | sudo tee /etc/sudoers.d/sao-luu"]]
+  wrong: [["sudo gpasswd -d <<ten>> sudo"], ["sudo gpasswd -d <<ten>> sudo", "sudo rm /etc/sudoers.d/90-tam /etc/sudoers.d/sao-luu"], ["sudo userdel <<ten>>"]]

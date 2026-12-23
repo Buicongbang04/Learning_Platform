@@ -1,0 +1,30 @@
+giao-thu-muc:
+  type: ["sudo chown -R <<ten>>:<<nhom>> /srv/web", "ls -la /srv/web"]
+  note: "chown TÊN: (có dấu hai chấm, không ghi nhóm) đặt nhóm là nhóm chính của người đó."
+  also: [["sudo chown -R <<ten>> /srv/web", "sudo chgrp -R <<nhom>> /srv/web"]]
+  wrong: [["sudo chown <<ten>>:<<nhom>> /srv/web"], ["sudo chown -R <<ten>> /srv/web"], ["sudo chown <<ten>>:<<nhom>> /srv/web /srv/web/* /srv/web/*/*"]]
+cho-nhom:
+  type: ["sudo chgrp <<nhom>> /srv/gia.csv", "sudo chmod 660 /srv/gia.csv", "ls -l /srv/gia.csv"]
+  note: "Cho quyền qua nhóm thì sau này chỉ cần thêm hay bớt người trong nhóm, không phải đụng tới tệp."
+  also: [["sudo chown :<<nhom>> /srv/gia.csv", "sudo chmod u=rw,g=rw,o= /srv/gia.csv"]]
+  wrong: [["sudo chmod 666 /srv/gia.csv"], ["sudo chmod 660 /srv/gia.csv"], ["sudo chgrp <<nhom>> /srv/gia.csv", "sudo chmod g+rw,o+r /srv/gia.csv"], ["sudo chown <<nhom>> /srv/gia.csv"]]
+ai-doc-duoc:
+  type: ["ls -l /srv/thu.txt", "for u in <<a>> <<b>> <<c>>; do sudo -u $u test -r /srv/thu.txt && echo $u; done > tra-loi.txt", "cat tra-loi.txt"]
+  note: "Chủ của tệp có thể bị từ chối dù nhóm và người khác đọc được, vì chỉ quyền của chủ được xét."
+  also: [["printf '<<_ds>>\\n' > tra-loi.txt"]]
+  wrong: [["printf '%s\\n' <<a>> <<b>> <<c>> khac > tra-loi.txt"], ["sudo chmod 444 /srv/thu.txt", "printf '%s\\n' <<a>> <<b>> <<c>> > tra-loi.txt"]]
+duong-di:
+  type: ["namei -l /srv/kho/2026/bao-cao.txt", "sudo chmod o+x /srv/kho /srv/kho/2026", "sudo -u <<ten>> cat /srv/kho/2026/bao-cao.txt"]
+  note: "Chỉ có x mà không có r thì người khác đi qua được nhưng không xem được danh sách tệp."
+  also: [["sudo chmod 755 /srv/kho /srv/kho/2026"]]
+  wrong: [["sudo chmod 666 /srv/kho/2026/bao-cao.txt"], ["sudo chmod -R 777 /srv/kho"], ["sudo chmod -R o+rX /srv/kho"]]
+chep-giu:
+  type: ["sudo cp -a /srv/goc /srv/luu", "ls -la /srv/luu"]
+  note: "-a gồm -r, giữ quyền, chủ, giờ sửa và soft link. rsync -a cũng vậy, và dùng được qua mạng."
+  also: [["sudo mkdir /srv/luu", "sudo tar -C /srv/goc -cf - . | sudo tar -C /srv/luu -xpf -"], ["sudo cp -rpP /srv/goc /srv/luu"]]
+  wrong: [["sudo cp -r /srv/goc /srv/luu"], ["sudo cp -rL --preserve=all /srv/goc /srv/luu"], ["sudo cp -r --preserve=mode /srv/goc /srv/luu"]]
+khoa-ssh:
+  type: ["chmod 700 ~/.ssh", "chmod 600 ~/.ssh/id_ed25519", "ls -la ~/.ssh"]
+  note: "SSH báo UNPROTECTED PRIVATE KEY FILE khi khoá bí mật mở cho người khác."
+  also: [["chmod go-rwx ~/.ssh ~/.ssh/id_ed25519"]]
+  wrong: [["chmod -R 600 ~/.ssh"], ["chmod -R 700 ~/.ssh"], ["chmod 600 ~/.ssh/id_ed25519"]]
