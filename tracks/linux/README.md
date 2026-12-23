@@ -8,7 +8,7 @@ Bạn không cần biết gì trước về Linux. Máy cần có Docker, từ 4
 cần cloud.
 
 Từ module 11, phòng tập là một **máy ảo** nhỏ để bạn làm việc với dịch vụ, đĩa và boot. Phần này cần thêm máy chạy Linux có KVM và QEMU
-(`uv run python -m linuxkit doctor` cho biết đã đủ chưa), dựng một lần bằng `uv run python -m linuxkit prepare --vm`. Máy không có KVM thì các module khác vẫn học bình thường.
+(`uv run python -m linuxkit doctor` cho biết đã đủ chưa), dựng một lần bằng `uv run python -m linuxkit prepare --vm` (cần khoảng 2,5 GB RAM và 4 GB đĩa còn trống). Mỗi lần mở phòng cần khoảng 1,5 GB RAM và 1,5 GB đĩa còn trống. Máy không có KVM thì các module khác vẫn học bình thường.
 
 ## Học thế nào
 

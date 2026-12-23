@@ -2,7 +2,7 @@
 
 Máy chủ gần như luôn ở xa bạn. Module này dạy ba việc: hiểu gói tin đi đường nào, làm việc trên máy khác như trên máy mình, và khi mạng hỏng thì tìm ra chỗ hỏng thay vì đoán.
 
-Mở phòng tự do bằng `uv run python -m linuxkit play --vm`. Các "máy khác" trong bài đều được giả lập trong cùng máy ảo bằng **network namespace**: mỗi namespace có card mạng, địa chỉ, bảng đường đi và tường lửa riêng, y như một máy riêng. Dán các dòng này để có một máy tên `kho` nối với bạn (dòng đầu chỉ để kernel bớt in thông báo ra màn hình):
+Mở phòng tự do bằng `uv run python -m linuxkit play --vm`. Các "máy khác" trong bài đều được giả lập trong cùng máy ảo bằng **network namespace**: mỗi namespace có card mạng, địa chỉ, bảng đường đi và tường lửa riêng, y như một máy riêng. Chúng biến mất khi máy ảo khởi động lại, nên trong module này đừng `reboot`: bộ chấm tự thử việc đó. Dán các dòng này để có một máy tên `kho` nối với bạn (dòng đầu chỉ để kernel bớt in thông báo ra màn hình):
 
 ```console
 $ sudo dmesg -n 1
@@ -102,6 +102,18 @@ Mọi thứ gõ bằng `ip` đều mất khi khởi động lại. Cấu hình l
 | `/etc/netplan/*.yaml` | Ubuntu Server; `sudo netplan try` tự quay lại nếu bạn mất liên lạc |
 | `/etc/network/interfaces` | Debian cài kiểu truyền thống |
 | `nmcli`, `nmtui` | NetworkManager: máy để bàn, RHEL, Fedora |
+
+### DHCP: xin địa chỉ thay vì tự đặt
+
+Máy để bàn, điện thoại và phần lớn máy trên cloud không có địa chỉ đặt tay. Lúc bật lên, máy gọi cả mạng để tìm máy chủ **DHCP** và được cho **mượn** một địa chỉ có thời hạn (lease), kèm mặt nạ, gateway và máy chủ DNS. Máy tự xin gia hạn khi hết nửa thời hạn.
+
+| Việc | Cách |
+| --- | --- |
+| Bật DHCP với systemd-networkd | `DHCP=yes` trong phần `[Network]` |
+| Xem địa chỉ có phải do DHCP cấp | `ip addr`: có chữ `dynamic` và `valid_lft` đếm lùi |
+| Xin lại | `sudo networkctl renew lan0` |
+
+Máy chỉ có địa chỉ `169.254.…` là đã xin mà không ai trả lời: xem dây, VLAN, máy chủ DHCP. Máy chủ thì nên có địa chỉ cố định, hoặc đặt sẵn địa chỉ cho MAC của nó trên máy chủ DHCP.
 
 ## 2. Tên và cổng
 

@@ -266,6 +266,13 @@ class Room:
             return None
         return (command, shell) if self.exists(f"/run/lab/replies/{self._reply}") else None
 
+    def settled(self) -> None:
+        """Gọi khi cảnh đã dựng xong."""
+
+    def notice(self) -> str:
+        """Lý do chưa chấm được, nếu phòng không còn như lúc dựng cảnh."""
+        return ""
+
     def ended(self) -> str:
         """Lý do phòng tự đóng, nếu có điều cần nói với người học."""
         return ""
@@ -624,21 +631,23 @@ class _Attempt:
         try:
             self.facts = build_scene(room, self.key, self.mission, seed)
             self.task = f"{self.label}{fill(self.mission.task, self.facts)}"
+            room.settled()
         except Exception as error:
             raise LabError(f"Lỗi của bộ bài {self.key}, nhiệm vụ {self.mission.id}: {error!r}") from error
         print(f"\n{self.task}", flush=True)
         self.watch("start", self.facts)
         shell = subprocess.Popen(room.shell_argv(self.mission.clean_shell), stdin=self.tty, stdout=self.tty, stderr=self.tty)
         try:
-            while request := room.request(lambda: shell.poll() is not None or self.stopped()):
-                command, state = request
-                action, text = self.handle(room, command, state)
-                if action:
-                    room.close()
-                    shell.wait()
-                    print((SCREEN_RESET if sys.stdout.isatty() else "") + text, flush=True)
-                    return action
-                room.reply(text)
+            with contextlib.suppress(RoomLost):
+                while request := room.request(lambda: shell.poll() is not None or self.stopped()):
+                    command, state = request
+                    action, text = self.handle(room, command, state)
+                    if action:
+                        room.close()
+                        shell.wait()
+                        print((SCREEN_RESET if sys.stdout.isatty() else "") + text, flush=True)
+                        return action
+                    room.reply(text)
             if room.ended():
                 print(f"{SCREEN_RESET if sys.stdout.isatty() else ''}\n{room.ended()}", flush=True)
             return "quit"
@@ -669,6 +678,8 @@ class _Attempt:
 
     def check(self, room: Room, state: Shell) -> tuple[str, str]:
         try:
+            if notice := room.notice():
+                return "", notice
             self.mission.check(room, self.facts, state)
         except Miss as miss:
             self.record("failed")

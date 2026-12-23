@@ -155,7 +155,7 @@ def setup_log_day(room, rng):
     room.put({"/usr/local/bin/thu-ngan": LOG}, owner="root", mode=0o755)
     room.put({"/etc/systemd/system/thu-ngan.service": "[Unit]\nDescription=Thu ngân\n\n[Service]\nExecStart=/usr/local/bin/thu-ngan\n\n[Install]\nWantedBy=multi-user.target\n"}, owner="root")
     script = """
-    truncate -s 160M /var/lib/log-quan.img; mkfs.ext4 -q -m 0 /var/lib/log-quan.img; mkdir -p /var/log/quan; mount -o loop /var/lib/log-quan.img /var/log/quan
+    truncate -s 160M /var/lib/log-quan.img; mkfs.ext4 -q -m 0 /var/lib/log-quan.img; mkdir -p /var/log/quan; echo '/var/lib/log-quan.img /var/log/quan ext4 loop 0 0' >> /etc/fstab; systemctl daemon-reload; mount /var/log/quan
     for n in 1 2 3; do head -c 900K /dev/urandom | base64 > /var/log/quan/thu-ngan.log.$n; done; echo "lần cuối dọn: $1" > /var/log/quan/ghi-chu.txt
     systemctl daemon-reload; systemctl enable -q --now thu-ngan; sleep 0.4; head -c 300M /dev/zero >> /var/log/quan/thu-ngan.log 2> /dev/null; rm /var/log/quan/thu-ngan.log; touch /var/log/quan/thu-ngan.log
     """
@@ -193,8 +193,8 @@ def setup_khoa_ssh(room, rng):
     return {}
 
 
-def _enter(room, user, key):
-    return _sh(room, 'ssh -i "$2" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=4 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$1@127.0.0.1" "echo vao-duoc" 2>&1 < /dev/null | tail -1', user, key)
+def _enter(room, user, key, port=22):
+    return _sh(room, 'ssh -p "$3" -i "$2" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=4 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$1@127.0.0.1" "echo vao-duoc" 2>&1 < /dev/null | tail -1', user, key, str(port))
 
 
 def check_khoa_ssh(room, facts, shell):
@@ -210,15 +210,14 @@ def check_khoa_ssh(room, facts, shell):
             raise Miss(f"SSH đang chạy vẫn nhận mật khẩu: {said}")
     if "invalid" in _sh(room, "sshd -t 2>&1 && echo tot || echo invalid"):
         raise Miss("Cấu hình của sshd có lỗi: lần khởi động sau nó sẽ không lên.")
-    live = _enter(room, "root", "/khong-co")
-    for user in ("giao", "root"):
-        rows = dict(line.split(None, 1) for line in _sh(room, 'sshd -T -C "user=$1,host=x,addr=127.0.0.1"', user).splitlines() if " " in line)
-        if rows.get("passwordauthentication") != "no" or rows.get("kbdinteractiveauthentication") != "no" or rows.get("permitrootlogin") != "no" and user == "root" and "root" not in rows.get("denyusers", ""):
-            allowed = rows.get("allowusers", "")
-            if rows.get("passwordauthentication") == "no" and "kbdinteractive" not in live and (not allowed or "root" in allowed.split()):
-                raise Miss(f"Cấu hình vẫn cho root vào bằng khoá: PermitRootLogin đang là {rows.get('permitrootlogin')}.")
-            if rows.get("passwordauthentication") != "no" or rows.get("kbdinteractiveauthentication") != "no":
-                raise Miss("sshd đang chạy đúng, nhưng tệp cấu hình thì chưa: khởi động lại là mở ra như cũ.")
+    room.run('systemd-run -q --collect --unit=sshd-thu /usr/sbin/sshd -D -p 2299; for i in $(seq 40); do ss -Htln | grep -q ":2299 " && exit; sleep 0.1; done')
+    try:
+        after = {user: _enter(room, user, key, 2299) for user, key in (("giao", "/root/khoa-giao"), ("root", "/root/khoa-root"))}
+        words = " ".join(_enter(room, user, "/khong-co", 2299) for user in ("giao", "root", "hoc"))
+    finally:
+        room.run("systemctl stop sshd-thu || true")
+    if after["root"] == "vao-duoc" or "password" in words or "keyboard" in words or after["giao"] != "vao-duoc":
+        raise Miss("sshd đang chạy thì đúng, nhưng chạy thử một bản mới từ tệp cấu hình thì không: khởi động lại là khác đi.")
     if _show(room, "ssh", "UnitFileState") != "enabled":
         raise Miss("ssh sẽ không tự chạy khi khởi động máy.")
 
