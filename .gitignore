@@ -46,3 +46,6 @@ setup/.env
 
 # Lab VM của track FDE (overlay, seed, khoá SSH theo lần chạy)
 .fde-lab/
+
+# Kết quả phòng tập của track Linux (linuxkit)
+.linux-lab/
