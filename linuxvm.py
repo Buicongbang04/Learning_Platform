@@ -256,7 +256,7 @@ class VmRoom(Room):
         self.process = _start(["-name", self.name, "-m", str(MEMORY_MB), "-serial", "chardev:console", "-nic", "none", *ports, *drives], self.dir)
         self._rpc, self._requests = (self._connect(name) for name in ("rpc", "request"))
         self._wait_agent(BOOT_WAIT)
-        self.run("systemctl is-system-running --wait; systemctl stop serial-getty@ttyS0; sed -i 's/set timeout=0$/set timeout=5/' /boot/grub/grub.cfg", check=False)
+        self.run("systemctl is-system-running --wait; systemctl stop serial-getty@ttyS0; systemctl reset-failed 'session-*.scope'; sed -i 's/set timeout=0$/set timeout=5/' /boot/grub/grub.cfg", check=False)
         for path in self.dir.glob("*.qcow2"):
             path.unlink()
 
@@ -333,7 +333,7 @@ class VmRoom(Room):
         while True:
             answer = self._call("cat /proc/sys/kernel/random/boot_id", (), "root", b"", 1)
             if answer and base64.b64decode(answer["out"]).decode() != before:
-                self.run("systemctl is-system-running --wait; systemctl stop serial-getty@ttyS0", check=False)
+                self.run("systemctl is-system-running --wait; systemctl stop serial-getty@ttyS0; systemctl reset-failed 'session-*.scope'", check=False)
                 return
             if time.monotonic() > end:
                 raise LabError("Máy ảo không khởi động lại xong.")

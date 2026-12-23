@@ -1139,7 +1139,7 @@ modules/<id>/solutions/<level>/<NN-slug>/
 - `without: [nano, perl]` ở mức bộ bài: gỡ các lệnh này khỏi phòng sau khi dựng cảnh, cho bài dạy riêng một công cụ.
 - `clean_shell: true` ở một nhiệm vụ: shell ban đầu không đọc `~/.bashrc`, cho bài mà cảnh dựng đã làm hỏng hoặc đổi tệp đó.
 - `scene.py`: với id `cay-du-an` cần `setup_cay_du_an(room, rng) -> dict` và `check_cay_du_an(room, facts, shell)`. Mọi thứ ngẫu nhiên lấy từ `rng`.
-  Chưa đạt thì `raise Miss("...")`, nói **sai ở đâu** và không nói cách sửa. Phần chấm chỉ đọc, không đổi phòng.
+  Chưa đạt thì `raise Miss("...")`, nói **sai ở đâu** và không nói cách sửa. Phần chấm không làm mất công của người học: đọc là chính, thử gì thì trả lại như cũ.
   Chấm trạng thái và kết quả, không so câu lệnh người học gõ.
 - Dùng `room.put`, `room.read`, `room.exists`, `room.run`, `linuxkit.tree`, `linuxkit.expect_text`, `linuxkit.expect_kept`, `linuxkit.fresh_shell`. Đường dẫn truyền làm tham số của `room.run`, không ghép vào script.
 - `shell` là trạng thái Bash lúc gõ `check`: `cwd`, `env`, `vars`, `aliases`, `functions`, `jobs` (PID của tiến trình đầu mỗi job -> `Running`, `Stopped`…), `history` (100 lệnh gần nhất; sáu lệnh của
@@ -1151,4 +1151,7 @@ modules/<id>/solutions/<level>/<NN-slug>/
 - Dữ liệu của phòng tự do nằm ở `tracks/linux/playground/`; lệnh mẫu trong lý thuyết chạy trên dữ liệu đó.
 - Khối ` ```console ` trong lý thuyết được gõ thật khi chạy validator, cả bài trong một phòng tự do, đầu mỗi phần `## ` quay về thư mục nhà. Điền kết quả thật bằng
   `uv run python -m tests.linux_console <README.md>`.
-- Capstone: `capstone/missions/<mNN>/` và `capstone/solutions/<mNN>/`, cùng định dạng nhưng không có `hints`.
+- Capstone: `capstone/missions/<mNN>/` và `capstone/solutions/<mNN>/`, cùng định dạng nhưng không có `hints`. `m06` là bài thi, chỉ có một nhiệm vụ.
+- Máy khác trong bài máy ảo giả lập bằng network namespace và `systemd-run`, nên mất khi máy khởi động lại. Phòng tập tự báo việc đó khi `check`; đừng ra đề bắt
+  người học khởi động lại ở những bài này, và tự thử "sống qua khởi động lại" trong bộ chấm (`systemctl list-dependencies default.target`, `unshare -m … mount -a`).
+- Bộ chấm có đổi thứ gì để thử (khởi động lại dịch vụ, tắt swap) thì trả về như cũ, kể cả khi báo trượt, và nhớ PID mới nếu lần sau còn so.
