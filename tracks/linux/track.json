@@ -202,6 +202,18 @@
         "title": "Điều tra log và sửa cấu hình",
         "after": "08-editors",
         "doc": "capstone/milestones/m02-dieu-tra-log.md"
+      },
+      {
+        "id": "m03",
+        "title": "User, quyền và dịch vụ",
+        "after": "11-services-packages",
+        "doc": "capstone/milestones/m03-user-quyen-dich-vu.md"
+      },
+      {
+        "id": "m04",
+        "title": "Đĩa, mạng và SSH",
+        "after": "13-networking-remote",
+        "doc": "capstone/milestones/m04-dia-mang-ssh.md"
       }
     ]
   }

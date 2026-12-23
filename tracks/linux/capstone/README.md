@@ -19,11 +19,13 @@ flowchart LR
 | --- | --- | --- |
 | [M01: Dọn thư mục dự án](milestones/m01-don-du-an.md) | 05 | Đã có |
 | [M02: Điều tra log và sửa cấu hình](milestones/m02-dieu-tra-log.md) | 08 | Đã có |
-| M03–M06 | 11, 13, 14, 16 | Sắp có |
+| [M03: User, quyền và dịch vụ](milestones/m03-user-quyen-dich-vu.md) | 11 | Đã có |
+| [M04: Đĩa, mạng và SSH](milestones/m04-dia-mang-ssh.md) | 13 | Đã có |
+| M05, M06 | 14, 16 | Sắp có |
 
 ## Cách làm
 
-1. Gõ `uv run python -m linuxkit play m01` (hoặc `m02`) ở thư mục gốc của repo.
+1. Gõ `uv run python -m linuxkit play m01` (hoặc `m02`, `m03`…) ở thư mục gốc của repo. Từ M03, phòng tập là máy ảo nên cần KVM.
 2. Làm từng việc, gõ `check` để chấm. Bỏ dở lúc nào cũng được, lần sau làm tiếp.
 3. Đạt hết thì mở app và tự đánh dấu hoàn thành milestone.
 

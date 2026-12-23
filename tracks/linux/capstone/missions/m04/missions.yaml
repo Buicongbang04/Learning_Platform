@@ -1,0 +1,44 @@
+title: "M04: Đĩa, mạng và SSH"
+room: vm
+disks: [1]
+missions:
+  - id: don-nha
+    task: |-
+      Thư mục /srv/don-hang nằm chung ổ với hệ thống và đang lớn dần. Đĩa trống /dev/vdb vừa được gắn vào máy để dành cho nó.
+
+      Chuyển toàn bộ dữ liệu sang đĩa mới, sao cho:
+
+      - đường dẫn vẫn là /srv/don-hang, và khởi động lại máy vẫn vậy
+      - mọi tệp giữ nguyên nội dung, chủ, quyền và giờ sửa
+      - dịch vụ ghi-don đang ghi vào đó lại tiếp tục chạy sau khi chuyển, không ghi vào chỗ cũ
+      - bản cũ không còn chiếm chỗ trên ổ hệ thống
+  - id: log-day
+    task: |-
+      Dịch vụ thu-ngan báo không ghi được log: nơi gắn /var/log/quan đã đầy 100%, trong khi cộng các tệp bên trong lại thì chỉ có vài MB.
+
+      Lấy lại chỗ trống mà không xoá tệp nào đang có trong /var/log/quan. Dịch vụ thu-ngan phải đang chạy khi bạn xong.
+  - id: khoa-ssh
+    task: |-
+      Người cũ để SSH của máy này mở toang: vào được bằng mật khẩu, và root cũng vào được. Sửa lại:
+
+      - user giao vào được bằng khoá có phần công khai ở ~/giao.pub
+      - không ai vào được bằng mật khẩu
+      - root không vào được bằng bất kỳ cách nào
+
+      SSH phải đang chạy với cấu hình mới, và vẫn như vậy sau khi khởi động lại máy.
+  - id: tuong-lua
+    task: |-
+      Máy có hai card: lan0 (mạng trong nhà <<mang>>) và wan0 (Internet). Đặt tường lửa cho các gói đi vào:
+
+      - cổng 80 và 443: ai cũng vào được
+      - cổng 22: chỉ mạng trong nhà
+      - cổng 5432: chỉ máy <<kho>>
+      - ping được từ mọi nơi, mọi thứ khác bị chặn
+
+      Máy này vẫn phải tự gọi chính nó và gọi ra ngoài được. Khởi động lại máy thì tường lửa vẫn y như vậy.
+  - id: ban-sao
+    task: |-
+      Máy kho ở địa chỉ <<dia_chi>>, sshd nghe cổng 2222. Bạn vào được bằng user giao với khoá ~/.ssh/khoa-kho.
+
+      Làm cho /srv/ban-sao trên máy kho giống hệt /srv/hoa-don trên máy này: đủ tệp, đúng nội dung, đúng quyền, đúng giờ sửa. Tệp thừa ở bên kho phải biến mất.
+      Không đổi gì ở /srv/hoa-don.
