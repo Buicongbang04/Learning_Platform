@@ -42,7 +42,7 @@ Nó chỉ gửi phần khác nhau, chạy tiếp được khi đứt giữa ch�
 
 ## Bạn chạy một việc bốn tiếng trên máy chủ rồi mất mạng. Làm sao để nó không chết?
 
-Chạy trong tmux trên chính máy chủ: mất kết nối cũng như tách ra, vào lại bằng `tmux a`. Việc không cần tương tác thì `sudo systemd-run` hoặc một unit, có log và biết thoát mã nào. `nohup … &` dùng được nhưng khó theo dõi. Lỡ chạy rồi mà không có tmux thì Ctrl-Z, `bg`, `disown`.
+Chạy trong tmux trên chính máy chủ: mất kết nối cũng như tách ra, vào lại bằng `tmux a`. Việc không cần tương tác thì `sudo systemd-run` hoặc một unit, có log và biết mã thoát. `nohup … &` dùng được nhưng khó theo dõi. Lỡ chạy rồi mà không có tmux thì Ctrl-Z, `bg`, `disown`.
 
 ## Viết luật tường lửa cho một máy chủ web. Cần những dòng nào, và thứ tự ra sao?
 
@@ -50,7 +50,7 @@ Chạy trong tmux trên chính máy chủ: mất kết nối cũng như tách ra
 
 ## Bạn sửa DNS rồi mà vài người vẫn thấy địa chỉ cũ. Vì sao?
 
-Bản ghi cũ còn trong bộ nhớ của các máy chủ DNS trung gian, của hệ điều hành và của trình duyệt cho tới hết TTL. `dig @ns1…` hỏi thẳng máy chủ gốc để chắc bản ghi đã đúng, `dig` thường cho thấy TTL còn lại. Lần sau hạ TTL xuống vài phút trước ngày chuyển, và giữ máy cũ chạy thêm ít nhất một TTL.
+Bản ghi cũ còn trong bộ nhớ của các máy chủ DNS trung gian, của hệ điều hành và của trình duyệt cho tới hết TTL. `dig @ns1…` hỏi thẳng máy chủ giữ tên miền (authoritative) để chắc bản ghi đã đúng, `dig` thường cho thấy TTL còn lại. Lần sau hạ TTL xuống vài phút trước ngày chuyển, và giữ máy cũ chạy thêm ít nhất một TTL.
 
 ## Kết nối mở được, gõ lệnh ngắn được, nhưng chép tệp lớn thì đứng. Bạn nghĩ tới gì?
 

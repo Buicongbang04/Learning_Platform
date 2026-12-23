@@ -87,7 +87,7 @@ def _name(rng):
 
 
 def _keep(room):
-    return [line.split() for line in room.read("/etc/hosts").splitlines() if line.strip() and not line.startswith("#")]
+    return [row for line in room.read("/etc/hosts").splitlines() if (row := line.split("#")[0].split())]
 
 
 def setup_dat_ten(room, rng):

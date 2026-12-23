@@ -147,6 +147,16 @@ def setup_tu_dau(room, rng):
 def check_tu_dau(room, facts, shell):
     at = facts["_at"]
     _expect(room, at, [("kho", at["lan"], 22, True), ("khach", at["wan"], 22, False), ("kho", at["lan"], 80, True), ("khach", at["wan"], 80, True), ("kho", at["lan"], 5432, False), ("khach", at["wan"], 5432, False), ("khach", at["wan"], 6379, False)])
+    extra = next(port for port in range(7000, 7100) if port not in (22, 80))
+    room.run('systemd-run -q --unit=cong-moi /usr/local/lib/nghe "0.0.0.0:$1" ":::$1"; for i in $(seq 50); do ss -Htln | grep -q ":$1 " && exit; sleep 0.1; done', str(extra))
+    link = room.run("ip -6 -o addr show dev wan0 scope link | awk '{print $4}' | cut -d/ -f1").strip()
+    seen4 = _open(room, "khach", at["wan"], extra)
+    seen6 = _open(room, "khach", f"{link}%eth0", extra)
+    room.run("systemctl stop cong-moi")
+    if seen4:
+        raise Miss(f"Thử mở một dịch vụ mới ở cổng {extra} thì máy khach vào được ngay: luật chưa chặn hết phần còn lại.")
+    if seen6:
+        raise Miss(f"Qua IPv6, máy khach vẫn vào được cổng {extra}: luật mới chỉ xét IPv4.")
     for machine, address in (("kho", at["lan"]), ("khach", at["wan"])):
         if not _pings(room, machine, address):
             raise Miss(f"Máy {machine} không ping được máy này.")

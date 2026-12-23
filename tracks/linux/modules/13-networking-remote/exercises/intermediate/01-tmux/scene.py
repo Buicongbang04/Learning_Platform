@@ -12,7 +12,7 @@ def _tmux(room, *args):
 
 def _panes(room, name):
     """Các khung của một phiên: (số cửa sổ, tên cửa sổ, trái, trên, lệnh, pid)."""
-    rows = _tmux(room, "list-panes", "-s", "-t", f"={name}", "-F", "#{window_index}\t#{window_name}\t#{pane_left}\t#{pane_top}\t#{pane_current_command}\t#{pane_pid}").splitlines()
+    rows = _tmux(room, "list-panes", "-s", "-t", f"={name}:", "-F", "#{window_index}\t#{window_name}\t#{pane_left}\t#{pane_top}\t#{pane_current_command}\t#{pane_pid}").splitlines()
     return [(int(a), b, int(c), int(d), e, f) for a, b, c, d, e, f in (row.split("\t") for row in rows)]
 
 
@@ -29,6 +29,12 @@ def _under(room, pid, text):
     return any(text in line for line in room.run(script, pid).splitlines())
 
 
+def _reads(room, pid, path):
+    """Tiến trình này hoặc con cháu của nó đang mở tệp `path`."""
+    script = 'todo=$1; while [ -n "$todo" ]; do next=; for p in $todo; do for f in /proc/$p/fd/*; do readlink "$f"; done 2> /dev/null; next="$next $(pgrep -d" " -P "$p")"; done; todo=$(echo $next); done; true'
+    return path in room.run(script, pid).splitlines()
+
+
 def setup_roi_di(room, rng):
     room.put({"/usr/local/bin/sao-luu": SLOW}, owner="root", mode=0o755)
     return {"ten": rng.choice(["dem", "saoluu", "viec-dai", "nha"])}
@@ -36,7 +42,7 @@ def setup_roi_di(room, rng):
 
 def check_roi_di(room, facts, shell):
     panes = _need(room, facts["ten"])
-    if not any(_under(room, pane[5], "/usr/local/bin/sao-luu") for pane in panes):
+    if not any(_under(room, pane[5], "sao-luu") for pane in panes):
         raise Miss(f"Phiên {facts['ten']} có rồi, nhưng sao-luu không chạy trong đó.")
     if _tmux(room, "list-clients", "-t", f"={facts['ten']}"):
         raise Miss(f"Bạn vẫn đang ở trong phiên {facts['ten']}, chưa tách ra.")
@@ -81,7 +87,7 @@ def check_cua_so(room, facts, shell):
     names = list(dict.fromkeys((pane[0], pane[1]) for pane in panes))
     if [name for _, name in names] != ["web", "log", "shell"]:
         raise Miss(f"Các cửa sổ của phiên quan đang là: {', '.join(name for _, name in names)}.")
-    if not any(pane[1] == "log" and _under(room, pane[5], "tail") and _under(room, pane[5], "/var/log/quan.log") for pane in panes):
+    if not any(pane[1] == "log" and _under(room, pane[5], "tail") and _reads(room, pane[5], "/var/log/quan.log") for pane in panes):
         raise Miss("Cửa sổ log chưa chạy tail -f /var/log/quan.log.")
 
 
@@ -104,7 +110,7 @@ def check_khung(room, facts, shell):
 
 def setup_don_phien(room, rng):
     room.put({"/usr/local/bin/sao-luu": SLOW}, owner="root", mode=0o755)
-    names = rng.sample(["a", "cu", "thu", "web", "dem", "kho", "0", "tam"], 5)
+    names = rng.sample(["a", "cu", "thu", "web", "dem", "kho", "may", "tam"], 5)
     room.run('tmux new -d -s "$1"; tmux new -d -s "$2"; tmux new-window -d -t "=$2:"; tmux new -d -s "$3"; tmux new -d -s "$4" sao-luu; tmux new -d -s "$5"; tmux new-window -d -t "=$5:" "tail -f /etc/hostname"; sleep 0.3', *names, user="hoc")
     return {"_xoa": names[:3], "_giu": names[3:], "_xoa_1": names[0], "_xoa_2": names[1], "_xoa_3": names[2]}
 

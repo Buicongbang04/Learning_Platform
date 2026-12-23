@@ -12,7 +12,7 @@ sudo chmod -R u=rwX,g=rwX,o= /srv/sach
 sudo find /srv/sach -type d -exec chmod g+s {} +
 ```
 
-`g+s` trên **mọi** thư mục con làm tệp mới thuộc nhóm `sach`. Thiếu nó, tệp mới thuộc nhóm riêng của người tạo và người kia không đọc được. `X` hoa chỉ thêm quyền chạy cho thư mục, không biến tệp thường thành chương trình.
+`g+s` trên **mọi** thư mục con làm tệp mới thuộc nhóm `sach`. Thiếu nó, tệp mới thuộc nhóm riêng của người tạo: người kia chỉ đọc được nhờ quyền dành cho mọi người, và với umask 027 thì mất. `X` hoa chỉ thêm quyền chạy cho thư mục, không biến tệp thường thành chương trình.
 
 ## 2. Người đã nghỉ
 

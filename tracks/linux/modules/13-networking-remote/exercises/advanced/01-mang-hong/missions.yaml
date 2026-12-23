@@ -2,10 +2,10 @@ title: "Mạng hỏng ở đâu?"
 room: vm
 missions:
   - id: tang-duoi
-    task: "Máy web ở <<web>> không ping được từ máy này. Theo thiết kế, card lan0 có địa chỉ <<me>>/24, gateway là <<cong>>. Đúng một thứ trên máy này đang sai so với thiết kế. Tìm và sửa. Chỉ cần cho lần chạy này."
+    task: "Máy web ở <<web>> không ping được từ máy này. Theo thiết kế, card lan0 có địa chỉ <<me>>/24, gateway là <<cong>>. Ai đó đã làm sai một chỗ trên máy này. Tìm và sửa. Chỉ cần cho lần chạy này."
     hints:
       - "ip -br addr và ip route cho thấy gần hết. So từng con số với thiết kế."
-      - "ping gateway được mà ping web không được thì xem đường đi. Đến gateway cũng không được thì xem card và địa chỉ. Gói tin cũng có thể bị chặn ngay ở lối ra: sudo nft list ruleset."
+      - "ping gateway được mà ping web không được thì xem đường đi. Đến gateway cũng không được thì xem card và địa chỉ. Gói tin cũng có thể bị chặn ngay ở lối ra: sudo nft list ruleset. Tắt card hay bỏ địa chỉ làm mất luôn đường đi: sửa xong thì xem lại ip route."
   - id: tang-ten
     task: "curl http://<<ten>>:8000 không ra trang của quán, dù máy web ở <<web>> vẫn chạy bình thường. Máy chủ DNS của mạng là <<dns>>. Tìm và sửa trên máy này. Chỉ cần cho lần chạy này."
     hints:

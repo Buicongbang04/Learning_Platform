@@ -7,7 +7,7 @@ khoa-bi-tu-choi:
   type: ["ls -la ~/.ssh", "chmod 600 ~/.ssh/id_ed25519", {"raw": "ssh -o PubkeyAuthentication=no kho 'ls -lad . .ssh .ssh/*; chmod go-w . .ssh .ssh/authorized_keys'\r", "show": "ssh kho 'ls -lad . .ssh .ssh/*; chmod go-w . .ssh .ssh/authorized_keys'"}, {"wait": "password:"}, {"raw": "<<mk>>\r", "show": "<<mk>>"}, "ssh kho hostname"]
   note: "Phía máy chủ, lý do nằm trong log của sshd: Authentication refused: bad ownership or modes. Phía bạn chỉ thấy nó hỏi mật khẩu."
   also: [["chmod -R go= ~/.ssh", {"raw": "ssh -o PubkeyAuthentication=no kho\r", "show": "ssh kho"}, {"wait": "password:"}, {"raw": "<<mk>>\r", "show": "<<mk>>"}, {"wait": "hoc@kho"}, {"raw": "chmod 755 ~; chmod 700 ~/.ssh; chmod 600 ~/.ssh/authorized_keys; exit\r", "show": "chmod trên kho"}, {"wait": "closed"}, "ssh kho hostname"]]
-  wrong: [["ssh -o BatchMode=yes kho hostname"], ["rm ~/.ssh/id_ed25519*; ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/id_ed25519"]]
+  wrong: [["ssh-keygen -q -t rsa -N '' -f ~/.ssh/id_rsa", "sudo tee -a /run/may/kho/goc/home/hoc/.ssh/authorized_keys < ~/.ssh/id_rsa.pub"], ["ssh -o BatchMode=yes kho hostname"], ["rm ~/.ssh/id_ed25519*; ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/id_ed25519"]]
 ten-ngan:
   type: ["printf 'Host quan\\n    HostName <<dia_chi>>\\n    Port 2222\\n    User giao\\n    IdentityFile ~/.ssh/khoa-quan\\n' >> ~/.ssh/config", "ssh -o StrictHostKeyChecking=accept-new quan 'id -un; hostname'"]
   note: "scp, rsync và git cũng đọc tệp này: rsync -a quan:anh/ anh/ chạy được luôn."
@@ -15,7 +15,7 @@ ten-ngan:
   wrong: [["printf 'Host quan\\n    HostName <<dia_chi>>\\n    User giao\\n    IdentityFile ~/.ssh/khoa-quan\\n' >> ~/.ssh/config"], ["printf 'Host quan\\n    HostName <<dia_chi>>\\n    Port 2222\\n    User giao\\n' >> ~/.ssh/config"], ["alias quan='ssh -p 2222 -i ~/.ssh/khoa-quan giao@<<dia_chi>>'"]]
 lenh-o-xa:
   type: ["ssh kho 'ls /var/log/quan/*.log | wc -l' > so.txt", "cat so.txt"]
-  note: "Không có dấu nháy thì phần sau | chạy ở máy này. Ở đây kết quả vẫn đúng, nhưng với > hay * thì khác."
+  note: "Không có dấu nháy thì * được hiểu ở máy này, và phần sau | cũng chạy ở đây: con số ra sai."
   also: [[{"raw": "ssh kho\r", "show": "ssh kho"}, {"wait": "hoc@kho"}, {"raw": "ls /var/log/quan | grep -c 'log$'; exit\r", "show": "đếm trên kho rồi exit"}, {"wait": "closed"}, "echo <<_dung>> > so.txt"]]
   wrong: [["ls /var/log/quan/*.log | wc -l > so.txt"], ["ssh kho 'ls /var/log/quan/*.log | wc -l > so.txt'"], ["ssh kho 'ls /var/log/quan | wc -l' > so.txt"]]
 dong-bo:

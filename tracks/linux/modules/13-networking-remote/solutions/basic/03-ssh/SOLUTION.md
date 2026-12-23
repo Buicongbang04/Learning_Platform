@@ -14,6 +14,6 @@
 
 - **Chép đè `authorized_keys`.** Người khác mất đường vào. Luôn nối thêm (`>>`), `ssh-copy-id` làm đúng việc đó.
 - **Sửa quyền ở máy mình rồi thôi.** Quyền sai ở máy bên kia cho đúng một triệu chứng: vẫn hỏi mật khẩu.
-- **Quên dấu `/` cuối nguồn của `rsync`.** Bạn được `anh-kho/anh/`, và với `--delete` thì mọi thứ khác trong đích bị xoá.
+- **Quên dấu `/` cuối nguồn của `rsync`.** Bạn được `anh-kho/anh/`, còn tệp thừa trong `anh-kho` vẫn nguyên, dù có `--delete`.
 - **Xoá cả `known_hosts` hoặc tắt việc kiểm tra.** Cảnh báo biến mất, và lần sau có kẻ giả mạo thật bạn cũng không thấy.
 - **Hiểu `127.0.0.1` trong `-L` là máy mình.** Nó là 127.0.0.1 nhìn từ máy ở xa.

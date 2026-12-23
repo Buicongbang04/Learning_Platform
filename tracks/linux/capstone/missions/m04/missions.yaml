@@ -8,7 +8,7 @@ missions:
 
       Chuyển toàn bộ dữ liệu sang đĩa mới, sao cho:
 
-      - đường dẫn vẫn là /srv/don-hang, và khởi động lại máy vẫn vậy
+      - đĩa mới được gắn ở đúng /srv/don-hang, và khởi động lại máy vẫn vậy
       - mọi tệp giữ nguyên nội dung, chủ, quyền và giờ sửa
       - dịch vụ ghi-don đang ghi vào đó lại tiếp tục chạy sau khi chuyển, không ghi vào chỗ cũ
       - bản cũ không còn chiếm chỗ trên ổ hệ thống

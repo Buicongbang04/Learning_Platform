@@ -137,7 +137,7 @@ PING kho.quan.lab (10.20.0.20) 56(84) bytes of data.
 | `dig @8.8.8.8 TÊN` | Một máy chủ DNS cụ thể nói gì |
 | `resolvectl status` | Máy đang hỏi máy chủ nào |
 
-`getent` và `dig` khác nhau thì xem `/etc/hosts` trước.
+`getent` và `dig` khác nhau thì xem `/etc/hosts` trước. Nếu `/etc/resolv.conf` ghi `nameserver 127.0.0.53` (mặc định trên Ubuntu) thì `dig` hỏi systemd-resolved, và nó trả lời cả từ `/etc/hosts`: khi đó dùng `dig @MÁY-CHỦ` để biết DNS thật nói gì.
 
 | Loại bản ghi | Nội dung |
 | --- | --- |
@@ -169,7 +169,7 @@ $ curl -s -o /dev/null -w '%{http_code}\n' http://kho:8000
 | Nghe ở | Ai vào được |
 | --- | --- |
 | `0.0.0.0:80`, `*:80`, `[::]:80` | Mọi máy tới được máy này |
-| `10.20.0.5:80` | Máy vào qua đúng card đó |
+| `10.20.0.5:80` | Máy gọi tới đúng địa chỉ đó |
 | `127.0.0.1:80`, `[::1]:80` | Chỉ chương trình trên chính máy này |
 
 | Kết quả của `nc` | Nghĩa |
@@ -250,7 +250,7 @@ Dấu `/` cuối nguồn của `rsync` nghĩa là "những thứ bên trong". Th
 
 `-L 9000:127.0.0.1:8000`: cổng 9000 ở máy bạn nối tới 127.0.0.1:8000 **nhìn từ máy kho**.
 
-**Phía máy chủ**, trong `/etc/ssh/sshd_config.d/`: `PasswordAuthentication no` và `PermitRootLogin no`. Kiểm bằng `sudo sshd -t`, `systemctl reload ssh`, rồi thử vào bằng một cửa sổ **khác** trước khi đóng cửa sổ đang mở.
+**Phía máy chủ**, trong `/etc/ssh/sshd_config.d/`: `PasswordAuthentication no` và `PermitRootLogin no`. sshd lấy giá trị **gặp đầu tiên**, và các tệp này được đọc theo thứ tự tên, nên một tệp cũ đứng trước sẽ thắng: `sudo sshd -T` in cấu hình thật. Kiểm bằng `sudo sshd -t`, `systemctl reload ssh`, rồi thử vào bằng một cửa sổ **khác** trước khi đóng cửa sổ đang mở.
 
 ## 4. tmux
 
@@ -312,6 +312,7 @@ $ sudo nft flush ruleset
 
 Bộ luật cho máy chủ luôn có bốn dòng đầu: cho qua kết nối đã có, cho qua `lo`, cho qua ICMP, cho qua SSH. Rồi mới tới cổng của dịch vụ, và `policy drop` cho phần còn lại.
 
+- `accept` chỉ xong chain này: chain khác cùng hook, ở table khác, vẫn xét tiếp. `drop` thì hết hẳn.
 - `add rule` thêm vào **cuối**, `insert rule` thêm vào **đầu**.
 - Lưu: `/etc/nftables.conf`, bắt đầu bằng `flush ruleset`, và `sudo systemctl enable nftables`.
 - Đang ngồi qua SSH: hẹn giờ gỡ luật trước khi thử, `sudo systemd-run --on-active=2min nft flush ruleset`. Ổn thì dừng timer đó.

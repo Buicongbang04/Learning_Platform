@@ -8,7 +8,7 @@ missions:
       Cả hai cùng làm việc trong /srv/sach (đã có sẵn, kể cả các thư mục con):
 
       - cả hai đọc và sửa được mọi tệp đang có, thêm và xoá tệp được
-      - tệp mà người này mới tạo ở bất kỳ đâu trong đó, người kia đọc được
+      - tệp mà người này mới tạo ở bất kỳ đâu trong đó, người kia đọc được, dù người tạo đặt umask 027
       - tài khoản khác trên máy, kể cả hoc, không xem được gì
   - id: nguoi-cu
     task: |-

@@ -83,19 +83,22 @@ def check_nguoi_cu(room, facts, shell):
         path = f"/home/{old}/viec/{name}.txt"
         if not room.exists(path) or room.read(path) != f"{name} cua {old}\n":
             raise Miss(f"{path} đã mất hoặc bị đổi. Gõ redo để làm lại.")
+    if _sh(room, 'pgrep -U "$1"', facts["_uid"]):
+        raise Miss(f"Vẫn còn chương trình của {old} đang chạy.")
     exists = bool(_sh(room, 'getent passwd "$1"', old))
     if exists:
         code = "import crypt, sys, time, warnings\nf = [d.rstrip('\\n').split(':') for d in open('/etc/shadow') if d.startswith(sys.argv[1] + ':')][0]\nprint('mo' if crypt.crypt('mat-khau-cu', f[1]) == f[1] and not (f[7] and int(f[7]) <= time.time() // 86400) else 'khoa')"
         shell_path = _sh(room, 'getent passwd "$1"', old).split(":")[6]
         if _sh(room, 'python3 -W ignore -c "$1" "$2"', code, old) == "mo" and not shell_path.endswith(("nologin", "false")):
             raise Miss(f"{old} vẫn vào được bằng mật khẩu.")
-        if _sh(room, 'systemctl start ssh; ssh -i /root/khoa-cu -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$1@127.0.0.1" "echo vao-duoc" 2> /dev/null < /dev/null', old) == "vao-duoc":
+        ssh = 'systemctl start ssh; ssh -i /root/khoa-cu -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null '
+        if _sh(room, ssh + '"$1@127.0.0.1" "echo vao-duoc" 2> /dev/null < /dev/null', old) == "vao-duoc":
             raise Miss(f"{old} vẫn vào được bằng khoá SSH.")
+        if "SSH-2.0" in _sh(room, "timeout 5 bash -c '" + ssh.split("; ")[1] + '-W 127.0.0.1:22 "$1@127.0.0.1" 2> /dev/null\' bash "$1"', old):
+            raise Miss(f"Khoá SSH của {old} vẫn được nhận. Người này không có shell, nhưng vẫn mở được đường hầm qua máy này.")
         if _as(room, old, "sudo -n true"):
             raise Miss(f"{old} vẫn dùng được sudo.")
-    if _sh(room, 'pgrep -U "$1"', facts["_uid"]):
-        raise Miss(f"Vẫn còn chương trình của {old} đang chạy.")
-    if _sh(room, 'grep -rlE "^$1[[:space:]]" /etc/sudoers /etc/sudoers.d', old):
+    if _sh(room, 'find /etc/sudoers /etc/sudoers.d -type f ! -name "*.*" ! -name "*~" -exec grep -lE "^$1[[:space:]]" {} +', old):
         raise Miss(f"Vẫn còn luật sudo cho {old}. Tạo lại tài khoản cùng tên là có ngay quyền root.")
     if not _as(room, "hoc", "sudo -n true"):
         raise Miss("User hoc đã mất quyền sudo. Gõ redo để làm lại.")
@@ -183,6 +186,11 @@ def check_quyen_vua_du(room, facts, shell):
     for command in ("systemctl restart ban-hang", "systemctl stop ban-sach", "cat /etc/shadow", "systemctl edit ban-sach", "bash -c true", "systemctl restart ban-sach ban-hang"):
         if _as(room, b, f"sudo -n -l {command}"):
             raise Miss(f"{b} còn chạy được bằng root lệnh: {command}")
+    listed = _sh(room, 'sudo -l -U "$1"', b).partition("may run the following commands")[2].splitlines()[1:]
+    for line in listed:
+        for command in re.sub(r"\([^)]*\)|[A-Z_]+:", "", line).split(","):
+            if command.strip() and not re.fullmatch(r"(/usr)?/bin/systemctl restart ban-sach(\.service)?", command.strip()):
+                raise Miss(f"{b} còn chạy được bằng root lệnh: {command.strip()}")
     for command in ("cat /etc/shadow", "systemctl restart ban-hang"):
         if _as(room, b, command):
             raise Miss(f"{b} còn làm được mà không cần cả sudo: {command}")
@@ -213,6 +221,9 @@ def check_bao_cao_dem(room, facts, shell):
         raise Miss("Script /usr/local/bin/bao-cao-dem đã bị sửa. Gõ redo để làm lại.")
     if _show(room, "bao-cao-dem.service", "User") != "baocao":
         raise Miss("Dịch vụ bao-cao-dem không còn chạy dưới user baocao.")
+    owner = _sh(room, "stat -c %U /srv/bao-cao/$(date +%F).txt 2> /dev/null")
+    if owner not in ("", "baocao"):
+        raise Miss(f"Báo cáo của hôm nay do {owner} tạo, nên dịch vụ chạy dưới baocao không ghi được vào nó.")
     room.run("rm -f /srv/bao-cao/$(date +%F).txt; systemctl reset-failed bao-cao-dem.service; systemctl start bao-cao-dem.service || true")
     if _sh(room, "cat /srv/bao-cao/$(date +%F).txt 2> /dev/null") != _sh(room, "echo \"Bao cao $(date +%F) cua Cua hang sach\""):
         raise Miss("Chạy thử dịch vụ bao-cao-dem thì vẫn không có báo cáo đúng của hôm nay.")

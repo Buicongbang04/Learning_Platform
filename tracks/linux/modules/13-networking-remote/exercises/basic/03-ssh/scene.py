@@ -27,7 +27,7 @@ may() {  # tên [cổng-ssh]: một máy có cây tệp riêng, chạy sshd
     dir="/run/may/$1"; mkdir -p "$dir/tren" "$dir/tam" "$dir/goc"
     mount -t overlay overlay -o "lowerdir=/,upperdir=$dir/tren,workdir=$dir/tam" "$dir/goc"
     rm -rf "$dir/goc/home/hoc" "$dir"/goc/etc/ssh/ssh_host_*; cp -r /etc/skel "$dir/goc/home/hoc"; chown -R hoc: "$dir/goc/home/hoc"; chmod 700 "$dir/goc/home/hoc"
-    echo "$1" > "$dir/goc/etc/hostname"; printf '127.0.0.1 localhost\\n127.0.1.1 %s\\n' "$1" > "$dir/goc/etc/hosts"
+    echo "$1" > "$dir/goc/etc/hostname"; printf '127.0.0.1 localhost\n127.0.1.1 %s\n' "$1" > "$dir/goc/etc/hosts"
     sed -i '/^__lab_state()/,$d' "$dir/goc/etc/bash.bashrc"
     for word in task check hint redo skip quit; do echo "$word() { echo 'Bạn đang ở máy $1. Gõ exit để về máy lab trước.'; }"; done >> "$dir/goc/etc/bash.bashrc"
     ssh-keygen -q -t ed25519 -N "" -f "$dir/goc/etc/ssh/ssh_host_ed25519_key"
@@ -68,9 +68,9 @@ def _key(room, name="id_ed25519", user="hoc", known=True):
     room.run(script, name, user, FAR, "1" if known else "0")
 
 
-def _ssh(room, host, command):
+def _ssh(room, host, command, options=""):
     """Chạy lệnh qua ssh như người học, không hỏi gì. Trả về (mã thoát, kết quả)."""
-    out = room.run(f'cd; ssh {QUIET} "$1" "$2" 2>&1 < /dev/null; echo "ma=$?"', host, command, user="hoc")
+    out = room.run(f'cd; ssh {QUIET} {options} "$1" "$2" 2>&1 < /dev/null; echo "ma=$?"', host, command, user="hoc")
     text, _, code = out.rpartition("ma=")
     return int(code), text.strip()
 
@@ -88,7 +88,7 @@ def check_vao_bang_khoa(room, facts, shell):
     code, text = _ssh(room, "kho", "hostname")
     if code == 0 and text == "kho":
         return
-    script = 'cd; for f in .ssh/*.pub; do ssh-keygen -y -P "" -f "${f%.pub}" > /dev/null 2>&1 || cut -d" " -f2 "$f" 2> /dev/null; done; true'
+    script = 'cd; ssh -G kho | sed -n "s/^identityfile //p" | while read -r f; do f="${f/#\\~/$HOME}"; [ -f "$f" ] || continue; ssh-keygen -y -P "" -f "$f" > /dev/null 2>&1 || cut -d" " -f2 "$f.pub" 2> /dev/null; done; true'
     locked = room.run(script, user="hoc").split()
     if any(key in allowed for key in locked):
         return
@@ -108,7 +108,7 @@ def check_khoa_bi_tu_choi(room, facts, shell):
     now = room.run("cut -d' ' -f2 ~hoc/.ssh/id_ed25519.pub 2> /dev/null || true").strip()
     if now != facts["_khoa"]:
         raise Miss("~/.ssh/id_ed25519.pub không còn là khoá cũ. Gõ redo để làm lại.")
-    code, text = _ssh(room, "kho", "hostname")
+    code, text = _ssh(room, "kho", "hostname", "-F /dev/null -o IdentitiesOnly=yes -i ~/.ssh/id_ed25519")
     if code or text != "kho":
         raise Miss(f"Thử ssh kho mà không gõ mật khẩu: {text.splitlines()[-1] if text else 'không vào được'}")
 

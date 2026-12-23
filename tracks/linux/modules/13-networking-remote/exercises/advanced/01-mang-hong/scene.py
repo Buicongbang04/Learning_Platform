@@ -90,8 +90,8 @@ def setup_tang_duoi(room, rng):
     host = me.rsplit(".", 1)[1]
     faults = {
         "tat": ("ip link set lan0 down", f"sudo ip link set lan0 up; sudo ip route replace default via {gate}"),
-        "mang": (f"ip addr flush dev lan0; ip addr add {other}.{host}/24 dev lan0", f"sudo ip addr flush dev lan0; sudo ip addr add {me}/24 dev lan0; sudo ip route replace default via {gate}"),
-        "mat-na": (f"ip addr flush dev lan0; ip addr add {me}/32 dev lan0", f"sudo ip addr flush dev lan0; sudo ip addr add {me}/24 dev lan0; sudo ip route replace default via {gate}"),
+        "mang": (f"ip addr flush dev lan0; ip addr add {other}.{host}/24 dev lan0; ip route add default via {gate} dev lan0 onlink", f"sudo ip addr flush dev lan0; sudo ip addr add {me}/24 dev lan0; sudo ip route replace default via {gate}"),
+        "mat-na": (f"ip addr flush dev lan0; ip addr add {me}/32 dev lan0; ip route add default via {gate} dev lan0 onlink", f"sudo ip addr flush dev lan0; sudo ip addr add {me}/24 dev lan0; sudo ip route replace default via {gate}"),
         "khong-duong": ("ip route del default", f"sudo ip route add default via {gate}"),
         "sai-cong": (f"ip route replace default via {at['kho']}", f"sudo ip route replace default via {gate}"),
         "duong-la": (f"ip route add {at['_xa']}.0/24 via {at['kho']}", f"sudo ip route del {at['_xa']}.0/24"),
@@ -139,7 +139,7 @@ def check_tang_ten(room, facts, shell):
     out = _sh(room, 'curl -s -m 8 "http://$1:8000/"', facts["ten"])
     if out != facts["_dung"]:
         raise Miss(f"curl http://{facts['ten']}:8000 vẫn chưa ra trang của quán.")
-    hosts = [line.split() for line in room.read("/etc/hosts").splitlines() if not line.lstrip().startswith("#")]
+    hosts = [line.split("#")[0].split() for line in room.read("/etc/hosts").splitlines()]
     if any(facts["ten"] in row for row in hosts):
         raise Miss("Trang đã mở được, nhưng nhờ một dòng trong /etc/hosts chứ không nhờ DNS: lần sau địa chỉ đổi là lại hỏng.")
     if facts["kho"] not in _sh(room, "timeout 8 getent hosts kho.quan.lab"):

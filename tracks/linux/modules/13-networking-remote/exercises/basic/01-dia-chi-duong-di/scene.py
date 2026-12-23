@@ -171,8 +171,11 @@ def check_giu_lai(room, facts, shell):
     ip address flush dev lan0; systemctl daemon-reload; networkctl reload; networkctl reconfigure lan0 2> /dev/null
     for i in $(seq 25); do ip -4 -o address show dev lan0 | grep -qF " $1/24 " && ip route show default | grep -q "via $2 dev lan0" && { echo du; exit; }; sleep 0.2; done
     """
-    if room.run(script, facts["dia_chi"], facts["cong"]).strip() == "du":
+    done = room.run(script, facts["dia_chi"], facts["cong"]).strip() == "du"
+    if done and "/run/" not in _sh(room, "networkctl status lan0 --no-pager | grep 'Network File'"):
         return
+    if done:
+        raise Miss("Cấu hình đang nằm trong /run, thư mục này trống sạch sau mỗi lần khởi động.")
     found, route = _addresses(room, "lan0"), _sh(room, "ip route show default")
     room.run('ip address flush dev lan0; ip address add "$1/24" dev lan0; ip link set lan0 up; ip route replace default via "$2"', facts["dia_chi"], facts["cong"])
     if not found:
