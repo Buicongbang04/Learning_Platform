@@ -1,0 +1,27 @@
+title: "Namespace: mỗi tiến trình thấy một máy khác"
+room: vm
+missions:
+  - id: chung-mang
+    task: "Có bốn tiến trình tên quay-1 tới quay-4 và một tiến trình tên web. Tiến trình quay nào dùng chung mạng với web? Ghi tên của nó vào tra-loi.txt."
+    hints:
+      - "sudo readlink /proc/PID/ns/net in ra dạng net:[SỐ]. Cùng số là cùng network namespace."
+      - "Lấy PID bằng pgrep -x TÊN."
+  - id: ben-trong
+    task: "Tiến trình hop chạy trong tên máy và mạng riêng. Nhìn từ bên trong nó, máy tên gì và địa chỉ IPv4 của eth0 là gì? Ghi vào tra-loi.txt một dòng: TÊN-MÁY ĐỊA-CHỈ (không có phần /n)."
+    hints:
+      - "sudo nsenter -t PID -u LỆNH chạy một lệnh trong UTS namespace của tiến trình đó. -n là mạng."
+      - "Các lệnh cần chạy: hostname, và ip -4 addr show eth0."
+  - id: hai-pid
+    task: "Trong container, chương trình xu-ly thấy mình mang PID <<trong>>. Có ba tiến trình cùng tên xu-ly trên máy, thuộc ba container khác nhau. PID của đúng tiến trình đó khi nhìn từ máy là bao nhiêu? Ghi vào tra-loi.txt."
+    hints:
+      - "/proc/PID/status có dòng NSpid: liệt kê PID của tiến trình ở từng tầng, từ ngoài vào trong."
+  - id: tep-ben-trong
+    task: "Tiến trình thu-kho có hệ thống tệp riêng. Bên trong nó có tệp /data/ma-kho.txt, còn trên máy thì /data trống. Chép nội dung tệp đó ra ma-kho.txt trong thư mục nhà của bạn. Tiến trình phải vẫn chạy."
+    hints:
+      - "/proc/PID/root là gốc của hệ thống tệp mà tiến trình đó đang thấy."
+      - "Hoặc nsenter -t PID -m cat …"
+  - id: ten-rieng
+    task: "Chạy sleep 100000 ở nền, sao cho với riêng nó, máy tên là <<ten>>. Tên của máy thật (lab) không đổi, và tiến trình vẫn còn chạy khi bạn check."
+    hints:
+      - "sudo unshare -u chạy một chương trình trong UTS namespace mới. Đổi tên bằng hostname phải làm bên trong đó."
+      - "sudo unshare -u bash -c 'hostname TÊN; exec sleep 100000' &"

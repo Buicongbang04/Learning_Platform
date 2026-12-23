@@ -52,7 +52,7 @@ Vài điều nên biết:
 
 ## Các module
 
-Track được phát hành theo từng giai đoạn. Các module đã có:
+Track có 17 module, học theo thứ tự:
 
 | # | Module | Bạn làm được gì |
 | --- | --- | --- |
@@ -72,8 +72,7 @@ Track được phát hành theo từng giai đoạn. Các module đã có:
 | 13 | [`13-networking-remote`](modules/13-networking-remote/README.md) Mạng và làm việc từ xa | Vào máy khác bằng khoá, giữ việc chạy trong tmux, mở đúng cổng, tìm chỗ mạng hỏng |
 | 14 | [`14-shell-programming`](modules/14-shell-programming/README.md) Lập trình shell | Viết script nhận mọi tên tệp, báo lỗi đúng, chạy lại an toàn, và tìm lỗi trong script |
 | 15 | [`15-server-review-troubleshooting`](modules/15-server-review-troubleshooting/README.md) Khám máy chủ và tìm lỗi | Khám máy lạ, đọc log đăng nhập, tìm vì sao máy chậm, chữa sự cố tận gốc |
-
-Sắp có: container nhìn từ bên trong.
+| 16 | [`16-containers-inside`](modules/16-containers-inside/README.md) Container nhìn từ bên trong | Tự dựng container bằng lệnh, đặt trần tài nguyên, chữa container hỏng |
 
 ## Capstone
 

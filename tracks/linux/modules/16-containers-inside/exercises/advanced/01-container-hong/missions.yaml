@@ -1,0 +1,28 @@
+title: "Container hỏng"
+room: vm
+missions:
+  - id: ma-137
+    task: "Container kho-anh cứ chạy được một lát là chết với mã 137. Tìm nguyên nhân và sửa, để nó chạy ổn mà vẫn có trần RAM (không quá 300M)."
+    hints:
+      - "137 là 128 + 9: bị kill -9. sudo journalctl -k cho biết có phải kernel giết vì chạm trần RAM không."
+      - "Sửa ram= trong /etc/hop/kho-anh.conf rồi sudo hop len kho-anh. Nó cần khoảng 120 MB."
+  - id: khong-ra-ngoai
+    task: "Container ban-hang không gọi được ra ngoài: sudo ip netns exec hop-ban-hang curl -m 3 http://203.0.113.80 không trả lời, trong khi từ chính máy này thì được. Tìm chỗ hỏng và sửa. Dựng lại container không giúp gì. Chỉ cần cho lần chạy này."
+    hints:
+      - "Đi từng chặng từ trong ra: ping 10.88.0.1 (máy này, card hop0), rồi tới máy ngoài."
+      - "Ba thứ trên máy quyết định: card hop0, việc chuyển gói (sysctl net.ipv4.ip_forward), và luật nftables (masquerade, chain forward). Máy ngoài không biết đường về 10.88.0.0/24."
+  - id: cong-dong
+    task: "Container trang phải mở được từ máy khách ở cổng 8080: sudo ip netns exec khach curl -m 3 http://<<ngoai>>:8080. Hiện không vào được. Sửa để vào được, kể cả sau khi dựng lại container."
+    hints:
+      - "Ứng dụng nghe ở đâu, nhìn từ bên trong: sudo ip netns exec hop-trang ss -tln."
+      - "127.0.0.1 trong container là của riêng container: gói từ ngoài tới eth0 không vào được. Và số thứ hai của cong= phải là cổng ứng dụng đang nghe."
+  - id: mat-du-lieu
+    task: "Container so-tay ghi vào /data/so.txt bên trong nó. Mỗi lần dựng lại (hop len) là mất sạch. Làm cho dữ liệu nằm ở /srv/so-tay trên máy và sống qua mọi lần dựng lại. Những dòng đang có trong container phải được giữ."
+    hints:
+      - "Dữ liệu hiện chỉ nằm trong lớp ghi của container. Dựng lại là xoá lớp đó: chép ra trước đã."
+      - "thu_muc=/srv/so-tay:/data trong tệp cấu hình gắn thư mục của máy vào container."
+  - id: dung-cham
+    task: "sudo hop tat thu-ngan mất 6 giây rồi báo giết hẳn, và ứng dụng không kịp ghi sổ. Chạy trực tiếp thì ứng dụng dừng ngay khi nhận SIGTERM. Tìm vì sao tín hiệu không tới nó và sửa trong image ở /srv/anh/thu-ngan. Sau khi sửa: dừng dưới 2 giây, và ứng dụng in ra đã ghi sổ."
+    hints:
+      - "hop, cũng như Docker, chỉ gửi SIGTERM cho PID 1 của container. Xem ai đang là số 1: sudo nsenter -t PID -p -m ps, hoặc đọc tệp ghi ở lenh=."
+      - "Script khởi động chạy ứng dụng như một tiến trình con. exec thay script bằng ứng dụng, để ứng dụng là số 1."

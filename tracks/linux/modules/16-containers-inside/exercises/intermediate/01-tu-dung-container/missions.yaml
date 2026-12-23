@@ -1,0 +1,28 @@
+title: "Tự dựng một container"
+room: vm
+missions:
+  - id: chroot-thieu
+    task: "/srv/goc là một hệ thống tệp nhỏ có sẵn bash và vài lệnh. sudo chroot /srv/goc /bin/bash báo No such file or directory, dù tệp /srv/goc/bin/bash có thật. Tìm thứ còn thiếu và thêm vào, để lệnh này chạy được: sudo chroot /srv/goc /bin/bash -c 'cat /etc/ten-he'"
+    hints:
+      - "Thông báo đó cũng xuất hiện khi thiếu thứ mà bash cần để chạy: chương trình nạp (loader) hoặc thư viện."
+      - "ldd /bin/bash liệt kê mọi thứ bash cần. So với những gì có trong /srv/goc, chép vào đúng đường dẫn."
+  - id: lop-phu
+    task: "Từ /srv/goc, tạo một hệ thống tệp ghi được ở /srv/chay bằng overlay: mọi thay đổi trong /srv/chay nằm ở /srv/lop-ghi, còn /srv/goc không bị đụng tới. Tự tạo những thư mục còn thiếu."
+    hints:
+      - "mount -t overlay overlay -o lowerdir=GỐC,upperdir=LỚP-GHI,workdir=THƯ-MỤC-TẠM ĐIỂM-GẮN"
+      - "workdir phải là một thư mục trống, cùng ổ đĩa với upperdir, và không nằm trong nó."
+  - id: so-mot
+    task: "/srv/chay là hệ thống tệp đã sẵn sàng. Chạy sleep 100000 ở nền làm một container: nó là PID 1 trong thế giới tiến trình của nó, máy tên là <<ten>>, gốc là /srv/chay, và /proc bên trong chỉ thấy các tiến trình của container. Để nó chạy khi bạn check."
+    hints:
+      - "unshare có -p (PID), -u (tên máy), -m (điểm gắn). -p cần đi cùng -f thì tiến trình con mới là số 1."
+      - "Bên trong: hostname TÊN, mount -t proc proc /srv/chay/proc, rồi exec chroot /srv/chay sleep 100000"
+  - id: day-mang
+    task: "Container đang chạy (tiến trình tên hop-chinh) có mạng riêng, chỉ có lo. Nối nó với máy bằng một cặp veth: phía máy là veth0 với địa chỉ <<may>>/24, phía container là eth0 với địa chỉ <<trong>>/24. Hai bên phải ping được nhau. Container phải ra được ngoài qua <<may>> (đường mặc định)."
+    hints:
+      - "ip link add veth0 type veth peer name eth0 netns PID tạo cả cặp, một đầu nằm luôn trong mạng của tiến trình đó."
+      - "Lệnh cho phía container: sudo nsenter -t PID -n ip …. Nhớ bật cả hai đầu."
+  - id: mo-cong
+    task: "Container ở <<trong>> có trang web ở cổng 80, từ máy này curl được. Máy khách ở ngoài (qua wan0) chỉ biết địa chỉ <<ngoai>> của máy này. Làm cho http://<<ngoai>>:8080 mở ra trang của container khi gọi từ máy khách. Thử bằng: sudo ip netns exec khach curl -m 3 http://<<ngoai>>:8080"
+    hints:
+      - "Máy này phải chuyển gói hộ: sysctl net.ipv4.ip_forward=1."
+      - "nftables: chain type nat hook prerouting priority -100, luật tcp dport 8080 dnat to ĐỊA-CHỈ:80. Trong table inet thì viết dnat ip to."

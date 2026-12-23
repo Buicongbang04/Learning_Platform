@@ -1,0 +1,28 @@
+title: "ulimit và cgroup: dùng được bao nhiêu"
+room: vm
+missions:
+  - id: nang-tep
+    task: "Tiến trình thu-anh đang chạy và sắp chạm giới hạn số tệp được mở. Nâng giới hạn của chính tiến trình đó lên 4096 (cả mềm lẫn cứng) mà không khởi động lại nó."
+    hints:
+      - "/proc/PID/limits cho xem giới hạn của một tiến trình đang chạy."
+      - "prlimit --pid PID --nofile=MỀM:CỨNG đổi được khi nó đang chạy. ulimit chỉ áp cho shell của bạn và những gì mở từ đó."
+  - id: thuoc-ve
+    task: "Tiến trình có PID <<pid>> thuộc dịch vụ systemd nào? Ghi tên dịch vụ vào tra-loi.txt, có hay không có đuôi .service đều được."
+    hints:
+      - "/proc/PID/cgroup in ra đường dẫn cgroup của tiến trình, trong đó có tên dịch vụ."
+      - "systemctl status PID cũng trả lời được."
+  - id: tu-tao
+    task: "Tạo cgroup tên <<ten>> ngay dưới /sys/fs/cgroup: tối đa <<mb>> MB RAM và <<so>> tiến trình. Đưa tiến trình đang chạy tên nha-khach vào đó."
+    hints:
+      - "sudo mkdir /sys/fs/cgroup/TÊN là xong: kernel tự tạo các tệp bên trong."
+      - "Ghi vào memory.max (nhận 200M), pids.max, và PID vào cgroup.procs. Ghi bằng quyền root: echo … | sudo tee TỆP"
+  - id: cpu-dich-vu
+    task: "Dịch vụ nen-phim chiếm trọn một CPU. Giới hạn nó ở <<pt>>% của một CPU, có hiệu lực ngay mà không khởi động lại dịch vụ, và vẫn còn sau khi khởi động lại máy."
+    hints:
+      - "systemctl set-property TÊN CPUQuota=…% đổi ngay và ghi lại vào đĩa. Thêm --runtime thì chỉ tới lần khởi động sau."
+      - "Xem kết quả ở /sys/fs/cgroup/system.slice/TÊN.service/cpu.max: hai số là phần được dùng và chu kỳ, tính bằng phần triệu giây."
+  - id: ai-het-ram
+    task: "Ba dịch vụ viec-a, viec-b, viec-c đều đã chết. Một cái chết vì chạm trần RAM. Ghi tên nó vào tra-loi.txt."
+    hints:
+      - "systemctl show -p Result TÊN cho biết vì sao systemd coi nó là hỏng."
+      - "Bị giết bằng tín hiệu 9 chưa chắc vì RAM: người cũng kill -9 được. journalctl -k có dòng oom-kill kèm tên cgroup."

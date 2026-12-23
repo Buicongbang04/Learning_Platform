@@ -1,0 +1,23 @@
+chroot-thieu:
+  type: ["sudo chroot /srv/goc /bin/bash; ldd /bin/bash", "for l in $(ldd /bin/bash | grep -oE '/lib[^ ]+'); do [ -e /srv/goc$l ] || echo \"thiếu $l\"; done", "for l in $(ldd /bin/bash | grep -oE '/lib[^ ]+'); do sudo mkdir -p /srv/goc$(dirname $l); sudo cp -L $l /srv/goc$l; done", "sudo chroot /srv/goc /bin/bash -c 'cat /etc/ten-he'"]
+  note: "Đây là lỗi hay gặp khi chép một chương trình vào image tối giản như scratch hay alpine: tệp có đó mà báo không có."
+  wrong: [["sudo cp /bin/bash /srv/goc/bin/bash"], ["sudo mount --bind /lib /srv/goc/lib; sudo mount --bind /lib64 /srv/goc/lib64"]]
+lop-phu:
+  type: ["sudo mkdir -p /srv/lop-ghi /srv/lop-tam /srv/chay", "sudo mount -t overlay overlay -o lowerdir=/srv/goc,upperdir=/srv/lop-ghi,workdir=/srv/lop-tam /srv/chay", "echo thu | sudo tee /srv/chay/tmp/a; sudo find /srv/lop-ghi", "ls /srv/goc/tmp"]
+  note: "Mười container từ một image dùng chung một lowerdir, mỗi cái một upperdir. Xoá container là xoá upperdir."
+  wrong: [["sudo mkdir -p /srv/lop-ghi /srv/lop-tam /srv/chay; sudo mount -t overlay overlay -o lowerdir=/srv/goc /srv/chay"], ["sudo cp -a /srv/goc /srv/chay"], ["sudo mkdir -p /srv/chay; sudo mount --bind /srv/goc /srv/chay"]]
+so-mot:
+  type: ["sudo unshare -p -f -u -m bash -c 'hostname <<ten>>; mount -t proc proc /srv/chay/proc; exec chroot /srv/chay sleep 100000' &", "sleep 0.7; p=$(pgrep -xf 'sleep 100000'); grep NSpid /proc/$p/status", "sudo nsenter -t $p -a ps ax"]
+  note: "exec quan trọng: không có nó, bash là số 1 và chương trình của bạn chỉ là con. Khi đó tín hiệu dừng không tới được chương trình."
+  also: [["sudo systemd-run -q unshare --pid --fork --uts --mount --root=/srv/chay --mount-proc bash -c 'hostname <<ten>>; exec sleep 100000'; sleep 0.7"]]
+  wrong: [["sudo chroot /srv/chay sleep 100000 &", "sleep 0.5"], ["sudo unshare -p -f -u -m bash -c 'hostname <<ten>>; mount -t proc proc /srv/chay/proc; chroot /srv/chay sleep 100000; true' &", "sleep 0.7"], ["sudo mount -t proc proc /srv/chay/proc; sudo unshare -p -f -u bash -c 'hostname <<ten>>; exec chroot /srv/chay sleep 100000' &", "sleep 0.7"]]
+day-mang:
+  type: ["p=$(pgrep -x hop-chinh); sudo nsenter -t $p -n ip -br addr", "sudo ip link add veth0 type veth peer name eth0 netns $p", "sudo ip addr add <<may>>/24 dev veth0; sudo ip link set veth0 up", "sudo nsenter -t $p -n ip addr add <<trong>>/24 dev eth0; sudo nsenter -t $p -n ip link set eth0 up", "sudo nsenter -t $p -n ip route add default via <<may>>", "ping -c 2 <<trong>>"]
+  note: "Với nhiều container, đầu phía máy của mỗi cặp được cắm vào một bridge. docker0 chính là bridge đó."
+  also: [["p=$(pgrep -x hop-chinh); sudo ip link add veth0 type veth peer name tam0; sudo ip link set tam0 netns $p name eth0; sudo ip addr add <<may>>/24 dev veth0; sudo ip link set veth0 up", "sudo nsenter -t $p -n bash -c 'ip addr add <<trong>>/24 dev eth0; ip link set eth0 up; ip route add default via <<may>>'"]]
+  wrong: [["p=$(pgrep -x hop-chinh); sudo ip link add veth0 type veth peer name eth0 netns $p; sudo ip addr add <<may>>/24 dev veth0; sudo ip link set veth0 up", "sudo nsenter -t $p -n ip addr add <<trong>>/24 dev eth0"], ["p=$(pgrep -x hop-chinh); sudo ip link add veth0 type veth peer name eth0 netns $p; sudo ip addr add <<may>>/24 dev veth0; sudo ip link set veth0 up; sudo nsenter -t $p -n ip addr add <<trong>>/24 dev eth0; sudo nsenter -t $p -n ip link set eth0 up"]]
+mo-cong:
+  type: ["sudo sysctl -w net.ipv4.ip_forward=1", "sudo nft add table ip hop", "sudo nft 'add chain ip hop vao { type nat hook prerouting priority -100; }'", "sudo nft add rule ip hop vao tcp dport 8080 dnat to <<trong>>:80", "sudo ip netns exec khach curl -s -m 3 http://<<ngoai>>:8080"]
+  note: "docker run -p 8080:80 thêm đúng luật này. Nó nằm ở prerouting, trước chain input, nên tường lửa đặt ở input không chặn được cổng của Docker."
+  also: [["sudo sysctl -qw net.ipv4.ip_forward=1; sudo nft -f - << 'HET'\ntable inet nat2 {\n  chain a { type nat hook prerouting priority dstnat; iifname \"wan0\" tcp dport 8080 dnat ip to <<trong>>:80; }\n  chain b { type nat hook postrouting priority srcnat; oifname \"veth0\" masquerade; }\n}\nHET"]]
+  wrong: [["sudo nft add table ip hop; sudo nft 'add chain ip hop vao { type nat hook prerouting priority -100; }'; sudo nft add rule ip hop vao tcp dport 8080 dnat to <<trong>>:80"], ["sudo sysctl -w net.ipv4.ip_forward=1"]]

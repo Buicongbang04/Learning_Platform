@@ -211,6 +211,19 @@
         "Sự cố nhiều tầng",
         "Sửa tận gốc"
       ]
+    },
+    {
+      "id": "16-containers-inside",
+      "title": "Container nhìn từ bên trong",
+      "summary": "Namespace, cgroup, overlay, veth: tự dựng một container bằng lệnh, rồi tìm vì sao container chết, mất mạng, mất dữ liệu. Phòng tập là máy ảo.",
+      "topics": [
+        "Namespace",
+        "ulimit, cgroup",
+        "Overlay, chroot",
+        "Mạng container",
+        "Docker làm gì hộ bạn",
+        "Container hỏng"
+      ]
     }
   ],
   "capstone": {
