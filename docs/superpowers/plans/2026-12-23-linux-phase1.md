@@ -23,7 +23,8 @@ Lệnh `check`, `hint`… là hàm Bash ghi yêu cầu vào FIFO; tiến trình 
 - Không trùng tình huống và sản phẩm nộp với DevOps 01, 02, 04 và FDE 01–04.
 - Không sửa `testkit.py`, `mlopskit.py`, `llmkit.py`, `fdekit.py`, `setup/docker-compose.yml`, `app/`, track khác. Không thêm dependency.
 - Code không có comment inline. Commit không có Co-Authored-By; chỉ commit, push khi người học cho phép.
-- Chỉ dùng Opus. Lệnh nặng chạy với `nice -n 15`. Sau mỗi task: `uv run python -m linuxkit leftovers` phải trống, báo người học và chờ.
+- Chỉ dùng Opus. Lệnh nặng chạy với `nice -n 15`. Sau mỗi task: `uv run python -m linuxkit leftovers` phải trống.
+- **Bước cuối của mọi task là kiểm duyệt** (yêu cầu của người học ngày 2026-12-23): một subagent Opus chỉ đọc soi phần vừa làm theo spec, plan và Review Focus; kiểm chứng từng ý, sửa ý đúng kèm test, ghi lý do bỏ ý sai. Kiểm duyệt xong thì làm tiếp task sau, không chờ.
 
 ## Review Focus
 
@@ -205,8 +206,8 @@ def test_sample_set(): assert linuxkit.verify_set("01/basic/01") == []
   "cần từ module 11", thiếu cũng không lỗi. `play` tự dựng image nếu chưa có.
 - [ ] **Step 4:** Chạy → PASS; `leftovers` trống.
 - [ ] **Step 5:** Commit "Linux: vòng chơi và bộ bài mẫu".
-- [ ] **Step 6: DỪNG. Người học chơi thử** `uv run python -m linuxkit play 01/basic/01` và cho nhận xét về cách ra đề, câu báo, gợi ý, độ khó.
-  Chỉnh xong mới làm Task 3. Mọi thay đổi định dạng `missions.yaml` phải chốt ở đây.
+- [ ] **Step 6: Người học chơi thử khi tiện** (không chặn các task sau) `uv run python -m linuxkit play 01/basic/01` và cho nhận xét về cách ra đề, câu báo, gợi ý, độ khó.
+  Mọi thay đổi định dạng `missions.yaml` phải chốt ở đây.
 
 ### Task 3: Nối với app, ôn lại, thống kê, validator
 
@@ -266,7 +267,7 @@ Mỗi module là một task, cùng các bước:
 - [ ] **Step 3:** Viết từng bộ bài theo bảng dưới, mỗi bộ chạy `SOLUTION=1 uv run pytest <bộ> -q` → PASS.
 - [ ] **Step 4:** Thử tay ít nhất một cách giải khác lời giải mẫu cho mỗi bộ, để chắc không chấm sai người làm đúng. Ghi cách đã thử vào `SOLUTION.md`.
 - [ ] **Step 5:** `SOLUTION=1 nice -n 15 uv run pytest tracks/linux/modules/<id> tests/test_linux_track.py -q` → PASS; `leftovers` trống.
-- [ ] **Step 6:** Commit "Linux: module NN …". Báo và chờ.
+- [ ] **Step 6:** Commit "Linux: module NN …", rồi kiểm duyệt.
 
 **Task 4: `01-files-navigation`** (đã có bộ basic/01)
 
