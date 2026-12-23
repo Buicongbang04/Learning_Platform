@@ -9,7 +9,7 @@ tinh-sai:
 dau-nhay:
   type: ["shellcheck luu.sh", "sed -i 's/mkdir -p $dich/mkdir -p \"$dich\"/; s/in $@;/in \"$@\";/; s/cp $f $dich/cp -- \"$f\" \"$dich\"/' luu.sh", "shellcheck luu.sh && cat luu.sh"]
   note: "Đưa shellcheck vào thói quen: chạy nó trước khi chạy script mới lần đầu."
-  also: [["cat > luu.sh << 'HET'\n#!/bin/bash\nmkdir -p \"$1\"\ncp -t \"$@\"\necho \"đã chép $(($# - 1)) tệp\"\nHET"]]
+  also: [["cat > luu.sh << 'HET'\n#!/bin/bash\ndich=$1; shift\nmkdir -p \"$dich\"\ncp -t \"$dich\" -- \"$@\"\necho \"đã chép $# tệp\"\nHET"]]
   wrong: [["sed -i 's/in $@;/in \"$@\";/; s/cp $f $dich/cp \"$f\" $dich/' luu.sh"], ["sed -i '1a # shellcheck disable=SC2086,SC2068' luu.sh"]]
 dung-khi-hong:
   type: ["cat don-tam.sh", "sed -i 's/^cd \"$1\"$/cd \"${1:?thiếu thư mục}\" || exit 1/' don-tam.sh", "./don-tam.sh khong-co; echo $?; ls *.tmp"]

@@ -17,7 +17,7 @@ missions:
 
       Bản trước bị kill -9 giữa chừng thì lần chạy sau vẫn phải chạy được, không cần ai dọn tay.
     hints:
-      - "flock -n TỆP-KHOÁ LỆNH: khoá do kernel giữ, chương trình chết là khoá tự nhả. -E chọn mã thoát khi không lấy được khoá."
+      - "flock -n TỆP-KHOÁ LỆNH: khoá do kernel giữ, mọi tiến trình đang giữ tệp đó chết là khoá tự nhả. -E chọn mã thoát khi không lấy được khoá."
       - "Tệp đánh dấu tự tạo (touch /tmp/dang-chay) nằm lại khi script bị kill -9."
   - id: thay-tep
     task: |-

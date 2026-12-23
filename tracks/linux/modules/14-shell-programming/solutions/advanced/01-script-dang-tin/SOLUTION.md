@@ -13,6 +13,6 @@ Các lời giải đầy đủ hiện khi bạn gõ `hint` tới cuối trong ph
 ## Chỗ hay sai
 
 - **Tự làm khoá bằng `touch`.** Giữa lúc kiểm và lúc tạo, bản kia chen vào được. Và script chết thì khoá nằm lại mãi.
-- **Đặt tệp tạm ở `/tmp` rồi `mv` sang nơi khác.** Khác ổ đĩa thì `mv` là chép: mất tính trọn vẹn.
+- **Đặt tệp tạm ở `/tmp` rồi `mv` sang nơi khác.** Khác ổ đĩa thì `mv` là chép: mất tính trọn vẹn. Bộ chấm không bắt được lỗi này, vì khoảng hở quá ngắn.
 - **`source` tệp cấu hình.** Ai sửa được tệp đó là chạy được lệnh bằng quyền của script, thường là root.
 - **Ghép khoá vào mẫu của `sed` hay `grep`.** Khoá có dấu chấm hoặc dấu gạch chéo làm mẫu khớp sai hoặc lỗi.

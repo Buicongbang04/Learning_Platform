@@ -243,7 +243,7 @@ flowchart LR
 
 **Thay tệp trong một nháy.** Ghi ra tệp tạm **cùng thư mục**, xong mới `mv`. Người đọc luôn thấy một bản trọn vẹn.
 
-**Chỉ một bản chạy.** `flock` nhờ kernel giữ khoá, script chết thì khoá tự nhả:
+**Chỉ một bản chạy.** `flock` nhờ kernel giữ khoá, mọi tiến trình đang giữ tệp chết thì khoá tự nhả. Lệnh con cũng thừa hưởng khoá; việc nền cần sống lâu hơn script thì đóng nó lại bằng `9>&-`:
 
 ```bash
 exec 9> /run/lock/viec.khoa
@@ -263,7 +263,7 @@ flock -n 9 || { echo "Đang có bản khác chạy" >&2; exit 75; }
 | Muốn | Viết |
 | --- | --- |
 | Khung mở đầu | `#!/bin/bash`, `set -euo pipefail` |
-| Thiếu tham số thì dừng | `x=${1:?thiếu tên}` |
+| Thiếu tham số thì dừng (mã 1) | `x=${1:?thiếu tên}` |
 | Giá trị mặc định | `${1:-8080}` |
 | Tên tệp, thư mục, đuôi | `${f##*/}`, `${f%/*}`, `${f##*.}` |
 | Có tệp không, có phải số không | `[ -f "$f" ]`, `[[ $n =~ ^[0-9]+$ ]]` |

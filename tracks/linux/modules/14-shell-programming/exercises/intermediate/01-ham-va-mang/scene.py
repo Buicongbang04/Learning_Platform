@@ -4,11 +4,18 @@ import shlex
 from linuxkit import Miss
 
 
+def _say(name, args, stdin=""):
+    shown = " ".join([f"./{name}", *(shlex.quote(arg) for arg in args)])
+    return f"{shown}{' (có dữ liệu đưa vào)' if stdin else ''}"
+
+
 def _call(room, name, *args, stdin="", where="/home/hoc", env=()):
     """Chạy ~/<name> dưới tên hoc, tối đa 10 giây. Trả về (mã thoát, kết quả, lỗi)."""
     room.put({"/tmp/.vao": stdin})
-    script = 'rm -f /tmp/.ra /tmp/.loi; cd "$1"; n=$2; shift 2; timeout -k 1 10 env "$@" < /tmp/.vao > /tmp/.ra 2> /tmp/.loi; echo $?; base64 -w0 /tmp/.ra; echo; base64 -w0 /tmp/.loi; echo'
+    script = 'rm -f /tmp/.ra /tmp/.loi; cd "$1"; shift 2; (ulimit -f 20000; exec timeout -k 1 10 env "$@" < /tmp/.vao > /tmp/.ra 2> /tmp/.loi); echo $?; head -c 100000 /tmp/.ra | base64 -w0; echo; head -c 100000 /tmp/.loi | base64 -w0; echo'
     code, out, err = room.run(script, where, name, *env, f"/home/hoc/{name}", *args, user="hoc").split("\n")[:3]
+    if code in ("124", "137"):
+        raise Miss(f"{_say(name, args, stdin)} chạy quá 10 giây chưa xong.")
     return int(code), base64.b64decode(out).decode(errors="replace"), base64.b64decode(err).decode(errors="replace")
 
 
@@ -22,17 +29,10 @@ def _need(room, name):
         raise Miss(f"{name} chưa có quyền chạy.")
 
 
-def _say(name, args, stdin=""):
-    shown = " ".join([f"./{name}", *(shlex.quote(arg) for arg in args)])
-    return f"{shown}{' (có dữ liệu đưa vào)' if stdin else ''}"
-
-
 def _expect(room, name, args, out, code=0, stdin="", where="/home/hoc", env=()):
     """Script phải in đúng `out` và thoát với `code`. out=None: chỉ cần không in gì ra kết quả, và có lời báo lỗi."""
     got, text, err = _call(room, name, *args, stdin=stdin, where=where, env=env)
     say = " ".join([*env, _say(name, args, stdin)])
-    if got in (124, 137):
-        raise Miss(f"{say} chạy quá 10 giây chưa xong.")
     if out is None:
         if text.strip():
             raise Miss(f"{say} phải báo lỗi, vậy mà in ra {text[:120]!r} ở luồng kết quả.")
@@ -51,18 +51,23 @@ def setup_thu_vien(room, rng):
 def check_thu_vien(room, facts, shell):
     if not room.exists("tien.sh"):
         raise Miss("Chưa có tien.sh trong thư mục nhà.")
-    script = 'cd; out=$(timeout 5 bash -c "source ./tien.sh" 2>&1 < /dev/null); [ -z "$out" ] || { echo "IN:$out"; exit; }; for n in "$@"; do timeout 5 bash -c "source ./tien.sh; tien \\"\\$1\\"" bash "$n" 2>&1 < /dev/null || echo "LOI"; done'
+    script = 'cd; out=$(timeout 5 bash -c "source ./tien.sh" 2>&1 < /dev/null); [ -z "$out" ] || { echo "IN:$out"; exit; }; for n in "$@"; do out=$(timeout 3 bash -c "source ./tien.sh; tien \\"\\$1\\"" bash "$n" 2>&1 < /dev/null); ma=$?; echo "$ma $out" | tr "\\n" " "; echo; [ $ma = 124 ] && break; done; true'
     lines = room.run(script, *(str(n) for n in facts["_so"]), user="hoc").splitlines()
     if lines and lines[0].startswith("IN:"):
         raise Miss(f"Chỉ mới source tien.sh mà đã in ra: {lines[0][3:][:150]}")
-    for number, got in zip(facts["_so"], lines + [""] * len(facts["_so"])):
+    for number, line in zip(facts["_so"], lines + ["0 "] * len(facts["_so"])):
+        code, _, got = line.rstrip().partition(" ")
+        if code == "124":
+            raise Miss(f"tien {number} chạy quá 3 giây chưa xong.")
+        if code != "0":
+            raise Miss(f"tien {number} in ra {got!r} nhưng trả về mã {code}: người gọi sẽ tưởng là lỗi.")
         if got != f"{number:,}".replace(",", "."):
             raise Miss(f"tien {number} in ra {got!r}.")
     script = """cd; timeout 5 bash -c '
         source ./tien.sh; n=giu; i=giu; so=giu; kq=giu; x=giu; ra=giu; s=giu; out=giu; phan=giu; duoi=giu; dau=giu
-        truoc=; truoc=$(set | grep -vE "^(BASH|LINENO|PIPESTATUS|_=|truoc=|RANDOM|SECONDS|EPOCH|SRANDOM)")
+        truoc=; truoc=$(set | grep -vE "^(BASH|SHELLOPTS|LINENO|PIPESTATUS|_=|truoc=|RANDOM|SECONDS|EPOCH|SRANDOM)")
         tien 1234567 > /dev/null; tien 5 > /dev/null
-        diff <(echo "$truoc") <(set | grep -vE "^(BASH|LINENO|PIPESTATUS|_=|truoc=|RANDOM|SECONDS|EPOCH|SRANDOM)") | grep "^[<>]"' 2>&1 < /dev/null || true"""
+        diff <(echo "$truoc") <(set | grep -vE "^(BASH|SHELLOPTS|LINENO|PIPESTATUS|_=|truoc=|RANDOM|SECONDS|EPOCH|SRANDOM)") | grep "^[<>]"' 2>&1 < /dev/null || true"""
     changed = room.run(script, user="hoc").splitlines()
     if changed:
         raise Miss(f"Gọi hàm tien xong, biến của người gọi đã đổi: {changed[-1][2:80]}")
@@ -76,8 +81,9 @@ def setup_gom_tep(room, rng):
 
 def check_gom_tep(room, facts, shell):
     _need(room, "nen-log.sh")
-    room.run("rm -f /tmp/.goi")
-    code, out, err = _call(room, "nen-log.sh", *facts["_ds"])
+    room.run("rm -rf /tmp/.goi /tmp/thu")
+    room.put({f"/tmp/thu/{name}": "x\n" for name in [*facts["_ds"], "a.txt", "b c.jpg"]})
+    code, out, err = _call(room, "nen-log.sh", *facts["_ds"], where="/tmp/thu")
     want = [name for name in facts["_ds"] if name.endswith(".log")]
     got = room.run("cat /tmp/.goi 2> /dev/null; rm -f /tmp/.goi").splitlines()
     say = _say("nen-log.sh", facts["_ds"])
@@ -90,7 +96,7 @@ def check_gom_tep(room, facts, shell):
     if code:
         raise Miss(f"{say} thoát với mã {code} dù đã đóng gói xong.")
     for args in (["a.txt", "b c.jpg"], []):
-        _expect(room, "nen-log.sh", args, None, 1)
+        _expect(room, "nen-log.sh", args, None, 1, where="/tmp/thu")
         if room.run("cat /tmp/.goi 2> /dev/null; rm -f /tmp/.goi"):
             raise Miss(f"{_say('nen-log.sh', args)}: không có tệp .log nào mà dong-goi vẫn được gọi.")
 
@@ -123,7 +129,7 @@ def check_tuy_chon(room, facts, shell):
     def said(count, more, folder):
         return f"số bản: {count}\nchi tiết: {'có' if more else 'không'}\nthư mục: {folder}"
 
-    for args, want in ((["anh"], said(7, 0, "anh")), (["-v", "-n", n, "ảnh cũ"], said(n, 1, "ảnh cũ")), ([f"-n{n}", "anh"], said(n, 0, "anh")), (["-vn", n, "anh"], said(n, 1, "anh")), (["-v", "/srv/a b"], said(7, 1, "/srv/a b"))):
+    for args, want in ((["anh"], said(7, 0, "anh")), (["-v", "-n", n, "ảnh cũ"], said(n, 1, "ảnh cũ")), ([f"-n{n}", "-v", "anh"], said(n, 1, "anh")), (["-n", n, "-v", "anh"], said(n, 1, "anh")), ([f"-n{n}", "anh"], said(n, 0, "anh")), (["-vn", n, "anh"], said(n, 1, "anh")), (["-v", "/srv/a b"], said(7, 1, "/srv/a b"))):
         _expect(room, "sao.sh", args, want)
     for args in ([], ["-v"], ["-x", "anh"], ["anh", "khac"], ["-n"]):
         _expect(room, "sao.sh", args, None, 2)

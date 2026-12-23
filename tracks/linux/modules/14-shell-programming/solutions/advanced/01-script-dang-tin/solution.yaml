@@ -5,7 +5,7 @@ song-song:
   wrong: [["cat > gui-het.sh << 'HET'\n#!/bin/bash\nwhile read -r ma; do { gui \"$ma\" > /dev/null 2>&1 || echo \"$ma\"; } & done < ~/ds.txt\nwait\nHET", "chmod +x gui-het.sh"], ["cat > gui-het.sh << 'HET'\n#!/bin/bash\nloi=0\nwhile read -r ma; do gui \"$ma\" > /dev/null 2>&1 || { echo \"$ma\"; loi=1; }; done < ~/ds.txt\nexit $loi\nHET", "chmod +x gui-het.sh"], ["cat > gui-het.sh << 'HET'\n#!/bin/bash\nxargs -P 4 -n 1 gui < ~/ds.txt\nHET", "chmod +x gui-het.sh"]]
 mot-ban:
   type: ["cat > chay-dong-bo.sh << 'HET'\n#!/bin/bash\nexec 9> /tmp/chay-dong-bo.khoa\nif ! flock -n 9; then\n    echo \"Đang có một bản khác chạy\" >&2\n    exit 75\nfi\ndong-bo\nHET", "chmod +x chay-dong-bo.sh", "./chay-dong-bo.sh; echo $?"]
-  note: "Khoá gắn với tệp đang mở (số 9), không gắn với việc tệp có tồn tại. Vì vậy không cần xoá tệp khoá."
+  note: "Khoá gắn với tệp đang mở (số 9), nên không cần xoá tệp khoá. Lệnh con cũng thừa hưởng số 9: kill -9 riêng script thì khoá còn tới khi dong-bo xong, và đúng là lúc đó nó vẫn đang chạy."
   also: [["cat > chay-dong-bo.sh << 'HET'\n#!/bin/bash\nif [ -z \"$DA_KHOA\" ]; then\n    DA_KHOA=1 flock -n -E 75 ~/.khoa-dong-bo \"$0\" \"$@\"\n    ma=$?\n    [ $ma = 75 ] && echo \"đang chạy\" >&2\n    exit $ma\nfi\ndong-bo\nHET", "chmod +x chay-dong-bo.sh"]]
   wrong: [["cat > chay-dong-bo.sh << 'HET'\n#!/bin/bash\n[ -e /tmp/dang-chay ] && { echo \"đang chạy\" >&2; exit 75; }\ntouch /tmp/dang-chay\ntrap 'rm -f /tmp/dang-chay' EXIT\ndong-bo\nHET", "chmod +x chay-dong-bo.sh"], ["cat > chay-dong-bo.sh << 'HET'\n#!/bin/bash\nexec 9> /tmp/chay-dong-bo.khoa\nflock 9\ndong-bo\nHET", "chmod +x chay-dong-bo.sh"], ["cat > chay-dong-bo.sh << 'HET'\n#!/bin/bash\ndong-bo\nHET", "chmod +x chay-dong-bo.sh"]]
 thay-tep:

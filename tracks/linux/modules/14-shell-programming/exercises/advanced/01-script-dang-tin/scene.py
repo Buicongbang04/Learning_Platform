@@ -5,11 +5,18 @@ import time
 from linuxkit import Miss
 
 
+def _say(name, args, stdin=""):
+    shown = " ".join([f"./{name}", *(shlex.quote(arg) for arg in args)])
+    return f"{shown}{' (có dữ liệu đưa vào)' if stdin else ''}"
+
+
 def _call(room, name, *args, stdin="", where="/home/hoc", env=()):
     """Chạy ~/<name> dưới tên hoc, tối đa 10 giây. Trả về (mã thoát, kết quả, lỗi)."""
     room.put({"/tmp/.vao": stdin})
-    script = 'rm -f /tmp/.ra /tmp/.loi; cd "$1"; n=$2; shift 2; timeout -k 1 10 env "$@" < /tmp/.vao > /tmp/.ra 2> /tmp/.loi; echo $?; base64 -w0 /tmp/.ra; echo; base64 -w0 /tmp/.loi; echo'
+    script = 'rm -f /tmp/.ra /tmp/.loi; cd "$1"; shift 2; (ulimit -f 20000; exec timeout -k 1 10 env "$@" < /tmp/.vao > /tmp/.ra 2> /tmp/.loi); echo $?; head -c 100000 /tmp/.ra | base64 -w0; echo; head -c 100000 /tmp/.loi | base64 -w0; echo'
     code, out, err = room.run(script, where, name, *env, f"/home/hoc/{name}", *args, user="hoc").split("\n")[:3]
+    if code in ("124", "137"):
+        raise Miss(f"{_say(name, args, stdin)} chạy quá 10 giây chưa xong.")
     return int(code), base64.b64decode(out).decode(errors="replace"), base64.b64decode(err).decode(errors="replace")
 
 
@@ -23,17 +30,10 @@ def _need(room, name):
         raise Miss(f"{name} chưa có quyền chạy.")
 
 
-def _say(name, args, stdin=""):
-    shown = " ".join([f"./{name}", *(shlex.quote(arg) for arg in args)])
-    return f"{shown}{' (có dữ liệu đưa vào)' if stdin else ''}"
-
-
 def _expect(room, name, args, out, code=0, stdin="", where="/home/hoc", env=()):
     """Script phải in đúng `out` và thoát với `code`. out=None: chỉ cần không in gì ra kết quả, và có lời báo lỗi."""
     got, text, err = _call(room, name, *args, stdin=stdin, where=where, env=env)
     say = " ".join([*env, _say(name, args, stdin)])
-    if got in (124, 137):
-        raise Miss(f"{say} chạy quá 10 giây chưa xong.")
     if out is None:
         if text.strip():
             raise Miss(f"{say} phải báo lỗi, vậy mà in ra {text[:120]!r} ở luồng kết quả.")
@@ -84,7 +84,7 @@ def check_song_song(room, facts, shell):
             raise Miss(f"Có lúc {most} lệnh gui chạy cùng lúc.")
         if took > 4:
             raise Miss(f"Mất {took:.1f} giây: gần như chạy lần lượt.")
-        if sorted(out.split("\n")) != sorted([*broken, ""]):
+        if sorted(out.split()) != sorted(broken):
             raise Miss(f"Các đơn hỏng là {sorted(broken)}, script in ra {out.strip()[:150]!r}.")
         if code != bool(broken):
             raise Miss(f"Có {len(broken)} đơn hỏng, script thoát với mã {code}.")
@@ -106,8 +106,6 @@ def setup_mot_ban(room, rng):
 
 def check_mot_ban(room, facts, shell):
     _need(room, "chay-dong-bo.sh")
-    room.run("pkill -9 -u hoc -f 'chay-dong-bo.sh|bin/dong-bo'; sleep 0.2; true")
-
     def runs():
         return sum(line.startswith("bat") for line in room.read("/tmp/.nhat-ky").splitlines())
 
@@ -116,18 +114,18 @@ def check_mot_ban(room, facts, shell):
     if runs() != 1 or code != facts["_ma"]:
         raise Miss(f"Chạy một mình, dong-bo được gọi {runs()} lần và thoát với mã {facts['_ma']}; chay-dong-bo.sh thoát với mã {code}.")
     room.put({"/tmp/.nhat-ky": "", "/tmp/.cho": "3\n", "/tmp/.ma": "0\n"})
-    first = "cd; setsid ./chay-dong-bo.sh > /dev/null 2>&1 < /dev/null & for i in $(seq 40); do grep -q bat /tmp/.nhat-ky && break; sleep 0.1; done"
-    room.run(first, user="hoc")
+    first = "cd; setsid ./chay-dong-bo.sh > /dev/null 2>&1 < /dev/null & echo $!; for i in $(seq 40); do grep -q bat /tmp/.nhat-ky && break; sleep 0.1; done"
+    group = room.run(first, user="hoc").strip()
     began = time.monotonic()
     code, out, err = _call(room, "chay-dong-bo.sh", where="/tmp")
     took = time.monotonic() - began
+    if took > 1.5:
+        raise Miss(f"Trong lúc một bản đang chạy, bản thứ hai không thoát ngay mà chạy mất {took:.1f} giây.")
     if runs() != 1:
         raise Miss("Trong lúc một bản đang chạy, bản thứ hai vẫn gọi dong-bo.")
     if code != 75 or not err.strip():
         raise Miss(f"Trong lúc một bản đang chạy, bản thứ hai thoát với mã {code}, luồng lỗi {err.strip()[:80]!r}.")
-    if took > 1.5:
-        raise Miss(f"Bản thứ hai chờ {took:.1f} giây rồi mới bỏ cuộc.")
-    room.run("pkill -9 -u hoc -f 'chay-dong-bo.sh|bin/dong-bo'; pkill -9 -u hoc -x sleep; sleep 0.3; true")
+    room.run('kill -9 -- "-$1" 2> /dev/null; sleep 0.3; true', group)
     room.put({"/tmp/.nhat-ky": "", "/tmp/.cho": "0\n"})
     code, out, err = _call(room, "chay-dong-bo.sh")
     if runs() != 1 or code:
@@ -164,7 +162,10 @@ def check_thay_tep(room, facts, shell):
     left = set(room.run("ls -A ~hoc/web").split()) - {"gia.txt", "index.html"}
     if left:
         raise Miss(f"tao-gia hỏng thì trong ~/web còn tệp thừa: {sorted(left)[0]}")
+    inode = room.run("stat -c %i ~hoc/web/gia.txt")
     seen = room.run(watch, user="hoc").splitlines()
+    if room.run("stat -c %i ~hoc/web/gia.txt") == inode:
+        raise Miss("gia.txt bị ghi đè tại chỗ: Bash làm rỗng nó trước rồi mới ghi, ai đọc đúng lúc đó sẽ thấy bản trống hoặc dở.")
     if not set(seen[:-1]) <= whole:
         raise Miss("Trong lúc cập nhật, có lúc gia.txt trống hoặc chưa đủ dòng.")
     if room.read("web/gia.txt") != "".join(f"món {i},{i * 1000 + n}\n" for i in range(1, 5)) + "hết\n" or seen[-1] != "ma=0":
@@ -179,7 +180,7 @@ def check_thay_tep(room, facts, shell):
 
 def setup_doc_cau_hinh(room, rng):
     n = rng.randint(100, 999)
-    text = f"# cong = 1\nten = Quán Sách  số {n}\nmat_khau=a=b$c{n}\ncong = {n}\ncong_phu=2\nx.y=co\nxzy=khong\nbay=$(touch /tmp/.bi-chay)`touch /tmp/.bi-chay`\nduong_dan = C:\\temp\\new\ntrong =\nsao=*\n"
+    text = f"# cong = 1\nten = Quán Sách  số {n}\nmat_khau=a=b$c{n}\ncong = {n}\ncong_phu=2\nxzy=khong\nx.y=co\nbay=$(touch /tmp/.bi-chay)`touch /tmp/.bi-chay`\nduong_dan = C:\\temp\\new\ntrong =\nsao=*\n"
     room.put({"quan.conf": text})
     return {"_ca": {"ten": f"Quán Sách  số {n}", "mat_khau": f"a=b$c{n}", "cong": str(n), "x.y": "co", "bay": "$(touch /tmp/.bi-chay)`touch /tmp/.bi-chay`", "duong_dan": "C:\\temp\\new", "sao": "*"}}
 

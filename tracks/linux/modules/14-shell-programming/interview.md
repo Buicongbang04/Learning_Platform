@@ -22,7 +22,7 @@ Vòng lặp đứng sau một pipe nên chạy trong shell con, biến mất the
 
 ## Làm sao để một script không bao giờ chạy hai bản cùng lúc?
 
-`flock`: `exec 9> /run/lock/x; flock -n 9 || exit 75`. Kernel giữ khoá theo tệp đang mở, nên script chết kiểu gì khoá cũng nhả. Tệp PID tự tạo có hai lỗi: khoảng trống giữa kiểm và tạo, và tệp nằm lại sau khi máy mất điện. Nếu chạy bằng systemd timer thì không cần: một dịch vụ `oneshot` đang chạy sẽ không bị bật bản thứ hai.
+`flock`: `exec 9> /run/lock/x; flock -n 9 || exit 75`. Kernel giữ khoá theo tệp đang mở, nên khi script và các lệnh con của nó kết thúc, kiểu gì khoá cũng nhả. Tệp PID tự tạo có hai lỗi: khoảng trống giữa kiểm và tạo, và tệp nằm lại sau khi máy mất điện. Nếu chạy bằng systemd timer thì không cần: một dịch vụ `oneshot` đang chạy sẽ không bị bật bản thứ hai.
 
 ## Script sửa một tệp cấu hình mà dịch vụ khác đang đọc. Bạn làm sao cho an toàn?
 
@@ -34,7 +34,7 @@ Ghi bản mới ra tệp tạm trong cùng thư mục, kiểm nó (cú pháp, c�
 
 ## `[ ]` và `[[ ]]`, bạn chọn cái nào?
 
-Trong script Bash, `[[ ]]`: không tách biến, có mẫu và regex, viết `&&` ngay bên trong. Trong script `sh` phải chạy cả ở Alpine hay Debian (`dash`) thì `[ ]`, vì `[[` không có. So số thì dùng `-gt` ở cả hai, vì `>` trong `[[ ]]` so theo chữ, còn trong `[ ]` nó là chuyển hướng.
+Trong script Bash, `[[ ]]`: không tách biến, có mẫu và regex, viết `&&` ngay bên trong. Trong script `sh` thì `[ ]`: chuẩn POSIX không có `[[`, và `dash`, tức `/bin/sh` của Debian, Ubuntu, không hiểu nó. So số thì dùng `-gt` ở cả hai, vì `>` trong `[[ ]]` so theo chữ, còn trong `[ ]` nó là chuyển hướng.
 
 ## Vì sao `rm -rf "$DIR/"*` đáng sợ, và bạn phòng thế nào?
 

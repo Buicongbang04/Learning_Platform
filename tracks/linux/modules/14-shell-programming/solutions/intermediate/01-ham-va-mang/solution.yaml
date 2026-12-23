@@ -5,7 +5,7 @@ thu-vien:
   wrong: [["cat > tien.sh << 'HET'\ntien() {\n    so=$1; ra=\n    while [ \"${#so}\" -gt 3 ]; do ra=.${so: -3}$ra; so=${so%???}; done\n    echo \"$so$ra\"\n}\nHET"], ["cat > tien.sh << 'HET'\ntien() {\n    local so=$1 ra=\n    while [ \"${#so}\" -gt 3 ]; do ra=.${so: -3}$ra; so=${so%???}; done\n    echo \"$so$ra\"\n}\ntien \"$1\"\nHET"]]
 gom-tep:
   type: ["cat > nen-log.sh << 'HET'\n#!/bin/bash\nds=()\nfor f in \"$@\"; do\n    [[ $f == *.log ]] && ds+=(\"$f\")\ndone\nif [ \"${#ds[@]}\" -eq 0 ]; then\n    echo \"Không có tệp .log nào\" >&2\n    exit 1\nfi\ndong-goi \"${ds[@]}\"\nHET", "chmod +x nen-log.sh", "./nen-log.sh 'ban hang.log' anh.jpg a.log"]
-  note: "Mảng là cách duy nhất trong Bash để giữ một danh sách tên có dấu cách."
+  note: "Muốn giữ một danh sách tên có dấu cách trong Bash thì dùng mảng, không dùng một chuỗi."
   also: [["cat > nen-log.sh << 'HET'\n#!/bin/bash\nn=$#\nfor ((i = 0; i < n; i++)); do\n    case $1 in *.log) set -- \"$@\" \"$1\" ;; esac\n    shift\ndone\n[ $# -gt 0 ] || { echo \"không có .log\" >&2; exit 1; }\ndong-goi \"$@\"\nHET", "chmod +x nen-log.sh"]]
   wrong: [["cat > nen-log.sh << 'HET'\n#!/bin/bash\nfor f in \"$@\"; do [[ $f == *.log ]] && ds=\"$ds $f\"; done\n[ -n \"$ds\" ] || { echo \"không có\" >&2; exit 1; }\ndong-goi $ds\nHET", "chmod +x nen-log.sh"], ["cat > nen-log.sh << 'HET'\n#!/bin/bash\nfor f in \"$@\"; do [[ $f == *.log ]] && dong-goi \"$f\"; done\nexit 0\nHET", "chmod +x nen-log.sh"], ["cat > nen-log.sh << 'HET'\n#!/bin/bash\nds=()\nfor f in \"$@\"; do [[ $f == *.log ]] && ds+=(\"$f\"); done\ndong-goi \"${ds[@]}\"\nHET", "chmod +x nen-log.sh"]]
 bang-gia:

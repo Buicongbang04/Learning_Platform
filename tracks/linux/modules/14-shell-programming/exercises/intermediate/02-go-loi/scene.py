@@ -4,11 +4,18 @@ import shlex
 from linuxkit import Miss
 
 
+def _say(name, args, stdin=""):
+    shown = " ".join([f"./{name}", *(shlex.quote(arg) for arg in args)])
+    return f"{shown}{' (có dữ liệu đưa vào)' if stdin else ''}"
+
+
 def _call(room, name, *args, stdin="", where="/home/hoc", env=()):
     """Chạy ~/<name> dưới tên hoc, tối đa 10 giây. Trả về (mã thoát, kết quả, lỗi)."""
     room.put({"/tmp/.vao": stdin})
-    script = 'rm -f /tmp/.ra /tmp/.loi; cd "$1"; n=$2; shift 2; timeout -k 1 10 env "$@" < /tmp/.vao > /tmp/.ra 2> /tmp/.loi; echo $?; base64 -w0 /tmp/.ra; echo; base64 -w0 /tmp/.loi; echo'
+    script = 'rm -f /tmp/.ra /tmp/.loi; cd "$1"; shift 2; (ulimit -f 20000; exec timeout -k 1 10 env "$@" < /tmp/.vao > /tmp/.ra 2> /tmp/.loi); echo $?; head -c 100000 /tmp/.ra | base64 -w0; echo; head -c 100000 /tmp/.loi | base64 -w0; echo'
     code, out, err = room.run(script, where, name, *env, f"/home/hoc/{name}", *args, user="hoc").split("\n")[:3]
+    if code in ("124", "137"):
+        raise Miss(f"{_say(name, args, stdin)} chạy quá 10 giây chưa xong.")
     return int(code), base64.b64decode(out).decode(errors="replace"), base64.b64decode(err).decode(errors="replace")
 
 
@@ -22,17 +29,10 @@ def _need(room, name):
         raise Miss(f"{name} chưa có quyền chạy.")
 
 
-def _say(name, args, stdin=""):
-    shown = " ".join([f"./{name}", *(shlex.quote(arg) for arg in args)])
-    return f"{shown}{' (có dữ liệu đưa vào)' if stdin else ''}"
-
-
 def _expect(room, name, args, out, code=0, stdin="", where="/home/hoc", env=()):
     """Script phải in đúng `out` và thoát với `code`. out=None: chỉ cần không in gì ra kết quả, và có lời báo lỗi."""
     got, text, err = _call(room, name, *args, stdin=stdin, where=where, env=env)
     say = " ".join([*env, _say(name, args, stdin)])
-    if got in (124, 137):
-        raise Miss(f"{say} chạy quá 10 giây chưa xong.")
     if out is None:
         if text.strip():
             raise Miss(f"{say} phải báo lỗi, vậy mà in ra {text[:120]!r} ở luồng kết quả.")
@@ -67,7 +67,7 @@ esac
 
 
 def setup_cu_phap(room, rng):
-    breaks = [("exit 2\nfi\n", "exit 2\n"), ("14h-22h\"", "14h-22h"), ("esac\n", ""), ("if [ $# -ne 1 ]; then", "if [ $# -ne 1 ]"), ("[ $# -ne 1 ]", "[$# -ne 1]"), ("    sang)\n", "    sang\n")]
+    breaks = [("exit 2\nfi\n", "exit 2\n"), ("14h-22h\"", "14h-22h"), ("esac\n", ""), ("if [ $# -ne 1 ]; then", "if [ $# -ne 1 ]"), ("    sang)\n", "    sang\n")]
     old, new = rng.choice(breaks)
     room.put({"ca-lam.sh": SHIFT.replace(old, new, 1)}, mode=0o755)
     return {"_goc": SHIFT}
@@ -124,7 +124,7 @@ echo "đã chép $so tệp"
 
 def setup_dau_nhay(room, rng):
     room.put({"luu.sh": KEEP}, mode=0o755)
-    return {"_ten": rng.sample(["bia sách.jpg", "a.txt", "*", "giá  mới.csv", "đơn 'cũ'.txt", "b.txt"], 4)}
+    return {"_ten": rng.sample(["bia sách.jpg", "a.txt", "*", "giá  mới.csv", "đơn 'cũ'.txt", "b.txt"], 3) + ["-r.txt"]}
 
 
 def check_dau_nhay(room, facts, shell):

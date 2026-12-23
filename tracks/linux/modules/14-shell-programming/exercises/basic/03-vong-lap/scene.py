@@ -5,11 +5,18 @@ import time
 from linuxkit import Miss
 
 
+def _say(name, args, stdin=""):
+    shown = " ".join([f"./{name}", *(shlex.quote(arg) for arg in args)])
+    return f"{shown}{' (có dữ liệu đưa vào)' if stdin else ''}"
+
+
 def _call(room, name, *args, stdin="", where="/home/hoc", env=()):
     """Chạy ~/<name> dưới tên hoc, tối đa 10 giây. Trả về (mã thoát, kết quả, lỗi)."""
     room.put({"/tmp/.vao": stdin})
-    script = 'rm -f /tmp/.ra /tmp/.loi; cd "$1"; n=$2; shift 2; timeout -k 1 10 env "$@" < /tmp/.vao > /tmp/.ra 2> /tmp/.loi; echo $?; base64 -w0 /tmp/.ra; echo; base64 -w0 /tmp/.loi; echo'
+    script = 'rm -f /tmp/.ra /tmp/.loi; cd "$1"; shift 2; (ulimit -f 20000; exec timeout -k 1 10 env "$@" < /tmp/.vao > /tmp/.ra 2> /tmp/.loi); echo $?; head -c 100000 /tmp/.ra | base64 -w0; echo; head -c 100000 /tmp/.loi | base64 -w0; echo'
     code, out, err = room.run(script, where, name, *env, f"/home/hoc/{name}", *args, user="hoc").split("\n")[:3]
+    if code in ("124", "137"):
+        raise Miss(f"{_say(name, args, stdin)} chạy quá 10 giây chưa xong.")
     return int(code), base64.b64decode(out).decode(errors="replace"), base64.b64decode(err).decode(errors="replace")
 
 
@@ -23,17 +30,10 @@ def _need(room, name):
         raise Miss(f"{name} chưa có quyền chạy.")
 
 
-def _say(name, args, stdin=""):
-    shown = " ".join([f"./{name}", *(shlex.quote(arg) for arg in args)])
-    return f"{shown}{' (có dữ liệu đưa vào)' if stdin else ''}"
-
-
 def _expect(room, name, args, out, code=0, stdin="", where="/home/hoc", env=()):
     """Script phải in đúng `out` và thoát với `code`. out=None: chỉ cần không in gì ra kết quả, và có lời báo lỗi."""
     got, text, err = _call(room, name, *args, stdin=stdin, where=where, env=env)
     say = " ".join([*env, _say(name, args, stdin)])
-    if got in (124, 137):
-        raise Miss(f"{say} chạy quá 10 giây chưa xong.")
     if out is None:
         if text.strip():
             raise Miss(f"{say} phải báo lỗi, vậy mà in ra {text[:120]!r} ở luồng kết quả.")
@@ -118,7 +118,9 @@ def check_muoi_hai_thang(room, facts, shell):
     _need(room, "tao-nam.sh")
     year = facts["_nam"]
     room.run("rm -rf /tmp/thu; mkdir /tmp/thu; chown hoc: /tmp/thu")
-    _expect(room, "tao-nam.sh", [year], "", where="/tmp/thu")
+    code, out, err = _call(room, "tao-nam.sh", year, where="/tmp/thu")
+    if code:
+        raise Miss(f"./tao-nam.sh {year} thoát với mã {code}. {err.strip()[:150]}")
     found = room.run("cd /tmp/thu; ls -A").split()
     if found != [f"{year}-{month:02}" for month in range(1, 13)]:
         raise Miss(f"./tao-nam.sh {year} tạo ra: {', '.join(found)[:200] or 'không có gì'}.")
@@ -149,6 +151,7 @@ def check_cho_tep(room, facts, shell):
         code, out, err = _call(room, "cho.sh", *args)
         return code, err, time.monotonic() - began
 
+    room.run("rm -f '/tmp/da co' '/tmp/sap co'")
     code, err, took = timed(["/tmp/da co", "5"], 'touch "/tmp/da co"')
     if code or took > 1.5:
         raise Miss(f"Tệp đã có sẵn mà ./cho.sh mất {took:.1f} giây, thoát với mã {code}.")
