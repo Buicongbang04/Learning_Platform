@@ -1,0 +1,30 @@
+dem-dong-khop:
+  type: ["wc -l < cham-cong.txt > tra-loi.txt"]
+  note: "wc -l cham-cong.txt in kèm tên tệp; đọc qua < thì chỉ có con số."
+  also: [["cat cham-cong.txt | wc -l > tra-loi.txt"], ["wc -l cham-cong.txt > tra-loi.txt"]]
+  wrong: [["wc cham-cong.txt > tra-loi.txt"], ["wc -c < cham-cong.txt > tra-loi.txt"]]
+bao-nhieu-nguoi:
+  type: ["sort cham-cong.txt | uniq | wc -l > tra-loi.txt"]
+  note: "sort -u làm luôn việc của uniq."
+  also: [["sort -u cham-cong.txt | wc -l > tra-loi.txt"]]
+  wrong: [["uniq cham-cong.txt | wc -l > tra-loi.txt"], ["sort cham-cong.txt | wc -l > tra-loi.txt"]]
+top-ba:
+  type: ["sort cham-cong.txt | uniq -c | sort -rn | head -3 > top.txt", "cat top.txt"]
+  note: "Bộ bốn sort | uniq -c | sort -rn | head trả lời mọi câu hỏi dạng cái gì nhiều nhất."
+  also: [["sort cham-cong.txt | uniq -c | sort -n | tail -3 | tac > top.txt"], ["sort cham-cong.txt | uniq -c | sort -k1,1nr | sed 3q > top.txt"]]
+  wrong: [["uniq -c cham-cong.txt | sort -rn | head -3 > top.txt"], ["sort cham-cong.txt | uniq -c | sort -n | tail -3 > top.txt"], ["sort cham-cong.txt | uniq -c | head -3 > top.txt"]]
+khong-tep-tam:
+  type: ["lay-so | sort -rnu | head -2 | tail -1 > tra-loi.txt"]
+  note: "-n so theo số (nếu không thì 9 đứng sau 10000), -u bỏ trùng."
+  also: [["lay-so | sort -n | uniq | tail -2 | head -1 > tra-loi.txt"]]
+  wrong: [["lay-so | sort -rn | head -2 | tail -1 > tra-loi.txt"], ["lay-so | sort -n | tail -1 > tra-loi.txt"]]
+ma-thoat:
+  type: ["tai-du-lieu | sort > du-lieu.txt", "tai-du-lieu | sort > du-lieu.txt; echo ${PIPESTATUS[0]} > ma.txt"]
+  note: "Gõ hai dòng riêng cũng được, miễn echo ${PIPESTATUS[0]} là lệnh ngay sau pipe."
+  also: [["tai-du-lieu > /dev/null", "tai-du-lieu > /dev/null; echo $? > ma.txt"], ["set -o pipefail", "tai-du-lieu | sort > du-lieu.txt; echo $? > ma.txt"]]
+  wrong: [["tai-du-lieu | sort > du-lieu.txt; echo $? > ma.txt"]]
+dung-khi-hong:
+  type: ["set -o pipefail", "tai-du-lieu | sort > /dev/null; echo $?"]
+  note: "Mặc định tắt. Script nghiêm túc hay bắt đầu bằng set -euo pipefail."
+  also: [["set -euo pipefail; set +eu"]]
+  wrong: [["bash -c 'set -o pipefail'"], ["set +o pipefail"]]

@@ -1,0 +1,25 @@
+khac-nhau-gi:
+  type: ["diff <(sort cu.txt) <(sort moi.txt)", "echo '<<_dung>>' > tra-loi.txt"]
+  note: "Dòng bắt đầu bằng > chỉ có ở tệp thứ hai. Muốn ghi thẳng: comm -13 <(sort cu.txt) <(sort moi.txt) > tra-loi.txt."
+  also: [["comm -13 <(sort cu.txt) <(sort moi.txt) > tra-loi.txt"], ["sort cu.txt moi.txt | uniq -u > tra-loi.txt"], ["sort cu.txt > /tmp/a; sort moi.txt | comm -13 /tmp/a - > tra-loi.txt"]]
+  wrong: [["comm -23 <(sort cu.txt) <(sort moi.txt) > tra-loi.txt"], ["sort cu.txt > a", "sort moi.txt > b", "comm -13 a b > tra-loi.txt"], ["diff <(sort cu.txt) <(sort moi.txt) > tra-loi.txt"]]
+chung-nhau:
+  type: ["comm -12 <(sort lop-a.txt) <(sort lop-b.txt) > chung.txt"]
+  note: "comm cần cả hai bên đã sắp xếp theo cùng một kiểu."
+  also: [["sort lop-a.txt lop-b.txt | uniq -d > chung.txt"], ["grep -Fxf lop-a.txt lop-b.txt | sort > chung.txt"]]
+  wrong: [["comm <(sort lop-a.txt) <(sort lop-b.txt) > chung.txt"], ["sort -u lop-a.txt lop-b.txt > chung.txt"], ["comm -12 lop-a.txt lop-b.txt > chung.txt"]]
+hai-lenh:
+  type: ["comm -23 <(may-a | sort) <(may-b | sort) > thieu.txt"]
+  note: "-23 giấu cột 2 (chỉ ở b) và cột 3 (chung), còn lại cột 1 (chỉ ở a)."
+  also: [["diff <(may-a | sort) <(may-b | sort) | grep '^<' | cut -c3- > thieu.txt"], ["may-a > a; may-b > b; sort a > a2; sort b > b2; comm -23 a2 b2 > thieu.txt"]]
+  wrong: [["comm -13 <(may-a | sort) <(may-b | sort) > thieu.txt"], ["comm -23 <(may-a) <(may-b) > thieu.txt"]]
+vong-lap-mat-bien:
+  type: ["cat dem.sh", "bash dem.sh", "sed -i 's/^cat kq.txt | //; s/^done$/done < kq.txt/' dem.sh", "bash dem.sh"]
+  note: "Bỏ cat ... | ở đầu vòng lặp và viết done < kq.txt. Sửa bằng nano cũng được."
+  also: [["sed -i 's/^cat kq.txt | //; s/^done$/done < <(cat kq.txt)/' dem.sh"], ["sed -i '2i shopt -s lastpipe' dem.sh"]]
+  wrong: [["sed -i 's/^echo .*/echo <<_dung>>/' dem.sh"], ["printf '#!/bin/bash\\ngrep -c OK kq.txt\\n' > dem.sh"]]
+hai-luong:
+  type: ["may-quet 2> >(sort -u > loi.txt) | sort > ket-qua.txt"]
+  note: ">(lệnh) là chiều ngược lại của <(lệnh): ghi vào nó là ghi vào stdin của lệnh."
+  also: [["may-quet > /tmp/ra 2> /tmp/loi", "sort /tmp/ra > ket-qua.txt", "sort -u /tmp/loi > loi.txt"], ["{ may-quet 2>&3 | sort > ket-qua.txt; } 3>&1 | sort -u > loi.txt"]]
+  wrong: [["may-quet 2>&1 | sort > ket-qua.txt"], ["may-quet 2> loi.txt | sort > ket-qua.txt"], ["may-quet | sort > ket-qua.txt", "may-quet 2>&1 | sort -u > loi.txt"]]

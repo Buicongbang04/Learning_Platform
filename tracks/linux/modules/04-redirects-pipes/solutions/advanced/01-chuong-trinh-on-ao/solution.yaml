@@ -1,0 +1,25 @@
+ba-loai:
+  type: ["may-in > du-lieu.txt 2> >(grep '^LỖI' > loi.txt)"]
+  note: "Chữ LỖI cũng nằm trong dòng CẢNH BÁO, nên cần dấu ^ để chỉ khớp đầu dòng."
+  also: [["may-in 2> /tmp/e > du-lieu.txt", "grep '^LỖI' /tmp/e > loi.txt"], ["{ may-in 2>&3 > du-lieu.txt; } 3>&1 | grep '^LỖI' > loi.txt"]]
+  wrong: [["may-in > du-lieu.txt 2> loi.txt"], ["may-in > du-lieu.txt 2> >(grep LỖI > loi.txt)"], ["may-in > du-lieu.txt 2> /dev/null"], ["may-in 2> e > du-lieu.txt", "grep '^LỖI' e > loi.txt"]]
+chi-loi-qua-pipe:
+  type: ["may-in 2>&1 > /dev/null | sort | uniq -c | sort -rn | head -1 > top-loi.txt"]
+  note: "Đọc từ trái sang phải: 2 đi theo 1 (đang là pipe), rồi 1 chuyển sang /dev/null."
+  also: [["may-in 2> >(sort | uniq -c | sort -rn | head -1 > top-loi.txt) > /dev/null; sleep 0.5"], ["may-in 2> e > /dev/null", "sort e | uniq -c | sort -n | tail -1 > top-loi.txt"]]
+  wrong: [["may-in > /dev/null 2>&1 | sort | uniq -c | sort -rn | head -1 > top-loi.txt"], ["may-in | sort | uniq -c | sort -rn | head -1 > top-loi.txt"]]
+vua-chay-vua-ghi:
+  type: ["may-in 2>&1 | tee day-du.txt | grep -c '^LỖI' > so-loi.txt"]
+  note: "grep -c đếm số dòng khớp. grep | wc -l cũng vậy."
+  also: [["may-in &> day-du.txt", "grep '^LỖI' day-du.txt | wc -l > so-loi.txt"], ["may-in |& tee day-du.txt | grep '^LỖI' | wc -l > so-loi.txt"]]
+  wrong: [["may-in 2>&1 | tee day-du.txt | grep -c LỖI > so-loi.txt"], ["may-in | tee day-du.txt | grep -c '^LỖI' > so-loi.txt"], ["may-in &> day-du.txt; may-in 2>&1 | grep -c '^LỖI' > so-loi.txt"]]
+giu-ma-thoat:
+  type: ["cat > chay.sh << 'HET'\nmay-in 2>&1 | tee nhat-ky.txt\nexit ${PIPESTATUS[0]}\nHET", "bash chay.sh; echo $?"]
+  note: "Nháy quanh HET giữ ${PIPESTATUS[0]} nguyên chữ trong tệp."
+  also: [["printf 'set -o pipefail\\nmay-in |& tee nhat-ky.txt\\n' > chay.sh"], ["printf 'may-in &> nhat-ky.txt\\nma=$?\\ncat nhat-ky.txt\\nexit $ma\\n' > chay.sh"]]
+  wrong: [["echo 'may-in 2>&1 | tee nhat-ky.txt' > chay.sh"], ["printf 'may-in | tee nhat-ky.txt\\nexit ${PIPESTATUS[0]}\\n' > chay.sh"], ["printf 'may-in &> nhat-ky.txt\\n' > chay.sh"], ["printf 'may-in 2>&1 | tee nhat-ky.txt\\nexit <<_ma>>\\necho\\n' > chay.sh; sed -i 's/<<_ma>>/1/' chay.sh"]]
+im-lang-khi-tot:
+  type: ["cat > im.sh << 'HET'\nra=$(\"$@\" 2>&1)\nma=$?\nif [ $ma -ne 0 ]; then echo \"$ra\"; fi\nexit $ma\nHET", "bash im.sh may-in --nhanh; echo $?"]
+  note: "ma=$? phải đứng ngay sau phép gán: mọi lệnh sau đó, kể cả [ ], đều đổi $?."
+  also: [["cat > im.sh << 'HET'\nif ra=$(\"$@\" 2>&1); then exit 0; else ma=$?; printf '%s\\n' \"$ra\"; exit $ma; fi\nHET"], ["cat > im.sh << 'HET'\nt=$(mktemp)\ntrap 'rm -f \"$t\"' EXIT\n\"$@\" > \"$t\" 2>&1 || { ma=$?; cat \"$t\"; exit $ma; }\nHET"]]
+  wrong: [["cat > im.sh << 'HET'\nra=$($@ 2>&1)\nma=$?\n[ $ma -ne 0 ] && echo \"$ra\"\nexit $ma\nHET"], ["cat > im.sh << 'HET'\nra=$(\"$@\" 2>&1)\nif [ $? -ne 0 ]; then echo \"$ra\"; fi\nexit $?\nHET"], ["cat > im.sh << 'HET'\n\"$@\" > /dev/null 2>&1\nHET"]]

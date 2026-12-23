@@ -1,0 +1,38 @@
+title: tee, here-doc và here-string
+missions:
+  - id: vua-xem-vua-luu
+    task: >-
+      Chạy kiem-ke sao cho kết quả vừa hiện ra màn hình vừa được lưu vào kiem-ke.txt, chỉ với một lần chạy. Lệnh này đếm số lần nó được chạy.
+    hints:
+      - "tee chép dữ liệu đi qua nó vào tệp, rồi vẫn cho đi tiếp."
+  - id: noi-them
+    task: >-
+      Tệp nhat-ky.txt đã có vài dòng. Chạy kiem-ke một lần, vừa xem trên màn hình vừa nối kết quả vào cuối nhat-ky.txt.
+    hints:
+      - "Mặc định tee ghi đè. Xem tee --help để tìm tuỳ chọn nối thêm."
+  - id: giua-duong
+    task: >-
+      Chạy kiem-ke đúng một lần. Lưu nguyên kết quả vào goc.txt, đồng thời lưu bản đã sắp xếp vào xep.txt.
+    hints:
+      - "tee đặt được ở giữa pipe: dữ liệu vào tệp rồi đi tiếp sang lệnh sau."
+  - id: nhieu-dong
+    task: |-
+      Tạo tệp <<tep>> có đúng ba dòng sau, bằng một lệnh, không dùng trình soạn thảo:
+          ten = <<ten>>
+          cong = <<cong>>
+          ghi_chu = "Giá $5 & miễn phí giao hàng"
+    hints:
+      - "Here-doc: cat > tệp << 'HET', gõ các dòng, rồi HET trên một dòng riêng."
+      - "Bọc chữ HET ở dòng đầu trong nháy đơn thì $ được giữ nguyên."
+  - id: co-noi-suy
+    task: |-
+      Biến KHACH và TIEN có trong tệp don.sh (nạp bằng source don.sh). Bằng một here-doc, tạo thu.txt có đúng hai dòng, dùng giá trị của biến:
+          Kính gửi <KHACH>,
+          Quý khách cần thanh toán <TIEN> đồng.
+    hints:
+      - "Không có nháy quanh chữ mở đầu thì $BIEN trong here-doc được thay bằng giá trị."
+  - id: mot-chuoi
+    task: >-
+      Chương trình ma-hoa chỉ đọc từ stdin. Đưa cho nó đúng chuỗi <<chuoi>> và lưu kết quả vào ma.txt.
+    hints:
+      - "Here-string: lệnh <<< 'chuỗi' đưa một chuỗi vào stdin."

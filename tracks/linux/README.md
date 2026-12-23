@@ -57,6 +57,7 @@ Track được phát hành theo từng giai đoạn. Các module đã có:
 | 01 | [`01-files-navigation`](modules/01-files-navigation/README.md) Tệp và thư mục | Đi lại, tạo, chép, đổi tên, xoá hàng loạt; glob, brace; soft link và hard link |
 | 02 | [`02-shell-essentials`](modules/02-shell-essentials/README.md) Shell: biến, dấu nháy, PATH | Biến, `export`, dấu nháy, `PATH`, tự tra bằng `man`, `.bashrc`, `sudo` |
 | 03 | [`03-keyboard-speed`](modules/03-keyboard-speed/README.md) Gõ nhanh: phím tắt, lịch sử, completion | Phím tắt sửa dòng lệnh, lịch sử, Tab, alias và function |
+| 04 | [`04-redirects-pipes`](modules/04-redirects-pipes/README.md) Chuyển hướng và pipe | Tách và gộp kết quả với lỗi, ghép lệnh bằng pipe, `tee`, here-doc |
 
 Sắp có: xử lý văn bản, `grep`/`sed`/`awk`, Vim, quyền và user, tiến trình, systemd và cài gói, đĩa và boot, mạng và SSH,
 lập trình shell, tìm lỗi trên máy chủ, container nhìn từ bên trong.

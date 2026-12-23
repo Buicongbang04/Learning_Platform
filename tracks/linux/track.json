@@ -56,6 +56,19 @@
         "Function",
         "Dấu nhắc"
       ]
+    },
+    {
+      "id": "04-redirects-pipes",
+      "title": "Chuyển hướng và pipe",
+      "summary": "Stdin, stdout, stderr; chuyển hướng đúng thứ tự; ghép lệnh bằng pipe; exit code của pipe; tee, here-doc, process substitution.",
+      "topics": [
+        "stdin, stdout, stderr",
+        ">, >>, 2>&1",
+        "Pipe",
+        "tee",
+        "Here-doc",
+        "Process substitution"
+      ]
     }
   ]
 }

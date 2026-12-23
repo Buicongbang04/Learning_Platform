@@ -50,7 +50,7 @@ Có người thích vì nó cứu khỏi xoá nhầm. Mặt trái: bạn quen ta
 
 ## Tab completion biết tuỳ chọn của `git` hay `tar` bằng cách nào?
 
-Bash cho phép gắn một hàm completion cho từng lệnh bằng `complete`. Gói `bash-completion` cung cấp hàm cho hàng trăm lệnh và nạp chúng khi cần. `complete -p git` cho biết hàm nào đang được dùng. Nếu Tab chỉ điền tên tệp mà không điền tuỳ chọn, có thể gói này chưa cài hoặc chưa được nạp trong `.bashrc`.
+Bash cho phép gắn một hàm completion cho từng lệnh bằng `complete`. Gói `bash-completion` cung cấp hàm cho hàng trăm lệnh và nạp chúng khi cần. Sau khi bấm Tab với `git` một lần, `complete -p git` cho biết hàm nào đang được dùng. Nếu Tab chỉ điền tên tệp mà không điền tuỳ chọn, có thể gói này chưa cài hoặc chưa được nạp trong `.bashrc`.
 
 ## Dấu nhắc bị vỡ dòng khi gõ lệnh dài sau khi bạn thêm màu. Vì sao?
 
