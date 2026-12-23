@@ -12,7 +12,7 @@ chep-thu-muc:
   type: ["cp -a <<goc>> <<goc>>-du-phong"]
   note: "-a chép cả cây và giữ quyền, thời gian. -r cũng đạt."
   also: [["cp -r <<goc>> <<goc>>-du-phong"], ["mkdir <<goc>>-du-phong", "tar cf - -C <<goc>> . | tar xf - -C <<goc>>-du-phong"]]
-  wrong: [["mv <<goc>> <<goc>>-du-phong"], ["ln -s <<goc>> <<goc>>-du-phong"], ["cp -r <<goc>> <<goc>>-du-phong", "cp -r <<goc>> <<goc>>-du-phong"], ["mkdir <<goc>>-du-phong", "cp <<goc>>/* <<goc>>-du-phong"]]
+  wrong: [["mv <<goc>> <<goc>>-du-phong"], ["cp -al <<goc>> <<goc>>-du-phong"], ["ln -s <<goc>> <<goc>>-du-phong"], ["cp -r <<goc>> <<goc>>-du-phong", "cp -r <<goc>> <<goc>>-du-phong"], ["mkdir <<goc>>-du-phong", "cp <<goc>>/* <<goc>>-du-phong"]]
 ten-co-dau-cach:
   type: ["mv '<<cu>>' <<moi>>"]
   note: "Dấu nháy giữ cả tên là một tham số. Gõ vài chữ đầu rồi bấm Tab cũng được, Bash tự thêm dấu \\."

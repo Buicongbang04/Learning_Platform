@@ -50,7 +50,7 @@ Glob dùng cho tên tệp và do shell xử lý; regex dùng cho văn bản và 
 ## `{1..5}` và `[1-5]` khác nhau ra sao?
 
 `{1..5}` là brace expansion: Bash viết ra năm chuỗi, không cần tệp nào tồn tại. `[1-5]` là glob: chỉ khớp những tệp đang có. Muốn tạo tệp thì dùng brace, muốn chọn tệp
-đã có thì dùng glob. `rm tep-{1..5}` sẽ báo lỗi cho mỗi số không có tệp, `rm tep-[1-5]` thì không.
+đã có thì dùng glob. `rm tep-{1..5}` sẽ báo lỗi cho mỗi số không có tệp, `rm tep-[1-5]` thì không, miễn là có ít nhất một tệp khớp.
 
 ## Bạn chạy `cp -r cau-hinh sao-luu` mỗi đêm. Đêm thứ hai có gì lạ?
 
@@ -63,8 +63,8 @@ Cách sửa: chép ruột bằng `cp -a cau-hinh/. sao-luu`, hoặc tốt hơn l
 
 Mỗi bản một thư mục, ví dụ `ban-1.4` và `ban-1.5`. Soft link `hien-tai` trỏ tới bản đang chạy, dịch vụ đọc qua `hien-tai`. Triển khai là chép xong bản mới rồi đổi link.
 
-`ln -sfn` xoá link cũ rồi tạo link mới, nên có một khoảnh khắc rất ngắn không có link. Muốn liền mạch hoàn toàn thì tạo link tên tạm rồi `mv -T tam hien-tai`, vì đổi tên là thao tác nguyên
-tử. Quay lui là trỏ link về bản cũ.
+`ln -sfn` của GNU coreutils đời mới tạo link dưới tên tạm rồi đổi tên đè lên link cũ, nên không có lúc nào thiếu link. Bản cũ hoặc `ln` của hệ khác có thể xoá trước rồi mới tạo. Muốn chắc trên mọi máy thì tự
+làm hai bước: tạo link tên tạm, rồi `mv -T tam hien-tai`, vì đổi tên là thao tác nguyên tử. Quay lui là trỏ link về bản cũ.
 
 ## `mv` một tệp 50 GB lúc thì xong ngay, lúc thì mất nhiều phút. Vì sao?
 

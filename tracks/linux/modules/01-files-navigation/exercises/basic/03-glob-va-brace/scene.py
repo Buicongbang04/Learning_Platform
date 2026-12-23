@@ -4,7 +4,11 @@ WORDS = ["bien", "nui", "song", "cho", "pho", "cau", "vuon", "ruong", "dao", "th
 
 
 def _exact(room, folder, want):
-    have = set(tree(room, folder)) - {""}
+    found = tree(room, folder)
+    links = sorted(name for name, value in found.items() if value.startswith("->"))
+    if links:
+        raise Miss(f"{folder}/{links[0]} là soft link, không phải tệp thật.")
+    have = set(found) - {""}
     if want - have:
         raise Miss(f"{folder} còn thiếu {len(want - have)} tệp, ví dụ {min(want - have)}.")
     if have - want:

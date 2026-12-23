@@ -4,7 +4,7 @@ Phần lớn thời gian trong terminal là đi tới một chỗ, nhìn xem có
 thì các module sau chỉ còn là ghép thêm lệnh mới.
 
 Mở phòng tự do bằng `uv run python -m linuxkit play` (không kèm tên bài) và gõ theo các ví dụ. Trong phòng có sẵn thư mục
-`webshop`. Dòng bắt đầu bằng `$` là lệnh, các dòng dưới là kết quả; đừng gõ dấu `$`.
+`webshop`. Ví dụ của mỗi phần bắt đầu ở thư mục nhà, nên hãy gõ `cd` trước khi sang phần mới. Dòng bắt đầu bằng `$` là lệnh, các dòng dưới là kết quả; đừng gõ dấu `$`.
 
 Sau module này bạn làm được:
 
@@ -123,7 +123,7 @@ $ file ~/webshop/anh/bia-1.jpg
 Tệp tên `.jpg` này thật ra là văn bản. Trên Linux, đuôi tệp chỉ là một phần của tên.
 
 **Phím Tab điền nốt tên cho bạn.** Gõ `cd ~/web` rồi bấm Tab. Nếu có nhiều khả năng, bấm Tab hai lần để xem danh sách. Tab vừa
-nhanh vừa chống gõ sai: nó không điền gì tức là đường dẫn bạn đang gõ không tồn tại.
+nhanh vừa chống gõ sai: bấm hai lần mà vẫn không hiện gì tức là không có đường dẫn nào bắt đầu như bạn gõ.
 
 ## 3. Tạo, chép, đổi tên, xoá
 
@@ -210,7 +210,7 @@ $ echo *.pdf
 *.pdf
 ```
 
-Dòng cuối không khớp gì nên mẫu được giữ nguyên. Hai điều nữa hay gây lỗi: `*` không khớp tệp ẩn, và mẫu phải khớp **cả tên**, nên
+Dòng cuối không khớp gì nên mẫu được giữ nguyên. Hai điều nữa hay gây lỗi: `*` không khớp tệp ẩn (muốn khớp thì bật `shopt -s dotglob`), và mẫu phải khớp **cả tên**, nên
 `*.jpg` không trúng `bia.jpg.bak`.
 
 **Brace** thì khác: nó viết chuỗi ra thành nhiều chuỗi, không quan tâm tệp có tồn tại hay không. Vì vậy brace dùng để tạo, glob dùng để chọn.

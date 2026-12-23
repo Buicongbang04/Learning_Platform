@@ -1131,6 +1131,7 @@ modules/<id>/solutions/<level>/<NN-slug>/
 - Mỗi module: 2–3 bộ Basic, 1–2 Intermediate, 1 Advanced, ít nhất 4 bộ; mỗi bộ 5–8 nhiệm vụ; README có phần "Bảng tra nhanh".
 - `missions.yaml`: `title`, `sudo` (tuỳ chọn, bật `sudo` trong phòng) và `missions` gồm `id`, `task`, `hints` (1–2 gợi ý; lời giải là mức cuối).
   `<<tên>>` trong đề, gợi ý, lời giải lấy từ dict mà `setup` trả về. Khoá bắt đầu bằng `_` chỉ để chấm.
+- `clean_shell: true` ở một nhiệm vụ: shell ban đầu không đọc `~/.bashrc`, cho bài mà cảnh dựng đã làm hỏng hoặc đổi tệp đó.
 - `scene.py`: với id `cay-du-an` cần `setup_cay_du_an(room, rng) -> dict` và `check_cay_du_an(room, facts, shell)`. Mọi thứ ngẫu nhiên lấy từ `rng`.
   Chưa đạt thì `raise Miss("...")`, nói **sai ở đâu** và không nói cách sửa. Phần chấm chỉ đọc, không đổi phòng.
   Chấm trạng thái và kết quả, không so câu lệnh người học gõ.
@@ -1141,4 +1142,6 @@ modules/<id>/solutions/<level>/<NN-slug>/
 - `solution.yaml` còn có `also` (danh sách các cách giải khác, phải đạt) và `wrong` (các cách sai hay gặp, phải trượt), mỗi cách là một danh
   sách dòng gõ. Mỗi bộ cần ít nhất một `also` và một `wrong`; nên có cho mọi nhiệm vụ có nhiều cách làm. `SOLUTION.md` kể lại các cách này.
 - Dữ liệu của phòng tự do nằm ở `tracks/linux/playground/`; lệnh mẫu trong lý thuyết chạy trên dữ liệu đó.
+- Khối ` ```console ` trong lý thuyết được gõ thật khi chạy validator, cả bài trong một phòng tự do, đầu mỗi phần `## ` quay về thư mục nhà. Điền kết quả thật bằng
+  `uv run python -m tests.linux_console <README.md>`.
 - Capstone: `capstone/missions/<mNN>/` và `capstone/solutions/<mNN>/`, cùng định dạng nhưng không có `hints`.

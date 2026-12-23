@@ -1,3 +1,5 @@
+import posixpath
+
 from linuxkit import Miss, tree
 
 
@@ -101,8 +103,8 @@ def check_link_di_theo(room, facts, shell):
     text = _points_to(room, link, f"web/kho/{facts['anh']}")
     if text.startswith("/"):
         raise Miss(f"Link chứa đường dẫn tuyệt đối {text}. Sang máy khác nó sẽ gãy.")
-    if not text.startswith("../kho/"):
-        raise Miss(f"Link chứa {text}, đường này đi ra ngoài thư mục web nên chuyển web đi là gãy.")
+    if posixpath.normpath(text) != f"../kho/{facts['anh']}":
+        raise Miss(f"Link chứa {text}, đường này đi vòng qua tên thư mục web. Sang máy kia mà web mang tên khác thì link gãy.")
 
 
 def setup_ten_thu_hai(room, rng):

@@ -16,7 +16,7 @@ missions:
     hints:
       - "Tên bắt đầu bằng dấu chấm thì ls bỏ qua. Tìm trong `man ls` tuỳ chọn hiện tất cả."
   - id: moi-nhat
-    task: "Trong thư mục nhat-ky, chép tệp được sửa gần đây nhất vào thư mục gui-di."
+    task: "Trong thư mục nhat-ky, chép tệp được sửa gần đây nhất vào thư mục gui-di, giữ nguyên tên."
     hints:
       - "ls sắp xếp được theo thời gian. Tìm chữ \"sort by time\" trong `man ls`."
       - "ls -lt cho tệp mới nhất lên đầu."
@@ -27,7 +27,7 @@ missions:
       - "ls -lS cho tệp nặng nhất lên đầu, thêm -h để đọc cỡ dễ hơn."
   - id: quay-lai
     task: >-
-      Đi tới du-an/<<nhanh>>, ghé sang /usr/share/doc, rồi quay lại du-an/<<nhanh>>. Gõ check ngay sau khi quay lại.
+      Đi tới du-an/<<nhanh>>, ghé sang /usr/share/doc, rồi quay lại du-an/<<nhanh>> bằng đúng một lệnh. Gõ check ngay sau đó.
     hints:
       - "cd nhớ chỗ bạn vừa rời đi."
       - "Trong `help cd`, tìm xem dấu - nghĩa là gì."

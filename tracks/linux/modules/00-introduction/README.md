@@ -76,7 +76,8 @@ hoc@lab:~$
 
 Dấu nhắc hiện ra tức là shell đang chờ lệnh. Gõ `quit` để thoát phòng tập.
 
-Trong các ví dụ của track, dòng bắt đầu bằng `$` là lệnh để bạn gõ (đừng gõ dấu `$`), các dòng dưới là kết quả.
+Trong các ví dụ của track, dòng bắt đầu bằng `$` là lệnh để bạn gõ (đừng gõ dấu `$`), các dòng dưới là kết quả. Ví dụ của mỗi phần bắt đầu ở thư mục nhà, nên
+hãy gõ `cd` trước khi sang phần mới.
 
 ## 3. Một dòng lệnh gồm những gì
 
@@ -161,7 +162,7 @@ Mỗi lệnh kết thúc còn để lại một con số gọi là **exit code**
 
 ```console
 $ ls webshop
-README.txt  anh  docs  nhat-ky  sach.csv
+README.txt  anh  chao.txt  docs  nhat-ky  sach.csv
 $ echo $?
 0
 $ ls khong-co
@@ -189,7 +190,7 @@ Không ai nhớ hết tuỳ chọn. Người giỏi là người tra nhanh.
 $ type ls
 ls is aliased to `ls --color=auto'
 $ type cat
-cat is /usr/bin/cat
+cat is hashed (/usr/bin/cat)
 $ type cd
 cd is a shell builtin
 ```

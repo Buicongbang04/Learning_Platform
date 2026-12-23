@@ -68,6 +68,8 @@ def check_chep_thu_muc(room, facts, shell):
     if got[""] != "d":
         raise Miss(f"{copy} phải là một thư mục riêng, không phải link hay tệp.")
     if got == facts["_truoc"]:
+        if room.run('find "$1" -type f -links +1', copy):
+            raise Miss(f"Tệp trong {copy} là hard link của bản gốc: sửa một bên là bên kia đổi theo.")
         return
     if source in got:
         raise Miss(f"{copy} chứa thêm một tầng {source} bên trong, thay vì chứa thẳng nội dung.")

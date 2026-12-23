@@ -1,6 +1,6 @@
 """Terminal giả cho test, và bộ kiểm khối ```console trong lý thuyết track Linux.
 
-Mỗi phần `## ` chạy trong một phòng tự do mới. Dòng `$ lệnh` được gõ thật, các dòng sau là kết quả mong đợi.
+Cả tài liệu chạy trong một phòng tự do, đầu mỗi phần `## ` gõ `cd` về thư mục nhà. Dòng `$ lệnh` được gõ thật, các dòng sau là kết quả mong đợi.
 Dấu … khớp một đoạn bất kỳ; một dòng chỉ có … khớp nhiều dòng. Điền kết quả thật vào tài liệu:
 
     uv run python -m tests.linux_console tracks/linux/modules/<id>/README.md
@@ -105,11 +105,11 @@ def check_document(path: Path, write: bool = False) -> list[str]:
     """Lỗi của các khối console; `write` thì thay kết quả bằng kết quả thật."""
     errors = []
     sections = re.split(r"(?m)^(?=## )", path.read_text(encoding="utf-8"))
-    for index, section in enumerate(sections):
-        blocks = [split_steps(match.group(1)) for match in BLOCK.finditer(section)]
-        if not blocks:
-            continue
-        actual = iter(run_steps([command for block in blocks for command, _ in block]))
+    parsed = [[split_steps(match.group(1)) for match in BLOCK.finditer(section)] for section in sections]
+    commands = [line for blocks in parsed for line in ["cd", *(command for block in blocks for command, _ in block)]]
+    actual = iter(run_steps(commands))
+    for index, (section, blocks) in enumerate(zip(sections, parsed)):
+        next(actual)
         filled = []
         for block in blocks:
             lines = ""

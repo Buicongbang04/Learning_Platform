@@ -24,7 +24,7 @@ missions:
       - "cat hoặc ls -L một link gãy sẽ báo No such file or directory."
   - id: link-di-theo
     task: >-
-      Tạo soft link web/trang/<<anh>> trỏ tới web/kho/<<anh>>. Cả thư mục web sẽ được chuyển sang máy khác, và link phải còn đúng.
+      Tạo soft link web/trang/<<anh>> trỏ tới web/kho/<<anh>>. Cả thư mục web sẽ được chuyển sang máy khác và có thể mang tên mới; link phải còn đúng.
     hints:
       - "Đường dẫn tuyệt đối trong link sẽ sai ngay khi thư mục đổi chỗ."
       - "Đứng trong web/trang thì đường tới tệp thật là gì? Đó là nội dung cần đặt trong link."

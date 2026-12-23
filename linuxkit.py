@@ -204,8 +204,10 @@ class Room:
         script = 'if [ -e "$1" ] || [ -L "$1" ]; then echo co; fi'
         return self.run(script, posixpath.join(HOME, path)) == "co\n"
 
-    def shell_argv(self) -> list[str]:
-        return ["docker", "exec", "-it", "--detach-keys", DETACH_KEYS, "-u", "hoc", "-w", HOME, "-e", "TERM=xterm-256color", self.name, "bash", "-l"]
+    def shell_argv(self, clean: bool = False) -> list[str]:
+        """`clean`: shell không đọc ~/.bashrc và ~/.profile, cho nhiệm vụ mà các tệp đó đang hỏng."""
+        argv = ["docker", "exec", "-it", "--detach-keys", DETACH_KEYS, "-u", "hoc", "-w", HOME, "-e", "TERM=xterm-256color", self.name]
+        return [*argv, "bash", *(["--rcfile", "/opt/lab/clean.bashrc"] if clean else ["-l"])]
 
     def request(self, stopped: Callable[[], bool] = lambda: False) -> tuple[str, Shell] | None:
         """Chờ một lệnh phòng tập. None khi `stopped()` đúng hoặc phòng đã đóng. Bỏ qua lệnh đã bị Ctrl-C."""
@@ -253,6 +255,7 @@ class Mission:
     setup: Callable[[Room, random.Random], dict]
     check: Callable[[Room, dict, Shell], None]
     sudo: bool = False
+    clean_shell: bool = False
     also: list[list[str | dict]] = field(default_factory=list)
     wrong: list[list[str | dict]] = field(default_factory=list)
 
@@ -305,6 +308,7 @@ def load_set(key: str) -> MissionSet:
                 setup=getattr(scene, f"setup_{name}"),
                 check=getattr(scene, f"check_{name}"),
                 sudo=data.get("sudo", False),
+                clean_shell=item.get("clean_shell", False),
                 also=solution.get("also", []),
                 wrong=solution.get("wrong", []),
             )
@@ -318,6 +322,14 @@ def fill(text: str, facts: dict) -> str:
 
 def build_scene(room: Room, key: str, mission: Mission, seed: str) -> dict:
     return mission.setup(room, random.Random(f"{seed}:{key}:{mission.id}")) or {}
+
+
+def fresh_shell(room: Room, script: str, login: bool = False) -> str:
+    """Chạy `script` trong một Bash tương tác mới của người học, tức là sau khi đã nạp .bashrc (hoặc .profile khi `login`)."""
+    marker = "linuxkit-bat-dau"
+    flags = "-lic" if login else "-ic"
+    out = room.run(f'cd; timeout 10 bash {flags} "$1" < /dev/null', f"echo {marker}; {script}", user="hoc", check=False)
+    return out.partition(marker + "\n")[2]
 
 
 def expect_text(room: Room, path: str, expected: str) -> None:
@@ -486,7 +498,7 @@ class _Attempt:
             raise LabError(f"Lỗi của bộ bài {self.key}, nhiệm vụ {self.mission.id}: {error!r}") from error
         print(f"\n{self.task}", flush=True)
         self.watch("start", self.facts)
-        shell = subprocess.Popen(room.shell_argv(), stdin=self.tty, stdout=self.tty, stderr=self.tty)
+        shell = subprocess.Popen(room.shell_argv(self.mission.clean_shell), stdin=self.tty, stdout=self.tty, stderr=self.tty)
         try:
             while request := room.request(lambda: shell.poll() is not None or self.stopped()):
                 command, state = request
@@ -715,8 +727,10 @@ def _review_command() -> None:
     results = Results()
     missions = review_queue(results, date.today())
     if not missions:
-        dates = [entry["due"] for entry in results.load()["missions"].values() if entry["due"]]
-        print(f"Hôm nay không có nhiệm vụ nào tới hạn ôn. {f'Lần tới: {min(dates)}.' if dates else 'Làm vài bộ bài trước đã.'}")
+        entries = results.load()["missions"].values()
+        dates = [entry["due"] for entry in entries if entry["due"]]
+        later = f"Lần tới: {min(dates)}." if dates else "Bạn đã ôn xong mọi thứ đã làm." if entries else "Làm vài bộ bài trước đã."
+        print(f"Hôm nay không có nhiệm vụ nào tới hạn ôn. {later}")
         return
     _need_terminal()
     ensure_image()
@@ -729,7 +743,7 @@ def _review_command() -> None:
 def _stats() -> None:
     entries = Results().load()["missions"]
     if not entries:
-        print("Chưa có kết quả nào. Bắt đầu: uv run python -m linuxkit play 00/basic/01")
+        print(f"Chưa có kết quả nào. Bắt đầu: uv run python -m linuxkit play {next(iter(set_dirs()))}")
         return
     print("Bộ bài đã làm")
     for key in set_dirs():

@@ -38,7 +38,7 @@ def check_phan_loai(room, facts, shell):
 def setup_ten_nhu_tuy_chon(room, rng):
     words = rng.sample(WORDS, 5)
     keep = [f"{words[0]}.txt", f"{words[1]}-{rng.randint(1, 9)}.txt", f"album {words[2]}/{words[3]}.jpg", f"a-{words[4]}"]
-    drop = ["-rf", "-i", f"--{rng.choice(WORDS)}", f"-{rng.randint(1, 9)} nhap.txt"]
+    drop = ["-rf", "-i", f"-{rng.choice(WORDS)}.txt", f"-{rng.randint(1, 9)} nhap.txt"]
     room.put({f"lo-tay/{name}": f"{name}\n" for name in keep})
     before = tree(room, "lo-tay")
     room.put({f"lo-tay/{name}": "xoá\n" for name in drop})
@@ -94,10 +94,17 @@ def setup_ban_moi_nhat(room, rng):
         room.run('touch -d "$2 hours ago" "xuat-ban/$1"', name, str(age * 5))
         room.run('touch -d "$2 hours ago" "xuat-ban/$1/anh.txt"', name, str(200 - age))
     room.run("touch -d '1 minute ago' xuat-ban")
-    return {"_dung": names[0]}
+    return {"_dung": names[0], "_truoc": {name: _stamp(room, name) for name in names}}
+
+
+def _stamp(room, name):
+    return room.run('stat -c %y "xuat-ban/$1" 2>&1 || true', name), tree(room, f"xuat-ban/{name}")
 
 
 def check_ban_moi_nhat(room, facts, shell):
+    changed = [name for name, before in facts["_truoc"].items() if _stamp(room, name) != before]
+    if changed:
+        raise Miss(f"Thư mục xuat-ban/{changed[0]} đã bị thay đổi nên giờ sửa của nó cũng đổi theo. Gõ redo để làm lại.")
     link = "xuat-ban/moi-nhat"
     if not room.exists(link):
         raise Miss(f"Chưa có {link}.")

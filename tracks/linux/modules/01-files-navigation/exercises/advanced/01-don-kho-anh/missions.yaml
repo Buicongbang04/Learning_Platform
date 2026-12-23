@@ -10,7 +10,7 @@ missions:
     task: >-
       Thư mục lo-tay có mấy tệp mà tên trông như tuỳ chọn của lệnh (bắt đầu bằng dấu -). Xoá hết chúng, giữ mọi thứ khác.
     hints:
-      - "Thử rm *: shell đưa tên -rf vào đúng chỗ của tuỳ chọn. Nguy hiểm."
+      - "Đừng chạy rm * ở đây. Gõ echo rm * để xem shell sẽ đưa cho rm những gì."
       - "-- báo cho lệnh biết đã hết tuỳ chọn."
   - id: gop-lai
     task: >-
@@ -18,7 +18,7 @@ missions:
       rồi xoá theo-ngay.
     hints:
       - "Mỗi dấu * chỉ khớp trong một tầng thư mục."
-      - "Có thể còn tệp ẩn. Kiểm lại theo-ngay trước khi xoá."
+      - "Dấu * bỏ qua tệp ẩn. ls -RA theo-ngay cho thấy còn sót gì trước khi xoá."
   - id: khung-nam-moi
     task: >-
       Tạo khung thư mục cho năm <<nam>>: trong <<nam>> có <<k1>>, <<k2>>, <<k3>>; mỗi nơi có 12 thư mục 01, 02… 12.
@@ -30,4 +30,4 @@ missions:
       Trong xuat-ban có nhiều bản sao lưu. Tạo soft link xuat-ban/moi-nhat trỏ tới bản có thời gian sửa gần đây nhất.
       Tên bản không nói lên thời gian. Link phải còn đúng khi cả xuat-ban được chuyển đi nơi khác.
     hints:
-      - "ls xếp được theo thời gian sửa; thêm -d hoặc xem cả thư mục đều được."
+      - "ls -lt xuat-ban xếp các bản theo giờ sửa, mới nhất ở đầu."

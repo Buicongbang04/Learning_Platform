@@ -17,6 +17,7 @@ COPY agent.sh /opt/lab/agent
 COPY lab.bashrc /opt/lab/lab.bashrc
 RUN chmod 755 /opt/lab /opt/lab/agent \
  && chmod 644 /opt/lab/lab.bashrc \
- && cat /opt/lab/lab.bashrc >> /etc/bash.bashrc
+ && cat /opt/lab/lab.bashrc >> /etc/bash.bashrc \
+ && printf '. /etc/bash.bashrc\n. /etc/skel/.bashrc\n' > /opt/lab/clean.bashrc
 
 ENV LANG=C.UTF-8

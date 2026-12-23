@@ -2,7 +2,7 @@ hai-duoi:
   type: ["cp anh/*.{jpg,png} web"]
   note: "Bash viết ngoặc nhọn ra thành anh/*.jpg anh/*.png trước, rồi mới thay từng mẫu bằng tên tệp."
   also: [["cp anh/*.jpg web", "cp anh/*.png web"]]
-  wrong: [["cp anh/*.jpg* anh/*.png web"], ["cp anh/*{jpg,png}* web"], ["mv anh/*.{jpg,png} web"]]
+  wrong: [["cp anh/*.jpg* anh/*.png web"], ["cp anh/*{jpg,png}* web"], ["mv anh/*.{jpg,png} web"], ["ln -s anh/*.{jpg,png} web"]]
 mot-chu-so:
   type: ["mv bao-cao/tuan-?.txt dau-nam"]
   note: "? khớp đúng một ký tự, nên tuan-10.txt không trúng."

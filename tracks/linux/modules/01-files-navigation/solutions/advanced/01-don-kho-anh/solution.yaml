@@ -22,4 +22,4 @@ ban-moi-nhat:
   type: ["ls -lt xuat-ban", "ln -s \"$(ls -t xuat-ban | head -1)\" xuat-ban/moi-nhat"]
   note: "Đọc dòng đầu của ls -lt rồi gõ tên đó cũng được. Đích ghi trần tên thư mục vì link nằm cùng chỗ."
   also: [["cd xuat-ban", "ln -s \"$(ls -td -- */ | head -1)\" moi-nhat"]]
-  wrong: [["ln -s ~/xuat-ban/$(ls -t xuat-ban | head -1) xuat-ban/moi-nhat"], ["ln -s xuat-ban/$(ls -t xuat-ban | head -1) xuat-ban/moi-nhat"], ["ln -s \"$(ls xuat-ban | tail -1)\" xuat-ban/moi-nhat", "touch xuat-ban/moi-nhat"]]
+  wrong: [["ln -s ~/xuat-ban/$(ls -t xuat-ban | head -1) xuat-ban/moi-nhat"], ["ln -s xuat-ban/$(ls -t xuat-ban | head -1) xuat-ban/moi-nhat"], ["ln -s \"$(ls -t xuat-ban | tail -1)\" xuat-ban/moi-nhat"], ["ln -s \"$(ls -t xuat-ban | tail -1)\" xuat-ban/moi-nhat", "ln -sf lac-cho xuat-ban/moi-nhat", "rm xuat-ban/moi-nhat", "ln -s \"$(ls -t xuat-ban | head -1)\" xuat-ban/moi-nhat"]]

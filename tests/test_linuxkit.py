@@ -409,6 +409,12 @@ def test_tree(room):
     assert linuxkit.tree(room, "khong-co") == {}
 
 
+def test_fresh_shell_reads_startup_files(room):
+    room.run("echo 'echo ồn ào; alias xin=\"echo chao\"; export A=1' >> .bashrc; echo 'export B=2' >> .profile", user="hoc")
+    assert linuxkit.fresh_shell(room, "alias xin; echo $A-$B-$HOME") == "alias xin='echo chao'\n1--/home/hoc\n"
+    assert linuxkit.fresh_shell(room, "echo $A-$B", login=True) == "1-2\n"
+
+
 def test_expect_text_messages(room):
     room.put({"dung": "a\nb", "rong": "", "dao": "b\na\n", "khac": "a\nc\n", "thieu": "a\n", "crlf": "a\r\nb\r\n", "nhi": b"\xff\x00", "d/x": ""})
     linuxkit.expect_text(room, "dung", "a\nb\n")
@@ -563,6 +569,25 @@ def test_review_with_nothing_due(lab, capsys):
     linuxkit.Results().record("90/basic/01", "tao", "clean", 5)
     assert linuxkit.main(["review"]) == 0
     assert (date.today() + timedelta(days=1)).isoformat() in capsys.readouterr().out
+
+
+def test_review_when_everything_is_done(lab, capsys):
+    results = linuxkit.Results()
+    for days in (0, 1, 4, 11, 32):
+        results.record("90/basic/01", "tao", "clean", 5, today=DAY + timedelta(days=days))
+    assert linuxkit.main(["review"]) == 0
+    assert "đã ôn xong" in capsys.readouterr().out
+
+
+def test_clean_shell_ignores_broken_startup_files(room):
+    room.run("echo 'exit' >> .bashrc; echo 'exit' >> .profile", user="hoc")
+    term = Terminal(room.shell_argv(clean=True))
+    try:
+        term.until()
+        term.type("type ls")
+        assert "aliased" in term.until()
+    finally:
+        term.close()
 
 
 def test_check_set_reads_results_without_docker(lab, monkeypatch):

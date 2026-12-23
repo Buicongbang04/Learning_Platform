@@ -234,13 +234,28 @@ def test_broken_set_is_reported(ex_dir, file, old, new, message):
     assert any(message in error for error in check_linux_exercise(ex_dir)), check_linux_exercise(ex_dir)
 
 
-def test_too_few_missions(ex_dir):
+@pytest.mark.parametrize("count", [4, 9])
+def test_wrong_number_of_missions(ex_dir, count):
     data = yaml.safe_load((ex_dir / "missions.yaml").read_text())
-    data["missions"] = data["missions"][:4]
+    data["missions"] = (data["missions"] * 2)[:count]
     (ex_dir / "missions.yaml").write_text(yaml.safe_dump(data))
-    assert any("4 nhiệm vụ" in error for error in check_linux_exercise(ex_dir))
+    assert any(f"{count} nhiệm vụ, cần 5–8" in error for error in check_linux_exercise(ex_dir))
+
+
+@pytest.mark.parametrize("file", ["missions.yaml", "scene.py"])
+def test_missing_file_is_reported(ex_dir, file):
+    (ex_dir / file).unlink()
+    assert any(file in error and "thiếu tệp" in error for error in check_linux_exercise(ex_dir))
+
+
+def test_too_many_sets(ex_dir):
+    for number in range(2, 5):
+        (ex_dir.parent / f"0{number}-them").mkdir()
+    assert "có 4 bộ bài basic, cần 2–3" in "\n".join(check_linux_module(ex_dir.parents[2]))
 
 
 def test_module_rules(ex_dir):
+    (ex_dir.parents[2] / "README.md").write_text("# Tên\n")
     errors = "\n".join(check_linux_module(ex_dir.parents[2]))
+    assert "thiếu phần Bảng tra nhanh" in errors
     assert "bộ bài basic, cần 2–3" in errors and "ít nhất 4 bộ bài" in errors and "README.md" in errors

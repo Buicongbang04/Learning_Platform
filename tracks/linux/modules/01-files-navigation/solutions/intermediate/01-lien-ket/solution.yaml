@@ -21,7 +21,7 @@ link-gay:
 link-di-theo:
   type: ["ln -s ../kho/<<anh>> web/trang/<<anh>>"]
   note: "Đích ghi theo chỗ của link: từ web/trang lên một tầng rồi vào kho."
-  also: [["ln -sr web/kho/<<anh>> web/trang/"], ["cd web/trang", "ln -s ../kho/<<anh>>"]]
+  also: [["ln -sr web/kho/<<anh>> web/trang/"], ["cd web/trang", "ln -s ../kho/<<anh>>"], ["cd web/trang", "ln -s ./../kho/<<anh>> <<anh>>"]]
   wrong: [["ln -s ~/web/kho/<<anh>> web/trang/<<anh>>"], ["ln -s web/kho/<<anh>> web/trang/<<anh>>"], ["ln -s ../../web/kho/<<anh>> web/trang/<<anh>>"]]
 ten-thu-hai:
   type: ["ls -i goc.txt kho", "find kho -samefile goc.txt -delete"]
