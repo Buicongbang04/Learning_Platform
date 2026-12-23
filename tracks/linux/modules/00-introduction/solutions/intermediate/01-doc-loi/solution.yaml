@@ -1,0 +1,28 @@
+go-sai-ten:
+  type: ["cat lenh.txt", "bash lenh.txt", "<<_dung>>"]
+  note: "Lỗi command not found chỉ đúng chữ bị sai. Đọc nó trước khi đoán."
+  wrong: [["bash lenh.txt"], ["mkdir -p <<dich>>x"]]
+khong-co-tep:
+  type: ["cp giay-to/<<sai>> nop", "ls giay-to", "cp giay-to/<<_ten>> nop"]
+  note: "ls cho thấy tên thật là <<_ten>>. Chữ hoa, chữ thường, dấu - và dấu _ đều khác nhau."
+  also: [["cat giay-to/<<_ten>> > nop/<<sai>>"]]
+  wrong: [["cp giay-to/<<sai>> nop"], ["cp giay-to/* nop"], ["cp giay-to/hop-dong.txt nop"]]
+quen-dau-cach:
+  type: ["cdgiay-to", "cd giay-to"]
+  note: "Không có dấu cách thì shell tìm một lệnh tên cdgiay-to."
+  wrong: [["cdgiay-to"]]
+la-thu-muc:
+  type: ["cat <<ten>>", "ls <<ten>>", "cat <<ten>>/loi-chao.txt", "echo '<<_chao>>' > tra-loi.txt"]
+  note: "Is a directory cho biết phải đi sâu thêm một tầng. cat tệp > tra-loi.txt cũng được."
+  also: [["cat <<ten>>/* > tra-loi.txt"], ["cp <<ten>>/loi-chao.txt tra-loi.txt"]]
+  wrong: [["cat <<ten>> > tra-loi.txt"]]
+tuy-chon-la:
+  type: ["ls --theo-ten=<<ten>> kho", "ls <<_opt>> kho", "ls <<_opt>> kho > tra-loi.txt"]
+  note: "-r đảo thứ tự, -S xếp theo cỡ, lớn trước. Khi ghi vào tệp, ls in mỗi tên một dòng."
+  also: [["ls -1 <<_opt>> kho > tra-loi.txt"]]
+  wrong: [["ls kho > tra-loi.txt"], ["ls -l <<_opt>> kho > tra-loi.txt"]]
+khong-duoc-phep:
+  type: ["cat bi-mat/<<tep>>", "cat bi-mat/*", "cat bi-mat/<<_tep>> > tra-loi.txt"]
+  note: "cat báo lỗi cho từng tệp bị cấm nhưng vẫn in tệp đọc được."
+  also: [["cat bi-mat/* > tra-loi.txt"]]
+  wrong: [["cat bi-mat/<<tep>> > tra-loi.txt"], ["ls bi-mat > tra-loi.txt"]]

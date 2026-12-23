@@ -1,0 +1,35 @@
+title: Máy này là gì
+missions:
+  - id: ban-phan-phoi
+    task: >-
+      Tệp /etc/os-release mô tả bản phân phối Linux đang chạy. Tìm dòng <<khoa>> và ghi giá trị của nó, không kèm dấu nháy, vào tra-loi.txt.
+    hints:
+      - "cat đọc được mọi tệp văn bản, kể cả tệp ngoài thư mục nhà."
+      - "Mỗi dòng có dạng KHOÁ=giá trị. Chỉ ghi phần sau dấu =."
+  - id: nhan
+    task: "Ghi <<cau_hoi>> vào tra-loi.txt."
+    hints:
+      - "uname cho biết thông tin về kernel."
+      - "uname --help liệt kê mỗi tuỳ chọn in ra thứ gì."
+  - id: toi-la-ai
+    task: "Ghi <<cau_hoi>> vào tra-loi.txt."
+    hints:
+      - "id in mọi thông tin về người dùng hiện tại."
+      - "Trong kết quả của id, số đứng trước, tên nằm trong ngoặc."
+  - id: ho-hang
+    task: >-
+      Thư mục may-khac có tệp os-release lấy từ ba máy. Máy <<may>> cài phần mềm bằng apt hay dnf? Ghi đúng một chữ apt hoặc dnf vào
+      tra-loi.txt.
+    hints:
+      - "Đọc dòng ID và ID_LIKE để biết bản phân phối thuộc họ nào."
+      - "Họ Debian dùng apt. Họ Red Hat và Fedora dùng dnf."
+  - id: lenh-o-dau
+    task: "Khi bạn gõ <<lenh>>, máy chạy tệp chương trình nào? Ghi đường dẫn đầy đủ của tệp đó vào tra-loi.txt."
+    hints:
+      - "Phần lớn lệnh là tệp chương trình nằm đâu đó trên máy. type cho biết shell tìm thấy lệnh ở đâu."
+  - id: lenh-cua-bash
+    task: >-
+      Trong bốn lệnh <<bon>>, có một lệnh nằm sẵn trong Bash chứ không phải tệp chương trình riêng. Ghi tên lệnh đó vào tra-loi.txt.
+    hints:
+      - "Lệnh nằm sẵn trong shell gọi là builtin."
+      - "type nhận nhiều tên cùng lúc."

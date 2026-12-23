@@ -1,0 +1,30 @@
+title: Tự xoay xở với lệnh chưa gặp
+missions:
+  - id: dem-dong
+    task: "Có một lệnh tên wc. Dùng nó để biết tệp truyen.txt có bao nhiêu <<don_vi>>, rồi ghi con số đó vào tra-loi.txt."
+    hints:
+      - "wc --help nói nó đếm những gì và tuỳ chọn nào chọn từng thứ."
+  - id: ngay-trong-tuan
+    task: >-
+      Lệnh date không chỉ in giờ hiện tại. Ngày <<ngay>> rơi vào thứ mấy? Ghi tên thứ bằng tiếng Anh, đủ chữ (ví dụ Monday), vào
+      tra-loi.txt.
+    hints:
+      - "Trong date --help, tìm tuỳ chọn hiện một thời điểm khác thay cho bây giờ."
+      - "Phần FORMAT bắt đầu bằng dấu +. Tìm dòng nói về full weekday name."
+  - id: day-so
+    task: >-
+      Lệnh seq in dãy số. Dùng nó để ghi các số từ <<a>> tới <<b>>, cách nhau <<buoc>>, mỗi số một dòng, vào tra-loi.txt.
+    hints:
+      - "Ba dòng Usage đầu của seq --help là ba cách gọi khác nhau."
+  - id: xem-cuoi
+    task: >-
+      Lệnh tail in phần cuối của tệp. Ghi đúng <<n>> dòng cuối của nhat-ky.txt vào tra-loi.txt.
+    hints:
+      - "Mặc định tail in 10 dòng. Tìm trong tail --help tuỳ chọn đổi số dòng."
+  - id: so-sanh
+    task: >-
+      Hai tệp ban-1.txt và ban-2.txt chỉ khác nhau một dòng. Tìm lệnh so sánh tệp (apropos compare liệt kê các ứng viên), rồi ghi dòng đó, như
+      trong ban-2.txt, vào tra-loi.txt.
+    hints:
+      - "apropos tìm lệnh theo mô tả. Chọn lệnh so sánh từng dòng (line by line)."
+      - "Trong kết quả của diff, dòng bắt đầu bằng > là của tệp thứ hai."

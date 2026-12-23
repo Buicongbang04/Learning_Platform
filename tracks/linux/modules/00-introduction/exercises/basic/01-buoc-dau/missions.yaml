@@ -1,0 +1,32 @@
+title: Những bước đầu trong terminal
+missions:
+  - id: doc-va-ghi
+    task: "Tệp thu.txt có một mã 4 chữ số. Ghi riêng mã đó vào tệp tra-loi.txt."
+    hints:
+      - "cat ten-tep in nội dung tệp ra màn hình."
+      - "echo chu > ten-tep ghi chữ vào tệp thay vì in ra màn hình."
+  - id: dem-tep
+    task: "Trong thư mục hop có bao nhiêu tệp? Ghi con số đó vào tra-loi.txt."
+    hints:
+      - "ls ten-thu-muc liệt kê những gì bên trong."
+  - id: di-toi
+    task: "Đi vào thư mục <<cho>> rồi gõ check khi đang đứng ở đó."
+    hints:
+      - "cd ten-thu-muc đưa bạn vào thư mục. pwd cho biết đang đứng ở đâu."
+  - id: tham-so
+    task: >-
+      Phòng tập này có thêm một lệnh tên lam-the, dùng để làm thẻ tên. Chạy lam-the --help để xem cách dùng, rồi làm một thẻ
+      màu <<mau>> cho người tên <<ten>>.
+    hints:
+      - "Dòng Cách dùng cho biết thứ tự: tên lệnh, rồi tuỳ chọn, rồi tham số."
+      - "Tuỳ chọn --mau cần một giá trị ngay sau nó, cách một dấu cách."
+  - id: tim-trong-tep-dai
+    task: >-
+      Tệp dai.txt có vài trăm dòng. Đúng một dòng có chữ KHO-BAU, kèm một con số. Ghi con số đó vào tra-loi.txt.
+    hints:
+      - "less ten-tep mở tệp để đọc từng trang; gõ q để thoát."
+      - "Trong less, gõ /KHO-BAU rồi Enter để nhảy tới chữ đó."
+  - id: luu-danh-sach
+    task: "Lưu danh sách tên tệp trong thư mục hop vào tệp danh-sach.txt, mỗi tên một dòng. Đừng gõ tay từng tên."
+    hints:
+      - "Dấu > đưa kết quả của bất kỳ lệnh nào vào tệp, không riêng gì echo."

@@ -599,6 +599,13 @@ class _Typist:
         while select.select([self.master], [], [], max(0, end - time.monotonic()))[0]:
             self.screen += os.read(self.master, 65536)
 
+    def settle(self) -> None:
+        """Sau phím thô không chắc có dấu nhắc (đang ở trong less, Vim), nên chờ tới khi màn hình ngừng đổi."""
+        size = -1
+        while size != len(self.screen):
+            size = len(self.screen)
+            self.drain(0.4)
+
     def steps(self) -> None:
         event, facts = self.wait_event()
         if event != "start":
@@ -613,11 +620,13 @@ class _Typist:
         self.wait_prompt()
         for item in self.lines:
             keys = fill(item, facts) + "\n" if isinstance(item, str) else fill(item["raw"], facts)
+            if not keys:
+                raise LabError("lời giải có dòng trống")
             os.write(self.master, keys.encode())
-            if keys[-1] in "\r\n":
+            if isinstance(item, str):
                 self.wait_prompt()
             else:
-                self.drain(0.3)
+                self.settle()
         os.write(self.master, b"check\n")
         event, detail = self.wait_event()
         if event != self.expected:

@@ -1,0 +1,25 @@
+dem-dong:
+  type: ["wc --help", "wc <<_opt>> truyen.txt", "echo <<_dung>> > tra-loi.txt"]
+  note: "-l đếm dòng, -w đếm từ, -m đếm ký tự, -c đếm byte. Chữ có dấu dài hơn một byte nên -m và -c khác nhau."
+  also: [["wc <<_opt>> truyen.txt > tra-loi.txt"], ["wc <<_opt>> < truyen.txt > tra-loi.txt"]]
+  wrong: [["wc truyen.txt > tra-loi.txt"], ["wc -c < truyen.txt > tra-loi.txt"]]
+ngay-trong-tuan:
+  type: ["date -d <<ngay>> +%A", "date -d <<ngay>> +%A > tra-loi.txt"]
+  note: "-d chọn thời điểm, +%A chọn cách in."
+  also: [["date --date='<<ngay>>' '+%A' > tra-loi.txt"]]
+  wrong: [["date +%A-x > tra-loi.txt"], ["date -d <<ngay>> +%a > tra-loi.txt"]]
+day-so:
+  type: ["seq <<a>> <<buoc>> <<b>> > tra-loi.txt"]
+  note: "Bước nhảy đứng giữa: seq ĐẦU BƯỚC CUỐI."
+  also: [["for ((i=<<a>>; i<=<<b>>; i+=<<buoc>>)); do echo $i; done > tra-loi.txt"], ["printf '%s\\n' {<<a>>..<<b>>..<<buoc>>} > tra-loi.txt"]]
+  wrong: [["seq <<a>> <<b>> > tra-loi.txt"], ["seq <<a>> <<b>> <<buoc>> > tra-loi.txt"]]
+xem-cuoi:
+  type: ["tail -n <<n>> nhat-ky.txt > tra-loi.txt"]
+  note: "-n đổi số dòng. Dạng ngắn tail -<<n>> cũng chạy."
+  also: [["tail -<<n>> nhat-ky.txt > tra-loi.txt"]]
+  wrong: [["tail nhat-ky.txt > tra-loi.txt"], ["head -n <<n>> nhat-ky.txt > tra-loi.txt"]]
+so-sanh:
+  type: ["apropos compare", "diff ban-1.txt ban-2.txt", "echo '<<_dung>>' > tra-loi.txt"]
+  note: "Dòng < là của tệp đầu, dòng > là của tệp sau. Bỏ dấu > và dấu cách khi ghi."
+  also: [["diff ban-1.txt ban-2.txt | grep '^>' | cut -c3- > tra-loi.txt"]]
+  wrong: [["diff ban-1.txt ban-2.txt > tra-loi.txt"], ["diff ban-2.txt ban-1.txt | grep '^>' | cut -c3- > tra-loi.txt"]]

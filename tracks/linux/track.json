@@ -8,6 +8,18 @@
   "source": "https://roadmap.sh/linux",
   "modules": [
     {
+      "id": "00-introduction",
+      "title": "Làm quen với Linux và terminal",
+      "summary": "Terminal, shell, kernel và bản phân phối; mở phòng tập; đọc một dòng lệnh, đọc thông báo lỗi, tự tra cách dùng lệnh lạ.",
+      "topics": [
+        "Terminal, shell, kernel",
+        "Bản phân phối",
+        "Phòng tập linuxkit",
+        "Đọc lỗi",
+        "--help"
+      ]
+    },
+    {
       "id": "01-files-navigation",
       "title": "Tệp và thư mục",
       "summary": "Đi lại trong cây thư mục, tạo, chép, đổi tên, xoá một hay hàng trăm tệp bằng một dòng; glob, brace; inode, soft link và hard link.",

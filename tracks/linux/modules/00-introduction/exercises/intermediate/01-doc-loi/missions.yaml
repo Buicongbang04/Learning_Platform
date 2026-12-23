@@ -1,0 +1,39 @@
+title: Đọc lỗi rồi sửa
+missions:
+  - id: go-sai-ten
+    task: >-
+      Tệp lenh.txt chứa một dòng lệnh đồng nghiệp gửi, nhưng gõ vào thì báo lỗi. Chạy thử, đọc lỗi, sửa cho đúng rồi chạy
+      để có tệp <<dich>>.
+    hints:
+      - "command not found nghĩa là shell không có lệnh tên đó, thường vì gõ sai chính tả."
+      - "Phím mũi tên lên gọi lại dòng vừa gõ để sửa, khỏi gõ lại từ đầu."
+  - id: khong-co-tep
+    task: >-
+      Chép tệp hoá đơn tháng <<thang>> trong thư mục giay-to vào thư mục nop. Lệnh cp giay-to/<<sai>> nop báo lỗi. Tìm hiểu vì
+      sao rồi chép cho đúng.
+    hints:
+      - "No such file or directory nghĩa là không có đường dẫn đúng như bạn gõ. Hãy xem trong thư mục thật sự có gì."
+      - "Linux phân biệt chữ hoa và chữ thường: a.txt khác A.txt."
+  - id: quen-dau-cach
+    task: "Trong thư mục nhà, chạy cdgiay-to sẽ báo lỗi. Hãy làm đúng việc người gõ định làm, rồi gõ check."
+    hints:
+      - "Shell lấy chữ đầu tiên, tính tới dấu cách, làm tên lệnh."
+  - id: la-thu-muc
+    task: >-
+      Lệnh cat <<ten>> báo lỗi. Đọc lỗi để biết <<ten>> là gì, rồi ghi nội dung câu chào nằm bên trong nó vào tra-loi.txt.
+    hints:
+      - "Is a directory: cat chỉ đọc tệp."
+      - "Vào trong hoặc ls nó để xem có tệp nào."
+  - id: tuy-chon-la
+    task: >-
+      Lệnh ls --theo-ten=<<ten>> kho báo tuỳ chọn lạ. Người gõ muốn liệt kê thư mục kho theo thứ tự <<y>>. Tra ls --help, tìm
+      tuỳ chọn đúng, rồi lưu danh sách tên (mỗi tên một dòng) theo thứ tự đó vào tra-loi.txt.
+    hints:
+      - "unrecognized option: lệnh có thật nhưng không có tuỳ chọn đó."
+      - "ls --help dài, nên mở bằng ls --help | less rồi tìm chữ sort."
+  - id: khong-duoc-phep
+    task: >-
+      Lệnh cat bi-mat/<<tep>> báo Permission denied. Trong bi-mat chỉ có một tệp bạn đọc được. Ghi nội dung của nó vào tra-loi.txt.
+    hints:
+      - "Permission denied: tệp có đó, nhưng bạn không có quyền đọc. Đây không phải lỗi gõ."
+      - "Cứ thử cat bi-mat/* và đọc kỹ những gì hiện ra."
