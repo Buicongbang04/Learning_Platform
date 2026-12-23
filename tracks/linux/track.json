@@ -43,6 +43,19 @@
         ".bashrc",
         "sudo"
       ]
+    },
+    {
+      "id": "03-keyboard-speed",
+      "title": "Gõ nhanh: phím tắt, lịch sử, completion",
+      "summary": "Sửa dòng lệnh bằng phím tắt, tìm lại lệnh cũ, để Tab gõ hộ, viết alias và function của riêng bạn.",
+      "topics": [
+        "Phím tắt readline",
+        "Ctrl-R, !!, !$",
+        "Tab completion",
+        "Alias",
+        "Function",
+        "Dấu nhắc"
+      ]
     }
   ]
 }

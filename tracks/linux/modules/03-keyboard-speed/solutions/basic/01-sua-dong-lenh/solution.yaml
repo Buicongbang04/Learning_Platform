@@ -1,0 +1,48 @@
+sai-ten-lenh:
+  type:
+    - {raw: "\e[A", show: "mũi tên lên"}
+    - {raw: "\x01", show: "Ctrl-A"}
+    - {raw: "\ed\ed", show: "Alt-D hai lần, xoá tên sai"}
+    - {raw: "dong-goi\r", show: "gõ dong-goi rồi Enter"}
+  note: "Khoảng 13 phím thay cho hơn 150."
+  also: [["<<_lenh>>"]]
+  wrong: [[{raw: "\e[A\r", show: "chạy lại y nguyên"}]]
+sai-o-giua:
+  type:
+    - {raw: "\e[A", show: "mũi tên lên"}
+    - {raw: "\eb\eb\eb\eb\eb\eb\eb\eb\eb\eb\eb\eb\eb\eb\eb\eb", show: "Alt-B tới khi đứng ở <<cu>>"}
+    - {raw: "\ed", show: "Alt-D xoá số cũ"}
+    - {raw: "<<moi>>\r", show: "gõ <<moi>> rồi Enter"}
+  note: "Giữ Alt rồi bấm B liên tục. Enter chạy cả dòng dù con trỏ đang ở giữa."
+  also: [["<<_lenh>>"]]
+  wrong: [[{raw: "\e[A\r", show: "chạy lại y nguyên"}]]
+bo-duoi:
+  type:
+    - {raw: "\e[A", show: "mũi tên lên"}
+    - {raw: "\eb\eb\eb\eb\eb\eb\eb\eb\eb\eb\eb\eb\eb\eb", show: "Alt-B tới chữ ghi-chu"}
+    - {raw: "\x7f\x7f", show: "Backspace hai lần, xoá --"}
+    - {raw: "\x0b\r", show: "Ctrl-K rồi Enter"}
+  note: "Ctrl-K cắt từ con trỏ tới cuối dòng."
+  also: [["<<_lenh>>"]]
+  wrong: [[{raw: "\e[A\r", show: "chạy lại y nguyên"}], [{raw: "\e[A\x17\r", show: "chỉ xoá từ cuối"}]]
+chuyen-cho:
+  type:
+    - {raw: "\e[A", show: "mũi tên lên"}
+    - {raw: "\x17", show: "Ctrl-W cắt mã ở cuối"}
+    - {raw: "\x01\ef\ef", show: "Ctrl-A rồi Alt-F hai lần, tới sau dong-goi"}
+    - {raw: " \x19\r", show: "dấu cách, Ctrl-Y, Enter"}
+  note: "Ctrl-W cắt tới dấu cách gần nhất, nên lấy trọn mã dù trong mã có dấu gạch."
+  also: [["<<_lenh>>"]]
+  wrong: [[{raw: "\e[A\r", show: "chạy lại y nguyên"}]]
+nhieu-loi:
+  type:
+    - "export EDITOR=nano"
+    - {raw: "\e[A\e[A", show: "mũi tên lên hai lần"}
+    - {raw: "\x18\x05", show: "Ctrl-X Ctrl-E"}
+    - {raw: "\x1c<<_kho>>\r<<kho>>\rA", show: "sửa --kho"}
+    - {raw: "\x1c--so-luong <<_sl>>\r--so-luong <<sl>>\rA", show: "sửa --so-luong"}
+    - {raw: "\x1c--giao <<_giao>>\r--giao <<giao>>\rA", show: "sửa --giao"}
+    - {raw: "\x18y\r", show: "Ctrl-X, y, Enter để lưu và chạy"}
+  note: "Trong nano, dùng phím mũi tên tới chỗ sai rồi sửa là đủ. Ctrl-\\ tìm và thay. Muốn bỏ không chạy thì xoá hết dòng rồi lưu."
+  also: [["<<_lenh>>"]]
+  wrong: [[{raw: "\e[A\r", show: "chạy lại y nguyên"}]]

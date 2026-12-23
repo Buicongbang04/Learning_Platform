@@ -1,0 +1,30 @@
+tim-lai:
+  type: [{raw: "\x12<<don>>", show: "Ctrl-R rồi gõ <<don>>"}, {raw: "\r", show: "Enter"}]
+  note: "Gõ đoạn riêng nhất của lệnh, ở đây là mã đơn, thì thường trúng ngay lần đầu."
+  also: [["history | grep <<don>>", "<<_lenh>>"], ["!?<<don>>"]]
+  wrong: [["!dong-goi"], [{raw: "\x12dong-goi\r", show: "Ctrl-R dong-goi rồi Enter ngay"}]]
+theo-so:
+  type: ["history | grep ' <<so>> '", "!<<so>>"]
+  note: "Bash in lại lệnh trước khi chạy. Gõ !<<so>>:p thì chỉ in chứ không chạy."
+  also: [["<<_lenh>>"], ["fc -s <<so>>"]]
+  wrong: [["!-<<so>>"]]
+quen-sudo:
+  type: ["sudo !!"]
+  note: "Hoặc mũi tên lên, Ctrl-A, gõ sudo."
+  also: [[{raw: "\e[A\x01sudo \r", show: "mũi tên lên, Ctrl-A, sudo, Enter"}]]
+  wrong: [["!!"]]
+tham-so-cuoi:
+  type: ["cd !$"]
+  note: "Gõ cd, dấu cách, rồi Alt-. cũng được, và bạn thấy trước đường dẫn."
+  also: [[{raw: "cd \e.\r", show: "cd Alt-. Enter"}], [{raw: "\e[A\x01\ed\ed\ed \x04\r", show: "sửa dòng cũ"}, "cd <<_noi>>"]]
+  wrong: [["cd"]]
+thay-chu:
+  type: ["^<<cu>>^<<moi>>"]
+  note: "Muốn thay mọi chỗ xuất hiện: !!:gs/cũ/mới/."
+  also: [["!!:s/<<cu>>/<<moi>>/"], ["<<_lenh>>"], ["fc -s <<cu>>=<<moi>>"]]
+  wrong: [["!!"]]
+khong-luu:
+  type: [" dat-khoa <<khoa>>", "history | tail -3"]
+  note: "HISTCONTROL=ignoreboth gồm ignorespace (bỏ dòng bắt đầu bằng dấu cách) và ignoredups (bỏ dòng trùng liền kề)."
+  also: [["set +o history", " dat-khoa <<khoa>>", "set -o history"], ["dat-khoa <<khoa>>", "history -d -2"], ["read -rs k\n<<khoa>>", "dat-khoa \"$k\""]]
+  wrong: [["dat-khoa <<khoa>>"], [" dat-khoa sai"]]

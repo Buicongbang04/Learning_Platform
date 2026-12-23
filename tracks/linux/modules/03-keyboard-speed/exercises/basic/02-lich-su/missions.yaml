@@ -1,0 +1,36 @@
+title: Dùng lại lịch sử lệnh
+sudo: true
+missions:
+  - id: tim-lai
+    task: >-
+      Tháng trước bạn đã chạy dong-goi cho đơn <<don>>. Lệnh đó còn trong lịch sử, lẫn giữa khoảng 200 lệnh khác. Chạy lại đúng lệnh đó.
+    hints:
+      - "Ctrl-R rồi gõ một đoạn bất kỳ của lệnh. Bấm Ctrl-R tiếp để lùi tới lệnh cũ hơn cũng khớp."
+      - "Thấy đúng lệnh thì Enter để chạy, hoặc mũi tên phải để sửa trước. Ctrl-G bỏ tìm."
+  - id: theo-so
+    task: "Chạy lại lệnh mang số <<so>> trong danh sách của history."
+    hints:
+      - "history in mọi lệnh kèm số thứ tự."
+      - "!12 chạy lại lệnh số 12."
+  - id: quen-sudo
+    task: >-
+      Lệnh cuối trong lịch sử báo thiếu quyền quản trị. Chạy lại nó với sudo mà không gõ lại lệnh.
+    hints:
+      - "!! được thay bằng nguyên lệnh vừa rồi, dùng được ở giữa dòng."
+  - id: tham-so-cuoi
+    task: >-
+      Lệnh cuối trong lịch sử đã tạo một thư mục có đường dẫn rất dài. Đi vào thư mục đó, đừng gõ lại đường dẫn.
+    hints:
+      - "!$ là tham số cuối của lệnh trước."
+      - "Alt-. (Alt và dấu chấm) chèn tham số đó ngay tại con trỏ, nhìn thấy được trước khi Enter."
+  - id: thay-chu
+    task: >-
+      Lệnh cuối trong lịch sử giao hàng tới <<cu>>. Chạy lại lệnh đó nhưng đổi <<cu>> thành <<moi>>, không mở lịch sử ra sửa tay.
+    hints:
+      - "^cũ^mới chạy lại lệnh vừa rồi sau khi thay chữ, ở chỗ xuất hiện đầu tiên."
+  - id: khong-luu
+    task: >-
+      Chạy dat-khoa <<khoa>> sao cho khoá không nằm lại trong lịch sử lệnh của shell này. Kiểm bằng history rồi gõ check.
+    hints:
+      - "Xem echo $HISTCONTROL. Tra HISTCONTROL trong man bash để biết ignorespace làm gì."
+      - "Với cấu hình này, lệnh bắt đầu bằng dấu cách không được ghi. Lỡ ghi rồi thì history -d SỐ xoá được."

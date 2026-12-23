@@ -1,0 +1,25 @@
+alias-dau-tien:
+  type: ["echo \"alias <<ten>>='ls -lA'\" >> ~/.bashrc", "source ~/.bashrc", "<<ten>> thu"]
+  note: "Nháy kép bên ngoài, nháy đơn bên trong, để nháy đơn vào được tệp."
+  also: [["echo '<<ten>>() { ls -la \"$@\"; }' >> ~/.bashrc"]]
+  wrong: [["alias <<ten>>='ls -lA'"], ["echo \"alias <<ten>>='ls -l'\" >> ~/.bashrc"], ["echo alias <<ten>>='ls -lA' >> ~/.bashrc"]]
+alias-an-toan:
+  type: ["grep -n xoa ~/.bashrc", "sed -i \"s/^alias xoa=.*/alias xoa='rm -i'/\" ~/.bashrc"]
+  note: "Sửa bằng nano cũng được. -i hỏi từng tệp; -I chỉ hỏi một lần khi xoá nhiều."
+  also: [["echo \"alias xoa='rm -ri'\" >> ~/.bashrc"], ["sed -i '/xoa=/d' ~/.bashrc", "echo 'xoa() { rm -i \"$@\"; }' >> ~/.bashrc"]]
+  wrong: [["alias xoa='rm -i'"], ["sed -i '/xoa=/d' ~/.bashrc"], ["sed -i \"s/^alias xoa=.*/alias xoa='rm -i -f'/\" ~/.bashrc"], ["sed -i \"s/^alias xoa=.*/alias xoa='rm -I'/\" ~/.bashrc"]]
+bo-qua-alias:
+  type: ["type ls", "\\ls kho > ds.txt", "cat ds.txt"]
+  note: "Không nên để --color=always trong alias. --color=auto tự tắt màu khi kết quả không ra màn hình."
+  also: [["command ls kho > ds.txt"], ["/bin/ls -1 kho > ds.txt"], ["cd kho", "printf '%s\\n' * > ../ds.txt"]]
+  wrong: [["ls kho > ds.txt"], ["ls --color=never kho > ds.txt"], ["unalias ls", "ls kho > ds.txt"]]
+tao-va-vao:
+  type: ["echo 'mkcd() { mkdir -p \"$1\" && cd \"$1\"; }' >> ~/.bashrc", "source ~/.bashrc", "mkcd thu/nghiem"]
+  note: "&& chỉ cd khi mkdir thành công. cd trong function đổi chỗ đứng của chính shell này, còn trong script thì không."
+  also: [["printf 'function mkcd {\\n  mkdir -p -- \"$1\"\\n  cd -- \"$1\"\\n}\\n' >> ~/.bashrc"], ["echo 'mkcd() { mkdir -p \"$1\"; cd \"$_\"; }' >> ~/.bashrc"]]
+  wrong: [["echo 'mkcd() { mkdir -p $1 && cd $1; }' >> ~/.bashrc"], ["echo 'mkcd() { mkdir \"$1\" && cd \"$1\"; }' >> ~/.bashrc"], ["mkcd() { mkdir -p \"$1\" && cd \"$1\"; }"]]
+len-tren:
+  type: ["echo 'len() { local i; for ((i = 0; i < ${1:-1}; i++)); do cd ..; done; }' >> ~/.bashrc", "source ~/.bashrc", "len"]
+  note: "local giữ biến i bên trong function, không đè lên biến i của bạn."
+  also: [["echo 'len() { for n in $(seq ${1:-1}); do cd ..; done; }' >> ~/.bashrc"], ["echo 'len() { cd $(printf \"../%.0s\" $(seq ${1:-1})); }' >> ~/.bashrc"]]
+  wrong: [["echo \"alias len='cd ..'\" >> ~/.bashrc"], ["echo 'len() { for ((i = 0; i < $1; i++)); do cd ..; done; }' >> ~/.bashrc"]]

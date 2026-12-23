@@ -1,0 +1,29 @@
+title: Để phím Tab gõ hộ
+missions:
+  - id: ten-dai
+    task: "Trong thư mục hop-dong có một tệp của khách <<khach>>, tên rất dài. Chép nó vào thư mục nha thành moi.txt."
+    hints:
+      - "Gõ vài chữ đầu của tên rồi bấm Tab."
+  - id: giong-nhau
+    task: >-
+      Thư mục log có 30 tệp tên gần giống hệt nhau, chỉ khác ở mã giữa và ngày. Ghi nội dung tệp có mã <<ma>> vào tra-loi.txt.
+    hints:
+      - "Tab điền tới chỗ còn chắc chắn thì dừng. Bấm Tab hai lần để xem các khả năng, gõ thêm một hai chữ, rồi Tab tiếp."
+  - id: duong-sau
+    task: "Đi tới thư mục nằm tận cùng bên trong cay/ (mỗi tầng chỉ có một nhánh con thật sự có thư mục tiếp theo)."
+    hints:
+      - "cd rồi Tab: completion của cd chỉ gợi ý thư mục, bỏ qua tệp."
+      - "Bấm Tab liên tiếp sau mỗi dấu /."
+  - id: ten-kho-go
+    task: "Trong thư mục tai-ve có một tệp tên đầy dấu cách và ngoặc. Đổi tên nó thành sach.txt, vẫn trong tai-ve."
+    hints:
+      - "Tab tự thêm dấu \\ trước những ký tự đặc biệt, nên bạn không phải gõ chúng."
+  - id: ten-lenh
+    task: "Máy này có một chương trình tên bắt đầu bằng <<dau>>, dài tới mức không ai nhớ. Tìm và chạy nó."
+    hints:
+      - "Ở đầu dòng, Tab điền tên lệnh trong PATH."
+  - id: tuy-chon-dai
+    task: >-
+      Lệnh <<lenh>> có một tuỳ chọn dài bắt đầu bằng <<dau>>. Ghi tên đầy đủ của tuỳ chọn đó vào tra-loi.txt.
+    hints:
+      - "bash-completion biết tuỳ chọn của nhiều lệnh: gõ lệnh, dấu cách, phần đầu tuỳ chọn, rồi Tab."
