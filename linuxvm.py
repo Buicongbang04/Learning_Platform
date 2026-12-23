@@ -194,6 +194,7 @@ class VmRoom(Room):
         self.process = _start(["-name", self.name, "-m", str(MEMORY_MB), "-serial", "chardev:console", "-nic", "none", *ports, *drives], self.dir)
         self._rpc, self._requests = (self._connect(name) for name in ("rpc", "request"))
         self._wait_agent(BOOT_WAIT)
+        self.run("systemctl is-system-running --wait; systemctl stop serial-getty@ttyS0", check=False)
         for path in self.dir.glob("*.qcow2"):
             path.unlink()
 
@@ -245,6 +246,19 @@ class VmRoom(Room):
             if time.monotonic() > end:
                 raise LabError("Máy ảo không khởi động xong.")
 
+    def reboot(self, wait: float = BOOT_WAIT) -> None:
+        """Khởi động lại máy ảo và chờ nó lên xong, dùng khi dựng cảnh."""
+        before = self.run("cat /proc/sys/kernel/random/boot_id")
+        self._call("systemctl reboot", (), "root", b"", 2)
+        end = time.monotonic() + wait
+        while True:
+            answer = self._call("cat /proc/sys/kernel/random/boot_id", (), "root", b"", 1)
+            if answer and base64.b64decode(answer["out"]).decode() != before:
+                self.run("systemctl is-system-running --wait; systemctl stop serial-getty@ttyS0", check=False)
+                return
+            if time.monotonic() > end:
+                raise LabError("Máy ảo không khởi động lại xong.")
+
     def _exec(self, script: str, *args: str, user: str = "root", stdin: bytes | None = None, check: bool = True):
         answer = self._call(script, args, user, stdin or b"", CALL_WAIT)
         if answer is None:
@@ -282,7 +296,7 @@ class VmRoom(Room):
                 return False
             self._console_ready = True
             self._resize()
-            self._exec("systemctl restart serial-getty@ttyS0")
+            self._exec("systemctl start serial-getty@ttyS0")
         elif (self.dir / "size").read_text() != self._size:
             self._resize()
         return True

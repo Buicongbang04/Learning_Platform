@@ -22,6 +22,7 @@ echo 'hoc ALL=(ALL:ALL) NOPASSWD:ALL' > /etc/sudoers.d/hoc
 echo 'Defaults !lecture' > /etc/sudoers.d/lab
 rm -f /etc/sudoers.d/90-cloud-init-users
 chmod 440 /etc/sudoers.d/*
+usermod -aG adm,systemd-journal hoc
 echo root:lab | chpasswd
 echo hoc >> /etc/hushlogins
 sed -i 's|^HUSHLOGIN_FILE.*|HUSHLOGIN_FILE /etc/hushlogins|' /etc/login.defs

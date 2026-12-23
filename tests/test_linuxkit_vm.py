@@ -137,6 +137,12 @@ def test_play_through(game, lab):
     assert linuxkit.Results().passed("91/basic/01") == {"tao"}
 
 
+def test_nothing_types_on_console_before_the_learner(tmp_path, monkeypatch):
+    monkeypatch.setenv("LINUXKIT_HOME", str(tmp_path))
+    with linuxvm.VmRoom() as room:
+        assert room.run("pgrep -t ttyS0 || echo trong") == "trong\n"
+
+
 def test_resize_reaches_the_guest(game):
     g = game()
     fcntl.ioctl(g.fd, termios.TIOCSWINSZ, struct.pack("HHHH", 41, 133, 0, 0))
@@ -232,6 +238,14 @@ def test_low_memory_is_reported(monkeypatch):
     monkeypatch.setattr(linuxvm, "MEMORY_MB", 10**7)
     with pytest.raises(linuxkit.LabError, match="RAM"):
         linuxvm.VmRoom()
+
+
+def test_scene_can_reboot(tmp_path, monkeypatch):
+    monkeypatch.setenv("LINUXKIT_HOME", str(tmp_path))
+    with linuxvm.VmRoom() as room:
+        room.run("echo truoc > /root/a; sync")
+        room.reboot()
+        assert room.run("cat /root/a; systemctl is-system-running --wait") == "truoc\nrunning\n"
 
 
 def test_silent_machine_is_reported(tmp_path, monkeypatch):

@@ -1,0 +1,24 @@
+khong-bat:
+  type: ["systemctl status cua-hang --no-pager", "systemctl cat cua-hang --no-pager", "ls -l /opt/cua-hang; id ban-hang; ls -ld /var/lib/cua*", "sudo chmod 755 /opt/cua-hang/chay.py", "sudo sed -i 's,^ExecStart=.*,ExecStart=/opt/cua-hang/chay.py,; s,^User=.*,User=ban-hang,; s,^WorkingDirectory=.*,WorkingDirectory=/var/lib/cua-hang,' /etc/systemd/system/cua-hang.service", "sudo systemctl daemon-reload", "sudo systemctl restart cua-hang", "systemctl is-active cua-hang"]
+  note: "Lời giải này sửa cả bốn nguyên nhân có thể có. Khi làm thật, chỉ sửa cái bạn đã thấy bằng chứng."
+  also: [["sudo chmod a+x /opt/cua-hang/chay.py", "sudo mkdir -p /etc/systemd/system/cua-hang.service.d", "printf '[Service]\\nExecStart=\\nExecStart=/usr/bin/python3 /opt/cua-hang/chay.py\\nUser=ban-hang\\nWorkingDirectory=/\\n' | sudo tee /etc/systemd/system/cua-hang.service.d/s.conf", "sudo systemctl daemon-reload", "sudo systemctl restart cua-hang"]]
+  wrong: [["sudo systemctl restart cua-hang"], ["sudo sed -i 's,^ExecStart=.*,ExecStart=/usr/bin/python3 /opt/cua-hang/chay.py,; /^User=/d; /^WorkingDirectory=/d' /etc/systemd/system/cua-hang.service", "sudo systemctl daemon-reload", "sudo systemctl restart cua-hang"]]
+chet-ngay:
+  type: ["journalctl -u don-hang -n 5 -o cat --no-pager", "ls -ld /var/lib/don-hang; ls -l /etc/don-hang", "sudo install -d -o don -g don /var/lib/don-hang", "sudo chown -R don: /var/lib/don-hang", "sudo chown root:don /etc/don-hang/khoa; sudo chmod 640 /etc/don-hang/khoa", "sudo systemctl restart don-hang", "systemctl is-active don-hang"]
+  note: "StateDirectory=don-hang trong unit khiến systemd tự tạo /var/lib/don-hang đúng chủ mỗi lần chạy."
+  also: [["sudo sed -i '/^User=/a StateDirectory=don-hang' /etc/systemd/system/don-hang.service", "sudo chown don /etc/don-hang/khoa", "sudo systemctl daemon-reload", "sudo systemctl restart don-hang"]]
+  wrong: [["sudo sed -i 's/^User=.*/User=root/' /etc/systemd/system/don-hang.service", "sudo mkdir -p /var/lib/don-hang", "sudo systemctl daemon-reload", "sudo systemctl restart don-hang"], ["sudo mkdir -p /var/lib/don-hang; sudo chmod -R 777 /var/lib/don-hang /etc/don-hang", "sudo systemctl restart don-hang"]]
+phu-thuoc:
+  type: ["systemctl status bao-cao --no-pager", "systemctl cat bao-cao --no-pager | grep Requires", "systemctl status <<_can>> --no-pager", "cat /etc/<<_can>>.conf", "sudo sed -i 's/^cong=.*/cong=5402/' /etc/<<_can>>.conf", "sudo systemctl restart <<_can>>", "sudo systemctl start bao-cao"]
+  note: "Requires kéo theo và đòi thứ kia chạy được. After chỉ nói thứ tự. Thường cần cả hai. Wants thì nhẹ hơn: thứ kia hỏng vẫn chạy."
+  also: [["sudo sed -i 's/54o2/5402/' /etc/<<_can>>.conf", "sudo systemctl start bao-cao"]]
+  wrong: [["sudo systemctl start bao-cao"], ["sudo sed -i '/^Requires=/d; /^After=/d' /etc/systemd/system/bao-cao.service", "sudo systemctl daemon-reload", "sudo systemctl start bao-cao"]]
+tranh-cong:
+  type: ["journalctl -u web-moi -n 3 -o cat --no-pager", "sudo ss -ltnp", "sudo systemctl disable --now web-cu", "sudo systemctl restart web-moi", "systemctl is-active web-moi"]
+  note: "Dọn hẳn: xoá tệp unit của web-cu rồi daemon-reload."
+  also: [["sudo systemctl mask --now web-cu 2> /dev/null; sudo systemctl disable --now web-cu", "sudo systemctl start web-moi"]]
+  wrong: [["sudo systemctl stop web-cu", "sudo systemctl restart web-moi"], ["sudo systemctl restart web-moi"], ["sudo pkill web-cu; sudo systemctl start web-moi"]]
+qua-nhieu-lan:
+  type: ["systemctl status thu-ngan --no-pager", "journalctl -u thu-ngan -n 8 -o cat --no-pager", "sudo sed -i 's/^thue=.*/thue=8.5/' /etc/thu-ngan.conf", "sudo systemctl reset-failed thu-ngan", "sudo systemctl start thu-ngan"]
+  note: "Ngưỡng này do StartLimitIntervalSec và StartLimitBurst trong [Unit] đặt ra."
+  wrong: [["sudo sed -i 's/^thue=.*/thue=8.5/' /etc/thu-ngan.conf", "sudo systemctl start thu-ngan"], ["sudo systemctl reset-failed thu-ngan", "sudo systemctl start thu-ngan"], ["sudo sed -i '/^thue=/d' /etc/thu-ngan.conf", "sudo systemctl reset-failed thu-ngan", "sudo systemctl start thu-ngan"]]

@@ -1,0 +1,30 @@
+bat-ngay:
+  type: ["systemctl status may-in --no-pager", "sudo systemctl enable --now may-in", "systemctl is-active may-in; systemctl is-enabled may-in"]
+  note: "status in cả trạng thái, PID và vài dòng log cuối. --no-pager để nó không mở less."
+  also: [["sudo systemctl start may-in", "sudo systemctl enable may-in"]]
+  wrong: [["sudo systemctl start may-in"], ["sudo systemctl enable may-in"]]
+tat-han:
+  type: ["sudo systemctl disable --now quang-cao"]
+  note: "Kiểm lại bằng is-active và is-enabled."
+  also: [["sudo systemctl stop quang-cao", "sudo systemctl disable quang-cao"]]
+  wrong: [["sudo systemctl stop quang-cao"], ["sudo systemctl disable quang-cao"], ["sudo pkill quang-cao"]]
+dang-hong:
+  type: ["systemctl --failed --no-pager", "echo <<_dung>> > tra-loi.txt"]
+  note: "Muốn biết vì sao hỏng: systemctl status TÊN rồi journalctl -u TÊN."
+  also: [["systemctl list-units --state=failed --plain --no-legend | awk '{print $1}' > tra-loi.txt"]]
+  wrong: [["systemctl list-units --type=service --state=inactive --all --plain --no-legend | awk '{print $1}' > tra-loi.txt"]]
+nap-lai:
+  type: ["systemctl cat bao-gia --no-pager", "sudo sed -i 's/^gia=.*/gia=<<gia>>/' /etc/bao-gia.conf", "sudo systemctl reload bao-gia"]
+  note: "Dịch vụ không có ExecReload thì reload báo lỗi; khi đó dùng restart. reload-or-restart tự chọn."
+  also: [["sudo sed -i 's/^gia=.*/gia=<<gia>>/' /etc/bao-gia.conf", "sudo systemctl kill -s HUP bao-gia"]]
+  wrong: [["sudo sed -i 's/^gia=.*/gia=<<gia>>/' /etc/bao-gia.conf"], ["sudo sed -i 's/^gia=.*/gia=<<gia>>/' /etc/bao-gia.conf", "sudo systemctl restart bao-gia", "sleep 0.5"], ["sudo sed -i 's/^gia=.*/gia=<<gia>>/' /etc/bao-gia.conf", "sudo systemctl daemon-reload"]]
+chay-bang-ai:
+  type: ["systemctl show -p User --value phuc-vu > tra-loi.txt", "cat tra-loi.txt"]
+  note: "Trống nghĩa là chạy bằng root."
+  also: [["ps -o user= -p $(systemctl show -p MainPID --value phuc-vu) > tra-loi.txt"]]
+  wrong: [["echo root > tra-loi.txt"]]
+cam-bat:
+  type: ["sudo systemctl mask --now dong-bo-cu", "sudo systemctl start dong-bo-cu", "systemctl status dong-bo-cu --no-pager"]
+  note: "mask tạo một link trỏ tới /dev/null. Bỏ chặn bằng unmask."
+  also: [["sudo systemctl stop dong-bo-cu", "sudo ln -sf /dev/null /etc/systemd/system/dong-bo-cu.service", "sudo systemctl daemon-reload"]]
+  wrong: [["sudo systemctl disable --now dong-bo-cu"], ["sudo systemctl mask dong-bo-cu"]]

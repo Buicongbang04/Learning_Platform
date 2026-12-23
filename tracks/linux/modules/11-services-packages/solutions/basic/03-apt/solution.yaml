@@ -1,0 +1,30 @@
+cai-goi:
+  type: ["sudo apt install -y gui-thu", "gui-thu"]
+  note: "Trên máy có mạng, chạy sudo apt update trước để biết kho đang có gì."
+  also: [["sudo apt-get install -y gui-thu"], ["sudo dpkg -i /opt/kho-goi/gui-thu_3.1_all.deb"]]
+  wrong: [["apt install -y gui-thu"], ["apt show gui-thu"]]
+tim-goi:
+  type: ["apt search 'anh bia'", "sudo apt install -y doi-ten-anh"]
+  note: "apt show TÊN cho xem mô tả, phiên bản và những gói nó cần."
+  also: [["apt-cache search 'doi ten anh'", "sudo apt-get install -y doi-ten-anh"]]
+  wrong: [["apt search 'anh bia'"], ["sudo apt install -y in-nhan"]]
+ghim-ban:
+  type: ["apt list -a in-nhan", "sudo apt install -y in-nhan=1.4", "sudo apt-mark hold in-nhan", "apt-mark showhold"]
+  note: "Bỏ giữ bằng apt-mark unhold. Gói bị giữ cũng không nhận bản vá bảo mật, nên ghi lại lý do."
+  also: [["sudo apt install -y in-nhan=1.4", "printf 'Package: in-nhan\\nPin: version 1.4\\nPin-Priority: 1001\\n' | sudo tee /etc/apt/preferences.d/in-nhan"]]
+  wrong: [["sudo apt install -y in-nhan=1.4"], ["sudo apt install -y in-nhan", "sudo apt-mark hold in-nhan"], ["sudo apt-mark hold in-nhan"]]
+go-sach:
+  type: ["sudo apt purge -y dem-kho", "ls /etc/dem-kho.conf"]
+  note: "Sau khi gỡ, sudo apt autoremove dọn những gói được kéo theo mà không ai cần nữa."
+  also: [["sudo apt remove -y dem-kho", "sudo dpkg -P dem-kho"]]
+  wrong: [["sudo apt remove -y dem-kho"], ["sudo apt remove -y dem-kho", "sudo rm /etc/dem-kho.conf"]]
+goi-nao:
+  type: ["dpkg -S <<tep>>", "dpkg -S <<tep>> | cut -d: -f1 > tra-loi.txt"]
+  note: "Chiều ngược lại: dpkg -L GÓI liệt kê tệp của gói. Tệp của gói chưa cài thì dùng apt-file."
+  also: [["echo <<_dung>> > tra-loi.txt"]]
+  wrong: [["dpkg -S <<tep>> > tra-loi.txt"], ["echo <<tep>> > tra-loi.txt"]]
+nang-mot-goi:
+  type: ["apt list --upgradable", "sudo apt install -y dem-kho", "apt list --installed 2> /dev/null | grep -E 'in-nhan|dem-kho'"]
+  note: "apt install --only-upgrade TÊN không cài mới nếu gói chưa có."
+  also: [["sudo apt-get install -y --only-upgrade dem-kho"]]
+  wrong: [["sudo apt upgrade -y"], ["sudo apt update"]]

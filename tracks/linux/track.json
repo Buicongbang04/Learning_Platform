@@ -146,6 +146,19 @@
         "fork, zombie",
         "lsof"
       ]
+    },
+    {
+      "id": "11-services-packages",
+      "title": "Dịch vụ và gói phần mềm",
+      "summary": "systemd: bật, tắt, xem log, viết unit và timer, sửa dịch vụ không lên; cài và ghim gói bằng apt. Phòng tập là máy ảo.",
+      "topics": [
+        "systemctl",
+        "journalctl",
+        "Viết unit, timer",
+        "apt, dpkg",
+        "Snap, dnf",
+        "Tìm lỗi dịch vụ"
+      ]
     }
   ],
   "capstone": {

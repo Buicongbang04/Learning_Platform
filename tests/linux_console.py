@@ -23,7 +23,7 @@ import linuxkit
 
 ROOT = Path(__file__).resolve().parents[1]
 PROMPT = linuxkit.PROMPT
-ESCAPES = re.compile(r"\x1b\][^\x07]*\x07|\x1b\[[?0-9;]*[a-zA-Z]|\x1b[()][A-Z0-9]")
+ESCAPES = re.compile(r"\x1b\][^\x07]*\x07|\x1b\[[?0-9;]*[a-zA-Z]|\x1b[()][A-Z0-9]|\x1b[=>]")
 LS_TIME = re.compile(r"\b[A-Z][a-z]{2} [ \d]\d \d\d:\d\d\b")
 ASYNC = re.compile(r"&\s*$|\bp?kill\b")
 BLOCK = re.compile(r"^```console\n(.*?)^```$", re.M | re.S)
