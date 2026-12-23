@@ -83,5 +83,17 @@
         "Kiểm gói"
       ]
     }
-  ]
+  ],
+  "capstone": {
+    "title": "Tiếp quản máy chủ của người cũ",
+    "readme": "capstone/README.md",
+    "milestones": [
+      {
+        "id": "m01",
+        "title": "Dọn thư mục dự án",
+        "after": "05-find-archive",
+        "doc": "capstone/milestones/m01-don-du-an.md"
+      }
+    ]
+  }
 }

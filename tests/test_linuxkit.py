@@ -510,6 +510,10 @@ def test_screen_is_restored_after_passing_inside_tmux(game):
     assert screen.index("\x1b[?1049h") < screen.rindex("\x1b[?1049l") < screen.index("✔")
 
 
+def test_capstone_m01(image):
+    assert linuxkit.verify_set("m01") == []
+
+
 def test_sample_set(image):
     assert linuxkit.verify_set("01/basic/01") == []
 

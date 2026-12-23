@@ -63,6 +63,10 @@ Track được phát hành theo từng giai đoạn. Các module đã có:
 Sắp có: xử lý văn bản, `grep`/`sed`/`awk`, Vim, quyền và user, tiến trình, systemd và cài gói, đĩa và boot, mạng và SSH,
 lập trình shell, tìm lỗi trên máy chủ, container nhìn từ bên trong.
 
+## Capstone
+
+[Tiếp quản máy chủ của người cũ](capstone/README.md): sáu buổi làm việc trên hệ thống của một cửa hàng sách, không có gợi ý. Đã có M01, làm sau module 05: `uv run python -m linuxkit play m01`.
+
 ## Sau track này
 
 Track [DevOps](../devops/README.md) dùng lại các kỹ năng này để vận hành dịch vụ thật: module
