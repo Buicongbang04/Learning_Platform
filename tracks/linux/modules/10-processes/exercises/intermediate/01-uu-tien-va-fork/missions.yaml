@@ -5,12 +5,12 @@ missions:
     hints:
       - "nice -n SỐ LỆNH. Số càng lớn càng nhường."
   - id: ha-uu-tien
-    task: "Chương trình quet-kho đang chạy và có ba tiến trình con tên tho-quet. Đặt độ nice của cả bốn thành 10."
+    task: "Chương trình quet-kho đang chạy và có ba tiến trình con tên tho-quet. Đặt độ nice của cả bốn thành 10. Có một tho-quet khác không phải con của quet-kho, giữ nguyên nó."
     hints:
       - "renice đổi độ ưu tiên của tiến trình đang chạy: renice -n 10 -p PID… nhận nhiều PID."
       - "Đổi ở cha không lan sang những con đã có sẵn."
   - id: ca-nhom
-    task: "Chương trình xuong đang chạy cùng các con của nó, tên la tho-may. Dừng xuong thì các con vẫn chạy tiếp. Dừng tất cả, trừ một tho-may không thuộc xuong."
+    task: "Chương trình xuong đang chạy cùng các con của nó, tên là tho-may. Dừng xuong thì các con vẫn chạy tiếp. Dừng tất cả, trừ một tho-may không thuộc xuong."
     hints:
       - "ps -eo pid,ppid,pgid,comm cho thấy cả nhà cùng một PGID."
       - "kill -- -PGID (có dấu trừ trước số) gửi tín hiệu tới cả nhóm."

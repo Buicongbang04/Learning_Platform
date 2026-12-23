@@ -74,7 +74,7 @@ def setup_mot_trong_ba(room, rng):
 def check_mot_trong_ba(room, facts, shell):
     started = set(room.read("/var/tmp/.da-tai").split())
     if missing := {"1", "2", "3"} - started:
-        raise Miss(f"tai {min(missing)} chưa từng được chạy.")
+        raise Miss(f"tai {min(missing)} chưa từng chạy, hoặc bị dừng trước khi kịp khởi động. Chạy lại nó rồi chờ một giây.")
     running = [room.run('tr "\\0" " " < "/proc/$1/cmdline"', str(pid)).split()[-1] for pid in _named(room, "tai") if not _status(room, pid, "State").startswith("T")]
     if "2" in running:
         raise Miss("tai 2 vẫn đang chạy.")
@@ -98,26 +98,27 @@ def check_song_tiep(room, facts, shell):
     if _status(room, pid, "State").startswith("T"):
         raise Miss("dem-gio đang bị tạm dừng.")
     ignores = int(_status(room, pid, "SigIgn") or "0", 16) & 1
-    session = room.run('ps -o sid= -p "$1"; ps -o tty= -p "$1"', str(pid)).split()
-    if not ignores and session[1] != "?" and pid in shell.jobs:
+    group, terminal = room.run('ps -o pgid=,tty= -p "$1"', str(pid)).split()
+    disowned = "disown -h" in shell.history or int(group) not in shell.jobs
+    if not ignores and terminal != "?" and not disowned:
         raise Miss("dem-gio đang chạy, nhưng sẽ bị dừng khi terminal đóng.")
     if room.run('readlink "/proc/$1/fd/1" || true', str(pid), user="hoc").strip() != "/home/hoc/dem-gio.log":
         raise Miss("Kết quả của dem-gio không đi vào dem-gio.log ở thư mục nhà.")
 
 
 def setup_cho_het(room, rng):
-    _stage(room, "ve-tranh", "my $n = shift // 0; my $a = time; select(undef, undef, undef, 2.5 + $n / 5); open my $f, '>>', '/var/tmp/.da-ve'; print $f \"$n $a \", time, \"\\n\"; close $f;")
-    room.run("install -m 666 /dev/null /var/tmp/.da-ve")
+    _stage(room, "ve-tranh", "my $n = shift // 0; sub moc { open my $f, '>', \"/var/tmp/.ve/$n.$_[0]\"; close $f } moc('dau'); sleep 10 + 2 * $n; moc('cuoi');")
+    room.run("install -d -m 777 /var/tmp/.ve")
     return {}
 
 
 def check_cho_het(room, facts, shell):
     if _named(room, "ve-tranh"):
         raise Miss("Vẫn còn ve-tranh đang chạy.")
-    rows = {row.split()[0]: [float(x) for x in row.split()[1:]] for row in room.read("/var/tmp/.da-ve").splitlines()}
-    if missing := {"1", "2", "3"} - set(rows):
-        raise Miss(f"ve-tranh {min(missing)} chưa chạy xong lần nào.")
-    last = [rows[number] for number in "123"]
+    marks = dict(row.split() for row in room.run("cd /var/tmp/.ve; stat -c '%n %.Y' * 2> /dev/null || true").splitlines())
+    if missing := [number for number in "123" if f"{number}.cuoi" not in marks]:
+        raise Miss(f"ve-tranh {missing[0]} chưa chạy xong lần nào.")
+    last = [(float(marks[f"{number}.dau"]), float(marks[f"{number}.cuoi"])) for number in "123"]
     if max(start for start, _ in last) > min(end for _, end in last):
         raise Miss("Ba việc chạy lần lượt chứ không đồng thời. Gõ redo để làm lại.")
     if not room.exists("xong.txt"):

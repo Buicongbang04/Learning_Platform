@@ -42,9 +42,9 @@ def check_tong_tien(room, facts, shell):
 
 
 def setup_trung_binh(room, rng):
-    values = [round(rng.uniform(18, 39), 1) for _ in range(rng.choice([16, 25, 32]))]
+    values = [round(rng.uniform(18, 39), 1) for _ in range(rng.choice([17, 23, 31]))]
     rows = values + ["NA"] * rng.randint(3, 7)
-    while f"{sum(values) / len(values) * 1000:.3f}"[-5] in "45" or f"{sum(values) / len(values):.2f}" == f"{sum(values) / len(rows):.2f}":
+    while f"{sum(values) / len(values) * 1000:.3f}"[-5] in "45" or f"{sum(values) / len(values):.6g}" == f"{sum(values) / len(values):.2f}" or f"{sum(values) / len(values):.2f}" == f"{sum(values) / len(rows):.2f}":
         values[0] = round(values[0] + 0.1, 1)
         rows = values + rows[len(values) :]
     rng.shuffle(rows)

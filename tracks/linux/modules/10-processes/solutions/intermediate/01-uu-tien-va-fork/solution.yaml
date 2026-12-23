@@ -7,7 +7,7 @@ ha-uu-tien:
   type: ["pstree -p $(pgrep -x quet-kho)", "renice -n 10 -p $(pgrep -x quet-kho) $(pgrep -P $(pgrep -x quet-kho))", "ps -eo pid,ppid,ni,comm | grep quet"]
   note: "User thường chỉ tăng được độ nice (nhường thêm), không giảm lại được."
   also: [["renice -n 10 -g $(ps -o pgid= -C quet-kho)"]]
-  wrong: [["renice -n 10 -p $(pgrep -x quet-kho)"], ["renice -n 5 -p $(pgrep -x quet-kho) $(pgrep -P $(pgrep -x quet-kho))"]]
+  wrong: [["renice -n 10 -p $(pgrep -x quet-kho) $(pgrep -x tho-quet)"], ["renice -n 10 -p $(pgrep -x quet-kho)"], ["renice -n 5 -p $(pgrep -x quet-kho) $(pgrep -P $(pgrep -x quet-kho))"]]
 ca-nhom:
   type: ["ps -eo pid,ppid,pgid,comm | grep -E 'xuong|tho-may'", "kill -- -$(ps -o pgid= -C xuong | tr -d ' ')"]
   note: "Ctrl-C cũng gửi tín hiệu cho cả nhóm ở phía trước, vì vậy nó dừng được cả một pipe."

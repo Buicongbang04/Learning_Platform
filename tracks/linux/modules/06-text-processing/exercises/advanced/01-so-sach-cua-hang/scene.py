@@ -20,7 +20,8 @@ def _ledger(room, rng, months, rows=260, people=PEOPLE):
 
 
 def _write(room, rng, entries):
-    rng.shuffle(entries)
+    if rng:
+        rng.shuffle(entries)
     room.put({"so.csv": HEADER + "".join(",".join(map(str, row)) + "\n" for row in entries)})
 
 
@@ -39,7 +40,10 @@ def _untie(rng, entries, column):
 def setup_khach_quen(room, rng):
     entries = _ledger(room, rng, _months(rng))
     top = _untie(rng, entries, 2)
-    _write(room, rng, entries)
+    rng.shuffle(entries)
+    other = rng.choice([name for name in PEOPLE if name != top])
+    entries.sort(key=lambda row: row[2] == other)
+    _write(room, None, entries)
     return {"_dung": top}
 
 

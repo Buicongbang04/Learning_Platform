@@ -20,6 +20,6 @@ missions:
       - "Khi terminal đóng, shell gửi tín hiệu HUP cho các việc của nó. nohup làm chương trình bỏ qua HUP."
       - "nohup lệnh > tệp 2>&1 &"
   - id: cho-het
-    task: "Chương trình ve-tranh nhận một số và chạy khoảng ba giây. Chạy đồng thời ve-tranh 1, ve-tranh 2, ve-tranh 3, và chỉ sau khi cả ba xong mới tạo tệp xong.txt."
+    task: "Chương trình ve-tranh nhận một số và chạy khoảng mười lăm giây. Chạy đồng thời ve-tranh 1, ve-tranh 2, ve-tranh 3, và chỉ sau khi cả ba xong mới tạo tệp xong.txt."
     hints:
       - "Chạy cả ba ở nền. Lệnh wait chờ mọi việc nền của shell kết thúc."

@@ -105,7 +105,7 @@ Hỏi theo tài nguyên:
 | Ai đang mở tệp này | `lsof tệp`, `fuser tệp` |
 | Ai đang giữ cổng này | `lsof -nP -i :8080` |
 
-Muốn thấy tiến trình của người khác thì thêm `sudo`.
+Muốn thấy tệp và cổng của tiến trình người khác thì thêm `sudo`.
 
 ## 3. Tín hiệu
 

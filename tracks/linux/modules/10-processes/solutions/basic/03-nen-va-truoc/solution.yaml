@@ -16,10 +16,10 @@ mot-trong-ba:
 song-tiep:
   type: ["nohup dem-gio > dem-gio.log 2>&1 &", "jobs -l"]
   note: "Không chuyển hướng thì nohup ghi vào nohup.out. Cần xem lại và gõ tiếp vào chương trình thì dùng tmux (module 13)."
-  also: [["dem-gio > dem-gio.log 2>&1 &", "disown"], ["setsid dem-gio > dem-gio.log 2>&1 &"]]
-  wrong: [["dem-gio > dem-gio.log 2>&1 &"], ["nohup dem-gio &"]]
+  also: [["dem-gio > dem-gio.log 2>&1 &", "disown"], ["dem-gio > dem-gio.log 2>&1 &", "disown -h %1"], ["setsid dem-gio > dem-gio.log 2>&1 &"]]
+  wrong: [["dem-gio > dem-gio.log 2>&1 &"], ["cd ~ && dem-gio > dem-gio.log 2>&1 &", "sleep 0.5"], ["nohup dem-gio &"]]
 cho-het:
   type: ["ve-tranh 1 & ve-tranh 2 & ve-tranh 3 & wait; touch xong.txt"]
   note: "wait PID chờ riêng một việc và trả về exit code của nó."
-  also: [["for i in 1 2 3; do ve-tranh $i & done; wait; echo xong > xong.txt"], ["printf '%s\\n' 1 2 3 | xargs -P3 -n1 ve-tranh && touch xong.txt"]]
-  wrong: [["ve-tranh 1 & ve-tranh 2 & ve-tranh 3 & touch xong.txt", "sleep 4"], ["ve-tranh 1; ve-tranh 2; ve-tranh 3; touch xong.txt"]]
+  also: [["ve-tranh 1 &", "ve-tranh 2 &", "ve-tranh 3 &", "wait", "touch xong.txt"], ["for i in 1 2 3; do ve-tranh $i & done; wait; echo xong > xong.txt"], ["printf '%s\\n' 1 2 3 | xargs -P3 -n1 ve-tranh && touch xong.txt"]]
+  wrong: [["ve-tranh 1 & ve-tranh 2 & ve-tranh 3 & touch xong.txt", "sleep 17"], ["ve-tranh 1 & ve-tranh 2 & ve-tranh 3 & wait %1; touch xong.txt", "wait"], ["ve-tranh 1 & ve-tranh 2 & ve-tranh 3 & sleep 15; touch xong.txt", "wait"], ["ve-tranh 1 & ve-tranh 2 & wait; ve-tranh 3; touch xong.txt"]]

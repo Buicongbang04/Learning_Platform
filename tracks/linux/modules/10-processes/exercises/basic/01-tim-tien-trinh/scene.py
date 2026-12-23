@@ -27,6 +27,8 @@ def _named(room, name):
 
 
 def _answer(room, want):
+    if room.exists("tra-loi.txt") and room.read("tra-loi.txt").strip() == str(want):
+        return
     expect_text(room, "tra-loi.txt", f"{want}\n")
 
 

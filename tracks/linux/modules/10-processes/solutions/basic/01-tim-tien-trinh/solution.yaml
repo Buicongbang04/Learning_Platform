@@ -1,7 +1,7 @@
 tim-pid:
   type: ["pgrep -xa may-in", "pgrep -x may-in > tra-loi.txt"]
-  note: "pidof may-in cũng khớp trọn tên."
-  also: [["ps -C may-in -o pid= | tr -d ' ' > tra-loi.txt"], ["ps -eo pid,comm | awk '$2 == \"may-in\" {print $1}' > tra-loi.txt"]]
+  note: "pidof -x may-in cũng khớp trọn tên; -x cần cho chương trình là script."
+  also: [["ps -C may-in -o pid= > tra-loi.txt"], ["pidof -x may-in > tra-loi.txt"], ["ps -eo pid,comm | awk '$2 == \"may-in\" {print $1}' > tra-loi.txt"]]
   wrong: [["pgrep may-in > tra-loi.txt"], ["pgrep -f may-in | head -1 > tra-loi.txt; echo >> tra-loi.txt; pgrep may-in >> tra-loi.txt"]]
 tham-so:
   type: ["pgrep -a phuc-vu", "echo <<_dung>> > tra-loi.txt"]
@@ -14,7 +14,7 @@ ton-ram:
   also: [["echo <<_dung>> > tra-loi.txt"]]
   wrong: [["ps -eo rss,comm --sort=rss | grep kho- | head -1 | awk '{print $2}' > tra-loi.txt"], ["ps -eo rss,comm --sort=-rss | grep kho- | head -1 > tra-loi.txt"]]
 ton-cpu:
-  type: ["ps -C tinh-toan -o pid,%cpu,time --sort=-%cpu", "ps -C tinh-toan -o pid= --sort=-%cpu | head -1 | tr -d ' ' > tra-loi.txt"]
+  type: ["ps -C tinh-toan -o pid,%cpu,time --sort=-%cpu", "ps -C tinh-toan -o pid= --sort=-%cpu | head -1 > tra-loi.txt"]
   note: "%CPU của ps là trung bình từ lúc tiến trình bắt đầu, còn top cho số của vài giây gần nhất."
   also: [["top -bn2 -d1 | grep tinh-to | tail -6 | sort -k9 -nr | awk 'NR == 1 {print $1}' > tra-loi.txt"]]
   wrong: [["pgrep -x tinh-toan > tra-loi.txt"], ["ps -C tinh-toan -o pid= --sort=%cpu | head -1 | tr -d ' ' > tra-loi.txt"]]

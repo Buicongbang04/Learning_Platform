@@ -3,9 +3,9 @@ missions:
   - id: ngon-cpu
     task: "Quạt máy kêu to. Có sáu tiến trình xu-ly đang chạy, một trong số đó ngốn CPU. Dừng đúng nó, năm tiến trình còn lại phải tiếp tục."
     hints:
-      - "ps -C xu-ly -o pid,%cpu,time xếp theo CPU cho thấy ngay."
+      - "ps -C xu-ly -o pid,%cpu,time --sort=-%cpu xếp theo CPU cho thấy ngay."
   - id: log-phinh
-    task: "Trong thư mục nhat-ky, một tệp đang phình ra liên tục. Dừng chương trình ghi vào nó. Không xoá tệp, và các chương trình khác tiếp tục chạy."
+    task: "Trong thư mục nhat-ky, một tệp đang phình ra liên tục. Dừng chương trình ghi vào nó. Không xoá hay làm rỗng tệp, và các chương trình khác tiếp tục chạy."
     hints:
       - "Gõ ls -l hai lần cách nhau vài giây để biết tệp nào đang lớn."
       - "fuser TỆP hoặc lsof TỆP cho biết tiến trình nào đang mở nó."

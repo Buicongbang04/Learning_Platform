@@ -130,7 +130,8 @@ def check_tach_ngay(room, facts, shell):
 
 
 def setup_gioi_han(room, rng):
-    names = rng.sample(["trang-chu", "tim-kiem", "gio-hang", "dat-hang", "anh", "tai-khoan", "thu", "sach-noi"], 7)
+    names = rng.sample(["trang-chu", "tim-kiem", "gio-hang", "dat-hang", "anh", "tai-khoan", "thu"], 6)
+    names.insert(rng.randint(0, 6), "sach-noi")
     names.insert(rng.randint(2, 5), "sach")
     level = rng.choice([30, 45, 60])
     inside = f"10.{rng.randint(1, 200)}.0.0/16"

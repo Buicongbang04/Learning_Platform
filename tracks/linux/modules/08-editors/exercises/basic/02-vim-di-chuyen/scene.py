@@ -69,8 +69,7 @@ def setup_tron_ham(room, rng):
         body = [line for n in range(size) for line in (f"  if (x > {rng.randint(1, 99)}) {{", f"    x -= {n};", "  }")]
         return [f"function {name}(x) {{", *body, "  return x;", "}"]
 
-    names = ["tinhMoi", "tinhCuoi", "lamTron", "inRa"]
-    rng.shuffle(names)
+    names = ["tinhCuoi", *rng.sample(["tinhMoi", "lamTron", "inRa"], 3)]
     groups = [function(name, rng.randint(1, 6)) for name in names]
     place = rng.randint(1, 3)
     before = [line for group in groups[:place] for line in (*group, "")]
