@@ -1,0 +1,30 @@
+hai-duoi:
+  type: ["cp anh/*.{jpg,png} web"]
+  note: "Bash viết ngoặc nhọn ra thành anh/*.jpg anh/*.png trước, rồi mới thay từng mẫu bằng tên tệp."
+  also: [["cp anh/*.jpg web", "cp anh/*.png web"]]
+  wrong: [["cp anh/*.jpg* anh/*.png web"], ["cp anh/*{jpg,png}* web"], ["mv anh/*.{jpg,png} web"]]
+mot-chu-so:
+  type: ["mv bao-cao/tuan-?.txt dau-nam"]
+  note: "? khớp đúng một ký tự, nên tuan-10.txt không trúng."
+  also: [["mv bao-cao/tuan-[1-9].txt dau-nam"], ["mv bao-cao/tuan-{1..9}.txt dau-nam"]]
+  wrong: [["mv bao-cao/tuan-*.txt dau-nam"], ["mv bao-cao/tuan-?* dau-nam"]]
+bat-dau-bang-so:
+  type: ["ls nhap/[0-9]*", "rm nhap/[0-9]*"]
+  note: "[0-9] khớp ký tự đầu, * khớp phần còn lại. *[0-9]* sẽ xoá nhầm cả tệp có số ở giữa."
+  also: [["rm nhap/[[:digit:]]*"]]
+  wrong: [["rm nhap/*[0-9]*"], ["rm nhap/[0-9]"]]
+tru-ra:
+  type: ["mv hop-thu/[!<<chu>>]* khac"]
+  note: "[!<<chu>>] khớp một ký tự bất kỳ trừ <<chu>>."
+  also: [["mv hop-thu/[^<<chu>>]* khac"], ["mv hop-thu/* khac", "mv khac/<<chu>>* hop-thu"]]
+  wrong: [["mv hop-thu/<<chu>>* khac"], ["mv hop-thu/* khac"]]
+ban-sao-nhanh:
+  type: ["cp <<tep>>{,.bak}"]
+  note: "Phần trong ngoặc nhọn là rỗng và .bak, nên Bash viết ra hai đường dẫn."
+  also: [["cp <<tep>> <<tep>>.bak"]]
+  wrong: [["mv <<tep>>{,.bak}"], ["touch <<tep>>.bak"]]
+ten-la-dau-sao:
+  type: ["ls la/'*'", "rm la/'*'"]
+  note: "Trong dấu nháy, * chỉ là ký tự thường. la/\\* cũng được."
+  also: [["rm la/\\*"], ["rm la/[*]"]]
+  wrong: [["rm la/*"], ["rm la/'*'*"]]

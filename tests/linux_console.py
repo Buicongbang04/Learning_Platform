@@ -1,0 +1,133 @@
+"""Terminal giả cho test, và bộ kiểm khối ```console trong lý thuyết track Linux.
+
+Mỗi phần `## ` chạy trong một phòng tự do mới. Dòng `$ lệnh` được gõ thật, các dòng sau là kết quả mong đợi.
+Dấu … khớp một đoạn bất kỳ; một dòng chỉ có … khớp nhiều dòng. Điền kết quả thật vào tài liệu:
+
+    uv run python -m tests.linux_console tracks/linux/modules/<id>/README.md
+"""
+
+import fcntl
+import os
+import pty
+import re
+import select
+import signal
+import struct
+import sys
+import termios
+import time
+from pathlib import Path
+
+import linuxkit
+
+ROOT = Path(__file__).resolve().parents[1]
+PROMPT = linuxkit.PROMPT
+ESCAPES = re.compile(r"\x1b\][^\x07]*\x07|\x1b\[[?0-9;]*[a-zA-Z]|\x1b[()][A-Z0-9]")
+LS_TIME = re.compile(r"\b[A-Z][a-z]{2} [ \d]\d \d\d:\d\d\b")
+BLOCK = re.compile(r"^```console\n(.*?)^```$", re.M | re.S)
+
+
+class Terminal:
+    """Terminal giả nối vào một lệnh, đọc tới khi gặp dấu nhắc hoặc chuỗi cần tìm."""
+
+    def __init__(self, argv, env=None):
+        self.pid, self.fd = pty.fork()
+        if self.pid == 0:
+            os.chdir(ROOT)
+            os.execvpe(argv[0], argv, {**os.environ, **(env or {})})
+
+    def until(self, marker=PROMPT, timeout=30.0) -> str:
+        data, end = b"", time.monotonic() + timeout
+        while marker not in data:
+            if not select.select([self.fd], [], [], max(0, end - time.monotonic()))[0]:
+                raise AssertionError(f"không thấy {marker!r} sau {timeout}s: {data.decode(errors='replace')}")
+            try:
+                chunk = os.read(self.fd, 4096)
+            except OSError:
+                chunk = b""
+            if not chunk:
+                raise AssertionError(f"terminal đóng trước khi thấy {marker!r}: {data.decode(errors='replace')}")
+            data += chunk
+        return data.decode(errors="replace")
+
+    def type(self, line: str) -> None:
+        os.write(self.fd, line.encode() + b"\n")
+
+    def close(self) -> None:
+        if self.pid:
+            os.kill(self.pid, signal.SIGKILL)
+            os.waitpid(self.pid, 0)
+        os.close(self.fd)
+
+
+def split_steps(block: str) -> list[tuple[str, str]]:
+    """[(lệnh, kết quả)]; dòng bắt đầu bằng "> " nối tiếp lệnh phía trên."""
+    steps: list[list[str]] = []
+    for line in block.splitlines():
+        if line.startswith("$ "):
+            steps.append([line[2:], ""])
+        elif line.startswith("> ") and steps and not steps[-1][1]:
+            steps[-1][0] += "\n" + line[2:]
+        else:
+            steps[-1][1] += line + "\n"
+    return [(command, output) for command, output in steps]
+
+
+def run_steps(commands: list[str]) -> list[str]:
+    """Gõ lần lượt các lệnh trong một phòng tự do, trả về kết quả hiện trên màn hình."""
+    outputs = []
+    with linuxkit.Room(sudo=True) as room:
+        linuxkit.build_scene(room, "", linuxkit.FREE_ROOM, "")
+        term = Terminal(room.shell_argv())
+        fcntl.ioctl(term.fd, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 100, 0, 0))
+        try:
+            term.until()
+            for command in commands:
+                term.type(command)
+                screen = term.until()
+                shown = screen.rpartition(PROMPT.decode())[0].rpartition("\x1b[?2004l\r")[2].replace("\r\n", "\n").replace("\r", "")
+                outputs.append(ESCAPES.sub("", shown))
+        finally:
+            term.close()
+    return outputs
+
+
+def matches(expected: str, actual: str) -> bool:
+    expected, actual = LS_TIME.sub("<giờ>", expected), LS_TIME.sub("<giờ>", actual)
+    pattern = "".join(
+        r"(?:.*\n)*?" if line == "…" else r"[^\n]*".join(re.escape(part.rstrip()) for part in line.split("…")) + r"[ ]*\n"
+        for line in expected.splitlines()
+    )
+    return re.fullmatch(pattern, actual) is not None
+
+
+def check_document(path: Path, write: bool = False) -> list[str]:
+    """Lỗi của các khối console; `write` thì thay kết quả bằng kết quả thật."""
+    errors = []
+    sections = re.split(r"(?m)^(?=## )", path.read_text(encoding="utf-8"))
+    for index, section in enumerate(sections):
+        blocks = [split_steps(match.group(1)) for match in BLOCK.finditer(section)]
+        if not blocks:
+            continue
+        actual = iter(run_steps([command for block in blocks for command, _ in block]))
+        filled = []
+        for block in blocks:
+            lines = ""
+            for command, expected in block:
+                shown = next(actual)
+                keep = matches(expected, shown)
+                if not keep:
+                    errors.append(f"{path}: `$ {command}` in ra:\n{shown}--- trong bài là:\n{expected}")
+                lines += "$ " + command.replace("\n", "\n> ") + "\n" + (expected if keep else shown)
+            filled.append(f"```console\n{lines}```")
+        replacements = iter(filled)
+        sections[index] = BLOCK.sub(lambda _: next(replacements), section)
+    if write:
+        path.write_text("".join(sections), encoding="utf-8")
+    return errors
+
+
+if __name__ == "__main__":
+    linuxkit.ensure_image()
+    for name in sys.argv[1:]:
+        print(f"{name}: điền {len(check_document(Path(name), write=True))} kết quả")

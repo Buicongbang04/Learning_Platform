@@ -1,0 +1,36 @@
+title: Soft link và hard link
+missions:
+  - id: ban-dang-dung
+    task: "Tạo soft link ung-dung/hien-tai trỏ tới thư mục ung-dung/ban-<<ban>>."
+    hints:
+      - "ln tạo hard link; cần thêm một tuỳ chọn để tạo soft link. Thứ tự tham số giống cp: đích thật trước, tên link sau."
+      - "Đích của soft link được tính từ thư mục chứa link, không phải từ chỗ bạn đứng. Đi vào ung-dung rồi tạo sẽ dễ hơn."
+  - id: doi-ban
+    task: >-
+      ung-dung/hien-tai đang trỏ tới ban-<<cu>>. Đổi cho nó trỏ tới ban-<<moi>>. Hai thư mục bản phải giữ nguyên như cũ.
+    hints:
+      - "hien-tai trỏ tới một thư mục, nên ln coi nó là thư mục và đặt link mới vào bên trong."
+      - "Xoá link cũ rồi tạo lại (rm hien-tai, không có dấu / ở cuối), hoặc tìm --no-dereference trong `man ln`."
+  - id: hai-ten-mot-tep
+    task: >-
+      Tạo hard link du-phong/<<ten>> cho tệp so-sach/<<ten>>. Hai tên phải cùng chỉ một tệp, không phải hai bản chép.
+    hints:
+      - "Hard link là thêm một tên cho cùng một inode."
+      - "ls -li in inode ở cột đầu và số tên ở cột thứ ba."
+  - id: link-gay
+    task: "Trong thư mục loi-tat có nhiều soft link, một số trỏ tới tệp không còn. Xoá những link gãy, giữ link còn dùng được."
+    hints:
+      - "ls -l cho thấy mỗi link trỏ đi đâu. ls --color tô khác màu link gãy."
+      - "cat hoặc ls -L một link gãy sẽ báo No such file or directory."
+  - id: link-di-theo
+    task: >-
+      Tạo soft link web/trang/<<anh>> trỏ tới web/kho/<<anh>>. Cả thư mục web sẽ được chuyển sang máy khác, và link phải còn đúng.
+    hints:
+      - "Đường dẫn tuyệt đối trong link sẽ sai ngay khi thư mục đổi chỗ."
+      - "Đứng trong web/trang thì đường tới tệp thật là gì? Đó là nội dung cần đặt trong link."
+  - id: ten-thu-hai
+    task: >-
+      Một tệp trong thư mục kho là hard link của goc.txt, các tệp khác chỉ có nội dung giống hệt. Xoá đúng cái hard link đó.
+    hints:
+      - "Nội dung giống nhau chưa chắc là một tệp. Hai hard link có cùng số inode."
+      - "ls -i in số inode của từng tệp."

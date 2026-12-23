@@ -1,18 +1,30 @@
 cay-du-an:
   type: ["mkdir -p <<quan>>/{src,docs,anh/<<nam>>}"]
   note: "-p tạo luôn thư mục cha. Bash viết {a,b} ra thành nhiều tham số trước khi chạy mkdir."
+  also: [["mkdir <<quan>>", "cd <<quan>>", "mkdir src docs anh", "mkdir anh/<<nam>>"]]
+  wrong: [["mkdir -p src docs anh/<<nam>>"], ["mkdir -p <<quan>>/{src,docs,anh,<<nam>>}"]]
 loat-tep:
   type: ["touch web/trang-{1..<<so>>}.html"]
   note: "Bash viết {1..<<so>>} ra thành <<so>> tên rồi mới gọi touch."
+  also: [["for i in $(seq <<so>>); do echo > web/trang-$i.html; done"]]
+  wrong: [["touch trang-{1..<<so>>}.html"], ["touch web/trang-{01..<<so>>}.html"], ["touch web/trang-{0..<<so>>}.html"]]
 chep-thu-muc:
   type: ["cp -a <<goc>> <<goc>>-du-phong"]
   note: "-a chép cả cây và giữ quyền, thời gian. -r cũng đạt."
+  also: [["cp -r <<goc>> <<goc>>-du-phong"], ["mkdir <<goc>>-du-phong", "tar cf - -C <<goc>> . | tar xf - -C <<goc>>-du-phong"]]
+  wrong: [["mv <<goc>> <<goc>>-du-phong"], ["cp -r <<goc>> <<goc>>-du-phong", "cp -r <<goc>> <<goc>>-du-phong"], ["mkdir <<goc>>-du-phong", "cp <<goc>>/* <<goc>>-du-phong"]]
 ten-co-dau-cach:
   type: ["mv '<<cu>>' <<moi>>"]
   note: "Dấu nháy giữ cả tên là một tham số. Gõ vài chữ đầu rồi bấm Tab cũng được, Bash tự thêm dấu \\."
+  also: [["mv bao\\ cao* <<moi>>"], ["cp \"<<cu>>\" <<moi>>", "rm \"<<cu>>\""], [{raw: "mv bao\\ \t <<moi>>\r", show: "Tab"}]]
+  wrong: [["mv <<cu>> <<moi>>"], ["mv bao <<moi>>"], ["cp '<<cu>>' <<moi>>"]]
 don-tep-tam:
   type: ["ls <<thu_muc>>/*.tmp", "rm <<thu_muc>>/*.tmp"]
   note: "Xem trước bằng ls, rồi rm với đúng mẫu đó. Mẫu *.tmp không trúng tệp tmp và cũng không vào thư mục con."
+  also: [["find <<thu_muc>> -maxdepth 1 -type f -name '*.tmp' -delete"], ["cd <<thu_muc>>", "rm *.tmp"]]
+  wrong: [["rm <<thu_muc>>/*tmp*"], ["find <<thu_muc>> -name '*.tmp' -delete"], ["rm <<thu_muc>>/*tmp"]]
 di-toi-noi:
   type: ["cd kho/*/*/<<ten>>"]
   note: "Mỗi dấu * khớp một tầng thư mục, nên không cần nhớ đường dẫn. Dùng tree để nhìn rồi cd bằng Tab cũng được."
+  also: [["cd \"$(find kho -name <<ten>>)\""]]
+  wrong: [["cd kho"]]

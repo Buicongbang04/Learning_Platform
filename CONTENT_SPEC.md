@@ -1138,6 +1138,7 @@ modules/<id>/solutions/<level>/<NN-slug>/
 - `shell` là trạng thái Bash lúc gõ `check`: `cwd`, `env`, `vars`, `aliases`, `functions`.
 - `solution.yaml`: mỗi id có `type` (danh sách dòng gõ) và `note`. Phím thô viết `{raw: "\x12", show: "Ctrl-R"}`.
 - Kiểm bộ bài: `SOLUTION=1 uv run pytest <thư mục bài> -q`. Với 3 seed, mỗi nhiệm vụ phải trượt khi chưa làm gì và đạt khi gõ lời giải mẫu.
-- Thử tay ít nhất một cách giải khác cho mỗi bộ và ghi vào `SOLUTION.md`.
+- `solution.yaml` còn có `also` (danh sách các cách giải khác, phải đạt) và `wrong` (các cách sai hay gặp, phải trượt), mỗi cách là một danh
+  sách dòng gõ. Mỗi bộ cần ít nhất một `also` và một `wrong`; nên có cho mọi nhiệm vụ có nhiều cách làm. `SOLUTION.md` kể lại các cách này.
 - Dữ liệu của phòng tự do nằm ở `tracks/linux/playground/`; lệnh mẫu trong lý thuyết chạy trên dữ liệu đó.
 - Capstone: `capstone/missions/<mNN>/` và `capstone/solutions/<mNN>/`, cùng định dạng nhưng không có `hints`.

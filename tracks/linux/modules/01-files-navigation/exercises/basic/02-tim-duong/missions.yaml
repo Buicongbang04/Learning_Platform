@@ -1,0 +1,33 @@
+title: Tìm đường trong cây thư mục
+missions:
+  - id: duong-tuyet-doi
+    task: "Đi tới thư mục /srv/<<quan>>/<<phong>> rồi gõ check khi đang đứng ở đó."
+    hints:
+      - "Đường dẫn bắt đầu bằng / tính từ gốc của máy, đứng ở đâu gõ cũng đúng."
+  - id: chep-ve-day
+    task: >-
+      Đi tới kho/khu-<<a>>/ke-1. Đứng yên ở đó, chép tệp phieu-<<so>>.txt từ kho/khu-<<b>>/ke-2 về chỗ đang đứng.
+      Gõ check khi vẫn đang đứng trong ke-1.
+    hints:
+      - "Hai dấu chấm .. là thư mục cha. Nối nhiều lần được: ../../"
+      - "Một dấu chấm . là chỗ đang đứng, dùng làm đích của cp được."
+  - id: tep-an
+    task: "Trong thư mục cau-hinh có một tệp ẩn. Đổi tên nó thành <<moi>> (vẫn nằm trong cau-hinh) để ai cũng thấy."
+    hints:
+      - "Tên bắt đầu bằng dấu chấm thì ls bỏ qua. Tìm trong `man ls` tuỳ chọn hiện tất cả."
+  - id: moi-nhat
+    task: "Trong thư mục nhat-ky, chép tệp được sửa gần đây nhất vào thư mục gui-di."
+    hints:
+      - "ls sắp xếp được theo thời gian. Tìm chữ \"sort by time\" trong `man ls`."
+      - "ls -lt cho tệp mới nhất lên đầu."
+  - id: nang-nhat
+    task: "Ổ sắp đầy. Chuyển tệp nặng nhất trong tai-ve sang thư mục luu-tru."
+    hints:
+      - "ls sắp xếp được theo cỡ tệp. Đừng nhìn tên mà đoán."
+      - "ls -lS cho tệp nặng nhất lên đầu, thêm -h để đọc cỡ dễ hơn."
+  - id: quay-lai
+    task: >-
+      Đi tới du-an/<<nhanh>>, ghé sang /usr/share/doc, rồi quay lại du-an/<<nhanh>>. Gõ check ngay sau khi quay lại.
+    hints:
+      - "cd nhớ chỗ bạn vừa rời đi."
+      - "Trong `help cd`, tìm xem dấu - nghĩa là gì."

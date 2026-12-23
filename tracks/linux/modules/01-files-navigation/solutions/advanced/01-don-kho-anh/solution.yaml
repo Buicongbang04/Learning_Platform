@@ -1,0 +1,25 @@
+phan-loai:
+  type: ["mkdir anh/{jpg,png}", "mv anh/*.jpg anh/jpg", "mv anh/*.png anh/png"]
+  note: "Vì mẫu có anh/ ở đầu nên không tên nào bắt đầu bằng -. Tên do glob sinh ra giữ nguyên dấu cách. Thư mục jpg và png không trúng mẫu vì không có dấu chấm."
+  also: [["cd anh", "mkdir jpg png", "mv -- *.jpg jpg", "mv ./*.png png"]]
+  wrong: [["cd anh", "mkdir jpg png", "mv *.jpg jpg", "mv *.png png"], ["mkdir anh/{jpg,png}", "mv anh/*jpg* anh/jpg", "mv anh/*.png anh/png"]]
+ten-nhu-tuy-chon:
+  type: ["ls lo-tay/-*", "rm lo-tay/-*"]
+  note: "Đứng trong lo-tay thì dùng rm -- -* hoặc rm ./-*."
+  also: [["cd lo-tay", "rm -- -*"], ["cd lo-tay", "rm ./-*"]]
+  wrong: [["cd lo-tay", "rm *"], ["rm lo-tay/*-*"]]
+gop-lai:
+  type: ["mkdir tat-ca", "shopt -s dotglob", "mv theo-ngay/*/*/* tat-ca", "ls -RA theo-ngay", "rm -r theo-ngay"]
+  note: "dotglob cho * khớp cả tệp ẩn. Không có nó thì tệp ẩn ở lại và rm -r xoá mất."
+  also: [["mkdir tat-ca", "find theo-ngay -type f -exec mv -t tat-ca {} +", "rm -r theo-ngay"]]
+  wrong: [["mkdir tat-ca", "mv theo-ngay/*/*/* tat-ca", "rm -r theo-ngay"], ["mv theo-ngay tat-ca"]]
+khung-nam-moi:
+  type: ["mkdir -p <<nam>>/{<<k1>>,<<k2>>,<<k3>>}/{01..12}"]
+  note: "Hai cặp ngoặc nhọn nhân với nhau thành 36 đường dẫn."
+  also: [["for k in <<k1>> <<k2>> <<k3>>; do for m in $(seq -w 12); do mkdir -p <<nam>>/$k/$m; done; done"]]
+  wrong: [["mkdir -p <<nam>>/{<<k1>>,<<k2>>,<<k3>>}/{1..12}"], ["mkdir -p <<nam>>/{<<k1>>,<<k2>>,<<k3>>,{01..12}}"]]
+ban-moi-nhat:
+  type: ["ls -lt xuat-ban", "ln -s \"$(ls -t xuat-ban | head -1)\" xuat-ban/moi-nhat"]
+  note: "Đọc dòng đầu của ls -lt rồi gõ tên đó cũng được. Đích ghi trần tên thư mục vì link nằm cùng chỗ."
+  also: [["cd xuat-ban", "ln -s \"$(ls -td -- */ | head -1)\" moi-nhat"]]
+  wrong: [["ln -s ~/xuat-ban/$(ls -t xuat-ban | head -1) xuat-ban/moi-nhat"], ["ln -s xuat-ban/$(ls -t xuat-ban | head -1) xuat-ban/moi-nhat"], ["ln -s \"$(ls xuat-ban | tail -1)\" xuat-ban/moi-nhat", "touch xuat-ban/moi-nhat"]]

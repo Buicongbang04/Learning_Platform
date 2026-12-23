@@ -1,0 +1,33 @@
+title: Dọn kho ảnh
+missions:
+  - id: phan-loai
+    task: >-
+      Trong thư mục anh, đưa mọi ảnh .jpg vào anh/jpg và mọi ảnh .png vào anh/png. Tệp loại khác để yên. Tên tệp giữ nguyên.
+    hints:
+      - "Có tên chứa dấu cách và có tên bắt đầu bằng dấu -. Mẫu glob xử lý được dấu cách; dấu - đầu tên thì phải cẩn thận."
+      - "Lệnh nhìn thấy -x.jpg sẽ tưởng đó là tuỳ chọn. Viết anh/-x.jpg hoặc ./-x.jpg thì không nhầm."
+  - id: ten-nhu-tuy-chon
+    task: >-
+      Thư mục lo-tay có mấy tệp mà tên trông như tuỳ chọn của lệnh (bắt đầu bằng dấu -). Xoá hết chúng, giữ mọi thứ khác.
+    hints:
+      - "Thử rm *: shell đưa tên -rf vào đúng chỗ của tuỳ chọn. Nguy hiểm."
+      - "-- báo cho lệnh biết đã hết tuỳ chọn."
+  - id: gop-lai
+    task: >-
+      Ảnh nằm rải trong nhiều tầng theo năm và tháng ở thư mục theo-ngay. Gom tất cả vào thư mục tat-ca (không còn tầng con),
+      rồi xoá theo-ngay.
+    hints:
+      - "Mỗi dấu * chỉ khớp trong một tầng thư mục."
+      - "Có thể còn tệp ẩn. Kiểm lại theo-ngay trước khi xoá."
+  - id: khung-nam-moi
+    task: >-
+      Tạo khung thư mục cho năm <<nam>>: trong <<nam>> có <<k1>>, <<k2>>, <<k3>>; mỗi nơi có 12 thư mục 01, 02… 12.
+      Không có gì khác trong <<nam>>.
+    hints:
+      - "Tháng một chữ số có số 0 đứng trước. Bash viết {01..12} đúng như vậy."
+  - id: ban-moi-nhat
+    task: >-
+      Trong xuat-ban có nhiều bản sao lưu. Tạo soft link xuat-ban/moi-nhat trỏ tới bản có thời gian sửa gần đây nhất.
+      Tên bản không nói lên thời gian. Link phải còn đúng khi cả xuat-ban được chuyển đi nơi khác.
+    hints:
+      - "ls xếp được theo thời gian sửa; thêm -d hoặc xem cả thư mục đều được."

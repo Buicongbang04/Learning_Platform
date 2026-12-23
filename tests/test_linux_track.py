@@ -3,11 +3,14 @@
 import ast
 import json
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
 import yaml
 
+import linuxkit
+from tests.linux_console import check_document, matches
 from tests.test_fde_track import (
     LEVELS,
     check_exercise,
@@ -22,7 +25,7 @@ from tests.test_fde_track import (
 
 TRACK = Path(__file__).resolve().parents[1] / "tracks" / "linux"
 MODULES = TRACK / "modules"
-READY_MODULES: list[str] = []
+READY_MODULES = ["01-files-navigation"]
 READY_MILESTONES: list[str] = []
 MILESTONE_AFTER = {"m01": "05-find-archive"}
 SET_COUNTS = {"basic": (2, 3), "intermediate": (1, 2), "advanced": (1, 1)}
@@ -61,9 +64,12 @@ def check_missions(folder: Path, answers: Path, hints: tuple[int, int]) -> list[
         solution = solutions.get(mission["id"]) or {}
         if not solution.get("type") or not solution.get("note"):
             errors.append(f"{answers}: {mission['id']} thiếu type hoặc note")
-        for item in solution.get("type") or []:
+        for item in [*(solution.get("type") or []), *sum(solution.get("also", []) + solution.get("wrong", []), [])]:
             if not isinstance(item, str) and set(item) != {"raw", "show"}:
                 errors.append(f"{answers}: {mission['id']} phím thô cần đúng raw và show")
+    for field in ("also", "wrong"):
+        if not any(solution.get(field) for solution in solutions.values()):
+            errors.append(f"{answers}: solution.yaml chưa có '{field}' nào")
     return errors
 
 
@@ -130,6 +136,20 @@ def test_module(module):
     clean(check_linux_module(MODULES / module))
 
 
+@pytest.mark.parametrize("module", READY_MODULES)
+def test_theory_commands_are_real(module):
+    if subprocess.run(["docker", "info"], capture_output=True).returncode:
+        pytest.skip("Cần Docker đang chạy: https://docs.docker.com/engine/install/")
+    linuxkit.ensure_image()
+    clean(check_document(MODULES / module / "README.md"))
+
+
+def test_console_output_matching():
+    assert matches("a … c\n", "a bb c\n") and matches("x\n…\n", "x\n1\n2\n") and matches("", "")
+    assert matches("4 Dec 23 05:27 a\n", "4 Jan  2 17:00 a\n")
+    assert not matches("a\n", "b\n") and not matches("", "x\n") and not matches("x\n", "x\ny\n")
+
+
 def test_every_set_on_disk():
     clean([error for module in sorted(MODULES.iterdir()) for ex_dir in exercise_dirs(module) for error in check_linux_exercise(ex_dir)])
 
@@ -182,7 +202,7 @@ def ex_dir(tmp_path):
     (exercise / "tests/test_missions.py").write_text(TEST_FILE)
     (exercise / "missions.yaml").write_text(yaml.safe_dump({"title": "t", "missions": [{"id": i, "task": "t", "hints": ["h"]} for i in ids]}))
     (exercise / "scene.py").write_text("".join(f"def setup_{i}(): ...\ndef check_{i}(): ...\n" for i in ids))
-    (answers / "solution.yaml").write_text(yaml.safe_dump({i: {"type": ["x"], "note": "n"} for i in ids}))
+    (answers / "solution.yaml").write_text(yaml.safe_dump({i: {"type": ["x"], "note": "n", "also": [["y"]], "wrong": [["z"]]} for i in ids}))
     (answers / "SOLUTION.md").write_text("# x\n")
     return exercise
 
@@ -202,6 +222,7 @@ def test_valid_set(ex_dir):
         ("README.md", "play 90/basic/01", "play 91/basic/01", "'run' phải có"),
         ("../../../solutions/basic/01-thu/solution.yaml", "note: n", "note: ''", "thiếu type hoặc note"),
         ("../../../solutions/basic/01-thu/solution.yaml", "- x", "- raw: x", "raw và show"),
+        ("../../../solutions/basic/01-thu/solution.yaml", "also:", "khac:", "chưa có 'also'"),
         ("../../../solutions/basic/01-thu/solution.yaml", "nam:", "tam:", "không khớp nhiệm vụ"),
     ],
 )

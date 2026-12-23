@@ -53,6 +53,7 @@ Track được phát hành theo từng giai đoạn. Các module đã có:
 
 | # | Module | Bạn làm được gì |
 | --- | --- | --- |
+| 01 | [`01-files-navigation`](modules/01-files-navigation/README.md) Tệp và thư mục | Đi lại, tạo, chép, đổi tên, xoá hàng loạt; glob, brace; soft link và hard link |
 
 Sắp có: xử lý văn bản, `grep`/`sed`/`awk`, Vim, quyền và user, tiến trình, systemd và cài gói, đĩa và boot, mạng và SSH,
 lập trình shell, tìm lỗi trên máy chủ, container nhìn từ bên trong.

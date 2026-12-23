@@ -1,9 +1,7 @@
 """Test linuxkit: phòng tập container, vòng chơi, kết quả. Cần Docker; thiếu thì các test mở phòng tự skip."""
 
 import os
-import pty
 import re
-import select
 import signal
 import subprocess
 import sys
@@ -14,9 +12,9 @@ from pathlib import Path
 import pytest
 
 import linuxkit
+from tests.linux_console import Terminal
 
 ROOT = Path(__file__).resolve().parents[1]
-PROMPT = b"\x1b]133;A\x07"
 
 
 @pytest.fixture(scope="session")
@@ -30,39 +28,6 @@ def image():
 def room(image):
     with linuxkit.Room() as opened:
         yield opened
-
-
-class Terminal:
-    """Terminal giả nối vào một lệnh, đọc tới khi gặp dấu nhắc hoặc chuỗi cần tìm."""
-
-    def __init__(self, argv, env=None):
-        self.pid, self.fd = pty.fork()
-        if self.pid == 0:
-            os.chdir(ROOT)
-            os.execvpe(argv[0], argv, {**os.environ, **(env or {})})
-
-    def until(self, marker=PROMPT, timeout=30.0) -> str:
-        data, end = b"", time.monotonic() + timeout
-        while marker not in data:
-            if not select.select([self.fd], [], [], max(0, end - time.monotonic()))[0]:
-                raise AssertionError(f"không thấy {marker!r} sau {timeout}s: {data.decode(errors='replace')}")
-            try:
-                chunk = os.read(self.fd, 4096)
-            except OSError:
-                chunk = b""
-            if not chunk:
-                raise AssertionError(f"terminal đóng trước khi thấy {marker!r}: {data.decode(errors='replace')}")
-            data += chunk
-        return data.decode(errors="replace")
-
-    def type(self, line: str) -> None:
-        os.write(self.fd, line.encode() + b"\n")
-
-    def close(self) -> None:
-        if self.pid:
-            os.kill(self.pid, signal.SIGKILL)
-            os.waitpid(self.pid, 0)
-        os.close(self.fd)
 
 
 def test_room_basics(room):
@@ -483,6 +448,15 @@ def test_verify_set_catches_bad_set(image, lab):
     assert len(errors) == 2
     assert "tao" in errors[0] and "chưa làm gì" in errors[0]
     assert "ghi" in errors[1] and "Không có so.txt" in errors[1]
+
+
+def test_verify_set_plays_other_ways(image, lab):
+    solution = Path(str(lab).replace("exercises", "solutions")) / "solution.yaml"
+    ways = SOLUTION.replace('note: "Tạo thư mục."', 'note: x, also: [["mkdir -p <<ten>>/a"], ["true"]], wrong: [["touch <<ten>>x"], ["mkdir <<ten>>"]]')
+    solution.write_text(ways)
+    errors = linuxkit.verify_set("90/basic/01", seeds=[1])
+    assert len(errors) == 2
+    assert "also 2" in errors[0] and "wrong 2" in errors[1]
 
 
 def test_sample_set(image):

@@ -1,0 +1,30 @@
+duong-tuyet-doi:
+  type: ["cd /srv/<<quan>>/<<phong>>"]
+  note: "Đường dẫn tuyệt đối đúng ở mọi chỗ đứng."
+  also: [["cd ../../srv/<<quan>>", "cd <<phong>>"]]
+  wrong: [["cd /srv/<<quan>>"]]
+chep-ve-day:
+  type: ["cd kho/khu-<<a>>/ke-1", "cp ../../khu-<<b>>/ke-2/phieu-<<so>>.txt ."]
+  note: ".. thứ nhất lên khu-<<a>>, .. thứ hai lên kho. Dấu . cuối dòng là chỗ đang đứng."
+  also: [["cd kho/khu-<<a>>/ke-1", "cp ~/kho/khu-<<b>>/ke-2/phieu-<<so>>.txt ."]]
+  wrong: [["cp kho/khu-<<b>>/ke-2/phieu-<<so>>.txt kho/khu-<<a>>/ke-1"], ["cd kho/khu-<<a>>/ke-1", "mv ../../khu-<<b>>/ke-2/phieu-<<so>>.txt ."]]
+tep-an:
+  type: ["ls -A cau-hinh", "mv cau-hinh/.[a-z]* cau-hinh/<<moi>>"]
+  note: "ls -A hiện tệp ẩn, trừ . và .. Gõ hẳn tên tệp thay cho mẫu .[a-z]* cũng được."
+  also: [["cd cau-hinh", "mv .??* <<moi>>"]]
+  wrong: [["cp cau-hinh/.??* cau-hinh/<<moi>>"], ["mv cau-hinh/.??* <<moi>>"], ["mv cau-hinh/doc-toi.txt cau-hinh/<<moi>>"]]
+moi-nhat:
+  type: ["ls -lt nhat-ky", "cp \"nhat-ky/$(ls -t nhat-ky | head -1)\" gui-di"]
+  note: "Nhìn dòng đầu của ls -lt rồi gõ tên tệp vào cp là đủ. Phần $(...) lấy tên tự động, sẽ học ở module 02."
+  also: [["cp -p \"nhat-ky/$(ls -tr nhat-ky | tail -1)\" gui-di/"]]
+  wrong: [["cp \"nhat-ky/$(ls nhat-ky | tail -1)\" gui-di", "cp nhat-ky/* gui-di"], ["mv \"nhat-ky/$(ls -t nhat-ky | head -1)\" gui-di"]]
+nang-nhat:
+  type: ["ls -lhS tai-ve", "mv \"tai-ve/$(ls -S tai-ve | head -1)\" luu-tru"]
+  note: "-S sắp theo cỡ, -h in cỡ dạng 2.3M. Đuôi tệp không nói gì về cỡ."
+  also: [["mv \"tai-ve/$(ls -Sr tai-ve | tail -1)\" luu-tru/"]]
+  wrong: [["cp \"tai-ve/$(ls -S tai-ve | head -1)\" luu-tru"], ["mv \"tai-ve/$(ls -S tai-ve | sed -n 2p)\" luu-tru"]]
+quay-lai:
+  type: ["cd du-an/<<nhanh>>", "cd /usr/share/doc", "cd -"]
+  note: "cd - quay lại chỗ vừa rời và in nó ra."
+  also: [["cd ~/du-an/<<nhanh>>", "cd /usr/share/doc", "cd ~/du-an/<<nhanh>>"]]
+  wrong: [["cd du-an/<<nhanh>>"], ["cd /usr/share/doc", "cd ~/du-an", "cd <<nhanh>>"]]

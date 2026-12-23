@@ -247,6 +247,8 @@ class Mission:
     setup: Callable[[Room, random.Random], dict]
     check: Callable[[Room, dict, Shell], None]
     sudo: bool = False
+    also: list[list[str | dict]] = field(default_factory=list)
+    wrong: list[list[str | dict]] = field(default_factory=list)
 
 
 @dataclass
@@ -297,6 +299,8 @@ def load_set(key: str) -> MissionSet:
                 setup=getattr(scene, f"setup_{name}"),
                 check=getattr(scene, f"check_{name}"),
                 sudo=data.get("sudo", False),
+                also=solution.get("also", []),
+                wrong=solution.get("wrong", []),
             )
         )
     return MissionSet(key, data["title"], missions)
@@ -560,10 +564,10 @@ def play(
 
 
 class _Typist:
-    """Gõ lời giải mẫu vào phòng tập qua terminal giả, như một người học."""
+    """Gõ một cách giải vào phòng tập qua terminal giả, như một người học."""
 
-    def __init__(self, key: str, mission: Mission):
-        self.key, self.mission = key, mission
+    def __init__(self, key: str, mission: Mission, lines: list[str | dict], expected: str):
+        self.key, self.mission, self.lines, self.expected = key, mission, lines, expected
         self.events: queue.Queue = queue.Queue()
         self.screen = b""
         self.error = ""
@@ -596,7 +600,7 @@ class _Typist:
         if event != "miss":
             raise LabError("đạt khi chưa làm gì" if event == "pass" else f"bộ chấm lỗi: {detail}")
         self.wait_prompt()
-        for item in self.mission.solution:
+        for item in self.lines:
             keys = fill(item, facts) + "\n" if isinstance(item, str) else fill(item["raw"], facts)
             os.write(self.master, keys.encode())
             if keys[-1] in "\r\n":
@@ -605,9 +609,9 @@ class _Typist:
                 self.drain(0.3)
         os.write(self.master, b"check\n")
         event, detail = self.wait_event()
-        if event != "pass":
+        if event != self.expected:
             screen = self.screen.replace(PROMPT, b"").decode(errors="replace")[-600:]
-            raise LabError(f"lời giải mẫu không đạt: {detail}\n{screen}")
+            raise LabError(f"{'không đạt' if self.expected == 'pass' else 'đáng ra phải trượt'}: {detail}\n{screen}")
 
     def drive(self) -> None:
         try:
@@ -639,13 +643,20 @@ class _Typist:
 
 
 def verify_set(key: str, seeds: Iterable[int] = (1, 2, 3)) -> list[str]:
-    """Chơi thật từng nhiệm vụ: chưa làm gì phải trượt, gõ lời giải mẫu phải đạt. Trả về danh sách lỗi."""
+    """Chơi thật từng nhiệm vụ: chưa làm gì phải trượt, lời giải mẫu phải đạt với mọi seed.
+
+    Với seed đầu tiên còn thử các cách khác (`also`, phải đạt) và cách sai hay gặp (`wrong`, phải trượt).
+    """
     ensure_image()
+    seeds = list(seeds)
     errors = []
     for mission in load_set(key).missions:
-        for seed in seeds:
-            if error := _Typist(key, mission).run(str(seed)):
-                errors.append(f"{key}#{mission.id} seed {seed}: {error}")
+        runs = [(f"seed {seed}", mission.solution, "pass", seed) for seed in seeds]
+        runs += [(f"also {n}", lines, "pass", seeds[0]) for n, lines in enumerate(mission.also, 1)]
+        runs += [(f"wrong {n}", lines, "miss", seeds[0]) for n, lines in enumerate(mission.wrong, 1)]
+        for name, lines, expected, seed in runs:
+            if error := _Typist(key, mission, lines, expected).run(str(seed)):
+                errors.append(f"{key}#{mission.id} {name}: {error}")
     return errors
 
 
@@ -657,6 +668,18 @@ def _playground(room: Room, rng: random.Random) -> dict:
 
 def _no_grading(room: Room, facts: dict, shell: Shell) -> None:
     raise Miss("Phòng tự do không chấm. Muốn làm bài: linuxkit play 01/basic/01")
+
+
+FREE_ROOM = Mission(
+    id="",
+    task="Phòng tự do: gõ thử thoải mái, máy của bạn không bị ảnh hưởng. Gõ quit để thoát.",
+    hints=[],
+    solution=[],
+    note="",
+    setup=_playground,
+    check=_no_grading,
+    sudo=True,
+)
 
 
 def _need_terminal() -> None:
@@ -706,8 +729,7 @@ def _play_command(key: str | None) -> None:
     _need_terminal()
     if key is None:
         ensure_image()
-        task = "Phòng tự do: gõ thử thoải mái, máy của bạn không bị ảnh hưởng. Gõ quit để thoát."
-        _keep_terminal(lambda: play([("", Mission("", task, [], [], "", _playground, _no_grading, True))], None))
+        _keep_terminal(lambda: play([("", FREE_ROOM)], None))
         return
     chosen = load_set(key)
     ensure_image()

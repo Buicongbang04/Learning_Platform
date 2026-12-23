@@ -1,0 +1,31 @@
+title: Chọn nhiều tệp bằng glob và brace
+missions:
+  - id: hai-duoi
+    task: "Chép mọi tệp có đuôi .jpg và .png từ thư mục anh sang web. Các tệp khác không được lọt vào web."
+    hints:
+      - "Dấu * khớp mọi đoạn tên. Nhớ rằng mẫu phải khớp cả tên, tính tới ký tự cuối."
+      - "Bash viết a.{x,y} thành a.x a.y, nên một dòng cp là đủ."
+  - id: mot-chu-so
+    task: >-
+      Thư mục bao-cao có tệp tuan-1.txt tới tuan-<<so>>.txt. Chuyển những tuần chỉ có một chữ số vào thư mục dau-nam.
+    hints:
+      - "Dấu ? khớp đúng một ký tự, dấu * khớp bao nhiêu cũng được."
+  - id: bat-dau-bang-so
+    task: "Trong thư mục nhap, xoá những tệp có tên bắt đầu bằng chữ số. Giữ các tệp còn lại."
+    hints:
+      - "Ngoặc vuông khớp một ký tự trong danh sách hoặc trong khoảng, ví dụ [a-f]."
+  - id: tru-ra
+    task: "Trong thư mục hop-thu, chuyển mọi tệp có tên không bắt đầu bằng chữ <<chu>> vào thư mục khac."
+    hints:
+      - "Ngoặc vuông đảo nghĩa được: khớp một ký tự không nằm trong danh sách."
+      - "Dạng đảo là [!abc]."
+  - id: ban-sao-nhanh
+    task: >-
+      Chép tệp <<tep>> thành một bản cùng chỗ, cùng tên, thêm đuôi .bak. Thử làm mà chỉ gõ đường dẫn một lần.
+    hints:
+      - "Một phần trong ngoặc nhọn được phép rỗng: a{,b} thành a ab."
+  - id: ten-la-dau-sao
+    task: "Trong thư mục la có một tệp tên đúng một ký tự: dấu *. Xoá riêng tệp đó, giữ mọi tệp khác."
+    hints:
+      - "Gõ trần thì shell coi * là mẫu và thay bằng mọi tên tệp."
+      - "Dấu nháy làm * thành ký tự thường. Thử bằng ls trước khi rm."
