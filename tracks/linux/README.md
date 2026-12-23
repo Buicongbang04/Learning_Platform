@@ -58,6 +58,7 @@ Track được phát hành theo từng giai đoạn. Các module đã có:
 | 02 | [`02-shell-essentials`](modules/02-shell-essentials/README.md) Shell: biến, dấu nháy, PATH | Biến, `export`, dấu nháy, `PATH`, tự tra bằng `man`, `.bashrc`, `sudo` |
 | 03 | [`03-keyboard-speed`](modules/03-keyboard-speed/README.md) Gõ nhanh: phím tắt, lịch sử, completion | Phím tắt sửa dòng lệnh, lịch sử, Tab, alias và function |
 | 04 | [`04-redirects-pipes`](modules/04-redirects-pipes/README.md) Chuyển hướng và pipe | Tách và gộp kết quả với lỗi, ghép lệnh bằng pipe, `tee`, here-doc |
+| 05 | [`05-find-archive`](modules/05-find-archive/README.md) Tìm và đóng gói tệp | Tìm tệp theo mọi tiêu chí, xử lý hàng loạt, đổi tên, đóng gói và nén |
 
 Sắp có: xử lý văn bản, `grep`/`sed`/`awk`, Vim, quyền và user, tiến trình, systemd và cài gói, đĩa và boot, mạng và SSH,
 lập trình shell, tìm lỗi trên máy chủ, container nhìn từ bên trong.

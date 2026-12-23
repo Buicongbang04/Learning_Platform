@@ -1,0 +1,34 @@
+title: Đóng gói và nén
+missions:
+  - id: dong-goi
+    task: >-
+      Đóng gói thư mục <<ten>> thành <<ten>>.tar.gz trong thư mục nhà. Khi mở gói ra phải có đúng thư mục <<ten>> ở ngoài cùng.
+    hints:
+      - "tar: -c tạo, -z nén gzip, -f TÊN-GÓI. Tên gói đứng ngay sau -f, rồi mới tới thứ cần đóng."
+  - id: xem-truoc
+    task: >-
+      Gói la.tar.gz do người khác gửi. Không giải nén nó ra; đếm xem bên trong có bao nhiêu tệp .txt và ghi con số vào tra-loi.txt.
+    hints:
+      - "-t liệt kê nội dung gói. Thay -c hoặc -x bằng -t."
+  - id: mo-dung-cho
+    task: "Giải nén <<goi>> vào thư mục dich (đã có sẵn). Đừng để tệp nào rơi ra thư mục nhà."
+    hints:
+      - "Mặc định tar mở gói vào chỗ đang đứng. -C THƯ-MỤC đổi chỗ đó."
+      - "tar tự nhận kiểu nén khi mở, nên tar xf dùng được cho cả .gz lẫn .xz."
+  - id: lay-mot-tep
+    task: >-
+      Trong sao-luu.tar.gz chỉ cần lấy lại tệp <<tep>>. Lấy đúng tệp đó ra thư mục nhà, giữ nguyên đường dẫn của nó, không mở những tệp khác.
+    hints:
+      - "Thêm đường dẫn vào cuối lệnh tar x… để chỉ lấy mục đó."
+      - "Đường dẫn phải viết y như tar t in ra."
+  - id: bo-qua
+    task: >-
+      Đóng gói du-an thành gon.tar.xz (nén bằng xz), không kèm thư mục node_modules và các tệp .log ở bất kỳ tầng nào.
+    hints:
+      - "-J nén xz. --exclude=MẪU bỏ qua, dùng được nhiều lần; đặt trước tên thư mục cần đóng."
+  - id: nen-tung-tep
+    task: >-
+      Trong thư mục nhat-ky, nén từng tệp .log thành .log.gz, không còn bản chưa nén. Tạo thêm nhat-ky.zip ở thư mục nhà chứa cả thư mục nhat-ky sau khi nén.
+    hints:
+      - "gzip TỆP… nén từng tệp tại chỗ và xoá bản gốc."
+      - "zip không tự đi vào thư mục con. Tìm tuỳ chọn đệ quy (recurse) trong zip --help."

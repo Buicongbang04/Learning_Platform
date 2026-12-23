@@ -69,6 +69,19 @@
         "Here-doc",
         "Process substitution"
       ]
+    },
+    {
+      "id": "05-find-archive",
+      "title": "Tìm và đóng gói tệp",
+      "summary": "Tìm bằng find, làm việc hàng loạt với -exec và xargs, đổi tên hàng trăm tệp, đóng gói bằng tar, nén, kiểm gói trước khi xoá.",
+      "topics": [
+        "find",
+        "-exec, xargs",
+        "Đổi tên hàng loạt",
+        "tar",
+        "gzip, xz, zip",
+        "Kiểm gói"
+      ]
     }
   ]
 }

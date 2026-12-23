@@ -1,0 +1,35 @@
+doi-duoi:
+  type: ["for f in anh-quet/*.jpeg; do mv \"$f\" \"${f%.jpeg}.jpg\"; done"]
+  note: "Chạy thử trước với echo mv thay cho mv. Thấy đúng rồi mới bỏ echo."
+  also: [["cd anh-quet", "for f in *.jpeg; do mv -- \"$f\" \"$(basename \"$f\" .jpeg).jpg\"; done"], ["find anh-quet -name '*.jpeg' -exec bash -c 'mv \"$1\" \"${1%.jpeg}.jpg\"' _ {} \\;"]]
+  wrong: [["mv anh-quet/*.jpeg anh-quet/*.jpg"], ["for f in anh-quet/*.jpeg; do mv $f ${f%.jpeg}.jpg; done"], ["for f in anh-quet/*; do mv \"$f\" \"${f/.jpeg/.jpg}\"; done"], ["for f in anh-quet/*.jpeg; do mv \"$f\" \"$f.jpg\"; done"]]
+bo-tien-to:
+  type: ["cd tai-ve", "for f in \"<<dau>>\"*; do mv \"$f\" \"${f#\"<<dau>>\"}\"; done"]
+  note: "Trong ${f#MẪU}, ký tự như [ ] * ? là mẫu glob. Bọc mẫu trong nháy kép để chúng chỉ là chữ thường."
+  also: [["for f in tai-ve/\"<<dau>>\"*; do mv \"$f\" \"tai-ve/${f#tai-ve/\"<<dau>>\"}\"; done"], ["cd tai-ve", "p='<<dau>>'", "for f in \"$p\"*; do mv \"$f\" \"${f:${#p}}\"; done"]]
+  wrong: [["cd tai-ve", "for f in *; do mv \"$f\" \"${f/\"<<dau>>\"}\"; done"], ["for f in tai-ve/*; do mv \"$f\" \"${f#\"<<dau>>\"}\"; done"]]
+dau-cach:
+  type: ["cd nhac", "for f in *\" \"*; do mv \"$f\" \"${f// /-}\"; done"]
+  note: "Một dấu / sau tên biến chỉ thay chỗ đầu tiên, hai dấu // thay tất cả."
+  also: [["for f in nhac/*; do mv -n \"$f\" \"${f// /-}\" 2> /dev/null; done"], ["cd nhac", "for f in *; do g=$(echo \"$f\" | tr ' ' '-'); [ \"$f\" = \"$g\" ] || mv \"$f\" \"$g\"; done"]]
+  wrong: [["cd nhac", "for f in *\" \"*; do mv \"$f\" \"${f/ /-}\"; done"], ["cd nhac", "for f in $(ls); do mv $f ${f// /-}; done"], ["cd nhac", "for f in *\" \"*; do mv \"$f\" \"$(echo $f | tr ' ' '-')\"; done"]]
+chu-thuong:
+  type: ["cd may-quet", "for f in *; do mv \"$f\" \"${f,,}\"; done"]
+  note: "${f^^} thì viết hoa. Hai tên chỉ khác nhau hoa thường sẽ đè nhau sau khi đổi; dữ liệu thật thì thêm -n."
+  also: [["cd may-quet", "for f in *; do g=$(tr A-Z a-z <<< \"$f\"); [ \"$f\" = \"$g\" ] || mv \"$f\" \"$g\"; done"], ["for f in may-quet/*; do mv -n \"$f\" \"${f,,}\"; done"]]
+  wrong: [["cd may-quet", "for f in *.PDF; do mv \"$f\" \"${f%.PDF}.pdf\"; done"], ["cd may-quet", "for f in *; do mv \"$f\" \"${f,}\"; done"]]
+them-so-0:
+  type: ["cd sach", "for f in chuong-*.txt; do n=${f#chuong-}; n=${n%.txt}; mv \"$f\" \"chuong-$(printf '%03d' \"$n\").txt\"; done"]
+  note: "Chạy lại dòng này lần nữa thì hỏng ở 008 và 009: số có 0 đứng đầu bị hiểu là hệ 8. Khi đó viết $((10#$n))."
+  also: [["cd sach", "for n in {1..99}; do mv chuong-$n.txt chuong-$(printf %03d $n).txt; done"], ["cd sach", "for f in chuong-?.txt; do mv $f chuong-00${f#chuong-}; done", "for f in chuong-??.txt; do mv $f chuong-0${f#chuong-}; done"]]
+  wrong: [["cd sach", "for f in chuong-*.txt; do mv $f chuong-00${f#chuong-}; done"], ["cd sach", "for f in chuong-?.txt; do mv $f chuong-0${f#chuong-}; done"]]
+khong-de:
+  type: ["cd tron", "for f in *.JPG; do mv -n \"$f\" \"${f%.JPG}.jpg\"; done"]
+  note: "mv -i hỏi từng lần, mv -n luôn từ chối đè, mv -b giữ bản cũ với dấu ~."
+  also: [["cd tron", "for f in *.JPG; do g=${f%.JPG}.jpg; [ -e \"$g\" ] || mv \"$f\" \"$g\"; done"]]
+  wrong: [["cd tron", "for f in *.JPG; do mv \"$f\" \"${f%.JPG}.jpg\"; done"], ["cd tron", "for f in *.JPG; do mv -b \"$f\" \"${f%.JPG}.jpg\"; done"]]
+nhieu-tang:
+  type: ["shopt -s globstar", "for f in trang-web/**/*.htm; do [ -f \"$f\" ] && mv \"$f\" \"${f%.htm}.html\"; done"]
+  note: "Kiểm [ -f ] vì có thư mục cũng mang đuôi .htm; đổi tên nó giữa chừng thì các đường dẫn bên trong không còn đúng."
+  also: [["find trang-web -type f -name '*.htm' -exec bash -c 'mv \"$1\" \"${1%.htm}.html\"' _ {} \\;"], ["find trang-web -type f -name '*.htm' -print0 | while IFS= read -r -d '' f; do mv \"$f\" \"${f%.htm}.html\"; done"], ["find trang-web -type f -name '*.htm' -exec bash -c 'for f; do mv \"$f\" \"${f}l\"; done' _ {} +"]]
+  wrong: [["for f in trang-web/*.htm; do mv \"$f\" \"${f%.htm}.html\"; done"], ["for f in $(find trang-web -name '*.htm'); do mv $f ${f%.htm}.html; done"], ["find trang-web -type f -name '*.htm' -exec mv {} {}.html \\;"]]

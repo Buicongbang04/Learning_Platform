@@ -1,0 +1,36 @@
+title: Làm việc trên kết quả của find
+missions:
+  - id: xoa-rai-rac
+    task: "Xoá mọi tệp có đuôi .bak ở mọi tầng trong thư mục web. Tên có thể có dấu cách. Giữ nguyên mọi thứ khác."
+    hints:
+      - "Chạy find không kèm hành động trước, để xem nó trúng những gì."
+      - "find có hành động -delete, đặt ở cuối. Hoặc -exec rm {} +."
+  - id: gom-ve
+    task: "Chép mọi tệp .jpg ở mọi tầng trong may-anh vào thư mục album (đã có sẵn). Tên không trùng nhau, nhưng có tên chứa dấu cách."
+    hints:
+      - "-exec lệnh {} \\; chạy lệnh cho từng tệp; {} là chỗ của tên tệp."
+      - "cp -t THƯ-MỤC cho phép đặt đích lên trước, hợp với -exec … {} +."
+  - id: ten-quai
+    task: >-
+      Trong thư mục rac, xoá mọi tệp có đuôi .tmp. Cẩn thận: có tên chứa dấu cách, dấu nháy, và cả ký tự xuống dòng.
+    hints:
+      - "xargs mặc định tách ở dấu cách và xuống dòng, nên tên lạ bị xé ra."
+      - "Tên tệp không bao giờ chứa ký tự rỗng: find … -print0 | xargs -0 … dùng nó làm ranh giới."
+  - id: tim-chu
+    task: >-
+      Tìm những tệp .conf ở mọi tầng trong cau-hinh có chứa chữ <<chu>>. Ghi đường dẫn của chúng vào ds.txt, mỗi dòng một tệp.
+    hints:
+      - "grep -l chỉ in tên tệp có dòng khớp."
+      - "Để find chọn tệp .conf, rồi đưa chúng cho grep -l bằng -exec … {} + hoặc xargs."
+  - id: moi-lan-mot-it
+    task: >-
+      Lệnh nhap-kho chỉ nhận tối đa 5 mã mỗi lần chạy. Tệp ma.txt có <<so>> mã, mỗi dòng một mã. Nhập hết, đúng thứ tự, bằng một dòng lệnh.
+    hints:
+      - "xargs đổi dữ liệu ở stdin thành tham số. Tìm trong xargs --help tuỳ chọn giới hạn số tham số mỗi lần."
+      - "-n 5 cho mỗi lần chạy nhận nhiều nhất 5 tham số."
+  - id: sua-quyen
+    task: >-
+      Trong thư mục trang, đặt quyền 755 cho mọi thư mục (kể cả chính trang) và 644 cho mọi tệp thường, ở mọi tầng.
+    hints:
+      - "chmod -R đặt cùng một quyền cho cả tệp lẫn thư mục, nên không dùng được ở đây."
+      - "Hai lần find: một lần với -type d, một lần với -type f."

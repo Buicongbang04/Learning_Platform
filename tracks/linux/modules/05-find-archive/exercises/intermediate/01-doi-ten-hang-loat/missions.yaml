@@ -1,0 +1,42 @@
+title: Đổi tên hàng loạt
+missions:
+  - id: doi-duoi
+    task: >-
+      Trong thư mục anh-quet, đổi đuôi của mọi tệp .jpeg thành .jpg. Phần tên phía trước giữ nguyên. Tệp loại khác để yên.
+    hints:
+      - "mv chỉ đổi được một tên mỗi lần. Dùng vòng lặp: for f in anh-quet/*.jpeg; do … done."
+      - "${f%.jpeg} là giá trị của f sau khi bỏ .jpeg ở cuối. Bọc mọi chỗ dùng $f trong nháy kép."
+  - id: bo-tien-to
+    task: >-
+      Trong tai-ve, nhiều tệp có tên bắt đầu bằng "<<dau>>". Bỏ phần đó khỏi đầu tên. Chỗ khác trong tên nếu có cụm này thì giữ nguyên.
+    hints:
+      - "Đứng ngay trong tai-ve thì $f chỉ là tên tệp, không kèm tên thư mục, nên dễ cắt hơn."
+      - "${f#MẪU} bỏ phần khớp ở đầu. Trong ${…}, bọc mẫu có dấu cách bằng nháy kép."
+  - id: dau-cach
+    task: >-
+      Trong thư mục nhac, thay mỗi dấu cách trong tên tệp bằng một dấu gạch nối. Tệp không có dấu cách thì giữ nguyên tên.
+    hints:
+      - "${f/a/b} thay chỗ khớp đầu tiên, ${f//a/b} thay tất cả."
+  - id: chu-thuong
+    task: "Trong thư mục may-quet, đổi mọi tên tệp thành chữ thường, kể cả đuôi."
+    hints:
+      - "${f,,} là giá trị của f viết thường."
+      - "Lặp qua mọi tệp trong may-quet. Tệp nào vốn đã viết thường thì mv báo lỗi và bỏ qua, không hại gì."
+  - id: them-so-0
+    task: >-
+      Các tệp trong sach tên là chuong-1.txt tới chuong-<<so>>.txt nên ls xếp chuong-10 trước chuong-2. Đổi tên để số chương luôn có
+      ba chữ số, ví dụ chuong-1.txt thành chuong-001.txt.
+    hints:
+      - "Cắt lấy con số: bỏ chuong- ở đầu bằng ${…#…}, rồi bỏ .txt ở cuối bằng ${…%…}."
+      - "printf '%03d' 7 in ra 007. $(…) lấy kết quả đó vào tên mới."
+  - id: khong-de
+    task: >-
+      Trong tron, đổi đuôi .JPG thành .jpg. Nếu tên mới đã có tệp khác dùng thì để yên tệp .JPG đó. Không ảnh nào được mất.
+    hints:
+      - "mv mặc định đè lên tệp trùng tên mà không hỏi. Tìm trong mv --help tuỳ chọn cấm đè."
+  - id: nhieu-tang
+    task: >-
+      Đổi đuôi .htm thành .html cho mọi tệp ở mọi tầng trong thư mục trang-web. Có thư mục và tệp chứa dấu cách trong tên.
+    hints:
+      - "shopt -s globstar cho phép viết trang-web/**/*.htm để khớp mọi tầng."
+      - "Cách khác: find … -exec bash -c 'mv \"$1\" \"${1%.htm}.html\"' _ {} \\;"
