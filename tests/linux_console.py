@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PROMPT = linuxkit.PROMPT
 ESCAPES = re.compile(r"\x1b\][^\x07]*\x07|\x1b\[[?0-9;]*[a-zA-Z]|\x1b[()][A-Z0-9]")
 LS_TIME = re.compile(r"\b[A-Z][a-z]{2} [ \d]\d \d\d:\d\d\b")
+ASYNC = re.compile(r"&\s*$|\bp?kill\b")
 BLOCK = re.compile(r"^```console\n(.*?)^```$", re.M | re.S)
 
 
@@ -87,6 +88,8 @@ def run_steps(commands: list[str]) -> list[str]:
                 screen = term.until()
                 shown = screen.rpartition(PROMPT.decode())[0].rpartition("\x1b[?2004l\r")[2].replace("\r\n", "\n").replace("\r", "")
                 outputs.append(ESCAPES.sub("", shown))
+                if ASYNC.search(command):
+                    time.sleep(0.3)
         finally:
             term.close()
     return outputs
