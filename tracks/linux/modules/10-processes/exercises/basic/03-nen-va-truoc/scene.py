@@ -1,3 +1,4 @@
+import re
 import time
 
 from linuxkit import Miss
@@ -99,7 +100,7 @@ def check_song_tiep(room, facts, shell):
         raise Miss("dem-gio đang bị tạm dừng.")
     ignores = int(_status(room, pid, "SigIgn") or "0", 16) & 1
     group, terminal = room.run('ps -o pgid=,tty= -p "$1"', str(pid)).split()
-    disowned = "disown -h" in shell.history or int(group) not in shell.jobs
+    disowned = re.search(r"disown\s+-\w*h", shell.history.rpartition("dem-gio")[2]) or int(group) not in shell.jobs
     if not ignores and terminal != "?" and not disowned:
         raise Miss("dem-gio đang chạy, nhưng sẽ bị dừng khi terminal đóng.")
     if room.run('readlink "/proc/$1/fd/1" || true', str(pid), user="hoc").strip() != "/home/hoc/dem-gio.log":
@@ -120,7 +121,7 @@ def check_cho_het(room, facts, shell):
         raise Miss(f"ve-tranh {missing[0]} chưa chạy xong lần nào.")
     last = [(float(marks[f"{number}.dau"]), float(marks[f"{number}.cuoi"])) for number in "123"]
     if max(start for start, _ in last) > min(end for _, end in last):
-        raise Miss("Ba việc chạy lần lượt chứ không đồng thời. Gõ redo để làm lại.")
+        raise Miss("Lần chạy gần nhất của ba việc không trùng thời gian với nhau. Gõ redo để làm lại.")
     if not room.exists("xong.txt"):
         raise Miss("Chưa có xong.txt.")
     if float(room.run("stat -c %.Y xong.txt")) < max(end for _, end in last):

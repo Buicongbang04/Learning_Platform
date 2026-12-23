@@ -22,4 +22,4 @@ cho-het:
   type: ["ve-tranh 1 & ve-tranh 2 & ve-tranh 3 & wait; touch xong.txt"]
   note: "wait PID chờ riêng một việc và trả về exit code của nó."
   also: [["ve-tranh 1 &", "ve-tranh 2 &", "ve-tranh 3 &", "wait", "touch xong.txt"], ["for i in 1 2 3; do ve-tranh $i & done; wait; echo xong > xong.txt"], ["printf '%s\\n' 1 2 3 | xargs -P3 -n1 ve-tranh && touch xong.txt"]]
-  wrong: [["ve-tranh 1 & ve-tranh 2 & ve-tranh 3 & touch xong.txt", "sleep 17"], ["ve-tranh 1 & ve-tranh 2 & ve-tranh 3 & wait %1; touch xong.txt", "wait"], ["ve-tranh 1 & ve-tranh 2 & ve-tranh 3 & sleep 15; touch xong.txt", "wait"], ["ve-tranh 1 & ve-tranh 2 & wait; ve-tranh 3; touch xong.txt"]]
+  wrong: [["ve-tranh 1 & ve-tranh 2 & ve-tranh 3 & touch xong.txt", "sleep 17"], ["ve-tranh 1 & ve-tranh 2 & ve-tranh 3 & wait %1; touch xong.txt", "wait"], ["ve-tranh 1 & ve-tranh 2 & ve-tranh 3 & sleep 15; touch xong.txt", "wait"], ["ve-tranh 2 & ve-tranh 3 & wait; ve-tranh 1; touch xong.txt"]]

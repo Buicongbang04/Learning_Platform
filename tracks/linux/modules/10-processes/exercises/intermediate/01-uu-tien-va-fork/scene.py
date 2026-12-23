@@ -68,6 +68,8 @@ def check_ha_uu_tien(room, facts, shell):
         if _nice(room, pid) != 10:
             again = " User thường không giảm lại được, gõ redo để làm lại." if _nice(room, pid) > 10 else ""
             raise Miss(f"Tiến trình {pid} đang có độ nice {_nice(room, pid)}.{again}")
+    if not _alive(room, facts["_khac"]):
+        raise Miss("tho-quet không thuộc quet-kho đã bị dừng. Gõ redo để làm lại.")
     if _nice(room, facts["_khac"]) != 0:
         raise Miss("tho-quet không thuộc quet-kho cũng bị đổi độ nice. Gõ redo để làm lại.")
 

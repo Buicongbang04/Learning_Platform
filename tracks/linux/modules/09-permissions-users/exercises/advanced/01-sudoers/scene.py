@@ -36,7 +36,8 @@ def _rights(room, name):
     found = set()
     for rule in re.split(r"\n    \(", listing)[1:]:
         who, _, commands = " ".join(rule.split()).partition(") ")
-        found |= {(who, re.sub(r"^(?:[A-Z_]+: ?)*(?:sha\d+:\S+ )?", "", command)) for command in commands.split(", ")}
+        who = who.partition(" : ")[0].replace("#0", "root")
+        found |= {(who, re.sub(r"^(?:[A-Z_]+: ?)*(?:sha\d+:\S+ )?", "", command).removesuffix(' ""')) for command in commands.split(", ")}
     return found
 
 
@@ -50,7 +51,7 @@ def _only(room, name, *command, runas="root"):
         raise Miss(f"Lệnh chạy được nhưng không phải với quyền của {runas}.")
 
 
-def _nothing_else(room, name, commands, runas=("root", "ALL", "ALL : ALL")):
+def _nothing_else(room, name, commands, runas=("root", "ALL")):
     extra = sorted(f"({who}) {command}" for who, command in _rights(room, name) if command not in commands or who not in runas)
     if extra:
         raise Miss(f"{name} còn được cấp quyền: {extra[0]}")
@@ -145,6 +146,7 @@ def check_thu_hoi(room, facts, shell):
         raise Miss(f"User {facts['ten']} đã bị xoá. Gõ redo để làm lại.")
     if _sudo(room, facts["khac"], "/usr/local/bin/sao-luu")[0]:
         raise Miss(f"{facts['khac']} không còn chạy được /usr/local/bin/sao-luu.")
+    _nothing_else(room, facts["khac"], {"/usr/local/bin/sao-luu"})
     out = room.run('sudo -l -U "$1" 2>&1 || true', facts["ten"])
     if "not allowed" not in out:
         rules = [line.strip() for line in out.splitlines() if line.startswith("    (")]
