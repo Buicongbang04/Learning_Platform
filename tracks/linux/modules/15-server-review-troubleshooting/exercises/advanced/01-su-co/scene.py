@@ -155,8 +155,8 @@ def check_dia_day_lai(room, facts, shell):
         raise Miss(f"Chỗ trống đang mất dần: {(used() - before) // 1024} MB trong bốn giây. Vài phút nữa lại đầy.")
     if _show(room, "theo-doi", "ActiveState") != "active":
         raise Miss("Dịch vụ theo-doi không chạy. Công ty vẫn cần nó, chỉ không cần nó ghi quá nhiều.")
-    room.run("systemctl restart theo-doi")
     before = used()
+    room.run("systemctl restart theo-doi")
     time.sleep(3)
     if used() - before > 2048:
         raise Miss("Khởi động lại theo-doi thì nó lại ghi ồ ạt như cũ.")
@@ -183,12 +183,13 @@ def setup_sau_khoi_dong(room, rng):
 def check_sau_khoi_dong(room, facts, shell):
     if _sh(room, "cat /var/lib/ban-sach/don-hang.db") != "đơn 1":
         raise Miss("/var/lib/ban-sach không có dữ liệu cũ: ứng dụng đang nhìn vào một thư mục trống.")
+    active = [name for name in ("kho-hang", "ung-dung", "cua-truoc") if _show(room, name, "ActiveState") in ("active", "activating")]
     room.run("systemctl stop ung-dung cua-truoc kho-hang; sleep 0.3; umount -l /var/lib/ban-sach; systemctl daemon-reload; mount -a 2> /dev/null; u=$(systemd-escape -p --suffix=mount /var/lib/ban-sach); [ \"$(systemctl is-enabled $u 2> /dev/null)\" != enabled ] || systemctl start $u || true")
     kept = _sh(room, "cat /var/lib/ban-sach/don-hang.db 2> /dev/null") == "đơn 1"
     if not kept:
         room.run("mount -o loop /var/lib/ban-sach.img /var/lib/ban-sach")
     started = [name for name in ("kho-hang", "ung-dung", "cua-truoc") if _show(room, name, "UnitFileState") == "enabled"]
-    room.run("systemctl start kho-hang ung-dung cua-truoc || true")
+    room.run('[ $# = 0 ] || systemctl start "$@" || true', *active)
     if not kept:
         raise Miss("Thử làm như lúc khởi động thì /var/lib/ban-sach không được gắn lại.")
     if len(started) < 3:

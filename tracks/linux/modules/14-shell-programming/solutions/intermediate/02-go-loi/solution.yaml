@@ -15,7 +15,7 @@ dung-khi-hong:
   type: ["cat don-tam.sh", "sed -i 's/^cd \"$1\"$/cd \"${1:?thiếu thư mục}\" || exit 1/' don-tam.sh", "./don-tam.sh khong-co; echo $?; ls *.tmp"]
   note: "cd \"\" không báo lỗi và đứng yên tại chỗ. Vì vậy còn phải chặn cả trường hợp quên tham số."
   also: [["cat > don-tam.sh << 'HET'\n#!/bin/bash\n[ -d \"$1\" ] || { echo \"Không có thư mục: $1\" >&2; exit 1; }\nrm -f -- \"$1\"/*.tmp\necho \"đã dọn\"\nHET"], ["sed -i '1a set -eu' don-tam.sh"]]
-  wrong: [["sed -i '1a set -e' don-tam.sh"], ["sed -i 's/^cd \"$1\"$/cd \"$1\" || echo \"không vào được\" >\\&2/' don-tam.sh"]]
+  wrong: [["sed -i '1a [ -n \"$1\" ] || exit 0' don-tam.sh; sed -i 's/^cd \"$1\"$/cd \"$1\" || exit 1/' don-tam.sh"], ["sed -i '1a set -e' don-tam.sh"], ["sed -i 's/^cd \"$1\"$/cd \"$1\" || echo \"không vào được\" >\\&2/' don-tam.sh"]]
 loi-trong-pipe:
   type: ["cat > sao-ke.sh << 'HET'\n#!/bin/bash\nset -o pipefail\ncd ~ || exit 1\ntrap 'rm -f sao-ke.gz.moi' EXIT\nxuat-don | gzip > sao-ke.gz.moi || exit 1\nmv sao-ke.gz.moi sao-ke.gz\necho \"xong\"\nHET", "./sao-ke.sh; zcat sao-ke.gz"]
   note: "mv trong cùng một ổ đĩa đổi tên trong một nháy: người khác luôn thấy hoặc bản cũ trọn vẹn, hoặc bản mới trọn vẹn."

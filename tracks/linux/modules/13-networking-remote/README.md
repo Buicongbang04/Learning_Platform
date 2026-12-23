@@ -24,12 +24,27 @@ Sau module này bạn làm được:
 
 ## 1. Địa chỉ và đường đi
 
+### Các tầng
+
+Bộ giao thức TCP/IP chia việc gửi dữ liệu thành bốn tầng. Mỗi tầng chỉ lo việc của mình và gói dữ liệu của tầng trên vào bên trong. Tìm lỗi mạng là đi từ dưới lên:
+
+| Tầng | Lo việc | Địa chỉ | Xem bằng |
+| --- | --- | --- | --- |
+| Ứng dụng: HTTP, SSH, DNS | Nội dung | Tên máy, URL | `curl`, `dig` |
+| Vận chuyển: TCP, UDP | Tới đúng chương trình | Cổng | `ss`, `nc` |
+| Mạng: IP, ICMP | Tới đúng máy, qua nhiều mạng | IP | `ip route`, `ping`, `traceroute` |
+| Liên kết: Ethernet, Wi-Fi | Tới máy kế bên | MAC | `ip link`, `ip neigh` |
+
+**TCP** mở kết nối trước, đánh số từng phần, gửi lại phần mất: web, SSH, cơ sở dữ liệu. **UDP** gửi đi rồi thôi, không báo mất: DNS, DHCP, gọi video. Vì vậy thử cổng UDP bằng `nc -zu` không chắc chắn: im lặng có thể là mở, cũng có thể là bị chặn.
+
 ### Địa chỉ
 
 Một **card mạng** (interface) có hai loại địa chỉ:
 
 - **MAC** (`52:54:00:ab:…`) gắn với card, chỉ dùng trong cùng một mạng.
 - **IP** (`10.20.0.5`) do người đặt, dùng để đi khắp nơi.
+
+**ARP** hỏi cả mạng "ai giữ IP này?" để lấy MAC, và `ip neigh` là bảng ghi lại. Chiều ngược lại, từ MAC xin IP, ngày trước là RARP, nay là DHCP.
 
 ```console
 $ ip -br addr
@@ -190,7 +205,7 @@ $ curl -s -o /dev/null -w '%{http_code}\n' http://kho:8000
 | `Connection refused` | Tới được máy, không ai nghe ở cổng đó |
 | `timed out` | Gói bị bỏ: tường lửa, hoặc không có máy nào ở đó |
 
-Các cờ của `ss`: `t` TCP, `u` UDP, `l` đang nghe, `n` in số, `p` chương trình nào (cần `sudo`).
+Các cờ của `ss`: `t` TCP, `u` UDP, `l` đang nghe, `n` in số, `p` chương trình nào (cần `sudo`). Tài liệu cũ dùng `netstat -tlnp`: cùng các cờ đó, nay `ss` thay thế.
 
 ## 3. SSH
 
@@ -299,7 +314,7 @@ set -g history-limit 50000
 
 ## 5. Tường lửa
 
-nftables xét mỗi gói tin theo các luật trong một **chain**, từ trên xuống, dừng ở `accept`, `drop` hoặc `reject` đầu tiên khớp. Không luật nào khớp thì theo `policy`.
+Trong kernel, phần lọc gói tên là **Netfilter**; `nft` là lệnh để nạp luật cho nó. nftables xét mỗi gói tin theo các luật trong một **chain**, từ trên xuống, dừng ở `accept`, `drop` hoặc `reject` đầu tiên khớp. Không luật nào khớp thì theo `policy`.
 
 ```console
 $ sudo nft add table inet loc

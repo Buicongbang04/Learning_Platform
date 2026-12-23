@@ -7,8 +7,8 @@ hằng ngày cần mà roadmap thiếu: phím tắt, `find` và `xargs`, `jq`, t
 Bạn không cần biết gì trước về Linux. Máy cần có Docker, từ 4 GB RAM và 5 GB đĩa trống. Mọi bài chạy trên máy bạn, không
 cần cloud.
 
-Từ module 11, phòng tập là một **máy ảo** nhỏ để bạn làm việc với dịch vụ, đĩa và boot. Phần này cần thêm máy chạy Linux có KVM và QEMU
-(`uv run python -m linuxkit doctor` cho biết đã đủ chưa), dựng một lần bằng `uv run python -m linuxkit prepare --vm` (cần khoảng 2,5 GB RAM và 4 GB đĩa còn trống). Mỗi lần mở phòng cần khoảng 1,5 GB RAM và 1,5 GB đĩa còn trống. Máy không có KVM thì các module khác vẫn học bình thường.
+Ở module 11–13, 15, 16 và các buổi capstone M03, M04, M06, phòng tập là một **máy ảo** nhỏ để bạn làm việc với dịch vụ, đĩa và boot. Phần này cần thêm máy chạy Linux có KVM và QEMU
+(`uv run python -m linuxkit doctor` cho biết đã đủ chưa), dựng một lần bằng `uv run python -m linuxkit prepare --vm` (cần khoảng 2,5 GB RAM và 4 GB đĩa còn trống). Mỗi lần mở phòng cần khoảng 1,5 GB RAM và 1,5 GB đĩa còn trống. Máy không có KVM thì các phần khác, kể cả module 14 và M05, vẫn học bình thường.
 
 ## Học thế nào
 

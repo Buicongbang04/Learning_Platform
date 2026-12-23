@@ -169,6 +169,8 @@ def check_dung_khi_hong(room, facts, shell):
     code, out, err = _call(room, "don-tam.sh", where="/tmp/thu")
     if not room.exists("/tmp/thu/cua-toi.tmp"):
         raise Miss("Quên đưa tham số, script lại xoá tệp .tmp ở nơi đang đứng.")
+    if code == 0 or "đã dọn" in out or not err.strip():
+        raise Miss(f"Quên đưa tham số: script thoát với mã {code}, in ra {out.strip()!r}, luồng lỗi {err.strip()[:80]!r}.")
     _expect(room, "don-tam.sh", ["rác cũ"], "đã dọn", where="/tmp/thu")
     if room.run("ls -A '/tmp/thu/rác cũ'").split() != ["giu.txt"]:
         raise Miss("Với thư mục có thật, script không còn dọn đúng: phải xoá mọi .tmp và chỉ .tmp.")

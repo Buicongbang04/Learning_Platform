@@ -221,6 +221,8 @@ def _page_ok(room):
         return False
     if any(_show(room, name, "User") != "bansach" for name in ("ung-dung", "kho-hang")):
         return False
+    if _page(room, 4) != "san sang sach":
+        return False
     room.run("systemctl reset-failed cua-truoc ung-dung kho-hang; systemctl restart ung-dung kho-hang || true")
     return _page(room, 4) == "san sang sach"
 

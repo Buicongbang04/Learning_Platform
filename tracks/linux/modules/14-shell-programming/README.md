@@ -42,6 +42,25 @@ if [ $# -lt 1 ]; then
 fi
 ```
 
+**Giá trị viết thẳng (literal).** Trong Bash mọi giá trị viết ra đều là chuỗi, chỉ khác ở cách đọc:
+
+| Viết | Được |
+| --- | --- |
+| `'$x \n'` | Đúng từng ký tự |
+| `"$x \n"` | Thay `$x`; `\n` vẫn là hai ký tự |
+| `$'a\tb\n'` | `\t`, `\n` thành tab và xuống dòng thật |
+| `42` trong `$(( ))` | Số thập phân |
+| `010`, `0x1f` trong `$(( ))` | Hệ 8 (là 8), hệ 16 (là 31) |
+
+Số có 0 ở đầu là cái bẫy khi tính ngày tháng: `$((08 + 1))` báo lỗi. Viết `$((10#08 + 1))`.
+
+```console
+$ printf '%s|' '$HOME' $'a\tb'; echo
+$HOME|a	b|
+$ echo $((010 + 1)) $((0x1f)) $((10#08 + 1))
+9 31 9
+```
+
 **Biến đổi giá trị** ngay trong `${ }`:
 
 ```console

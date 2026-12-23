@@ -49,9 +49,9 @@ def check_missions(folder: Path, answers: Path, hints: tuple[int, int]) -> list[
     solutions = yaml.safe_load(needed[2].read_text(encoding="utf-8"))
     functions = {node.name for node in ast.parse(needed[1].read_text(encoding="utf-8")).body if isinstance(node, ast.FunctionDef)}
     errors = [] if data.get("title") else [f"{folder}: thiếu title"]
-    exam = folder.name == "m06"
-    if len(missions) != 1 if exam else not 5 <= len(missions) <= 8:
-        errors.append(f"{folder}: có {len(missions)} nhiệm vụ, cần {'1' if exam else '5–8'}")
+    low, high = (1, 1) if folder.name == linuxkit.EXAM else (5, 8)
+    if not low <= len(missions) <= high:
+        errors.append(f"{folder}: có {len(missions)} nhiệm vụ, cần {low}–{high}")
     if len(set(ids)) != len(ids):
         errors.append(f"{folder}: id nhiệm vụ bị trùng")
     if set(solutions) != set(ids):
@@ -246,6 +246,12 @@ def test_wrong_number_of_missions(ex_dir, count):
     data["missions"] = (data["missions"] * 2)[:count]
     (ex_dir / "missions.yaml").write_text(yaml.safe_dump(data))
     assert any(f"{count} nhiệm vụ, cần 5–8" in error for error in check_linux_exercise(ex_dir))
+
+
+def test_exam_has_exactly_one_mission(ex_dir):
+    answers = ex_dir.parents[2] / "solutions" / "basic" / ex_dir.name
+    folder = ex_dir.rename(ex_dir.parent / linuxkit.EXAM)
+    assert any("cần 1–1" in error for error in check_missions(folder, answers, (0, 9)))
 
 
 @pytest.mark.parametrize("file", ["missions.yaml", "scene.py"])

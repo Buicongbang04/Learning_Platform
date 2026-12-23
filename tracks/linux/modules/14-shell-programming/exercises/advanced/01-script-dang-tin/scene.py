@@ -84,7 +84,7 @@ def check_song_song(room, facts, shell):
             raise Miss(f"Có lúc {most} lệnh gui chạy cùng lúc.")
         if took > 4:
             raise Miss(f"Mất {took:.1f} giây: gần như chạy lần lượt.")
-        if sorted(out.split()) != sorted(broken):
+        if sorted(line for line in out.split("\n") if line) != sorted(broken):
             raise Miss(f"Các đơn hỏng là {sorted(broken)}, script in ra {out.strip()[:150]!r}.")
         if code != bool(broken):
             raise Miss(f"Có {len(broken)} đơn hỏng, script thoát với mã {code}.")
