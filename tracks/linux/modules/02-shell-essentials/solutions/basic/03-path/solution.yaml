@@ -26,5 +26,5 @@ cat-gia:
 thu-muc-rieng:
   type: ["mkdir -p ~/bin", "cp don-nha.sh ~/bin/don-nha", "chmod +x ~/bin/don-nha", "PATH=~/bin:$PATH", "don-nha"]
   note: "~/bin là chỗ quen thuộc cho script riêng. Trên Debian, .profile tự thêm nó vào PATH ở lần đăng nhập sau nếu thư mục có sẵn."
-  also: [["install -D don-nha.sh ~/bin/don-nha", "PATH+=:$HOME/bin"]]
+  also: [["install -D don-nha.sh ~/bin/don-nha", "PATH+=:$HOME/bin"], ["mkdir bin", "chmod +x don-nha.sh", "ln -s ~/don-nha.sh bin/don-nha", "PATH=$PATH:~/bin"]]
   wrong: [["mkdir bin", "cp don-nha.sh bin/don-nha", "PATH=~/bin:$PATH"], ["mkdir bin", "cp don-nha.sh bin/don-nha", "chmod +x bin/don-nha"]]

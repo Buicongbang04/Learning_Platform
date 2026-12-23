@@ -213,7 +213,8 @@ $ id
 uid=1000(hoc) gid=1000(hoc) groups=1000(hoc)
 ```
 
-Trong container, kernel là của máy thật còn bản phân phối là của container. Vì vậy `uname -r` ở phòng tập ra kernel của máy bạn.
+Trong container, kernel là của máy thật còn bản phân phối là của container. Vì vậy `uname -r` ở phòng tập ra kernel của máy bạn. Nếu bạn dùng
+macOS hay Windows thì đó là kernel của máy ảo Linux mà Docker chạy ngầm.
 
 ## 6. Cách luyện để nhớ lâu
 

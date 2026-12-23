@@ -26,7 +26,7 @@ missions:
       không còn lỗi, và ll-moi dùng được. Thử bằng cách gõ bash.
     hints:
       - "Thông báo lỗi có số dòng. bash -n ~/.bashrc kiểm cú pháp mà không chạy."
-      - "nano +SỐ ~/.bashrc mở ngay tại dòng đó. Lưu bằng Ctrl-O, thoát bằng Ctrl-X. Mỗi if cần một fi."
+      - "nano +SỐ ~/.bashrc mở ngay tại dòng đó. Lưu bằng Ctrl-O, thoát bằng Ctrl-X. Mỗi if đóng bằng fi, mỗi for … do đóng bằng done."
   - id: chi-khi-dang-nhap
     task: >-
       Thêm dòng in ra màn hình chữ <<chao>> chỉ một lần khi bạn đăng nhập, không in khi mở shell con bằng lệnh bash.

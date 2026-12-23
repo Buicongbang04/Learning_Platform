@@ -9,7 +9,7 @@ missions:
     task: "Bạn cần một lệnh để <<viec>> nhưng quên tên. Tìm tên lệnh đó và ghi vào tra-loi.txt."
     hints:
       - "apropos tìm trong dòng mô tả của mọi trang man."
-      - "Thử apropos kèm từ khoá: <<tu_khoa>>."
+      - "Thử apropos '<<tu_khoa>>'."
   - id: chuong-nao
     task: >-
       Tên <<ten>> có trang man ở nhiều chương. Ghi số của chương nói về <<gi>> vào tra-loi.txt (chỉ con số).

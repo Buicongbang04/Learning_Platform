@@ -6,14 +6,14 @@ missions:
       - "Shell chỉ tìm tên lệnh trong các thư mục của PATH, không tìm ở chỗ đang đứng."
       - "Tên có dấu / thì shell coi là đường dẫn và chạy thẳng tệp đó."
   - id: them-vao-path
-    task: "Làm cho gõ <<lenh>> ở bất kỳ thư mục nào trong shell này cũng chạy được chương trình trong ung-dung/bin."
+    task: "Sửa PATH để gõ <<lenh>> ở bất kỳ thư mục nào trong shell này cũng chạy được chương trình trong ung-dung/bin."
     hints:
       - "PATH là danh sách thư mục, ngăn bằng dấu hai chấm. Hãy echo nó ra xem."
       - "Giữ các thư mục cũ bằng cách viết lại $PATH trong giá trị mới. Dùng đường dẫn tuyệt đối."
   - id: hai-ban
     task: >-
-      Trên máy có hai chương trình cùng tên phien-ban, ở /usr/local/bin và /opt/moi/bin. Trong shell này, làm cho gõ phien-ban chạy
-      bản ở /opt/moi/bin. Đừng sửa hay xoá tệp nào.
+      Trên máy có hai chương trình cùng tên phien-ban, ở /usr/local/bin và /opt/moi/bin. Sửa PATH của shell này để gõ phien-ban thì
+      chạy bản ở /opt/moi/bin. Đừng sửa hay xoá tệp nào.
     hints:
       - "Shell tìm từ trái sang phải trong PATH và dừng ở chỗ đầu tiên có tên đó. type -a liệt kê mọi bản."
   - id: path-hong
@@ -24,8 +24,8 @@ missions:
       - "Các lệnh hệ thống nằm ở /usr/local/bin, /usr/bin và /bin."
   - id: cat-gia
     task: >-
-      Gõ date ra kết quả vô lý. Tìm xem shell đang chạy tệp nào khi bạn gõ date, rồi ghi đường dẫn đầy đủ của tệp đó vào tra-loi.txt.
-      Chạy source moi-truong.sh trước khi bắt đầu.
+      Chạy source moi-truong.sh, rồi gõ date: kết quả vô lý. Tìm xem shell đang chạy tệp nào khi bạn gõ date, rồi ghi đường dẫn đầy đủ của tệp
+      đó vào tra-loi.txt.
     hints:
       - "type date cho biết tệp thật sự được chạy."
   - id: thu-muc-rieng

@@ -1,7 +1,7 @@
 giu-lai-bien:
   type: ["echo 'export EDITOR=<<gia_tri>>' >> ~/.bashrc", "tail -3 ~/.bashrc"]
   note: "Hai dấu >> thêm vào cuối. Terminal đang mở chưa đổi; mở cái mới hoặc source ~/.bashrc."
-  also: [["printf '\\nEDITOR=<<gia_tri>>\\nexport EDITOR\\n' >> .bashrc"]]
+  also: [["sed -i '20i export EDITOR=<<gia_tri>>' ~/.bashrc"], ["printf '\\nEDITOR=<<gia_tri>>\\nexport EDITOR\\n' >> .bashrc"]]
   wrong: [["export EDITOR=<<gia_tri>>"], ["echo 'EDITOR=<<gia_tri>>' >> ~/.bashrc"], ["echo 'export EDITOR=<<gia_tri>>' > ~/.bashrc"]]
 nap-lai:
   type: ["source ~/.bashrc"]
@@ -22,4 +22,4 @@ chi-khi-dang-nhap:
   type: ["echo \"echo '<<chao>>'\" >> ~/.profile", "bash -lc exit", "bash -c exit"]
   note: "Debian không tạo sẵn ~/.bash_profile. Nếu bạn tạo nó, Bash đọc nó và bỏ qua ~/.profile."
   also: [["echo 'shopt -q login_shell && echo \"<<chao>>\"' >> ~/.bashrc"], ["printf '. ~/.profile\\necho \"<<chao>>\"\\n' > ~/.bash_profile"]]
-  wrong: [["echo \"echo '<<chao>>'\" >> ~/.bashrc"], ["echo '<<chao>>'"]]
+  wrong: [["echo \"echo '<<chao>>'\" >> ~/.bashrc"], ["echo '<<chao>>'"], ["echo \"echo '<<chao>>'\" > ~/.profile"], ["echo \"echo '<<chao>>'\" > ~/.bash_profile"]]

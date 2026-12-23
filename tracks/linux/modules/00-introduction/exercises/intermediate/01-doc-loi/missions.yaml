@@ -3,9 +3,9 @@ missions:
   - id: go-sai-ten
     task: >-
       Tệp lenh.txt chứa một dòng lệnh đồng nghiệp gửi, nhưng gõ vào thì báo lỗi. Chạy thử, đọc lỗi, sửa cho đúng rồi chạy
-      để có tệp <<dich>>.
+      để có <<dich>>.
     hints:
-      - "command not found nghĩa là shell không có lệnh tên đó, thường vì gõ sai chính tả."
+      - "command not found nghĩa là shell không có lệnh tên đó, thường vì gõ sai chính tả. mkdir tạo thư mục, touch tạo tệp trống."
       - "Phím mũi tên lên gọi lại dòng vừa gõ để sửa, khỏi gõ lại từ đầu."
   - id: khong-co-tep
     task: >-

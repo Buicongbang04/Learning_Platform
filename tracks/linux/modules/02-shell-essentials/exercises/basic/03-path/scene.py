@@ -9,8 +9,7 @@ echo "Đã ghi ~/ket-qua.txt"
 def _finds(room, shell, name):
     """Đường dẫn mà shell của người học sẽ chạy khi gõ `name`, hoặc rỗng."""
     script = 'cd "$1"; PATH=$2; hash -r; type -P -- "$3"'
-    found = room.run(script, "/", shell.vars.get("PATH", ""), name, user="hoc", check=False).strip()
-    return room.run('readlink -f -- "$1"', found).strip() if found else ""
+    return room.run(script, "/", shell.vars.get("PATH", ""), name, user="hoc", check=False).strip()
 
 
 def _no_shadow(shell, name):

@@ -1135,8 +1135,9 @@ modules/<id>/solutions/<level>/<NN-slug>/
 - `scene.py`: với id `cay-du-an` cần `setup_cay_du_an(room, rng) -> dict` và `check_cay_du_an(room, facts, shell)`. Mọi thứ ngẫu nhiên lấy từ `rng`.
   Chưa đạt thì `raise Miss("...")`, nói **sai ở đâu** và không nói cách sửa. Phần chấm chỉ đọc, không đổi phòng.
   Chấm trạng thái và kết quả, không so câu lệnh người học gõ.
-- Dùng `room.put`, `room.read`, `room.exists`, `room.run`, `linuxkit.tree`, `linuxkit.expect_text`. Đường dẫn truyền làm tham số của `room.run`, không ghép vào script.
-- `shell` là trạng thái Bash lúc gõ `check`: `cwd`, `env`, `vars`, `aliases`, `functions`.
+- Dùng `room.put`, `room.read`, `room.exists`, `room.run`, `linuxkit.tree`, `linuxkit.expect_text`, `linuxkit.expect_kept`, `linuxkit.fresh_shell`. Đường dẫn truyền làm tham số của `room.run`, không ghép vào script.
+- `shell` là trạng thái Bash lúc gõ `check`: `cwd`, `env`, `vars`, `aliases`, `functions`, `history` (100 lệnh gần nhất; sáu lệnh của
+  phòng tập không vào lịch sử, nên `!!` luôn là lệnh thật cuối cùng).
 - `solution.yaml`: mỗi id có `type` (danh sách dòng gõ) và `note`. Phím thô viết `{raw: "\x12", show: "Ctrl-R"}`.
 - Kiểm bộ bài: `SOLUTION=1 uv run pytest <thư mục bài> -q`. Với 3 seed, mỗi nhiệm vụ phải trượt khi chưa làm gì và đạt khi gõ lời giải mẫu.
 - `solution.yaml` còn có `also` (danh sách các cách giải khác, phải đạt) và `wrong` (các cách sai hay gặp, phải trượt), mỗi cách là một danh

@@ -90,6 +90,7 @@ def test_request_carries_shell_state(room):
     assert shell.vars["Y"] == "2" and shell.vars["X"] == "hai dòng\nok"
     assert shell.aliases["gg"] == "ls -l"
     assert "chao" in shell.functions
+    assert "cd lien-ket" in shell.history and "check" not in shell.history
     assert not [name for name in {*shell.vars, *shell.functions} if name.startswith("__lab")]
 
 
@@ -409,6 +410,13 @@ def test_tree(room):
     assert linuxkit.tree(room, "khong-co") == {}
 
 
+def test_expect_kept(room):
+    room.put({"a": "1\nmoi\n2\n3\n", "b": "2\n1\n3\n"})
+    linuxkit.expect_kept(room, "a", "1\n2\n3\n")
+    with pytest.raises(linuxkit.Miss, match="'2'"):
+        linuxkit.expect_kept(room, "b", "1\n2\n3\n")
+
+
 def test_fresh_shell_reads_startup_files(room):
     room.run("echo 'echo ồn ào; alias xin=\"echo chao\"; export A=1' >> .bashrc; echo 'export B=2' >> .profile", user="hoc")
     assert linuxkit.fresh_shell(room, "alias xin; echo $A-$B-$HOME") == "alias xin='echo chao'\n1--/home/hoc\n"
@@ -577,6 +585,13 @@ def test_review_when_everything_is_done(lab, capsys):
         results.record("90/basic/01", "tao", "clean", 5, today=DAY + timedelta(days=days))
     assert linuxkit.main(["review"]) == 0
     assert "đã ôn xong" in capsys.readouterr().out
+
+
+def test_lab_commands_stay_out_of_history(game):
+    g = game()
+    g.do("echo mot-hai")
+    g.do("check")
+    assert g.do("!!").count("mot-hai") >= 2
 
 
 def test_clean_shell_ignores_broken_startup_files(room):

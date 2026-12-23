@@ -1,4 +1,4 @@
-from linuxkit import Miss, fresh_shell
+from linuxkit import Miss, expect_kept, fresh_shell
 
 TOOL = "#!/bin/bash\necho {name} chạy tốt\n"
 REPORT = """#!/bin/bash
@@ -12,8 +12,11 @@ esac
 """
 
 
-def _append(room, text, path=".bashrc"):
-    room.run('printf %s "$2" >> "$1"', path, text, user="hoc")
+def _append(room, text):
+    """Thêm vào cuối ~/.bashrc, trả về nội dung trước khi thêm."""
+    before = room.read(".bashrc")
+    room.run('printf %s "$1" >> .bashrc', text, user="hoc")
+    return before
 
 
 def _tool(room, rng, folder):
@@ -45,11 +48,12 @@ def setup_lenh_bi_thay(room, rng):
             ".cau-hinh.d/30-khac.sh": "HISTSIZE=5000\n",
         }
     )
-    _append(room, '\nunalias ls 2>/dev/null\nfor f in ~/.cau-hinh.d/*.sh; do . "$f"; done\n')
-    return {"lenh": command}
+    before = _append(room, '\nunalias ls 2>/dev/null\nfor f in ~/.cau-hinh.d/*.sh; do . "$f"; done\n')
+    return {"lenh": command, "_bashrc": before}
 
 
 def check_lenh_bi_thay(room, facts, shell):
+    expect_kept(room, ".bashrc", facts["_bashrc"])
     kind = _ask(room, f"type -t {facts['lenh']}")
     value = _ask(room, f"alias {facts['lenh']} 2>/dev/null")
     if kind == "function" or (kind == "alias" and "color" not in value):
@@ -62,35 +66,38 @@ def check_lenh_bi_thay(room, facts, shell):
 
 def setup_path_cut(room, rng):
     name = _tool(room, rng, "cong-cu")
-    _append(room, rng.choice(["\nexport PATH=~/cong-cu:/bin-cu\n", "\nPATH=~/cong-cu\nexport PATH\n", "\nexport PATH=/home/hoc/cong-cu:$PAHT\n"]))
-    return {"lenh": name}
+    before = _append(room, rng.choice(["\nexport PATH=~/cong-cu:/bin-cu\n", "\nPATH=~/cong-cu\nexport PATH\n", "\nexport PATH=/home/hoc/cong-cu:$PAHT\n"]))
+    return {"lenh": name, "_bashrc": before}
 
 
 def check_path_cut(room, facts, shell):
+    expect_kept(room, ".bashrc", facts["_bashrc"])
     for name in ("tree", "vim", "ls", facts["lenh"]):
-        if not _ask(room, f"type -P {name}"):
-            raise Miss(f"Shell mới chưa tìm ra {name}.")
+        if not _ask(room, f"cd /; type -P {name}"):
+            raise Miss(f"Shell mới chưa tìm ra {name} khi đứng ở thư mục khác.")
 
 
 def setup_thoat_ngay(room, rng):
     line = rng.choice(["exit 0", "[ -f ~/.da-cai-dat ] || exit", "exec true"])
     text = room.read(".bashrc")
     room.put({".bashrc": f"{text}\n# Kiểm tra cài đặt\n{line}\nalias xem='less -N'\n"})
-    return {}
+    return {"_bashrc": text}
 
 
 def check_thoat_ngay(room, facts, shell):
+    expect_kept(room, ".bashrc", facts["_bashrc"])
     if "less -N" not in _ask(room, "alias xem 2>/dev/null"):
         raise Miss("Shell mới mở được, nhưng không còn alias xem.")
 
 
 def setup_bien_la(room, rng):
     room.put({"/usr/local/bin/bao-cao": REPORT}, owner="root", mode=0o755)
-    _append(room, rng.choice(["\nKIEU_TIEN=VND\n", "\nexport KIEU_TIEN=vnd\n", "\nexport KIEU_TIEN='VND '\n", "\nexport KIEU_TIEN=VND\nunset KIEU_TIEN\n"]))
-    return {"_truoc": REPORT}
+    before = _append(room, rng.choice(["\nKIEU_TIEN=VND\n", "\nexport KIEU_TIEN=vnd\n", "\nexport KIEU_TIEN='VND '\n", "\nexport KIEU_TIEN=VND\nunset KIEU_TIEN\n"]))
+    return {"_truoc": REPORT, "_bashrc": before}
 
 
 def check_bien_la(room, facts, shell):
+    expect_kept(room, ".bashrc", facts["_bashrc"])
     if room.read("/usr/local/bin/bao-cao") != facts["_truoc"]:
         raise Miss("Chương trình bao-cao đã bị sửa.")
     out = _ask(room, "/usr/local/bin/bao-cao 2>&1")
@@ -108,18 +115,21 @@ def setup_don_dep_path(room, rng):
         "export PATH=$HOME/cong-cu:$PATH",
     ]
     rng.shuffle(lines)
-    _append(room, "\n" + "\n".join(lines) + "\n")
-    return {"lenh": name}
+    before = _append(room, "\n" + "\n".join(lines) + "\n")
+    return {"lenh": name, "_bashrc": before}
 
 
 def check_don_dep_path(room, facts, shell):
+    expect_kept(room, ".bashrc", facts["_bashrc"])
     script = "export PATH=/usr/local/bin:/usr/bin:/bin; timeout 5 bash -ic 'echo; echo \"$PATH\"' < /dev/null 2> /dev/null | tail -1"
     parts = room.run(script, user="hoc").strip().split(":")
     for part in parts:
-        if not room.exists(part or "/khong-co"):
+        if not part.startswith("/"):
+            raise Miss(f"PATH của shell mới có mục {part!r}, không phải đường dẫn tuyệt đối.")
+        if not room.exists(part):
             raise Miss(f"PATH của shell mới còn thư mục không tồn tại: {part!r}.")
         if parts.count(part) > 1:
             raise Miss(f"PATH của shell mới còn lặp {part}.")
     for name in ("ls", "tree", facts["lenh"]):
-        if not _ask(room, f"type -P {name}"):
+        if not _ask(room, f"cd /; type -P {name}"):
             raise Miss(f"Shell mới không tìm ra {name}.")

@@ -10,8 +10,8 @@ OPTIONS = [
 ]
 COMMANDS = [
     ("in các dòng của tệp theo thứ tự ngược, dòng cuối lên đầu", "reverse", ["tac"]),
-    ("trộn ngẫu nhiên thứ tự các dòng", "random permutations", ["shuf"]),
-    ("đánh số các dòng của tệp", "number lines", ["nl"]),
+    ("trộn ngẫu nhiên thứ tự các dòng", "random permutations", ["shuf", "sort"]),
+    ("đánh số các dòng của tệp", "number lines", ["nl", "cat"]),
     ("cắt một tệp thành nhiều tệp nhỏ", "split", ["split", "csplit"]),
     ("phân tích một số ra thừa số nguyên tố", "factor", ["factor"]),
 ]
@@ -72,14 +72,14 @@ def check_builtin_khong_co_man(room, facts, shell):
 
 
 def setup_la_gi(room, rng):
-    names = [rng.choice(["cd", "export", "umask"]), rng.choice(["vim", "tar", "sort"]), rng.choice(["ls", "grep"]), rng.choice(["echo", "pwd", "test"])]
+    names = [rng.choice(["cd", "export", "umask"]), rng.choice(["vim", "tar", "sort"]), "ls", rng.choice(["echo", "pwd", "test"])]
     rng.shuffle(names)
     lines = [f"{name} {_kind(name)}\n" for name in names]
     return {"bon": ", ".join(names), "_ten": " ".join(names), "_dung": "".join(lines)}
 
 
 def _kind(name):
-    if name in ("ls", "grep"):
+    if name == "ls":
         return "alias"
     return "file" if name in ("vim", "tar", "sort") else "builtin"
 

@@ -7,17 +7,17 @@ path-cut:
   type: ["tail -4 ~/.bashrc", "sed -i '/PATH/d' ~/.bashrc", "echo 'export PATH=\"$HOME/cong-cu:$PATH\"' >> ~/.bashrc"]
   note: "Dòng gán cũ không có $PATH (hoặc gõ sai tên biến), nên các thư mục hệ thống bị mất."
   also: [["echo 'PATH=$PATH:/usr/local/bin:/usr/bin:/bin' >> ~/.bashrc"]]
-  wrong: [["sed -i '/PATH/d' ~/.bashrc"], ["export PATH=$PATH:~/cong-cu"]]
+  wrong: [["sed -i '/PATH/d' ~/.bashrc"], ["export PATH=$PATH:~/cong-cu"], ["sed -i '/PATH/d' ~/.bashrc", "echo 'export PATH=$PATH:cong-cu' >> ~/.bashrc"]]
 thoat-ngay:
   type: ["tail -4 ~/.bashrc", "sed -i '/exit\\|exec true/d' ~/.bashrc", "bash -ic 'alias xem' 2> /dev/null"]
   note: "Khi sửa tệp khởi động trên máy thật, giữ một shell đang mở và thử bằng shell thứ hai trước khi đăng xuất."
   also: [["sed -i 's/.*exit.*/#&/; s/^exec true/#&/' ~/.bashrc"]]
-  wrong: [["cp /etc/skel/.bashrc ~/.bashrc"], ["alias xem='less -N'"]]
+  wrong: [["cp /etc/skel/.bashrc ~/.bashrc"], ["echo \"alias xem='less -N'\" > ~/.bashrc"], ["alias xem='less -N'"]]
 bien-la:
   type: ["bao-cao", "bash -ic bao-cao", "grep -n KIEU_TIEN ~/.bashrc", "sed -i '/KIEU_TIEN/d' ~/.bashrc", "echo 'export KIEU_TIEN=VND' >> ~/.bashrc"]
   note: "Bốn lỗi có thể gặp: quên export, sai chữ hoa, thừa dấu cách, bị unset sau đó. printenv KIEU_TIEN | cat -A làm lộ dấu cách thừa."
   also: [["echo 'export KIEU_TIEN=USD' >> ~/.bashrc"]]
-  wrong: [["export KIEU_TIEN=VND"], ["echo 'KIEU_TIEN = VND' >> ~/.bashrc"]]
+  wrong: [["export KIEU_TIEN=VND"], ["echo 'KIEU_TIEN = VND' >> ~/.bashrc"], ["echo 'export KIEU_TIEN=VND' > ~/.bashrc"]]
 don-dep-path:
   type: ["grep -n PATH= ~/.bashrc", "sed -i '/^export PATH=/d' ~/.bashrc", "echo 'export PATH=\"$HOME/cong-cu:$PATH\"' >> ~/.bashrc"]
   note: "Chỉ cần một dòng thêm ~/cong-cu. /usr/bin đã có sẵn từ trước."

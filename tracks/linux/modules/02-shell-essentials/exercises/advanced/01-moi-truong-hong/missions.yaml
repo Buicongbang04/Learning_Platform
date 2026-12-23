@@ -26,7 +26,7 @@ missions:
   - id: bien-la
     clean_shell: true
     task: >-
-      Chương trình bao-cao phải in tiền kiểu 1,234 nhưng lại báo lỗi. Đọc lỗi và sửa môi trường để mọi shell mở sau này chạy bao-cao thành công.
+      Mở shell mới (gõ bash) rồi chạy bao-cao: nó báo lỗi thay vì in tổng tiền. Đọc lỗi và sửa môi trường để mọi shell mở sau này chạy bao-cao thành công.
       Không sửa chương trình.
     hints:
       - "Chương trình đọc biến môi trường. Xem biến nào đang có bằng env hoặc printenv TEN."

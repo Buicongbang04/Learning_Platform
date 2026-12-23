@@ -72,6 +72,7 @@ class Shell:
     vars: dict[str, str] = field(default_factory=dict)
     aliases: dict[str, str] = field(default_factory=dict)
     functions: set[str] = field(default_factory=set)
+    history: str = ""
 
 
 def _docker(*args: str, stdin: bytes | None = None, check: bool = True) -> subprocess.CompletedProcess:
@@ -117,6 +118,8 @@ def _parse_request(line: bytes) -> tuple[str, Shell, str]:
             shell.aliases[name] = value
         elif kind == "function":
             shell.functions.add(name)
+        elif kind == "history":
+            shell.history = name
         elif kind == "end":
             reply = name
     if not re.fullmatch(r"\d+-\d+", reply):
@@ -351,6 +354,14 @@ def expect_text(room: Room, path: str, expected: str) -> None:
         raise Miss(f"{path} đủ dòng nhưng sai thứ tự.")
     number = next(i for i, (a, b) in enumerate(zip(got, want), 1) if a != b)
     raise Miss(f"Dòng {number} của {path} đang là {got[number - 1][:200]!r}, chưa đúng.")
+
+
+def expect_kept(room: Room, path: str, before: str) -> None:
+    """Mọi dòng cũ của tệp phải còn, đúng thứ tự; được thêm dòng ở bất kỳ đâu."""
+    lines = iter(room.read(path).split("\n"))
+    for old in before.rstrip("\n").split("\n"):
+        if old not in lines:
+            raise Miss(f"{path} không còn dòng có sẵn: {old.strip()!r}. Gõ redo để làm lại.")
 
 
 def tree(room: Room, path: str) -> dict[str, str]:

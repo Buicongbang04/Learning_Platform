@@ -12,5 +12,6 @@
 ## Chỗ hay sai
 
 - **Đường dẫn tương đối trong PATH.** `PATH=$PATH:ung-dung/bin` chỉ đúng khi bạn đang đứng ở thư mục nhà.
-- **`"~/bin"` trong nháy.** Dấu `~` chỉ được thay khi nằm ngoài nháy. Trong nháy hãy dùng `$HOME`.
+- **`"~/bin"` trong nháy.** Dấu `~` chỉ được thay khi nằm ngoài nháy. Bash vẫn tìm ra lệnh vì nó tự hiểu `~` khi dò `PATH`, nhưng `which`, `env` và
+  các chương trình khác thì không. Trong nháy hãy dùng `$HOME`.
 - **Thêm vào cuối khi muốn ưu tiên.** Shell dừng ở thư mục đầu tiên có tên đó.

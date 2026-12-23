@@ -11,6 +11,7 @@ __lab_state() {
   while IFS= builtin read -r __lab_name; do
     [[ $__lab_name == __lab* ]] || builtin printf '%s\0' function "$__lab_name" ""
   done < <(builtin compgen -A function)
+  builtin printf '%s\0' history "$(HISTTIMEFORMAT= builtin history 100)" ""
   for __lab_name in "${!BASH_ALIASES[@]}"; do
     builtin printf '%s\0' alias "$__lab_name" "${BASH_ALIASES[$__lab_name]}"
   done
@@ -32,4 +33,5 @@ redo() { __lab redo; }
 skip() { __lab skip; }
 quit() { __lab quit; }
 
+HISTIGNORE=task:check:hint:redo:skip:quit
 PROMPT_COMMAND+=('builtin printf "\e]133;A\a"')

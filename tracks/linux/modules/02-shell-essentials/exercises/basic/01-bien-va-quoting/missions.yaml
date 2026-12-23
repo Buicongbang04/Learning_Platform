@@ -1,7 +1,7 @@
 title: Biến và dấu nháy
 missions:
   - id: dat-bien
-    task: "Đặt biến shell <<ten>> có giá trị là: <<gia_tri>> (đúng từng chữ, kể cả dấu cách). Gõ check trong cùng shell đó."
+    task: "Đặt biến shell <<ten>> có giá trị là: <<gia_tri>> (đúng từng chữ; trước chữ số có hai dấu cách liền nhau). Gõ check trong cùng shell đó."
     hints:
       - "Phép gán có dạng TEN=giá-trị. Hai bên dấu = không được có dấu cách."
       - "Giá trị chứa dấu cách thì bọc trong nháy."
