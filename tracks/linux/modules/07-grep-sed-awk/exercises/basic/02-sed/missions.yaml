@@ -1,0 +1,31 @@
+title: "Sửa hàng loạt bằng sed"
+missions:
+  - id: thay-ten-mien
+    task: "Trong trang.html, thay mọi chỗ ghi tên miền shop.cu.vn thành <<moi>>, sửa ngay trong tệp. Có những chuỗi trông gần giống như shopxcu.vn, đừng đụng tới."
+    hints:
+      - "sed -i 's/cũ/mới/g' tệp. Chữ g cuối cùng là thay mọi chỗ trên dòng, không chỉ chỗ đầu."
+      - "Dấu chấm trong mẫu khớp ký tự bất kỳ. Viết \\. để nó là dấu chấm thật."
+  - id: xoa-khoi
+    task: "Trong cau-hinh.txt có một khối thử nghiệm, bắt đầu bằng dòng \"# TAM BAT DAU\" và kết thúc bằng dòng \"# TAM KET THUC\". Xoá cả khối, kể cả hai dòng đó, sửa ngay trong tệp."
+    hints:
+      - "sed '/đầu/,/cuối/d' xoá từ dòng khớp mẫu đầu tới dòng khớp mẫu cuối."
+  - id: sua-khoa
+    task: "Trong may-chu.conf, đổi giá trị của khoá cong thành <<so>>. Các khoá khác, kể cả cong_phu và dòng chú thích, giữ nguyên. Sửa ngay trong tệp."
+    hints:
+      - "Neo mẫu vào đầu dòng bằng ^ để không trúng dòng khác."
+      - "s/^cong = .*/cong = SỐ/"
+  - id: dang-ngay
+    task: "Tệp lich.txt ghi ngày dạng 05/03/2026 (ngày/tháng/năm) lẫn trong câu. Ghi vào lich-moi.txt cùng nội dung, mọi ngày đổi thành 2026-03-05."
+    hints:
+      - "Phần nằm trong ngoặc của mẫu được gọi lại bằng \\1, \\2, \\3 ở vế thay."
+      - "Dùng -E để viết ngoặc và {2} không cần dấu \\. Mẫu có dấu / thì chọn dấu ngăn cách khác, ví dụ s#…#…#g."
+  - id: duong-dan
+    task: "Trong web.conf, thay mọi /var/www/cu thành /srv/web, sửa ngay trong tệp, và để lại bản chưa sửa tên là web.conf.bak."
+    hints:
+      - "Sau s, ký tự nào cũng làm dấu ngăn cách được: s,cũ,mới,g."
+      - "-i.bak sửa tại chỗ và giữ bản cũ với đuôi .bak."
+  - id: giua-hai-moc
+    task: "Tệp thu.txt có chữ ký điện tử dài. Ghi vào khoa.txt chỉ phần từ dòng \"-----BEGIN KEY-----\" tới dòng \"-----END KEY-----\", kể cả hai dòng đó."
+    hints:
+      - "sed -n '…p': -n tắt việc in mọi dòng, p in những dòng được chọn."
+      - "Chọn khoảng bằng /đầu/,/cuối/."

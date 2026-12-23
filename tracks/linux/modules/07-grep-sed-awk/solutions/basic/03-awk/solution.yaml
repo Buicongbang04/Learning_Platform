@@ -1,0 +1,30 @@
+dao-cot:
+  type: ["awk '{print $3, $1}' nhan-vien.txt > kq.txt"]
+  note: "Không có dấu phẩy, print $3 $1 dính liền hai cột."
+  also: [["awk '{print $3 \" \" $1}' nhan-vien.txt > kq.txt"], ["while read -r a b c; do echo \"$c $a\"; done < nhan-vien.txt > kq.txt"]]
+  wrong: [["awk '{print $3 $1}' nhan-vien.txt > kq.txt"], ["awk '{print $1, $3}' nhan-vien.txt > kq.txt"], ["cut -d' ' -f3,1 nhan-vien.txt > kq.txt"]]
+loc-so:
+  type: ["awk -F, 'NR > 1 && $4 < <<so>>' kho.csv > it.csv"]
+  note: "awk tự so theo số khi cả hai vế trông như số."
+  also: [["tail -n +2 kho.csv | awk -F, '$4 < <<so>> {print}' > it.csv"]]
+  wrong: [["awk -F, '$4 <= <<so>> && NR > 1' kho.csv > it.csv"], ["awk -F, '$3 < <<so>>' kho.csv > it.csv"], ["awk '$4 < <<so>>' kho.csv > it.csv"]]
+tong-tien:
+  type: ["awk -F, 'NR > 1 {t += $2 * $3} END {print t}' ban.csv > tong.txt"]
+  note: "Dòng tiêu đề là chữ nên được tính là 0, nhưng bỏ nó ra vẫn rõ ràng hơn. Số quá lớn có thể in dạng 1e+10; khi đó dùng printf \"%d\\n\"."
+  also: [["awk -F, '{t += $2 * $3} END {printf \"%d\\n\", t}' ban.csv > tong.txt"], ["t=0; while IFS=, read -r a b c; do [ $a = ma ] || t=$((t + b * c)); done < ban.csv; echo $t > tong.txt"]]
+  wrong: [["awk -F, '{t += $3} END {print t}' ban.csv > tong.txt"], ["awk '{t += $2 * $3} END {print t}' ban.csv > tong.txt"], ["awk -F, '{t += $2 * $3; print t}' ban.csv > tong.txt"]]
+trung-binh:
+  type: ["awk '$2 != \"NA\" {t += $2; n++} END {printf \"%.2f\\n\", t / n}' do.txt > tb.txt"]
+  note: "NA được coi là 0 khi cộng, nên chia cho NR sẽ kéo trung bình xuống."
+  also: [["grep -v NA do.txt | awk '{t += $2} END {printf \"%.2f\\n\", t / NR}' > tb.txt"]]
+  wrong: [["awk '{t += $2} END {printf \"%.2f\\n\", t / NR}' do.txt > tb.txt"], ["awk '$2 != \"NA\" {t += $2; n++} END {print t / n}' do.txt > tb.txt"]]
+cot-cuoi:
+  type: ["awk '{print $NF}' lenh.txt > cuoi.txt"]
+  note: "$(NF-1) là cột áp chót."
+  also: [["rev lenh.txt | cut -d' ' -f1 | rev > cuoi.txt"], ["sed 's/.* //' lenh.txt > cuoi.txt"]]
+  wrong: [["awk '{print NF}' lenh.txt > cuoi.txt"], ["awk '{print $3}' lenh.txt > cuoi.txt"]]
+thieu-cot:
+  type: ["awk -F, 'NF != 5 {print NR}' nhap.csv > loi.txt"]
+  note: "Kiểm số cột là việc đầu tiên nên làm với mọi tệp CSV nhận từ nơi khác."
+  also: [["grep -vnE '^([^,]*,){4}[^,]*$' nhap.csv | cut -d: -f1 > loi.txt"]]
+  wrong: [["awk -F, 'NF < 5 {print NR}' nhap.csv > loi.txt"], ["awk 'NF != 5 {print NR}' nhap.csv > loi.txt"], ["awk -F, 'NF != 5' nhap.csv > loi.txt"]]

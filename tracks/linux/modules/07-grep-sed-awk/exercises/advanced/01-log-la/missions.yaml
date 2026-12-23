@@ -1,0 +1,29 @@
+title: "Đọc một log lạ"
+missions:
+  - id: bao-nhieu-huy
+    task: "giao.log ghi mỗi chuyến giao hàng một dòng. Có bao nhiêu chuyến có trạng thái HUY? Ghi con số vào tra-loi.txt. Chữ HUY còn xuất hiện ở chỗ khác trong dòng."
+    hints:
+      - "Trạng thái nằm ở trường tt=."
+  - id: xe-tre
+    task: "Trong giao.log, chuyến có phut lớn hơn 60 là chuyến trễ. Ghi vào tra-loi.txt biển số của xe có nhiều chuyến trễ nhất. Chỉ tính những chuyến có tt=XONG."
+    hints:
+      - "Trường phut không ở cột cố định. grep -oE 'phut=[0-9]+' rút được nó, nhưng khi đó mất biển số."
+      - "Đi qua từng cột của dòng: for (i = 1; i <= NF; i++), tách cột ở dấu = bằng split, rồi cất vào một mảng."
+  - id: trung-binh
+    task: "Tính số phút trung bình của các chuyến có tt=XONG trong giao.log, làm tròn một chữ số thập phân, ghi vào tb.txt. Chuyến bị huỷ có phut=0 và không được tính."
+    hints:
+      - "Lọc chuyến XONG trước, rồi rút số phút, rồi mới tính trung bình."
+  - id: giao-lai
+    task: "Trong giao.log, có đơn bị huỷ (tt=HUY) rồi sau đó được giao lại thành công (tt=XONG). Ghi vào giao-lai.txt mã những đơn như vậy, mỗi dòng một mã, theo thứ tự của lệnh sort. Đơn nào sau khi XONG mới bị HUY thì không tính."
+    hints:
+      - "Log đã theo thứ tự thời gian. Khi gặp XONG, chỉ cần biết trước đó đơn này đã từng HUY chưa."
+      - "Dùng một mảng của awk để nhớ những đơn đã huỷ."
+  - id: gio-ban
+    task: "Trong giao.log, khung giờ nào (hai chữ số giờ, ví dụ 09) có nhiều chuyến nhất? Ghi hai chữ số đó vào tra-loi.txt."
+    hints:
+      - "Giờ nằm ngay sau ngày, trong ngoặc vuông ở đầu dòng. Vị trí này thì cố định."
+  - id: tai-xe-sach
+    task: "Ghi vào tai-xe.txt tên những tài xế có chuyến trong giao.log nhưng chưa từng có chuyến nào bị HUY, mỗi dòng một tên, không kèm dấu nháy, theo thứ tự của lệnh sort."
+    hints:
+      - "Tên tài xế nằm trong nháy kép và có dấu cách, nên cách tách cột của awk sẽ xé nó ra. grep -o 'tx=\"[^\"]*\"' lấy được trọn vẹn."
+      - "Lập hai danh sách tên rồi so bằng comm."

@@ -95,6 +95,19 @@
         "join",
         "split"
       ]
+    },
+    {
+      "id": "07-grep-sed-awk",
+      "title": "grep, sed, awk và jq",
+      "summary": "Biểu thức chính quy, lọc dòng, sửa hàng loạt, tính toán và gom nhóm theo cột, đọc JSON, đọc log lạ.",
+      "topics": [
+        "grep",
+        "Biểu thức chính quy",
+        "sed",
+        "awk",
+        "Gom nhóm, nối bảng",
+        "jq"
+      ]
     }
   ],
   "capstone": {
