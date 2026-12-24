@@ -667,7 +667,8 @@ def test_review_queue_order_and_limit(lab):
     assert linuxkit.review_queue(results, DAY - timedelta(days=5))[0][1].id == "tao"
 
 
-def test_exam_is_not_reviewed():
+def test_exam_is_not_reviewed(tmp_path, monkeypatch):
+    monkeypatch.setenv("LINUXKIT_HOME", str(tmp_path))
     results = linuxkit.Results()
     results.record("m06", "bai-thi", "failed", 5, today=DAY - timedelta(days=9))
     results.record("m03", "nguoi-cu", "failed", 5, today=DAY - timedelta(days=9))
