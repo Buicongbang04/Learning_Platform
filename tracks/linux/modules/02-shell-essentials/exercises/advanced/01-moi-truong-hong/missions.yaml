@@ -1,0 +1,41 @@
+title: Môi trường shell bị hỏng
+missions:
+  - id: lenh-bi-thay
+    clean_shell: true
+    task: >-
+      Mở shell mới (gõ bash) thì lệnh <<lenh>> không làm đúng việc của nó. Tìm nguyên nhân trong các tệp cấu hình của bạn và sửa
+      để mọi shell mở sau này có <<lenh>> bình thường. Giữ alias tien-ich đang dùng.
+    hints:
+      - "type <<lenh>> trong shell mới cho biết cái gì đang đứng ra nhận tên đó."
+      - "~/.bashrc có thể nạp thêm tệp khác. grep -rn tìm chữ trong mọi tệp của một thư mục."
+  - id: path-cut
+    clean_shell: true
+    task: >-
+      Mở shell mới thì một số lệnh như tree, vim không còn. Sửa để mọi shell mở sau này dùng được cả các lệnh đó lẫn lệnh <<lenh>> trong ~/cong-cu.
+    hints:
+      - "So sánh echo $PATH trước và sau khi mở shell mới."
+      - "Tìm dòng nào gán PATH mà làm mất giá trị cũ."
+  - id: thoat-ngay
+    clean_shell: true
+    task: >-
+      Mở shell mới là nó đóng lại ngay. Nếu đây là máy thật, bạn không đăng nhập lại được. Bạn vẫn còn shell này: sửa để mở shell mới dùng được
+      bình thường. Alias trong ~/.bashrc phải còn.
+    hints:
+      - "Bash chạy mọi dòng trong tệp khởi động, và có những lệnh kết thúc luôn shell."
+      - "bash --norc mở shell không đọc ~/.bashrc. bash -x in từng lệnh khi chạy."
+  - id: bien-la
+    clean_shell: true
+    task: >-
+      Mở shell mới (gõ bash) rồi chạy bao-cao: nó báo lỗi thay vì in tổng tiền. Đọc lỗi và sửa môi trường để mọi shell mở sau này chạy bao-cao thành công.
+      Không sửa chương trình.
+    hints:
+      - "Chương trình đọc biến môi trường. Xem biến nào đang có bằng env hoặc printenv TEN."
+      - "Biến có thể sai giá trị hoặc đặt mà chưa export. Tìm nơi đặt nó."
+  - id: don-dep-path
+    clean_shell: true
+    task: >-
+      PATH của mọi shell mới có các mục trùng lặp và thư mục không tồn tại do nhiều dòng cũ trong ~/.bashrc. Dọn để PATH chỉ còn thư mục có thật, không mục nào
+      lặp, và vẫn chạy được <<lenh>> cùng các lệnh hệ thống.
+    hints:
+      - "echo \"$PATH\" | tr ':' '\\n' in mỗi thư mục một dòng."
+      - "Xem các dòng PATH= trong ~/.bashrc và chỉ giữ dòng cần."

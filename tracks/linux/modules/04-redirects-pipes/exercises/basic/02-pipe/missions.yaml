@@ -1,0 +1,35 @@
+title: Nối lệnh bằng pipe
+missions:
+  - id: dem-dong-khop
+    task: "Tệp cham-cong.txt ghi mỗi lượt quẹt thẻ một dòng, chỉ có tên. Có bao nhiêu lượt quẹt? Ghi con số vào tra-loi.txt."
+    hints:
+      - "wc -l đếm dòng. Đọc từ pipe hoặc từ < thì nó không in kèm tên tệp."
+  - id: bao-nhieu-nguoi
+    task: "Vẫn tệp cham-cong.txt: có bao nhiêu người khác nhau đã quẹt thẻ? Ghi con số vào tra-loi.txt."
+    hints:
+      - "uniq chỉ bỏ các dòng trùng đứng liền nhau."
+      - "Sắp xếp trước bằng sort thì các dòng trùng nằm cạnh nhau."
+  - id: top-ba
+    task: >-
+      Vẫn tệp cham-cong.txt: ghi vào top.txt ba dòng về ba người quẹt nhiều nhất, nhiều nhất đứng trước, mỗi dòng gồm số lần rồi tên. Dấu cách
+      thừa đầu dòng không sao.
+    hints:
+      - "uniq -c in số lần trước mỗi dòng."
+      - "sort -rn xếp theo số, lớn trước. head -3 lấy ba dòng đầu."
+  - id: khong-tep-tam
+    task: >-
+      Lệnh lay-so in một dãy số lộn xộn, mỗi số một dòng. Ghi số lớn thứ hai (tính các số khác nhau) vào tra-loi.txt. Mỗi lần chạy lay-so đều in cùng một dãy.
+    hints:
+      - "Xếp giảm dần và bỏ trùng, rồi lấy đúng dòng thứ hai."
+      - "Dòng thứ hai là dòng cuối của hai dòng đầu: head -2 | tail -1."
+  - id: ma-thoat
+    task: >-
+      Chạy tai-du-lieu | sort > du-lieu.txt. Nó có vẻ thành công, nhưng tai-du-lieu thật ra thoát với một mã lỗi. Ghi mã đó vào ma.txt.
+    hints:
+      - "$? sau một pipe chỉ là exit code của lệnh cuối cùng, ở đây là sort."
+      - "Mảng PIPESTATUS giữ exit code của từng lệnh trong pipe vừa chạy: echo ${PIPESTATUS[0]}. Lệnh tiếp theo sẽ ghi đè nó."
+  - id: dung-khi-hong
+    task: >-
+      Làm cho shell này coi cả pipe là thất bại khi bất kỳ lệnh nào trong pipe thất bại. Thử bằng tai-du-lieu | sort > /dev/null; echo $? rồi gõ check.
+    hints:
+      - "Đây là một tuỳ chọn của Bash, bật bằng set -o TÊN. set -o liệt kê mọi tuỳ chọn."

@@ -1,0 +1,40 @@
+title: "Khám một máy lạ"
+room: vm
+missions:
+  - id: khoi-dong-lai
+    task: "Trong 7 ngày qua, máy này đã khởi động bao nhiêu lần, tính cả lần đang chạy? Ghi con số vào tra-loi.txt."
+    hints:
+      - "last reboot liệt kê các lần khởi động, mới nhất ở trên. -s -7days chỉ lấy 7 ngày qua."
+      - "Dòng cuối wtmp begins… không phải một lần khởi động."
+  - id: ram-con
+    task: "Bạn sắp chạy thêm một chương trình. Hiện máy còn khoảng bao nhiêu MB RAM thật sự dùng được cho nó? Ghi số nguyên vào tra-loi.txt, lệch dưới 80 MB là đạt."
+    hints:
+      - "free -m có hai cột dễ nhầm. Một cột là RAM chưa ai đụng tới, cột kia tính cả phần kernel trả lại được ngay."
+      - "Kernel lấy RAM trống làm bộ nhớ đệm cho đĩa. Phần đó không phải là mất."
+  - id: ai-dang-vao
+    task: "Ngoài bạn còn một người đang đăng nhập máy này qua SSH. Ghi vào tra-loi.txt tên tài khoản và địa chỉ của họ, dạng TÊN ĐỊA-CHỈ."
+    hints:
+      - "w hoặc who cho biết ai đang ở trong máy, và cột FROM là từ đâu."
+  - id: chuong-trinh-la
+    task: "Máy đang nghe một cổng TCP trên mọi card mà không ai nhận là của mình. Tệp chương trình đó nằm ở đâu? Ghi đường dẫn đầy đủ vào tra-loi.txt. Tên tiến trình có thể đánh lừa bạn."
+    hints:
+      - "sudo ss -tlnp cho PID. Bỏ qua sshd và systemd-resolve."
+      - "sudo readlink /proc/PID/exe là tệp thật mà tiến trình đang chạy, bất kể nó tự gọi mình là gì."
+  - id: vua-cai
+    task: "Trang bán hàng bắt đầu lỗi lúc <<luc>> ngày <<ngay>>. Trong 30 phút trước đó có đúng một gói được nâng cấp. Ghi vào tra-loi.txt: TÊN-GÓI BẢN-CŨ BẢN-MỚI"
+    hints:
+      - "/var/log/dpkg.log ghi mọi thay đổi gói kèm giờ."
+      - "Trong dpkg.log, dòng có chữ upgrade mang cả hai bản. Tên gói có thể kèm :all hay :amd64: chỉ ghi tên."
+  - id: bao-cao
+    task: |-
+      Viết tệp kham.txt có đúng sáu dòng, đúng thứ tự:
+
+      ten-may: TÊN
+      kernel: PHIÊN-BẢN (như uname -r in ra)
+      so-cpu: SỐ
+      ram-mb: TỔNG RAM theo MB (như free -m)
+      dia-goc: PHẦN TRĂM đã dùng của ổ gốc (như df in ra, có dấu %)
+      dich-vu-hong: các dịch vụ đang hỏng, cách nhau bằng một dấu cách, xếp theo tên; không có thì ghi khong
+    hints:
+      - "hostname, uname -r, nproc, free -m, df --output=pcent /"
+      - "systemctl list-units --failed --plain --no-legend in mỗi đơn vị hỏng một dòng. Ghép các dòng thành một: paste -sd' ' hoặc xargs. Ghi tên không có đuôi .service hay có đều được."

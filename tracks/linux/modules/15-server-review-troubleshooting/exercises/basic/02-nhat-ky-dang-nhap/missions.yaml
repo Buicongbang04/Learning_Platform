@@ -1,0 +1,27 @@
+title: "Đọc nhật ký đăng nhập"
+room: vm
+missions:
+  - id: do-nhieu-nhat
+    task: "Địa chỉ nào có nhiều lần sai mật khẩu nhất trong /var/log/auth.log? Ghi vào tra-loi.txt: ĐỊA-CHỈ SỐ-LẦN"
+    hints:
+      - "Mỗi lần sai là một dòng có Failed password. Tên không tồn tại thì dòng có thêm invalid user, nên số cột thay đổi."
+      - "Lấy địa chỉ theo chữ đứng trước nó: grep -oP 'from \\K[0-9.]+'"
+  - id: da-lot
+    task: "Một địa chỉ sai mật khẩu nhiều lần rồi cuối cùng vào được. Ghi vào tra-loi.txt: ĐỊA-CHỈ TÊN-TÀI-KHOẢN. Coi chừng nhân viên gõ nhầm một hai lần rồi vào đúng."
+    hints:
+      - "Vào được là dòng Accepted password hoặc Accepted publickey."
+      - "Lấy danh sách địa chỉ đã vào được, rồi đếm số lần sai của từng địa chỉ đó."
+  - id: ten-bi-do
+    task: "Ba tên tài khoản không có thật (invalid user) bị dò nhiều nhất là gì? Ghi vào top.txt ba dòng TÊN SỐ-LẦN, nhiều trước. Chỉ tính các dòng Failed password."
+    hints:
+      - "Tên nằm ngay sau chữ invalid user."
+  - id: sudo-lam-gi
+    task: "Ngày <<ngay>>, tài khoản <<ten>> đã chạy những lệnh nào bằng sudo? Ghi vào lenh.txt mỗi lệnh một dòng, đúng phần đứng sau COMMAND=, theo thứ tự thời gian. Bỏ những lần bị từ chối."
+    hints:
+      - "Dòng của sudo có dạng: sudo: TÊN : TTY=… ; PWD=… ; USER=root ; COMMAND=…"
+      - "Lần bị từ chối có chữ command not allowed hoặc incorrect password ở giữa."
+  - id: ngoai-gio
+    task: "Quán làm việc từ 07:00 tới 21:59. Liệt kê mọi lần đăng nhập thành công ngoài giờ đó vào ngoai-gio.txt, mỗi lần một dòng: NGÀY GIỜ:PHÚT TÊN ĐỊA-CHỈ, theo thứ tự thời gian. Ví dụ: 2026-12-03 02:14 lan 10.0.0.5"
+    hints:
+      - "Đầu dòng có dạng 2026-12-03T02:14:55.… : ký tự 1–10 là ngày, 12–16 là giờ phút."
+      - "So giờ theo chữ được, vì lúc nào cũng đủ hai chữ số."

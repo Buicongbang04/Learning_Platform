@@ -1,0 +1,27 @@
+title: "Hỏi đáp trên sổ bán hàng"
+missions:
+  - id: khach-quen
+    task: "Sổ so.csv có các cột: ngày, mã đơn, khách, sách, số lượng. Ghi vào tra-loi.txt tên khách có nhiều đơn nhất."
+    hints:
+      - "Cột khách là cột 3. Dòng đầu là tiêu đề."
+  - id: khach-thang
+    task: "Sổ so.csv có các cột: ngày, mã đơn, khách, sách, số lượng. Ngày dạng NĂM-THÁNG-NGÀY. Trong tháng <<thang>> có bao nhiêu khách khác nhau mua hàng? Ghi con số vào tra-loi.txt."
+    hints:
+      - "grep '^2026-03' giữ các dòng bắt đầu bằng 2026-03."
+  - id: khong-quay-lai
+    task: "Sổ so.csv có các cột: ngày, mã đơn, khách, sách, số lượng. Ghi vào roi.txt tên những khách có mua trong tháng <<t1>> nhưng không mua trong tháng <<t2>>, mỗi người một dòng, theo thứ tự của lệnh sort."
+    hints:
+      - "Lập hai danh sách tên, mỗi tháng một danh sách, rồi so chúng với nhau."
+      - "comm -23 giữ những dòng chỉ có ở danh sách đầu."
+  - id: ngay-dong
+    task: "Sổ so.csv có các cột: ngày, mã đơn, khách, sách, số lượng. Ghi vào ngay.txt ba ngày có nhiều đơn nhất, đông nhất đứng đầu, mỗi dòng chỉ có ngày."
+    hints:
+      - "Đếm xong thì còn phải bỏ cột số lần. uniq -c đệm dấu cách ở đầu dòng."
+  - id: nhap-trung
+    task: "Sổ so.csv có các cột: ngày, mã đơn, khách, sách, số lượng. Mỗi mã đơn đáng ra chỉ có một dòng. Ghi vào trung.txt những mã bị nhập nhiều hơn một lần, mỗi mã một dòng, theo thứ tự của lệnh sort."
+    hints:
+      - "Chỉ cần nhìn cột mã đơn."
+  - id: don-lon
+    task: "Sổ so.csv có các cột: ngày, mã đơn, khách, sách, số lượng. Trong các đơn mua cuốn \"<<sach>>\", đơn nào có số lượng lớn nhất? Ghi mã đơn đó vào tra-loi.txt."
+    hints:
+      - "Có cuốn khác mà tên chứa tên cuốn này. Để ý hai dấu phẩy ở hai bên cột sách."

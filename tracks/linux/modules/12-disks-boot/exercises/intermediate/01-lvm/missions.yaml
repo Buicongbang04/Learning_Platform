@@ -1,0 +1,29 @@
+title: "LVM: đĩa co giãn được"
+room: vm
+disks: [1, 1]
+missions:
+  - id: dung-volume
+    task: "Từ đĩa trống /dev/vdb, tạo nhóm volume tên <<nhom>>, rồi trong nhóm đó tạo volume tên <<vol>> cỡ <<co>> MB."
+    hints:
+      - "Ba tầng: pvcreate ĐĨA, vgcreate NHÓM ĐĨA, lvcreate -n TÊN -L CỠ NHÓM."
+      - "-L 300M là 300 MB. Dùng -l 100%FREE khi muốn lấy hết phần còn lại."
+  - id: gan-volume
+    task: "Volume anh trong nhóm kho đã có nhưng chưa định dạng. Làm cho nó thành ext4, gắn ở /srv/anh, và tự gắn mỗi lần khởi động."
+    hints:
+      - "Volume là một thiết bị ở /dev/kho/anh, dùng như mọi phân vùng."
+      - "Trong fstab, /dev/kho/anh hay /dev/mapper/kho-anh là tên cố định, dùng được."
+  - id: noi-rong
+    task: "Volume anh gắn ở /srv/anh sắp đầy. Nới nó thêm <<them>> MB. Không gỡ ra, không mất dữ liệu, và df phải thấy chỗ mới."
+    hints:
+      - "lvextend -L +CỠ ĐƯỜNG-DẪN nới volume. Filesystem bên trong cần được nới theo."
+      - "-r (--resizefs) làm luôn cả hai việc."
+  - id: them-dia
+    task: "Volume anh cần có cỡ ít nhất 1300 MB, nhưng nhóm kho đã hết chỗ. Đĩa /dev/vdc còn trống. Làm cho /srv/anh rộng ra tới mức đó, không gỡ ra."
+    hints:
+      - "vgextend NHÓM ĐĨA thêm một đĩa vào nhóm. sudo vgs cho xem còn trống bao nhiêu."
+      - "Sau đó nới như bình thường."
+  - id: cuu-tep
+    task: "Ai đó vừa xoá /srv/anh/hop-dong.txt. May là trước đó có một snapshot của volume, tên anh-truoc. Lấy lại đúng tệp đó về chỗ cũ, giữ nguyên những tệp mới hơn trong /srv/anh. Xong thì xoá snapshot."
+    hints:
+      - "Snapshot là một volume khác, gắn được như bình thường. Gắn chỉ đọc vào chỗ tạm, ví dụ /mnt."
+      - "Chép tệp ra, gỡ, rồi lvremove. lvconvert --merge sẽ đưa cả volume về trạng thái cũ, mất tệp mới."

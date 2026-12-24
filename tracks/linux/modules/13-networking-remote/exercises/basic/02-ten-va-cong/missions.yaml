@@ -1,0 +1,37 @@
+title: "Tên máy và cổng"
+room: vm
+missions:
+  - id: dat-ten
+    task: "Làm cho máy này hiểu tên <<ten>> là địa chỉ <<dich>>, không cần máy chủ DNS nào. Các tên đang dùng được vẫn phải dùng được."
+    hints:
+      - "/etc/hosts: mỗi dòng một địa chỉ, rồi các tên của nó."
+      - "Kiểm bằng getent hosts TÊN."
+  - id: hoi-dns
+    task: "Máy chủ DNS ở <<dns>> nói tên <<ten>> có địa chỉ nào? Ghi địa chỉ đó vào tra-loi.txt."
+    hints:
+      - "dig @MÁY-CHỦ TÊN hỏi thẳng một máy chủ. Thêm +short để chỉ lấy kết quả."
+      - "ping và getent xem /etc/hosts trước, nên có thể cho câu trả lời khác."
+  - id: dat-dns
+    task: "Máy này chưa biết hỏi tên ở đâu, nên không tên nào dùng được. Máy chủ DNS nằm ở <<dns>>. Cho máy dùng nó, sao cho getent hosts <<ten>> ra kết quả. Chỉ cần cho lần chạy này."
+    hints:
+      - "Ở máy này systemd-resolved quản lý /etc/resolv.conf. Lệnh resolvectl dns CARD ĐỊA-CHỈ báo cho nó biết."
+      - "resolvectl status cho xem mỗi card đang dùng máy chủ nào."
+  - id: ten-sai
+    task: "curl http://<<ten>>:8000 trên máy này ra trang cũ, trong khi mọi máy khác đều thấy trang mới. Máy chủ DNS vẫn đúng. Sửa để máy này theo DNS như các máy khác. Các tên khác không đổi."
+    hints:
+      - "So kết quả của getent hosts TÊN với dig +short TÊN. Khác nhau thì ai đang trả lời thay DNS?"
+  - id: cong-ngoai
+    task: "Ghi vào ds.txt số của mọi cổng TCP trên máy này mà máy khác kết nối tới được, mỗi dòng một số, xếp tăng dần, không lặp. Bỏ qua những cổng chỉ nghe trong nội bộ máy."
+    hints:
+      - "ss -tln liệt kê cổng TCP đang nghe. Cột Local Address cho biết nó nghe ở địa chỉ nào."
+      - "0.0.0.0, [::] hay * là mọi card. 127.… và [::1] chỉ trong máy."
+  - id: ai-giu-cong
+    task: "Dịch vụ của bạn không lên được vì cổng <<cong>> đã có chương trình khác dùng. Dừng đúng chương trình đó. Những chương trình khác vẫn chạy."
+    hints:
+      - "sudo ss -tlnp cho xem tên và PID của chương trình giữ cổng. Không có sudo thì chỉ thấy chương trình của mình."
+      - "Dừng bằng kill PID."
+  - id: dong-hay-chan
+    task: "Trên máy <<kho>> có ba cổng <<a>>, <<b>> và <<c>>: một cổng có chương trình nghe, một cổng không có ai nghe, một cổng bị tường lửa bỏ gói. Ghi vào tra-loi.txt số của cổng bị tường lửa bỏ gói."
+    hints:
+      - "nc -vz -w 2 MÁY CỔNG thử kết nối, chờ tối đa 2 giây."
+      - "Bị từ chối ngay nghĩa là gói tin đã tới nơi và máy kia trả lời. Im lặng tới hết giờ mới là bị bỏ."

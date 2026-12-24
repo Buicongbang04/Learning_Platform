@@ -1,0 +1,32 @@
+title: Sửa dòng lệnh không cần gõ lại
+missions:
+  - id: sai-ten-lenh
+    task: >-
+      Lệnh cuối trong lịch sử của bạn gõ sai tên lệnh: <<sai>> thay vì dong-goi. Gọi nó lại bằng phím mũi tên lên, sửa tên rồi chạy.
+      Các tham số giữ nguyên.
+    hints:
+      - "Ctrl-A đưa con trỏ về đầu dòng, Ctrl-E về cuối dòng."
+      - "Ở đầu dòng, Alt-D xoá từ con trỏ tới hết từ. Tên có dấu - tính là hai từ."
+  - id: sai-o-giua
+    task: >-
+      Lệnh cuối trong lịch sử có --so-luong <<cu>>. Chạy lại lệnh đó với --so-luong <<moi>>, mọi thứ khác giữ nguyên.
+    hints:
+      - "Alt-B lùi một từ, Alt-F tiến một từ. Nhanh hơn giữ phím mũi tên."
+      - "Khi con trỏ đứng ngay sau số, Ctrl-W xoá cả số đó."
+  - id: bo-duoi
+    task: >-
+      Chạy lại lệnh cuối trong lịch sử, nhưng bỏ hết từ --ghi-chu trở về sau.
+    hints:
+      - "Đưa con trỏ tới ngay trước --ghi-chu, rồi xoá một nhát tới cuối dòng."
+      - "Ctrl-K xoá từ con trỏ tới cuối dòng. Ctrl-U xoá từ con trỏ về đầu dòng."
+  - id: chuyen-cho
+    task: >-
+      Lệnh cuối trong lịch sử có mã đơn <<ma>> nằm ở cuối. dong-goi cần mã đơn đứng đầu, ngay sau tên lệnh. Chuyển mã lên đó rồi chạy, đừng gõ lại mã.
+    hints:
+      - "Thứ vừa xoá bằng Ctrl-W, Ctrl-K, Ctrl-U chưa mất. Ctrl-Y dán nó ở chỗ con trỏ."
+  - id: nhieu-loi
+    task: >-
+      Lệnh cuối trong lịch sử có ba lỗi: --kho phải là <<kho>>, --so-luong phải là <<sl>>, --giao phải là <<giao>>. Sửa cả ba rồi chạy một lần.
+    hints:
+      - "Dòng dài nhiều lỗi thì mở nó trong trình soạn thảo: bấm Ctrl-X rồi Ctrl-E. Lưu và thoát là lệnh chạy."
+      - "Bash mở trình soạn thảo ghi trong biến EDITOR. Chạy export EDITOR=nano trước cho dễ. Khi đó lệnh cần sửa cách hai lần mũi tên lên."

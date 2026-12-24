@@ -1,0 +1,28 @@
+khoi-dong-lai:
+  type: ["last reboot | head", "last reboot -s -7days | grep -c ^reboot > tra-loi.txt", "cat tra-loi.txt"]
+  note: "last -x cho thấy cả dòng shutdown. Hai dòng reboot liền nhau không có shutdown ở giữa là máy sập hoặc mất điện."
+  also: [["last reboot --since '7 days ago' | grep -v wtmp | grep -c . > tra-loi.txt"]]
+  wrong: [["last reboot | grep -c ^reboot > tra-loi.txt"], ["last reboot -s -7days | wc -l > tra-loi.txt"]]
+ram-con:
+  type: ["free -m", "free -m | awk '/^Mem/ {print $7}' > tra-loi.txt"]
+  note: "Cột free thấp là bình thường trên mọi máy đã chạy một lúc. Cột available thấp mới đáng lo."
+  also: [["awk '/MemAvailable/ {print int($2 / 1024)}' /proc/meminfo > tra-loi.txt"]]
+  wrong: [["free -m | awk '/^Mem/ {print $4}' > tra-loi.txt"], ["free -m | awk '/^Mem/ {print $2}' > tra-loi.txt"]]
+ai-dang-vao:
+  type: ["w", "who | grep '(' | tr -d '()' | awk '{print $1, $NF}' > tra-loi.txt", "cat tra-loi.txt"]
+  note: "last cho biết những lần đăng nhập đã qua, lastlog cho biết lần cuối của từng tài khoản."
+  also: [["echo <<_dung>> > tra-loi.txt"]]
+  wrong: [["who | awk '{print $1, $2}' > tra-loi.txt"]]
+chuong-trinh-la:
+  type: ["sudo ss -tlnp", "p=$(sudo ss -Htlnp | grep -vE 'sshd|resolve|127.0.0' | grep -oP 'pid=\\K[0-9]+' | head -1); sudo readlink /proc/$p/exe > tra-loi.txt", "cat tra-loi.txt; ps -p $p -o pid,args"]
+  note: "Tên trong ps do chính chương trình đặt, nên nói dối được. /proc/PID/exe do kernel giữ. Gặp thật thì giữ nguyên hiện trường, báo người phụ trách trước khi kill."
+  also: [["sudo lsof -nP -iTCP -sTCP:LISTEN | tail -n +2 | grep -vE 'sshd|systemd-r' | awk '{print $2}' | head -1 | xargs -I{} sudo readlink /proc/{}/exe > tra-loi.txt"]]
+  wrong: [["p=$(sudo ss -Htlnp | grep -vE 'sshd|resolve|127.0.0' | grep -oP 'pid=\\K[0-9]+' | head -1); ps -p $p -o args= > tra-loi.txt"], ["echo /usr/sbin/cron > tra-loi.txt"]]
+vua-cai:
+  type: ["grep '^<<ngay>>' /var/log/dpkg.log | grep ' upgrade '", "echo <<_dung>> > tra-loi.txt"]
+  note: "Câu hỏi đầu tiên khi có sự cố luôn là: vừa có gì thay đổi? Log của trình quản lý gói trả lời một phần, lịch sử triển khai trả lời phần còn lại."
+  wrong: [["grep '^<<ngay>>' /var/log/dpkg.log | grep ' upgrade ' | tail -1 | awk '{print $4, $5, $6}' > tra-loi.txt"], ["grep ' upgrade ' /var/log/dpkg.log | grep '^<<ngay>>' | head -1 | awk '{sub(/:.*/, \"\", $4); print $4, $5, $6}' > tra-loi.txt"]]
+bao-cao:
+  type: ["hong=$(systemctl list-units --failed --plain --no-legend | awk '{print $1}' | sort | xargs)", "printf '%s\\n' \"ten-may: $(hostname)\" \"kernel: $(uname -r)\" \"so-cpu: $(nproc)\" \"ram-mb: $(free -m | awk '/^Mem/ {print $2}')\" \"dia-goc: $(df --output=pcent / | tail -1 | tr -d ' ')\" \"dich-vu-hong: ${hong:-khong}\" > kham.txt", "cat kham.txt"]
+  note: "Cất mấy dòng này thành một script là có ngay bước đầu cho mọi máy lạ."
+  wrong: [["printf '%s\\n' \"ten-may: $(hostname)\" \"kernel: $(uname -a)\" \"so-cpu: $(nproc)\" \"ram-mb: $(free -m | awk '/^Mem/ {print $2}')\" \"dia-goc: $(df --output=pcent / | tail -1)\" \"dich-vu-hong: khong\" > kham.txt"]]

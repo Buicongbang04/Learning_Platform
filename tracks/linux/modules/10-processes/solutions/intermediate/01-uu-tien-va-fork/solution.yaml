@@ -1,0 +1,25 @@
+chay-nhuong:
+  type: ["nice -n <<muc>> nen-anh &", "ps -o pid,ni,comm -C nen-anh"]
+  note: "Độ nice từ -20 (giành) tới 19 (nhường), mặc định 0. Chỉ root đặt được số âm."
+  also: [["nen-anh &", "renice -n <<muc>> -p $!"]]
+  wrong: [["nen-anh &"], ["nice nen-anh &"]]
+ha-uu-tien:
+  type: ["pstree -p $(pgrep -x quet-kho)", "renice -n 10 -p $(pgrep -x quet-kho) $(pgrep -P $(pgrep -x quet-kho))", "ps -eo pid,ppid,ni,comm | grep quet"]
+  note: "User thường chỉ tăng được độ nice (nhường thêm), không giảm lại được."
+  also: [["renice -n 10 -g $(ps -o pgid= -C quet-kho)"]]
+  wrong: [["renice -n 10 -p $(pgrep -x quet-kho) $(pgrep -x tho-quet)"], ["renice -n 10 -p $(pgrep -x quet-kho)"], ["renice -n 5 -p $(pgrep -x quet-kho) $(pgrep -P $(pgrep -x quet-kho))"]]
+ca-nhom:
+  type: ["ps -eo pid,ppid,pgid,comm | grep -E 'xuong|tho-may'", "kill -- -$(ps -o pgid= -C xuong | tr -d ' ')"]
+  note: "Ctrl-C cũng gửi tín hiệu cho cả nhóm ở phía trước, vì vậy nó dừng được cả một pipe."
+  also: [["p=$(pgrep -x xuong); kill $(pgrep -P $p) $p"], ["pkill -g $(ps -o pgid= -C xuong | tr -d ' ')"]]
+  wrong: [["pkill -x xuong"], ["pkill -x tho-may; pkill -x xuong"]]
+mo-coi:
+  type: ["ps -eo pid,ppid,comm | grep lac-loai", "ps -eo pid,ppid,comm | awk '$2 == 1 && $3 == \"lac-loai\" {print $1}' > ds.txt"]
+  note: "Trên máy có systemd, tiến trình mồ côi có thể được systemd --user nhận thay cho số 1."
+  also: [["pgrep -P 1 -x lac-loai > ds.txt"]]
+  wrong: [["pgrep -x lac-loai > ds.txt"], ["ps -eo pid,ppid,comm | awk '$2 != 1 && $3 == \"lac-loai\" {print $1}' > ds.txt"]]
+zombie:
+  type: ["ps -eo pid,ppid,stat,comm | awk '$3 ~ /^Z/'", "p=$(ps -eo ppid,stat | awk '$2 ~ /^Z/ {print $1}')", "ps -o comm= -p $p > cha.txt", "kill $p", "sleep 0.3; ps -eo pid,stat,comm | grep -c ' Z'"]
+  note: "Vài zombie thì vô hại, chỉ tốn một ô trong bảng tiến trình. Số lượng tăng dần nghĩa là chương trình cha có lỗi."
+  also: [["cat /proc/$(ps -eo ppid,stat | awk '$2 ~ /^Z/ {print $1}')/comm > cha.txt", "pkill -x $(cat cha.txt)", "sleep 0.3"]]
+  wrong: [["p=$(ps -eo ppid,stat | awk '$2 ~ /^Z/ {print $1}')", "ps -o comm= -p $p > cha.txt", "kill -9 $(ps -eo pid,stat | awk '$2 ~ /^Z/ {print $1}')"], ["ps -eo stat,comm | awk '$1 ~ /^Z/ {print $2}' > cha.txt"]]

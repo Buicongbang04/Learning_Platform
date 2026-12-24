@@ -1,0 +1,42 @@
+title: Lưu trữ bản ghi cũ
+missions:
+  - id: gom-theo-thang
+    task: >-
+      Thư mục ban-ghi có hàng trăm tệp tên dạng NĂM-THÁNG-NGÀY_ca-SỐ.log. Đưa mỗi tệp vào thư mục con mang tên tháng của nó,
+      ví dụ 2027-03-14_ca-2.log vào ban-ghi/2027-03. Tên tệp giữ nguyên, tệp khác để yên.
+    hints:
+      - "Tên thư mục là 7 ký tự đầu của tên tệp. ${t:0:7} lấy 7 ký tự đầu của biến t."
+      - "mkdir -p không báo lỗi khi thư mục đã có, nên gọi được trong mỗi vòng lặp."
+  - id: nen-thang-cu
+    task: >-
+      Trong ban-ghi, mỗi tháng là một thư mục. Với mọi tháng trước <<moc>>: tạo luu/THÁNG.tar.gz chứa thư mục của tháng đó, rồi bỏ thư mục gốc.
+      Mở gói ra phải thấy THÁNG/ ở ngoài cùng, không phải ban-ghi/THÁNG/. Tháng <<moc>> và các tháng sau để yên. Thư mục luu đã có sẵn.
+    hints:
+      - "[[ $m < 2026-09 ]] && lệnh: chỉ chạy lệnh khi $m đứng trước 2026-09 theo thứ tự từ điển, với tên dạng này cũng là thứ tự thời gian."
+      - "cd vào ban-ghi rồi lặp for m in *. Nối tiếp bằng && để chỉ xoá khi tar đã xong; gói ghi ra ../luu."
+  - id: goi-hong
+    task: >-
+      Thư mục goi có nhiều gói .tar.gz, vài gói bị hỏng khi truyền. Ghi tên các gói hỏng vào hong.txt, mỗi dòng một tên (chỉ tên tệp, không kèm goi/).
+    hints:
+      - "Lệnh kiểm một gói trả exit code khác 0 khi gói hỏng. gzip có tuỳ chọn chỉ kiểm mà không giải nén."
+      - "Dùng || để làm việc tiếp theo chỉ khi lệnh trước thất bại."
+  - id: xoa-khi-da-co
+    task: >-
+      Gói luu.tar.gz được cho là bản lưu của thư mục goc. Trong goc, xoá những tệp mà trong gói đã có bản giống hệt. Tệp chưa có trong gói,
+      hoặc khác với bản trong gói, phải còn nguyên.
+    hints:
+      - "Mở gói ra một chỗ riêng như /tmp/xem, rồi so từng tệp."
+      - "cmp -s A B im lặng, exit code 0 khi hai tệp giống hệt nhau."
+  - id: tim-trong-goi
+    task: >-
+      Đơn hàng <<ma>> được ghi trong một tệp nào đó, nằm trong một trong các gói ở luu. Ghi vào tra-loi.txt một dòng gồm tên gói, một dấu cách,
+      rồi đường dẫn của tệp trong gói. Ví dụ: lo-0.tar.gz 2020-01/ngay-1.log. Coi chừng những mã dài hơn có chứa <<ma>>.
+    hints:
+      - "Mở mỗi gói vào một thư mục riêng mang tên gói, rồi tìm một lượt trên tất cả."
+      - "grep -r đi vào mọi tầng, -l chỉ in tên tệp, -w chỉ khớp trọn từ."
+  - id: giu-ban-moi
+    task: >-
+      Thư mục kho có nhiều bản sao lưu. Chỉ giữ <<so>> bản được sửa gần đây nhất, xoá các bản còn lại. Tên bản không nói lên thời gian và có tên chứa dấu cách.
+    hints:
+      - "ls -t xếp mới nhất trước. tail -n +4 in từ dòng thứ 4 trở đi."
+      - "Tên có dấu cách: đọc từng dòng bằng while read -r, hoặc xargs -d '\\n' để chỉ tách ở cuối dòng."

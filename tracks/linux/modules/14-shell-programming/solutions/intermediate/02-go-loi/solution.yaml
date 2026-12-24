@@ -1,0 +1,23 @@
+cu-phap:
+  type: ["bash -n ca-lam.sh; cat -n ca-lam.sh", "cat > ca-lam.sh << 'HET'\n#!/bin/bash\n# In lịch của một ca làm\nif [ $# -ne 1 ]; then\n    echo \"Cách dùng: $0 sang|chieu\" >&2\n    exit 2\nfi\n\ncase \"$1\" in\n    sang)\n        echo \"Ca sáng: 6h-14h\"\n        ;;\n    chieu)\n        echo \"Ca chiều: 14h-22h\"\n        ;;\n    *)\n        echo \"Không có ca này: $1\" >&2\n        exit 2\n        ;;\nesac\nHET", "bash -n ca-lam.sh && ./ca-lam.sh sang"]
+  note: "Trình soạn thảo có tô màu giúp thấy dấu nháy chưa đóng: cả phần sau đổi màu."
+  wrong: [["sed -i 1d ca-lam.sh"], ["cat > ca-lam.sh << 'HET'\n#!/bin/bash\ncase \"$1\" in sang) echo \"Ca sáng: 6h-14h\" ;; chieu) echo \"Ca chiều: 14h-22h\" ;; esac\nHET", "chmod +x ca-lam.sh"]]
+tinh-sai:
+  type: ["bash -x luong.sh 10 20000", "cat -n luong.sh", "cat > luong.sh << 'HET'\n#!/bin/bash\ngio=$1\nmuc=$2\nthem=0\nthuong=$gio\nif [ \"$gio\" -gt 8 ]; then\n    thuong=8\n    them=$((gio - 8))\nfi\ntien_thuong=$((thuong * muc))\ntien_them=$((them * muc * 3 / 2))\necho $((tien_thuong + tien_them))\nHET", "./luong.sh 10 20000"]
+  note: "Lỗi nằm ở dòng có <<_sai>>, đúng ra là <<_dung>>. Trong $(( )), biến chưa đặt được coi là 0, không ai báo."
+  wrong: [["sed -i 's/^echo .*/echo 220000/' luong.sh"], ["bash -x luong.sh 10 20000"]]
+dau-nhay:
+  type: ["shellcheck luu.sh", "sed -i 's/mkdir -p $dich/mkdir -p \"$dich\"/; s/in $@;/in \"$@\";/; s/cp $f $dich/cp -- \"$f\" \"$dich\"/' luu.sh", "shellcheck luu.sh && cat luu.sh"]
+  note: "Đưa shellcheck vào thói quen: chạy nó trước khi chạy script mới lần đầu."
+  also: [["cat > luu.sh << 'HET'\n#!/bin/bash\ndich=$1; shift\nmkdir -p \"$dich\"\ncp -t \"$dich\" -- \"$@\"\necho \"đã chép $# tệp\"\nHET"]]
+  wrong: [["sed -i 's/in $@;/in \"$@\";/; s/cp $f $dich/cp \"$f\" $dich/' luu.sh"], ["sed -i '1a # shellcheck disable=SC2086,SC2068' luu.sh"]]
+dung-khi-hong:
+  type: ["cat don-tam.sh", "sed -i 's/^cd \"$1\"$/cd \"${1:?thiếu thư mục}\" || exit 1/' don-tam.sh", "./don-tam.sh khong-co; echo $?; ls *.tmp"]
+  note: "cd \"\" không báo lỗi và đứng yên tại chỗ. Vì vậy còn phải chặn cả trường hợp quên tham số."
+  also: [["cat > don-tam.sh << 'HET'\n#!/bin/bash\n[ -d \"$1\" ] || { echo \"Không có thư mục: $1\" >&2; exit 1; }\nrm -f -- \"$1\"/*.tmp\necho \"đã dọn\"\nHET"], ["sed -i '1a set -eu' don-tam.sh"]]
+  wrong: [["sed -i '1a [ -n \"$1\" ] || exit 0' don-tam.sh; sed -i 's/^cd \"$1\"$/cd \"$1\" || exit 1/' don-tam.sh"], ["sed -i '1a set -e' don-tam.sh"], ["sed -i 's/^cd \"$1\"$/cd \"$1\" || echo \"không vào được\" >\\&2/' don-tam.sh"]]
+loi-trong-pipe:
+  type: ["cat > sao-ke.sh << 'HET'\n#!/bin/bash\nset -o pipefail\ncd ~ || exit 1\ntrap 'rm -f sao-ke.gz.moi' EXIT\nxuat-don | gzip > sao-ke.gz.moi || exit 1\nmv sao-ke.gz.moi sao-ke.gz\necho \"xong\"\nHET", "./sao-ke.sh; zcat sao-ke.gz"]
+  note: "mv trong cùng một ổ đĩa đổi tên trong một nháy: người khác luôn thấy hoặc bản cũ trọn vẹn, hoặc bản mới trọn vẹn."
+  also: [["cat > sao-ke.sh << 'HET'\n#!/bin/bash\ncd ~ || exit 1\nt=$(mktemp)\nif ! xuat-don > \"$t\"; then rm \"$t\"; exit 1; fi\ngzip -c \"$t\" > sao-ke.gz\nrm \"$t\"\necho \"xong\"\nHET"]]
+  wrong: [["sed -i '1a set -o pipefail' sao-ke.sh; sed -i 's/sao-ke.gz$/sao-ke.gz || exit 1/' sao-ke.sh"], ["sed -i '1a set -e' sao-ke.sh"], ["sed -i 's/^xuat-don.*/xuat-don | gzip > moi.gz \\&\\& mv moi.gz sao-ke.gz || exit 1/' sao-ke.sh"]]

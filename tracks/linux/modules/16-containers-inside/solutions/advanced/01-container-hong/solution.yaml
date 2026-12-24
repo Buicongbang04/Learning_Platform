@@ -1,0 +1,24 @@
+ma-137:
+  type: ["sudo hop ls; sudo hop log kho-anh | tail -3", "sudo journalctl -k --no-pager | grep -i oom-kill | tail -1", "sudo sed -i 's/^ram=.*/ram=200M/' /etc/hop/kho-anh.conf", "sudo hop len kho-anh; sleep 3; sudo hop ls"]
+  note: "Trước khi nới, xem nó thật sự cần bao nhiêu: memory.peak trong cgroup của container."
+  wrong: [["sudo hop len kho-anh"], ["sudo sed -i 's/^ram=.*/ram=infinity/' /etc/hop/kho-anh.conf; sudo hop len kho-anh"], ["sudo systemctl set-property hop-kho-anh MemoryMax=200M"]]
+khong-ra-ngoai:
+  type: ["sudo ip netns exec hop-ban-hang ping -c 1 -W 1 10.88.0.1; sudo ip netns exec hop-ban-hang ip route", "ip -br addr show hop0; cat /proc/sys/net/ipv4/ip_forward; sudo nft list ruleset", "<<_sua>>", "sudo ip netns exec hop-ban-hang curl -s -m 3 http://203.0.113.80"]
+  note: "tcpdump ở hai đầu trả lời nhanh nhất: gói có tới hop0 không, có ra wan0 không, và ra với địa chỉ nguồn nào."
+  also: [["sudo ip link set hop0 up; sudo sysctl -qw net.ipv4.ip_forward=1; sudo nft flush ruleset", "sudo nft 'add table ip x; add chain ip x y { type nat hook postrouting priority 100; }; add rule ip x y oifname wan0 masquerade'"]]
+  wrong: [["sudo hop len ban-hang"], ["sudo ip netns exec hop-ban-hang ip route replace default via 10.88.0.1"]]
+cong-dong:
+  type: ["cat /etc/hop/trang.conf; sudo hop log trang", "sudo ip netns exec hop-trang ss -tln", "sudo sed -i 's/NGHE=127.0.0.1/NGHE=0.0.0.0/; s/^cong=.*/cong=8080:<<_cong>>/' /etc/hop/trang.conf", "sudo hop len trang", "sudo ip netns exec khach curl -s -m 3 http://<<ngoai>>:8080"]
+  note: "Lỗi này rất hay gặp với máy chủ phát triển: chúng nghe ở localhost theo mặc định, chạy ngoài thì tốt, đưa vào container là không ai vào được."
+  also: [["sudo sed -i 's/^bien=.*/bien=NGHE=10.88.0.9 CONG=80/; s/^cong=.*/cong=8080:80/' /etc/hop/trang.conf; sudo hop len trang"]]
+  wrong: [["sudo hop len trang"], ["sudo sed -i 's/^bien=.*/bien=NGHE=127.0.0.1 CONG=80/; s/^cong=.*/cong=8080:80/' /etc/hop/trang.conf; sudo hop len trang"]]
+mat-du-lieu:
+  type: ["sudo mkdir -p /srv/so-tay", "p=$(pgrep -f /bin/ung-dung | tail -1); sudo ls /proc/$p/root/data", "sudo hop tat so-tay", "sudo cp /var/lib/hop/so-tay/lop-ghi/data/so.txt /srv/so-tay/", "sudo sed -i 's,^thu_muc=.*,thu_muc=/srv/so-tay:/data,' /etc/hop/so-tay.conf", "sudo hop len so-tay; tail -2 /srv/so-tay/so.txt"]
+  note: "Dừng trước rồi mới chép, để không mất dòng nào được ghi trong lúc chép."
+  also: [["sudo mkdir -p /srv/so-tay; sudo cp /var/lib/hop/so-tay/goc/data/so.txt /srv/so-tay/; sudo sed -i 's,^thu_muc=.*,thu_muc=/srv/so-tay:/data,' /etc/hop/so-tay.conf; sudo hop len so-tay"]]
+  wrong: [["sudo mkdir -p /srv/so-tay; sudo sed -i 's,^thu_muc=.*,thu_muc=/srv/so-tay:/data,' /etc/hop/so-tay.conf; sudo hop len so-tay"], ["sudo mkdir -p /srv/so-tay; sudo cp /var/lib/hop/so-tay/lop-ghi/data/so.txt /srv/so-tay/"]]
+dung-cham:
+  type: ["time sudo hop tat thu-ngan; grep lenh /etc/hop/thu-ngan.conf; cat /srv/anh/thu-ngan/bin/khoi-dong", "printf '%s\\n' '#!/bin/bash' 'echo \"khởi động\"' 'exec /bin/ung-dung' | sudo tee /srv/anh/thu-ngan/bin/khoi-dong", "sudo hop len thu-ngan", "time sudo hop tat thu-ngan; sudo hop log thu-ngan | tail -2"]
+  note: "Trong Dockerfile, CMD dạng chuỗi chạy qua sh -c và gặp đúng lỗi này. Dạng danh sách [\"lệnh\", \"tham số\"] thì không."
+  also: [["printf '%s\\n' '#!/bin/bash' '/bin/ung-dung & p=$!' 'trap \"kill -TERM $p\" TERM' 'wait $p; wait $p' | sudo tee /srv/anh/thu-ngan/bin/khoi-dong"], ["sudo sed -i 's,^lenh=.*,lenh=/bin/ung-dung,' /etc/hop/thu-ngan.conf"]]
+  wrong: [["sudo hop len thu-ngan"], ["printf '%s\\n' '#!/bin/bash' 'trap \"exit 0\" TERM' '/bin/ung-dung & wait' | sudo tee /srv/anh/thu-ngan/bin/khoi-dong"]]

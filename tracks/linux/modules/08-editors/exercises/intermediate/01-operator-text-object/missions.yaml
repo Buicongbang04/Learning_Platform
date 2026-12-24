@@ -1,0 +1,28 @@
+title: "Vim: động từ và danh từ"
+without: [nano, sed, awk, perl]
+missions:
+  - id: trong-nhay
+    task: "Trong app.js, đổi tiêu đề nằm trong nháy kép ở dòng tieuDe thành: <<moi>>"
+    hints:
+      - "ci\" đổi mọi thứ nằm trong cặp nháy kép, con trỏ đứng trước cặp nháy trên cùng dòng, hay ở bên trong, đều được."
+  - id: trong-ngoac
+    task: "Trong goi.py, lời gọi ham_<<so>>(...) có danh sách tham số rất dài. Xoá hết tham số, giữ lại cặp ngoặc rỗng: ham_<<so>>()."
+    hints:
+      - "di( xoá phần trong cặp ngoặc, giữ lại ngoặc. Con trỏ phải nằm trong ngoặc hoặc trên dấu ngoặc."
+  - id: tu-thua
+    task: "Trong bai.txt có một chỗ viết lặp từ: \"<<tu>> <<tu>>\". Xoá một từ thừa, chỉ còn một dấu cách giữa các từ."
+    hints:
+      - "daw xoá một từ kèm khoảng trắng của nó, dù con trỏ đứng giữa từ."
+  - id: xoa-doan
+    task: "Tệp thu.txt gồm nhiều đoạn, cách nhau bằng một dòng trống. Xoá trọn đoạn bắt đầu bằng \"Quảng cáo:\", sao cho giữa các đoạn còn lại vẫn đúng một dòng trống."
+    hints:
+      - "dap xoá một đoạn kèm dòng trống theo sau nó."
+  - id: the-html
+    task: "Trong trang.html, đổi nội dung thẻ h1 thành: <<moi>>. Giữ nguyên thẻ và các thuộc tính của nó."
+    hints:
+      - "cit đổi phần nằm giữa thẻ mở và thẻ đóng."
+  - id: lap-lai
+    task: "Trong khai-bao.js, <<so>> dòng bắt đầu bằng let đều thiếu dấu ; ở cuối. Thêm vào từng dòng. Các dòng khác giữ nguyên."
+    hints:
+      - "Làm trọn vẹn một lần: A; rồi Esc. Dấu . lặp lại đúng lần sửa vừa rồi."
+      - "Bấm j để xuống dòng kế, rồi bấm dấu chấm. Hoặc tìm bằng /^let, rồi lần lượt n và dấu chấm."

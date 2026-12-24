@@ -1,0 +1,25 @@
+sao-luu-nhanh:
+  type: ["echo 'bk() { local f; for f in \"$@\"; do cp -a \"$f\" \"$f.bak\"; done; }' >> ~/.bashrc"]
+  note: "\"$@\" và \"$f\" đều cần nháy để tên có dấu cách đi qua nguyên vẹn."
+  also: [["cat >> ~/.bashrc << 'HET'\nfunction bk {\n  for f; do cp -- \"$f\"{,.bak}; done\n}\nHET"]]
+  wrong: [["echo 'bk() { cp \"$1\" \"$1.bak\"; }' >> ~/.bashrc"], ["echo 'bk() { for f in $@; do cp $f $f.bak; done; }' >> ~/.bashrc"], ["echo 'bk() { for f in \"$@\"; do mv \"$f\" \"$f.bak\"; done; }' >> ~/.bashrc"]]
+ghi-nhanh:
+  type: ["echo 'ghi() { echo \"$(date +%F) $*\" >> ~/nhat-ky.txt; }' >> ~/.bashrc"]
+  note: "Bản thân dòng này cần nháy đơn bên ngoài để $(date) được giữ lại, chạy mỗi lần gọi."
+  also: [["echo 'ghi() { printf \"%s %s\\n\" \"$(date +%F)\" \"$*\" >> \"$HOME/nhat-ky.txt\"; }' >> ~/.bashrc"]]
+  wrong: [["echo 'ghi() { echo \"$(date +%F) $1\" >> ~/nhat-ky.txt; }' >> ~/.bashrc"], ["echo 'ghi() { echo \"$(date +%F) $*\" > ~/nhat-ky.txt; }' >> ~/.bashrc"], ["echo 'ghi() { echo \"$(date +%F) $*\" >> nhat-ky.txt; }' >> ~/.bashrc"], ["echo 'ghi() { echo $(date +%F) $* >> ~/nhat-ky.txt; }' >> ~/.bashrc"]]
+khung-du-an:
+  type: ["cat >> ~/.bashrc << 'HET'\nduan() {\n  mkdir -p \"$1\"/{src,docs} && cd \"$1\" && echo \"# $1\" > README.md\n}\nHET"]
+  note: "Ngoặc nhọn phải nằm ngoài nháy thì Bash mới viết ra."
+  also: [["echo 'duan() { mkdir \"$1\"; cd \"$1\"; mkdir src docs; echo \"# $1\" > README.md; }' >> ~/.bashrc"]]
+  wrong: [["echo 'duan() { mkdir -p $1/{src,docs}; cd $1; echo \"# $1\" > README.md; }' >> ~/.bashrc"], ["echo 'duan() { mkdir -p \"$1/{src,docs}\"; cd \"$1\"; echo \"# $1\" > README.md; }' >> ~/.bashrc"], ["echo 'duan() { mkdir -p \"$1\"/{src,docs}; echo \"# $1\" > \"$1/README.md\"; }' >> ~/.bashrc"]]
+di-va-nhin:
+  type: ["echo 'cdl() { cd \"${1:-$HOME}\" && ls -A; }' >> ~/.bashrc"]
+  note: "Khi cd hỏng, && bỏ qua ls và exit code của cd trở thành exit code của function."
+  also: [["echo 'cdl() { cd \"$@\" || return; ls -la; }' >> ~/.bashrc"], ["echo 'cdl() { cd \"${1:-$HOME}\" 2> /dev/null || { echo \"Không có thư mục $1\"; return 1; }; ls -A; }' >> ~/.bashrc"]]
+  wrong: [["echo 'cdl() { cd \"$1\"; ls -A; }' >> ~/.bashrc"], ["echo 'cdl() { cd \"$1\" && ls -A; }' >> ~/.bashrc"], ["echo 'cdl() { cd \"${1:-$HOME}\" && ls; }' >> ~/.bashrc"]]
+dau-nhac:
+  type: ["echo \"PS1='<<_ps1>>'\" >> ~/.bashrc", "tail -1 ~/.bashrc"]
+  note: "\\w là đường dẫn đầy đủ, \\W chỉ tên thư mục, \\u người dùng, \\h tên máy."
+  also: [["printf '%s\\n' \"export PS1='<<_ps1>>'\" >> ~/.bashrc"], ["cat > /tmp/moi << 'HET'\nPS1='<<_ps1>>'\nHET", "sed -i -e '/PS1=/{r /tmp/moi' -e 'd}' ~/.bashrc"]]
+  wrong: [["sed -i '/PS1=/d' ~/.bashrc", "echo \"PS1='<<_ps1>>'\" >> ~/.bashrc"], ["PS1='<<_ps1>>'"], ["echo \"PS1='<<vi_du>> '\" >> ~/.bashrc"]]

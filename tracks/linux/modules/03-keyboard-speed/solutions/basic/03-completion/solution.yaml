@@ -1,0 +1,30 @@
+ten-dai:
+  type: [{raw: "cp hop-dong/<<khach>>\t", show: "cp hop-dong/<<khach>> rồi Tab"}, {raw: "nha/moi.txt\r", show: "nha/moi.txt"}]
+  note: "Tab điền trọn tên và thêm sẵn dấu cách vì chỉ có một khả năng."
+  also: [["cp hop-dong/<<khach>>* nha/moi.txt"]]
+  wrong: [["cp hop-dong/<<khach>>* nha"], ["mv hop-dong/<<khach>>* nha/moi.txt"]]
+giong-nhau:
+  type: [{raw: "cat log/m\t", show: "cat log/m rồi Tab"}, {raw: "<<ma>>\t", show: "<<ma>> rồi Tab"}, {raw: "> tra-loi.txt\r", show: "> tra-loi.txt"}]
+  note: "Tab đầu điền phần chung may-chu-san-xuat-, hai chữ của mã là đủ để phân biệt."
+  also: [["cp log/*-<<ma>>-* tra-loi.txt"]]
+  wrong: [["cat log/* > tra-loi.txt"], ["ls log/*-<<ma>>-* > tra-loi.txt"]]
+duong-sau:
+  type: [{raw: "cd cay/\t\t\t\t\t\t\t\t\t\t\t\t", show: "cd cay/ rồi Tab liên tục"}, {raw: "\r", show: "Enter"}]
+  note: "Mỗi tầng chỉ có một thư mục nên Tab đi thẳng xuống đáy."
+  also: [["cd \"$(find cay -type d | tail -1)\""], ["cd cay/*/*/*/*/*/*/"]]
+  wrong: [["cd cay/*/"]]
+ten-kho-go:
+  type: [{raw: "mv tai-ve/\\[\t", show: "mv tai-ve/\\[ rồi Tab"}, {raw: "tai-ve/sach.txt\r", show: "tai-ve/sach.txt"}]
+  note: "Mở nháy đơn rồi Tab cũng được. Với nháy kép, Tab không điền nổi tên này vì trong tên có dấu $. cd tai-ve trước thì đỡ phải gõ đường dẫn hai lần."
+  also: [["mv tai-ve/*Truy* tai-ve/sach.txt"], ["cd tai-ve", "mv ./[[]* sach.txt"]]
+  wrong: [["cp tai-ve/*Truy* tai-ve/sach.txt"], ["mv tai-ve/khac.txt tai-ve/sach.txt"]]
+ten-lenh:
+  type: [{raw: "<<dau>>\t", show: "<<dau>> rồi Tab"}, {raw: "\r", show: "Enter"}]
+  note: "compgen -c <<dau>> liệt kê các lệnh có phần đầu đó mà không cần bấm Tab."
+  also: [["$(compgen -c <<dau>>)"]]
+  wrong: [["<<dau>>"]]
+tuy-chon-dai:
+  type: [{raw: "<<lenh>> <<dau>>\t", show: "<<lenh>> <<dau>> rồi Tab"}, {raw: "\x03", show: "Ctrl-C bỏ dòng"}, "echo ' <<_dung>>' > tra-loi.txt"]
+  note: "Thay cho gõ lại: Ctrl-A, thêm echo và nháy phía trước. Tuỳ chọn cần giá trị thì Tab thêm luôn dấu =."
+  also: [[{raw: "<<lenh>> <<dau>>\t", show: "Tab"}, {raw: "' > tra-loi.txt\x01echo '\r", show: "bọc trong echo"}], ["echo \" $(<<lenh>> --help | grep -oe '<<dau>>[a-z-]*' | head -1)\" > tra-loi.txt"]]
+  wrong: [["echo ' <<dau>>' > tra-loi.txt"], ["echo <<lenh>> > tra-loi.txt"]]

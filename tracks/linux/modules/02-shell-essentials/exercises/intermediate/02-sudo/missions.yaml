@@ -1,0 +1,31 @@
+title: sudo và quyền quản trị
+sudo: true
+missions:
+  - id: doc-tep-root
+    task: "Tệp /etc/<<ten>>.key chỉ root đọc được. Ghi nội dung của nó vào ~/tra-loi.txt."
+    hints:
+      - "sudo lệnh chạy đúng một lệnh với quyền root."
+  - id: ghi-tep-root
+    task: >-
+      Thêm dòng <<dong>> vào cuối tệp /etc/lab/cau-hinh.conf. Tệp này của root; các dòng cũ, chủ và quyền của tệp phải giữ nguyên.
+    hints:
+      - "sudo echo … >> tệp vẫn báo Permission denied, vì chính shell của bạn mở tệp chứ không phải echo."
+      - "Cần một chương trình chạy bằng root đứng ra ghi tệp: tee -a, hoặc sudo bash -c '…'."
+  - id: lam-nguoi-khac
+    task: >-
+      Trên máy có user <<user>>. Với tư cách user đó, tạo tệp /srv/chung/<<user>>.txt. Tệp phải thuộc về <<user>>. Đừng dùng chown.
+    hints:
+      - "sudo không chỉ để làm root. Tìm trong man sudo tuỳ chọn chọn user."
+  - id: cai-cho-ca-may
+    task: >-
+      Cài script ~/<<ten>>.sh thành lệnh <<ten>> cho mọi người dùng: đặt ở /usr/local/bin/<<ten>>, chủ là root, mọi người chạy được, chỉ root sửa được.
+    hints:
+      - "Chép bằng sudo thì tệp mới thuộc về root."
+      - "Quyền 755 nghĩa là: chủ đọc, ghi, chạy; người khác đọc và chạy."
+  - id: tep-lac-chu
+    task: >-
+      Hôm trước bạn lỡ chạy một lệnh bằng sudo trong thư mục du-an, nên có tệp bên trong thuộc về root và bạn không sửa được nữa. Trả mọi thứ trong
+      du-an về cho user hoc và nhóm hoc, giữ nguyên nội dung.
+    hints:
+      - "ls -l cho biết chủ của từng tệp. Có thể có nhiều hơn một tệp, ở nhiều tầng."
+      - "chown user:nhóm đổi chủ và nhóm; tìm tuỳ chọn đệ quy."

@@ -1,0 +1,271 @@
+{
+  "id": "linux",
+  "name": "Linux",
+  "icon": "terminal",
+  "status": "active",
+  "order": 7,
+  "description": "Luyện điều khiển terminal và các câu lệnh Linux tới mức phản xạ. Mỗi bài là một bộ nhiệm vụ ngắn, gõ lệnh thật trong phòng tập cách ly, chấm tại chỗ và ôn lại chỗ hay sai.",
+  "source": "https://roadmap.sh/linux",
+  "modules": [
+    {
+      "id": "00-introduction",
+      "title": "Làm quen với Linux và terminal",
+      "summary": "Terminal, shell, kernel và bản phân phối; mở phòng tập; đọc một dòng lệnh, đọc thông báo lỗi, tự tra cách dùng lệnh lạ.",
+      "topics": [
+        "Terminal, shell, kernel",
+        "Bản phân phối",
+        "Phòng tập linuxkit",
+        "Đọc lỗi",
+        "--help"
+      ]
+    },
+    {
+      "id": "01-files-navigation",
+      "title": "Tệp và thư mục",
+      "summary": "Đi lại trong cây thư mục, tạo, chép, đổi tên, xoá một hay hàng trăm tệp bằng một dòng; glob, brace; inode, soft link và hard link.",
+      "topics": [
+        "Đường dẫn",
+        "ls, cp, mv, rm",
+        "Glob và brace",
+        "Soft link, hard link",
+        "Tên tệp khó chịu"
+      ]
+    },
+    {
+      "id": "02-shell-essentials",
+      "title": "Shell: biến, dấu nháy, PATH",
+      "summary": "Biến và export, các loại nháy, thứ tự shell tìm lệnh, man và apropos, .bashrc và .profile, sudo dùng đúng chỗ.",
+      "topics": [
+        "Biến, export",
+        "Dấu nháy",
+        "PATH",
+        "man, help, apropos",
+        ".bashrc",
+        "sudo"
+      ]
+    },
+    {
+      "id": "03-keyboard-speed",
+      "title": "Gõ nhanh: phím tắt, lịch sử, completion",
+      "summary": "Sửa dòng lệnh bằng phím tắt, tìm lại lệnh cũ, để Tab gõ hộ, viết alias và function của riêng bạn.",
+      "topics": [
+        "Phím tắt readline",
+        "Ctrl-R, !!, !$",
+        "Tab completion",
+        "Alias",
+        "Function",
+        "Dấu nhắc"
+      ]
+    },
+    {
+      "id": "04-redirects-pipes",
+      "title": "Chuyển hướng và pipe",
+      "summary": "Stdin, stdout, stderr; chuyển hướng đúng thứ tự; ghép lệnh bằng pipe; exit code của pipe; tee, here-doc, process substitution.",
+      "topics": [
+        "stdin, stdout, stderr",
+        ">, >>, 2>&1",
+        "Pipe",
+        "tee",
+        "Here-doc",
+        "Process substitution"
+      ]
+    },
+    {
+      "id": "05-find-archive",
+      "title": "Tìm và đóng gói tệp",
+      "summary": "Tìm bằng find, làm việc hàng loạt với -exec và xargs, đổi tên hàng trăm tệp, đóng gói bằng tar, nén, kiểm gói trước khi xoá.",
+      "topics": [
+        "find",
+        "-exec, xargs",
+        "Đổi tên hàng loạt",
+        "tar",
+        "gzip, xz, zip",
+        "Kiểm gói"
+      ]
+    },
+    {
+      "id": "06-text-processing",
+      "title": "Xử lý văn bản",
+      "summary": "Lấy dòng và cột, xếp, đếm, đổi ký tự, ghép tệp, nối hai bảng theo khoá, chia tệp lớn rồi ráp lại.",
+      "topics": [
+        "head, tail, wc, nl",
+        "cut",
+        "sort, uniq",
+        "tr, paste, expand",
+        "join",
+        "split"
+      ]
+    },
+    {
+      "id": "07-grep-sed-awk",
+      "title": "grep, sed, awk và jq",
+      "summary": "Biểu thức chính quy, lọc dòng, sửa hàng loạt, tính toán và gom nhóm theo cột, đọc JSON, đọc log lạ.",
+      "topics": [
+        "grep",
+        "Biểu thức chính quy",
+        "sed",
+        "awk",
+        "Gom nhóm, nối bảng",
+        "jq"
+      ]
+    },
+    {
+      "id": "08-editors",
+      "title": "Trình soạn thảo: Vim và Nano",
+      "summary": "Các chế độ của Vim, di chuyển, động từ và vật thể, sửa hàng loạt, macro; Nano cho những lần sửa nhỏ.",
+      "topics": [
+        "Vim: chế độ",
+        "Di chuyển",
+        "Operator, text object",
+        ":s, :g",
+        "Macro, khối",
+        "Nano"
+      ]
+    },
+    {
+      "id": "09-permissions-users",
+      "title": "Quyền và người dùng",
+      "summary": "Đọc và đặt quyền, umask, user và nhóm, thư mục dùng chung, setuid, cấp quyền sudo vừa đủ.",
+      "topics": [
+        "chmod, umask",
+        "chown, chgrp",
+        "User, nhóm",
+        "setgid, sticky, setuid",
+        "sudoers"
+      ]
+    },
+    {
+      "id": "10-processes",
+      "title": "Tiến trình",
+      "summary": "Tìm tiến trình theo tên, CPU, RAM, tệp, cổng; tín hiệu; chạy nền; độ ưu tiên; mồ côi và zombie.",
+      "topics": [
+        "ps, pgrep, top",
+        "Tín hiệu, kill",
+        "jobs, fg, bg, nohup",
+        "nice",
+        "fork, zombie",
+        "lsof"
+      ]
+    },
+    {
+      "id": "11-services-packages",
+      "title": "Dịch vụ và gói phần mềm",
+      "summary": "systemd: bật, tắt, xem log, viết unit và timer, sửa dịch vụ không lên; cài và ghim gói bằng apt. Phòng tập là máy ảo.",
+      "topics": [
+        "systemctl",
+        "journalctl",
+        "Viết unit, timer",
+        "apt, dpkg",
+        "Snap, dnf",
+        "Tìm lỗi dịch vụ"
+      ]
+    },
+    {
+      "id": "12-disks-boot",
+      "title": "Đĩa và quá trình khởi động",
+      "summary": "Tìm chỗ đầy đĩa, thêm ổ mới, swap, LVM, và cứu máy không khởi động được. Phòng tập là máy ảo có thêm hai đĩa trống.",
+      "topics": [
+        "df, du, inode",
+        "Phân vùng, filesystem",
+        "fstab",
+        "Swap",
+        "LVM",
+        "GRUB, cứu máy"
+      ]
+    },
+    {
+      "id": "13-networking-remote",
+      "title": "Mạng và làm việc từ xa",
+      "summary": "Địa chỉ, đường đi, DNS, cổng, SSH, rsync, tmux, nftables, và cách tìm chỗ hỏng từng tầng. Các máy khác được giả lập trong cùng máy ảo.",
+      "topics": [
+        "IP, định tuyến",
+        "DNS, cổng",
+        "SSH, rsync, đường hầm",
+        "tmux",
+        "nftables",
+        "Tìm lỗi mạng"
+      ]
+    },
+    {
+      "id": "14-shell-programming",
+      "title": "Lập trình shell",
+      "summary": "Tham số, điều kiện, vòng lặp, hàm, mảng, trap, gỡ lỗi bằng bash -x và shellcheck, và script dám để chạy ban đêm.",
+      "topics": [
+        "Tham số, mã thoát",
+        "if, case, for, while",
+        "Hàm, mảng, getopts",
+        "bash -x, shellcheck",
+        "set -euo pipefail",
+        "flock, mv, trap"
+      ]
+    },
+    {
+      "id": "15-server-review-troubleshooting",
+      "title": "Khám máy chủ và tìm lỗi",
+      "summary": "Khám một máy lạ trong năm phút, đọc nhật ký đăng nhập, tìm tài nguyên đang thiếu, và lần từ triệu chứng về nguyên nhân gốc. Phòng tập là máy ảo.",
+      "topics": [
+        "Load, RAM, đĩa",
+        "Nhật ký đăng nhập",
+        "OOM, giới hạn",
+        "Quy trình tìm lỗi",
+        "Sự cố nhiều tầng",
+        "Sửa tận gốc"
+      ]
+    },
+    {
+      "id": "16-containers-inside",
+      "title": "Container nhìn từ bên trong",
+      "summary": "Namespace, cgroup, overlay, veth: tự dựng một container bằng lệnh, rồi tìm vì sao container chết, mất mạng, mất dữ liệu. Phòng tập là máy ảo.",
+      "topics": [
+        "Namespace",
+        "ulimit, cgroup",
+        "Overlay, chroot",
+        "Mạng container",
+        "Docker làm gì hộ bạn",
+        "Container hỏng"
+      ]
+    }
+  ],
+  "capstone": {
+    "title": "Tiếp quản máy chủ của người cũ",
+    "readme": "capstone/README.md",
+    "milestones": [
+      {
+        "id": "m01",
+        "title": "Dọn thư mục dự án",
+        "after": "05-find-archive",
+        "doc": "capstone/milestones/m01-don-du-an.md"
+      },
+      {
+        "id": "m02",
+        "title": "Điều tra log và sửa cấu hình",
+        "after": "08-editors",
+        "doc": "capstone/milestones/m02-dieu-tra-log.md"
+      },
+      {
+        "id": "m03",
+        "title": "User, quyền và dịch vụ",
+        "after": "11-services-packages",
+        "doc": "capstone/milestones/m03-user-quyen-dich-vu.md"
+      },
+      {
+        "id": "m04",
+        "title": "Đĩa, mạng và SSH",
+        "after": "13-networking-remote",
+        "doc": "capstone/milestones/m04-dia-mang-ssh.md"
+      },
+      {
+        "id": "m05",
+        "title": "Sao lưu và khám máy bằng script",
+        "after": "14-shell-programming",
+        "doc": "capstone/milestones/m05-sao-luu-kham-may.md"
+      },
+      {
+        "id": "m06",
+        "title": "Bài thi cuối",
+        "after": "16-containers-inside",
+        "doc": "capstone/milestones/m06-bai-thi-cuoi.md"
+      }
+    ]
+  }
+}

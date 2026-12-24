@@ -1,0 +1,32 @@
+title: Process substitution và hai luồng riêng
+missions:
+  - id: khac-nhau-gi
+    task: >-
+      Hai tệp cu.txt và moi.txt chứa cùng loại danh sách nhưng thứ tự dòng khác nhau. Có đúng một tên chỉ xuất hiện trong moi.txt. Ghi tên đó vào
+      tra-loi.txt. Đừng tạo tệp tạm nào trong thư mục nhà.
+    hints:
+      - "So sánh trực tiếp sẽ thấy mọi dòng đều khác. Cần sắp xếp cả hai trước."
+      - "diff <(sort a) <(sort b): mỗi <(lệnh) đóng vai một tệp chứa kết quả của lệnh."
+  - id: chung-nhau
+    task: >-
+      Tệp lop-a.txt và lop-b.txt ghi tên học viên, chưa sắp xếp. Ghi vào chung.txt tên những người học cả hai lớp, xếp theo bảng chữ cái, mỗi tên một dòng.
+    hints:
+      - "comm so hai danh sách đã sắp xếp và in ba cột: chỉ ở tệp đầu, chỉ ở tệp sau, ở cả hai."
+      - "comm -12 giấu cột 1 và cột 2."
+  - id: hai-lenh
+    task: >-
+      Lệnh may-a và may-b in danh sách gói phần mềm của hai máy, không theo thứ tự. Ghi vào thieu.txt những gói có ở may-a mà không có ở may-b, xếp theo bảng chữ cái.
+    hints:
+      - "<(...) nhận cả một pipe bên trong."
+  - id: vong-lap-mat-bien
+    task: >-
+      Script dem.sh đếm số dòng có chữ OK trong kq.txt nhưng luôn in 0. Đọc script, rồi sửa để nó in đúng. Vẫn giữ vòng lặp while, và vẫn đọc kq.txt ở thư mục đang đứng.
+    hints:
+      - "Trong pipe, mỗi lệnh chạy ở một tiến trình riêng. Vòng while sau dấu | đổi biến n của tiến trình đó, không phải của script."
+      - "Đưa dữ liệu vào vòng lặp từ phía sau: done < tệp, hoặc done < <(lệnh)."
+  - id: hai-luong
+    task: >-
+      Chạy may-quet đúng một lần: phần kết quả phải được sắp xếp vào ket-qua.txt, phần lỗi phải được sắp xếp và bỏ trùng vào loi.txt.
+    hints:
+      - "Pipe chỉ nối đường 1. Đường 2 có thể đi vào một lệnh khác bằng 2> >(lệnh)."
+      - "Dạng chung: lệnh 2> >(xử lý lỗi > tệp) | xử lý kết quả > tệp."

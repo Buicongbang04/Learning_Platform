@@ -1,0 +1,22 @@
+chung-mang:
+  type: ["for t in web quay-1 quay-2 quay-3 quay-4; do echo \"$t $(sudo readlink /proc/$(pgrep -x $t)/ns/net)\"; done", "n=$(sudo readlink /proc/$(pgrep -x web)/ns/net); for t in quay-1 quay-2 quay-3 quay-4; do [ \"$(sudo readlink /proc/$(pgrep -x $t)/ns/net)\" = \"$n\" ] && echo $t; done > tra-loi.txt", "cat tra-loi.txt"]
+  note: "Hai container dùng chung mạng thì gọi nhau qua 127.0.0.1. Mỗi Pod trong Kubernetes là như vậy."
+  wrong: [["n=$(sudo readlink /proc/$(pgrep -x web)/ns/pid); for t in quay-1 quay-2 quay-3 quay-4; do [ \"$(sudo readlink /proc/$(pgrep -x $t)/ns/pid)\" = \"$n\" ] && echo $t; done | head -4 > tra-loi.txt"]]
+ben-trong:
+  type: ["p=$(pgrep -x hop); sudo nsenter -t $p -u hostname; sudo nsenter -t $p -n ip -br addr", "echo \"$(sudo nsenter -t $p -u hostname) $(sudo nsenter -t $p -n ip -4 -o addr show eth0 | awk '{print $4}' | cut -d/ -f1)\" > tra-loi.txt", "cat tra-loi.txt"]
+  note: "docker exec cũng làm như vậy, chỉ khác là nó vào mọi namespace cùng lúc."
+  wrong: [["echo \"$(hostname) $(hostname -I | awk '{print $1}')\" > tra-loi.txt"]]
+hai-pid:
+  type: ["for p in $(pgrep -x xu-ly); do echo \"$p: $(grep NSpid /proc/$p/status)\"; done", "for p in $(pgrep -x xu-ly); do awk -v p=$p -v n=<<trong>> '/^NSpid/ && $NF == n {print p}' /proc/$p/status; done > tra-loi.txt", "cat tra-loi.txt"]
+  note: "Vì vậy kill trong container và kill trên máy dùng hai con số khác nhau cho cùng một tiến trình."
+  wrong: [["echo <<trong>> > tra-loi.txt"], ["pgrep -x xu-ly > tra-loi.txt"]]
+tep-ben-trong:
+  type: ["p=$(pgrep -x thu-kho); sudo ls /proc/$p/root/data", "sudo cat /proc/$p/root/data/ma-kho.txt > ma-kho.txt", "cat ma-kho.txt"]
+  note: "Cách này vẫn dùng được khi container không có shell hay lệnh cat nào bên trong."
+  also: [["sudo nsenter -t $(pgrep -x thu-kho) -m cat /data/ma-kho.txt > ma-kho.txt"]]
+  wrong: [["cp /data/ma-kho.txt ma-kho.txt"]]
+ten-rieng:
+  type: ["sudo unshare -u bash -c 'hostname <<ten>>; exec sleep 100000' &", "sleep 0.5; hostname; sudo nsenter -t $(pgrep -xf 'sleep 100000') -u hostname"]
+  note: "exec thay bash bằng sleep, nên chỉ còn một tiến trình. Namespace biến mất khi tiến trình cuối cùng trong nó kết thúc."
+  also: [["sudo systemd-run -q unshare --uts sh -c 'hostname <<ten>> && sleep 100000'; sleep 0.3"]]
+  wrong: [["sudo hostname <<ten>>; sleep 100000 &"], ["sudo unshare -u hostname <<ten>>; sleep 100000 &"]]

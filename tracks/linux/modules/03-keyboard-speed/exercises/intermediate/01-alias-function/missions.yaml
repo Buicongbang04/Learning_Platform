@@ -1,0 +1,34 @@
+title: Alias và function của riêng bạn
+missions:
+  - id: alias-dau-tien
+    task: >-
+      Tạo alias <<ten>> để mọi shell mở sau này gõ <<ten>> THƯ-MỤC là thấy danh sách chi tiết (dạng dài), kể cả tệp ẩn.
+    hints:
+      - "alias ten='lệnh và tuỳ chọn'. Tham số bạn gõ thêm sẽ nối vào cuối."
+      - "Alias gõ tay mất khi đóng shell. Đưa dòng đó vào cuối ~/.bashrc."
+  - id: alias-an-toan
+    task: >-
+      Trong ~/.bashrc của bạn có alias xoa rất nguy hiểm: xoá thẳng, không hỏi. Sửa để mọi shell mở sau này, xoa TỆP hỏi lại trước mỗi tệp:
+      trả lời n thì giữ, trả lời y thì xoá.
+    hints:
+      - "Mở ~/.bashrc xem xoa đang là gì. rm có tuỳ chọn hỏi trước khi xoá."
+      - "rm -f và -i đi cùng nhau thì tuỳ chọn đứng sau thắng."
+  - id: bo-qua-alias
+    task: >-
+      Trong phòng này ls là alias có thêm ký tự và màu vào tên tệp, làm hỏng danh sách khi lưu. Ghi danh sách tên tệp sạch của thư mục kho (mỗi tên
+      một dòng) vào ds.txt, và để nguyên alias ls.
+    hints:
+      - "Đặt dấu \\ trước tên lệnh thì shell bỏ qua alias trong lần gõ đó."
+      - "command ls cũng chạy thẳng chương trình ls."
+  - id: tao-va-vao
+    task: >-
+      Viết function mkcd cho mọi shell mở sau này: mkcd ĐƯỜNG-DẪN tạo thư mục (kể cả thư mục cha còn thiếu) rồi đi vào đó. Phải chạy đúng với tên có dấu cách.
+    hints:
+      - "Function có dạng: ten() { lệnh 1; lệnh 2; }. Tham số thứ nhất là $1."
+      - "Alias không làm được việc này, vì tham số cần nằm ở giữa. Nhớ bọc \"$1\" trong nháy."
+  - id: len-tren
+    task: >-
+      Viết function len cho mọi shell mở sau này: len đưa bạn lên một tầng thư mục, len 3 đưa lên ba tầng.
+    hints:
+      - "${1:-1} là tham số thứ nhất, hoặc 1 nếu không có."
+      - "Vòng lặp: for ((i = 0; i < N; i++)); do cd ..; done"

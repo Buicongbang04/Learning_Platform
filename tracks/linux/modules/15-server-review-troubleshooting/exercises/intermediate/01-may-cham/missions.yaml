@@ -1,0 +1,28 @@
+title: "Máy chậm, dịch vụ hụt hơi"
+room: vm
+missions:
+  - id: bi-giet
+    task: "Dịch vụ anh-nho cứ bật lên một hai giây là chết, log của chính nó không nói gì. Tìm xem ai giết nó và vì sao, rồi làm cho nó chạy ổn. Không sửa chương trình."
+    hints:
+      - "systemctl status anh-nho cho dòng Result: hoặc status=9/KILL. journalctl -k là lời của kernel."
+      - "Dịch vụ có thể bị đặt giới hạn RAM: systemctl show -p MemoryMax anh-nho. systemctl cat cho biết giới hạn nằm ở tệp nào."
+  - id: het-tep
+    task: "Dịch vụ nhan-anh báo Too many open files rồi dừng. Nó cần mở khoảng 500 tệp cùng lúc. Làm cho nó chạy được, kể cả sau khi khởi động lại máy. Không sửa chương trình."
+    hints:
+      - "Mỗi tiến trình có giới hạn số tệp được mở. Với dịch vụ, giới hạn đó là LimitNOFILE= trong unit."
+      - "ulimit -n trong shell của bạn không ảnh hưởng tới dịch vụ do systemd chạy."
+  - id: dia-ban
+    task: "Đĩa đang bị ghi liên tục. Trong các tiến trình tên ghi-so, tiến trình nào ghi nhiều nhất? Ghi PID của nó vào tra-loi.txt."
+    hints:
+      - "sudo pidstat -d 1 3 in mỗi giây từng tiến trình đọc ghi bao nhiêu KB."
+      - "Hoặc xem write_bytes trong /proc/PID/io hai lần, cách nhau vài giây."
+  - id: bi-ham
+    task: "Dịch vụ tinh-gia trả lời rất chậm, trong khi máy gần như rảnh. curl http://127.0.0.1:7000 mất vài giây, lẽ ra chỉ một phần nhỏ của giây. Tìm vì sao và sửa. Không sửa chương trình."
+    hints:
+      - "Dịch vụ bị giới hạn CPU thì chậm dù máy còn rảnh: systemctl show -p CPUQuotaPerSecUSec tinh-gia."
+      - "Trong /sys/fs/cgroup/system.slice/TÊN.service/cpu.stat, nr_throttled là số lần nó bị chặn lại."
+  - id: dang-cho
+    task: "Dịch vụ doi-soat vẫn active nhưng không làm gì, log dừng ở dòng bat dau. Nó đang chờ một máy khác trả lời. Máy nào, cổng nào? Ghi ĐỊA-CHỈ:CỔNG vào tra-loi.txt."
+    hints:
+      - "sudo ss -tnp in cả những kết nối đang mở dở. SYN-SENT là đã gọi mà chưa ai trả lời."
+      - "sudo lsof -nP -p PID cũng liệt kê các kết nối. sudo strace -p PID cho thấy tiến trình đang kẹt ở lời gọi nào."

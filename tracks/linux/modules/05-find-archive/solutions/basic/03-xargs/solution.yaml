@@ -1,0 +1,30 @@
+xoa-rai-rac:
+  type: ["find web -type f -name '*.bak'", "find web -type f -name '*.bak' -delete"]
+  note: "-delete phải ở cuối. Đặt nó trước -name thì find xoá tất cả trước khi xét tên."
+  also: [["find web -type f -name '*.bak' -exec rm {} +"], ["find web -type f -name '*.bak' -print0 | xargs -0 rm"]]
+  wrong: [["find web -type f -name '*.bak' | xargs rm"], ["rm web/*.bak web/*/*.bak"], ["find web -name '*.bak' -exec rm -r {} +"], ["find web -type f -name '*bak*' -delete"]]
+gom-ve:
+  type: ["find may-anh -name '*.jpg' -exec cp -t album {} +"]
+  note: "{} + gom nhiều tên vào một lần chạy cp, nhanh hơn {} \\; chạy cp cho từng tệp."
+  also: [["find may-anh -name '*.jpg' -exec cp {} album \\;"], ["find may-anh -name '*.jpg' -print0 | xargs -0 cp -t album"], ["find may-anh -name '*.jpg' -print0 | xargs -0 -I{} cp {} album"]]
+  wrong: [["find may-anh -name '*.jpg' | xargs cp -t album"], ["cp may-anh/*.jpg album"], ["find may-anh -name '*.jpg' -exec mv -t album {} +"]]
+ten-quai:
+  type: ["find rac -name '*.tmp' -print0 | xargs -0 rm"]
+  note: "find -delete và -exec {} + cũng an toàn với mọi tên. Chỉ pipe theo dòng mới nguy hiểm."
+  also: [["find rac -name '*.tmp' -delete"], ["shopt -s globstar", "rm -- rac/**/*.tmp"]]
+  wrong: [["find rac -name '*.tmp' | xargs rm"], ["rm rac/*.tmp"], ["cd rac", "find . -name '*.tmp' | while read -r f; do rm \"$f\"; done"]]
+tim-chu:
+  type: ["find cau-hinh -name '*.conf' -exec grep -l '<<chu>>' {} + > ds.txt"]
+  note: "grep -rl --include='*.conf' '<<chu>>' cau-hinh làm được cả việc này một mình."
+  also: [["grep -rl --include='*.conf' '<<chu>>' cau-hinh > ds.txt"], ["find cau-hinh -name '*.conf' -print0 | xargs -0 grep -l '<<chu>>' > ds.txt"]]
+  wrong: [["grep -rl '<<chu>>' cau-hinh > ds.txt"], ["find cau-hinh -name '*.conf' | xargs grep -l '<<chu>>' > ds.txt"], ["find cau-hinh -name '*.conf' -exec grep '<<chu>>' {} + > ds.txt"]]
+moi-lan-mot-it:
+  type: ["xargs -n 5 nhap-kho < ma.txt"]
+  note: "Muốn xem trước thì chèn echo: xargs -n 5 echo nhap-kho < ma.txt."
+  also: [["cat ma.txt | xargs -n1 nhap-kho"], ["while read -r m; do nhap-kho \"$m\"; done < ma.txt"]]
+  wrong: [["xargs nhap-kho < ma.txt"], ["nhap-kho $(head -5 ma.txt)"], ["sort ma.txt | xargs -n 5 nhap-kho"]]
+sua-quyen:
+  type: ["find trang -type d -exec chmod 755 {} +", "find trang -type f -exec chmod 644 {} +"]
+  note: "chmod -R a-x,u=rwX,go=rX trang làm được trong một lệnh: bỏ hết quyền chạy, rồi X hoa chỉ trả lại quyền đó cho thư mục."
+  also: [["chmod -R 644 trang", "find trang -type d -exec chmod 755 {} \\;", "find trang -type f -exec chmod 644 {} +"], ["chmod -R a-x,u=rwX,go=rX trang"], ["find trang -type d -print0 | xargs -0 chmod 755", "find trang -type f -print0 | xargs -0 chmod 644"]]
+  wrong: [["chmod -R 755 trang"], ["chmod 755 trang trang/*/", "chmod 644 trang/*.* trang/*/*.*"], ["find trang -type f | xargs chmod 644", "find trang -type d | xargs chmod 755"]]

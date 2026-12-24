@@ -1,0 +1,32 @@
+title: "Thêm một ổ đĩa"
+room: vm
+disks: [1, 0.5]
+missions:
+  - id: phan-vung
+    task: "Trên /dev/vdb, tạo bảng phân vùng GPT với đúng một phân vùng chiếm gần hết đĩa."
+    hints:
+      - "sudo parted /dev/vdb mklabel gpt tạo bảng mới. Sau đó mkpart TÊN ext4 1MiB 100%."
+      - "fdisk hoặc cfdisk làm được việc này bằng câu hỏi hoặc giao diện."
+  - id: dinh-dang
+    task: "Định dạng phân vùng /dev/vdb1 thành ext4, đặt nhãn là <<nhan>>."
+    hints:
+      - "mkfs.ext4 -L NHÃN THIẾT-BỊ. Đọc kỹ tên thiết bị trước khi Enter: lệnh này xoá mọi thứ trên đó."
+  - id: gan
+    task: "Phân vùng /dev/vdb1 đã có dữ liệu. Gắn nó vào thư mục /srv/kho (chưa có sẵn), chỉ cho lần chạy này."
+    hints:
+      - "Tạo thư mục trước, rồi mount THIẾT-BỊ THƯ-MỤC."
+  - id: gan-mai
+    task: "/dev/vdb1 đang gắn ở /srv/anh, nhưng khởi động lại máy là mất. Thêm nó vào /etc/fstab để nó tự gắn vào đó mỗi lần khởi động, và không phụ thuộc vào tên vdb."
+    hints:
+      - "/etc/fstab: thiết bị, thư mục, loại, tuỳ chọn, 0, 2. Thiết bị viết dạng UUID=…"
+      - "Kiểm bằng sudo mount -a và findmnt --verify trước khi khởi động lại: fstab sai có thể khiến máy không lên."
+  - id: go-ra
+    task: "Gỡ đĩa đang gắn ở /srv/cu để rút ra. Hiện nó báo target is busy: tìm chương trình đang dùng nó, dừng chương trình đó, rồi gỡ. Dữ liệu trên đĩa giữ nguyên, và khởi động lại máy cũng không được gắn lại nữa."
+    hints:
+      - "sudo fuser -vm /srv/cu hoặc sudo lsof +f -- /srv/cu cho biết ai đang dùng. Thiếu sudo thì chỉ thấy chương trình của chính bạn."
+      - "Nhớ dòng của nó trong /etc/fstab."
+  - id: tron-bo
+    task: "Đĩa /dev/vdc còn trống hoàn toàn. Làm cho nó thành nơi chứa của thư mục /srv/phim, dùng ext4, tự gắn mỗi lần khởi động, và user hoc ghi được vào đó."
+    hints:
+      - "Phân vùng, định dạng, tạo thư mục, fstab, mount, rồi mới chown."
+      - "chown phải làm sau khi gắn: trước đó bạn chỉ đổi chủ của thư mục trống bên dưới."

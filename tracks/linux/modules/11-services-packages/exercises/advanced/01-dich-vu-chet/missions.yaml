@@ -1,0 +1,28 @@
+title: "Dịch vụ không chịu lên"
+room: vm
+missions:
+  - id: khong-bat
+    task: "Dịch vụ cua-hang không bật lên được. Tìm nguyên nhân và sửa để nó chạy. Không được đổi chương trình /opt/cua-hang/chay.py hay cho nó chạy bằng root."
+    hints:
+      - "Mã 203/EXEC: systemd không chạy được tệp ở ExecStart. 217/USER: không có user đó. 200/CHDIR: không vào được thư mục làm việc."
+      - "systemctl cat cua-hang, rồi kiểm từng đường dẫn và tên trong đó có thật không, có quyền chạy không."
+  - id: chet-ngay
+    task: "Dịch vụ don-hang bật lên rồi chết ngay. Làm cho nó chạy ổn định dưới đúng user hiện tại của nó."
+    hints:
+      - "Đọc dòng log cuối cùng trước khi nó chết."
+      - "Dịch vụ chạy dưới một user riêng. User đó có làm được việc mà nó đang cố làm không? Thử bằng sudo -u."
+  - id: phu-thuoc
+    task: "Dịch vụ bao-cao không lên: log nói Dependency failed. Làm cho cả bao-cao lẫn thứ nó cần cùng chạy."
+    hints:
+      - "systemctl list-dependencies TÊN hoặc dòng Requires= trong systemctl cat cho biết nó cần gì."
+      - "Xử lý thứ kia trước, như một dịch vụ hỏng độc lập. Log của nó in ra đúng dòng cấu hình làm nó dừng."
+  - id: tranh-cong
+    task: "Dịch vụ web-moi báo Address already in use. Dịch vụ web-cu là bản đã bỏ, không cần nữa. Làm cho web-moi chạy, và vẫn chạy được sau khi khởi động lại máy."
+    hints:
+      - "ss -ltnp cho biết ai đang giữ cổng, thêm sudo để thấy tên tiến trình."
+      - "Dừng thôi chưa đủ: lần khởi động sau web-cu có tự lên không?"
+  - id: qua-nhieu-lan
+    task: "Dịch vụ thu-ngan chết vì một dòng sai trong /etc/thu-ngan.conf. Sửa nó và làm cho dịch vụ chạy lại. Có thể bạn sẽ thấy systemd từ chối bật dù cấu hình đã đúng."
+    hints:
+      - "Chạy lại quá nhiều lần trong thời gian ngắn thì systemd thôi thử: start request repeated too quickly."
+      - "systemctl reset-failed TÊN xoá bộ đếm đó."

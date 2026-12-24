@@ -15,6 +15,8 @@ Bike Sharing, MovieLens…) và mọi bài tập đều **tự chấm bằng `py
 | [DevOps](tracks/devops/README.md) | Đầy đủ | 17 module (00–16): giới thiệu DevOps & SRE, Linux, scripting, Git, mạng, Nginx, container, CI/CD bằng act, IaC bằng OpenTofu trên LocalStack, Ansible, Kubernetes gần mức CKA trên kind, GitOps bằng ArgoCD và secret bằng SOPS/Vault, observability (Prometheus, Loki, OpenTelemetry, Grafana), cloud và serverless, service mesh Linkerd, SRE (SLO, error budget, chaos, postmortem); bài sự cố cố ý, runbook và postmortem chấm rubric; 134 bài; capstone vận hành [Olist Shop](tracks/devops/capstone/README.md) như production trên máy local 9 milestone | [devops](https://roadmap.sh/devops) |
 | [AI Engineer](tracks/ai-engineer/README.md) | Đầy đủ | 23 module (00–22): phần A tự xây mô hình (neural network từ numpy, PyTorch, computer vision, NLP, Transformer và GPT mini tiếng Việt, generative model, reinforcement learning, interpretability) và phần B ứng dụng LLM (model mở, quantization, API và prompting, embeddings, RAG, fine-tune, reasoning, agent, LangGraph, multimodal, safety, evaluation và serving, system design, quantum ML); 173 bài; capstone [Trợ lý pháp luật tiếng Việt](tracks/ai-engineer/capstone/README.md) 9 milestone | [ai-engineer](https://roadmap.sh/ai-engineer) |
 | [MLOps](tracks/mlops/README.md) | Đầy đủ | 19 module (00–18): lõi junior 00–13 (container, DVC, MLflow, Prefect, Feast, serving, CI/CD bằng act, Prometheus/Grafana, drift, deploy DL, Kubernetes cho ML) và tầng senior 14–18 (K8s production, distributed training, streaming, bảo mật model, system design); 155 bài; capstone [dịch vụ ETA cho taxi NYC](tracks/mlops/capstone/README.md) 18 milestone | [mlops](https://roadmap.sh/mlops) |
+| [Forward Deployed Engineer](tracks/fde/README.md) | Đầy đủ | 21 module (00–20): triển khai trên VM "máy khách" (khảo sát, đóng gói, air-gapped, GPU, K8s, tích hợp, xử lý sự cố), làm việc với khách (discovery, scoping, ROI), DSA và system design mức phỏng vấn, Cloud & IaC; thêm 3 Cloud lab tuỳ chọn làm trên máy bạn; 204 bài; capstone [trợ lý hợp đồng](tracks/fde/capstone/README.md) 17 milestone | [forward-deployed-engineer](https://roadmap.sh/forward-deployed-engineer) |
+| [Linux](tracks/linux/README.md) | Đầy đủ | 17 module (00–16): tệp và thư mục, shell, phím tắt, pipe, `find`, xử lý văn bản, `grep`/`sed`/`awk`/`jq`, Vim, quyền, tiến trình, systemd và gói phần mềm, đĩa và boot, mạng và SSH, lập trình shell, tìm lỗi trên máy chủ, container nhìn từ bên trong; 87 bộ nhiệm vụ gõ lệnh thật trong phòng tập Docker hoặc máy ảo (`linuxkit`), chấm theo kết quả, có ôn lại theo lịch; [capstone](tracks/linux/capstone/README.md) 6 milestone, kết thúc bằng bài thi trên máy hỏng ngẫu nhiên | [linux](https://roadmap.sh/linux) |
 
 Mỗi module gồm:
 
@@ -92,6 +94,8 @@ khi cần, xem mục [Dữ liệu](#dữ-liệu).
    Đạt thì bấm **Đánh dấu xong**.
 4. Kẹt thì mở tab **Gợi ý & lời giải**: xem gợi ý trước, sau cùng mới xem lời giải.
 5. Xong module thì làm milestone capstone tương ứng và ôn tab **Phỏng vấn**.
+
+Track Linux thì khác: bạn gõ lệnh trong phòng tập ở terminal, rồi bấm **Chạy test** để app ghi nhận. Xem [cách học track Linux](tracks/linux/README.md#học-thế-nào).
 
 Tiến độ lưu ở `progress.json` ở gốc repo. Commit tệp này để giữ lịch sử học.
 

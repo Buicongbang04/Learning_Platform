@@ -1,0 +1,30 @@
+cuoi-dong:
+  type: [{"raw": "vim phieu.txt\r", "show": "vim phieu.txt"}, {"raw": "/nhận:\rA <<ten>>\u001b:wq\r", "show": "/nhận: Enter, A, gõ dấu cách và tên, Esc, :wq"}]
+  note: "i chèn trước con trỏ, a sau con trỏ, I đầu dòng, A cuối dòng."
+  also: [[{"raw": "vim phieu.txt\r", "show": "vim phieu.txt"}, {"raw": "jjj$a <<ten>>\u001b:wq\r", "show": "jjj, $, a, gõ tên, Esc, :wq"}]]
+  wrong: [[{"raw": "vim phieu.txt\r", "show": "vim"}, {"raw": "jjjA <<ten>>\u001b:q!\r", "show": "thoát không lưu"}], [{"raw": "vim phieu.txt\r", "show": "vim phieu.txt"}, {"raw": "jjjA<<ten>>\u001b:wq\r", "show": "quên dấu cách, Esc, :wq"}]]
+them-dong:
+  type: [{"raw": "vim cho.txt\r", "show": "vim cho.txt"}, {"raw": "/<<sau>>\ro<<mon>>\u001b:wq\r", "show": "/<<sau>> Enter, o, gõ <<mon>>, Esc, :wq"}]
+  note: "Vim không cần tới cuối dòng rồi Enter như trình soạn thảo thường."
+  also: [[{"raw": "vim cho.txt\r", "show": "vim cho.txt"}, {"raw": "/<<sau>>\rA\r<<mon>>\u001b:wq\r", "show": "tới dòng, A, Enter, gõ, Esc, :wq"}]]
+  wrong: [[{"raw": "vim cho.txt\r", "show": "vim cho.txt"}, {"raw": "/<<sau>>\rO<<mon>>\u001b:wq\r", "show": "dùng O, Esc, :wq"}], [{"raw": "vim cho.txt\r", "show": "vim cho.txt"}, {"raw": "Go<<mon>>\u001b:wq\r", "show": "thêm cuối tệp, Esc, :wq"}]]
+xoa-dong:
+  type: [{"raw": "vim viec.txt\r", "show": "vim viec.txt"}, {"raw": "/(xong)\r<<_so>>dd\u001b:wq\r", "show": "/(xong) Enter, <<_so>>dd, Esc, :wq"}]
+  note: "Số đứng trước lệnh là số lần làm. Xoá quá tay thì u."
+  also: [[{"raw": "vim viec.txt\r", "show": "vim viec.txt"}, {"raw": ":g/(xong)/d\r\u001b:wq\r", "show": ":g/(xong)/d, Esc, :wq"}]]
+  wrong: [[{"raw": "vim viec.txt\r", "show": "vim viec.txt"}, {"raw": "/(xong)\rdd\u001b:wq\r", "show": "dd một lần, Esc, :wq"}], [{"raw": "vim viec.txt\r", "show": "vim viec.txt"}, {"raw": "<<_so>>dd\u001b:wq\r", "show": "đứng sai dòng, Esc, :wq"}]]
+tep-moi:
+  type: [{"raw": "vim loi-nhan.txt\r", "show": "vim loi-nhan.txt"}, {"raw": "i<<d1>>\r<<d2>>\u001b:wq\r", "show": "i, gõ hai dòng, Esc, :wq"}]
+  note: "Dòng cuối màn hình có chữ -- INSERT -- khi bạn đang gõ chữ."
+  also: [["printf '%s\\n' '<<d1>>' '<<d2>>' > loi-nhan.txt"]]
+  wrong: [[{"raw": "vim loi-nhan.txt\r", "show": "vim loi-nhan.txt"}, {"raw": "i<<d2>>\r<<d1>>\u001b:wq\r", "show": "ngược thứ tự, Esc, :wq"}]]
+doi-cho:
+  type: [{"raw": "vim buoc.txt\r", "show": "vim buoc.txt"}, {"raw": "<<_dong>>Gddp\u001b:wq\r", "show": "<<_dong>>G, ddp, Esc, :wq"}]
+  note: "ddp là cách đổi chỗ hai dòng nhanh nhất. Tương tự, xp đổi chỗ hai ký tự."
+  also: [[{"raw": "vim buoc.txt\r", "show": "vim buoc.txt"}, {"raw": ":<<_dong>>m<<_dong>>+1\r\u001b:wq\r", "show": ":<<_dong>>m<<_dong>>+1, Esc, :wq"}]]
+  wrong: [[{"raw": "vim buoc.txt\r", "show": "vim buoc.txt"}, {"raw": "<<_dong>>GddP\u001b:wq\r", "show": "dán ngược lên trên, Esc, :wq"}], [{"raw": "vim buoc.txt\r", "show": "vim buoc.txt"}, {"raw": "<<_dong>>Gdd\u001b:wq\r", "show": "quên dán, Esc, :wq"}]]
+nhan-dong:
+  type: [{"raw": "vim kenh.conf\r", "show": "vim kenh.conf"}, {"raw": "/^kenh\ryyp\u0001yyp\u0001yyp\u0001\u001b:wq\r", "show": "/^kenh Enter, rồi ba lần: yyp, Ctrl-A, Esc, :wq"}]
+  note: "Ctrl-A tìm con số tiếp theo trên dòng rồi cộng 1, Ctrl-X thì trừ 1."
+  also: [[{"raw": "vim kenh.conf\r", "show": "vim kenh.conf"}, {"raw": "/^kenh\ryy3pwr2jr3jr4\u001b:wq\r", "show": "yy, 3p, w, r2, j, r3, j, r4, Esc, :wq"}], [{"raw": "vim kenh.conf\r", "show": "vim kenh.conf"}, {"raw": "/^kenh\rokenh 2 = bat\rkenh 3 = bat\rkenh 4 = bat\u001b:wq\r", "show": "o rồi gõ cả ba dòng, Esc, :wq"}]]
+  wrong: [[{"raw": "vim kenh.conf\r", "show": "vim kenh.conf"}, {"raw": "/^kenh\ryy3p\u001b:wq\r", "show": "chép mà không sửa số, Esc, :wq"}]]

@@ -1,0 +1,23 @@
+nang-tep:
+  type: ["p=$(pgrep -x thu-anh); grep 'open files' /proc/$p/limits", "sudo prlimit --pid $p --nofile=4096:4096", "grep 'open files' /proc/$p/limits"]
+  note: "Đây là cách chữa cháy. Lần chạy sau vẫn theo LimitNOFILE trong unit, nên phải sửa cả ở đó."
+  wrong: [["ulimit -n 4096"], ["sudo sed -i 's/^LimitNOFILE=.*/LimitNOFILE=4096/' /etc/systemd/system/thu-anh.service; sudo systemctl daemon-reload; sudo systemctl restart thu-anh"], ["sudo prlimit --pid $(pgrep -x thu-anh) --nofile=256:4096"]]
+thuoc-ve:
+  type: ["cat /proc/<<pid>>/cgroup", "grep -oP '[^/]+(?=\\.service)' /proc/<<pid>>/cgroup > tra-loi.txt", "cat tra-loi.txt"]
+  note: "Tiến trình con luôn sinh ra trong cgroup của cha. Vì vậy systemd biết hết con cháu của một dịch vụ, và dừng được tất cả."
+  also: [["ps -o unit= -p <<pid>> > tra-loi.txt"]]
+  wrong: [["ps -o comm= -p <<pid>> > tra-loi.txt"]]
+tu-tao:
+  type: ["sudo mkdir /sys/fs/cgroup/<<ten>>", "echo <<mb>>M | sudo tee /sys/fs/cgroup/<<ten>>/memory.max", "echo <<so>> | sudo tee /sys/fs/cgroup/<<ten>>/pids.max", "pgrep -x nha-khach | sudo tee /sys/fs/cgroup/<<ten>>/cgroup.procs", "cat /sys/fs/cgroup/<<ten>>/memory.current"]
+  note: "docker run --memory 200m --pids-limit 50 ghi đúng hai tệp này."
+  wrong: [["sudo mkdir /sys/fs/cgroup/<<ten>>; echo <<mb>> | sudo tee /sys/fs/cgroup/<<ten>>/memory.max; echo <<so>> | sudo tee /sys/fs/cgroup/<<ten>>/pids.max; pgrep -x nha-khach | sudo tee /sys/fs/cgroup/<<ten>>/cgroup.procs"], ["sudo mkdir /sys/fs/cgroup/<<ten>>; echo <<mb>>M | sudo tee /sys/fs/cgroup/<<ten>>/memory.max; echo <<so>> | sudo tee /sys/fs/cgroup/<<ten>>/pids.max"]]
+cpu-dich-vu:
+  type: ["sudo systemctl set-property nen-phim CPUQuota=<<pt>>%", "cat /sys/fs/cgroup/system.slice/nen-phim.service/cpu.max", "top -b -d 1 -n 2 -p $(pgrep -x nen-phim) | tail -1"]
+  note: "200% là trọn hai CPU. Chạm trần thì tiến trình bị bắt chờ chứ không bị giết, khác với RAM."
+  also: [["sudo mkdir -p /etc/systemd/system/nen-phim.service.d; printf '[Service]\\nCPUQuota=<<pt>>%%\\n' | sudo tee /etc/systemd/system/nen-phim.service.d/cpu.conf; sudo systemctl daemon-reload"]]
+  wrong: [["sudo systemctl set-property --runtime nen-phim CPUQuota=<<pt>>%"], ["echo '<<pt>>000 100000' | sudo tee /sys/fs/cgroup/system.slice/nen-phim.service/cpu.max"], ["sudo renice -n 19 -p $(pgrep -x nen-phim)"]]
+ai-het-ram:
+  type: ["for t in viec-a viec-b viec-c; do echo \"$t $(systemctl show -p Result,ExecMainStatus $t | xargs)\"; done", "sudo journalctl -k --no-pager | grep oom-kill | tail -1", "for t in viec-a viec-b viec-c; do [ $(systemctl show -p Result --value $t) = oom-kill ] && echo $t; done > tra-loi.txt", "cat tra-loi.txt"]
+  note: "Trong Docker, câu trả lời nằm ở docker inspect: State.OOMKilled là true và mã thoát là 137, tức 128 + 9."
+  also: [["sudo journalctl -k --no-pager | grep -oP 'task_memcg=/system.slice/\\K[^.]+' | tail -1 > tra-loi.txt"]]
+  wrong: [["for t in viec-a viec-b viec-c; do [ $(systemctl show -p Result --value $t) = signal ] && echo $t; done > tra-loi.txt"], ["for t in viec-a viec-b viec-c; do journalctl -u $t | grep -qi 'out of memory' && echo $t; done | head -1 > tra-loi.txt"]]

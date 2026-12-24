@@ -1,0 +1,33 @@
+title: Tìm tệp bằng find
+missions:
+  - id: theo-ten
+    task: >-
+      Tìm mọi tệp có đuôi .<<duoi>> ở mọi tầng trong thư mục du-an. Ghi đường dẫn của chúng vào ds.txt, mỗi dòng một tệp, thứ tự tuỳ ý.
+      Đuôi viết hoa cũng tính.
+    hints:
+      - "find NƠI -name 'MẪU'. Bọc mẫu trong nháy để shell không thay trước."
+      - "-iname giống -name nhưng không phân biệt hoa thường."
+  - id: chi-tep
+    task: >-
+      Trong du-an có cả tệp lẫn thư mục tên bắt đầu bằng <<dau>>. Ghi vào ds.txt chỉ các thư mục, mỗi dòng một đường dẫn.
+    hints:
+      - "-type f là tệp, -type d là thư mục, -type l là soft link."
+  - id: theo-co
+    task: "Tìm trong du-an mọi tệp lớn hơn <<co>> KB (1 KB = 1024 byte). Ghi đường dẫn vào ds.txt."
+    hints:
+      - "-size nhận dấu + (lớn hơn) và - (nhỏ hơn), kèm đơn vị. Xem đơn vị trong man find."
+      - "-size +100k: lớn hơn 100 KB."
+  - id: theo-gio
+    task: "Tìm trong du-an mọi tệp được sửa trong vòng <<phut>> phút vừa qua. Ghi đường dẫn vào ds.txt."
+    hints:
+      - "-mtime tính theo ngày, -mmin tính theo phút. Dấu - nghĩa là ít hơn."
+  - id: loai-tru
+    task: >-
+      Tìm trong du-an mọi tệp .log hoặc .tmp, nhưng bỏ qua tất cả những gì nằm trong thư mục du-an/luu-tru. Ghi đường dẫn vào ds.txt.
+    hints:
+      - "-o nghĩa là hoặc. Nhóm điều kiện bằng \\( … \\), nhớ dấu \\ và dấu cách hai bên."
+      - "! đảo nghĩa điều kiện đứng sau; -path so mẫu với cả đường dẫn."
+  - id: mot-tang
+    task: "Đếm số tệp ẩn (tên bắt đầu bằng dấu chấm) nằm ngay trong du-an, không tính tầng sâu hơn và không tính thư mục. Ghi con số vào tra-loi.txt."
+    hints:
+      - "-maxdepth 1 giới hạn ở tầng đầu. Đặt nó trước các điều kiện khác."

@@ -1,0 +1,25 @@
+giu-lai-bien:
+  type: ["echo 'export EDITOR=<<gia_tri>>' >> ~/.bashrc", "tail -3 ~/.bashrc"]
+  note: "Hai dấu >> thêm vào cuối. Terminal đang mở chưa đổi; mở cái mới hoặc source ~/.bashrc."
+  also: [["sed -i '20i export EDITOR=<<gia_tri>>' ~/.bashrc"], ["printf '\\nEDITOR=<<gia_tri>>\\nexport EDITOR\\n' >> .bashrc"]]
+  wrong: [["export EDITOR=<<gia_tri>>"], ["echo 'EDITOR=<<gia_tri>>' >> ~/.bashrc"], ["echo 'export EDITOR=<<gia_tri>>' > ~/.bashrc"]]
+nap-lai:
+  type: ["source ~/.bashrc"]
+  note: "source chạy từng dòng của tệp trong shell hiện tại. bash ~/.bashrc chạy trong một shell con rồi mất hết."
+  also: [[". .bashrc"]]
+  wrong: [["bash ~/.bashrc"], ["bash"]]
+them-path-vinh-vien:
+  type: ["echo 'export PATH=\"$PATH:$HOME/<<thu_muc>>\"' >> ~/.bashrc", "tail -1 ~/.bashrc"]
+  note: "Nháy đơn giữ $PATH nguyên chữ trong tệp, để mỗi lần mở shell nó mới được thay."
+  also: [["echo 'PATH=$PATH:~/<<thu_muc>>' >> ~/.bashrc"], ["echo 'PATH+=:/home/hoc/<<thu_muc>>' >> .bashrc"]]
+  wrong: [["echo \"export PATH=$PATH:$HOME/<<thu_muc>>\" >> ~/.bashrc"], ["export PATH=$PATH:~/<<thu_muc>>"], ["echo 'PATH=~/<<thu_muc>>:$PATH' >> ~/.bashrc"]]
+bashrc-hong:
+  type: ["bash -n ~/.bashrc", "sed -i '/^# Thêm ngày hôm qua/,/^alias/{/^alias/!d}' ~/.bashrc", "bash -n ~/.bashrc"]
+  note: "Ở đây xoá cả đoạn hỏng bằng sed. Dùng nano sửa cho đúng cặp if…fi, for…done thì giữ được đoạn đó."
+  also: [[{raw: "nano ~/.bashrc\r", show: "nano ~/.bashrc"}, {raw: "\e/\x10\x10\r\x10\x10\x0b\x0b", show: "tới cuối tệp"}, {raw: "\x18n", show: "Ctrl-X rồi n"}, "sed -i '/^# Thêm/,/^alias/s/^\\(if\\|for\\|fi\\|done\\|  \\).*//' ~/.bashrc"]]
+  wrong: [["sed -i '$d' ~/.bashrc"], ["cp /etc/skel/.bashrc ~/.bashrc"]]
+chi-khi-dang-nhap:
+  type: ["echo \"echo '<<chao>>'\" >> ~/.profile", "bash -lc exit", "bash -c exit"]
+  note: "Debian không tạo sẵn ~/.bash_profile. Nếu bạn tạo nó, Bash đọc nó và bỏ qua ~/.profile."
+  also: [["echo 'shopt -q login_shell && echo \"<<chao>>\"' >> ~/.bashrc"], ["printf '. ~/.profile\\necho \"<<chao>>\"\\n' > ~/.bash_profile"]]
+  wrong: [["echo \"echo '<<chao>>'\" >> ~/.bashrc"], ["echo '<<chao>>'"], ["echo \"echo '<<chao>>'\" > ~/.profile"], ["echo \"echo '<<chao>>'\" > ~/.bash_profile"]]

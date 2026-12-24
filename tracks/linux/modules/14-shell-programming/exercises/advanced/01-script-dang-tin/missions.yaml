@@ -1,0 +1,57 @@
+title: "Script đáng tin"
+missions:
+  - id: song-song
+    task: |-
+      Tệp ds.txt có 12 mã đơn, mỗi dòng một mã. Lệnh gui MÃ (có sẵn) mất khoảng nửa giây mỗi đơn và đôi khi hỏng.
+
+      Viết gui-het.sh gọi gui cho mọi mã trong ds.txt, chạy cùng lúc nhiều nhất 4 lệnh, và nhanh hơn hẳn chạy lần lượt. Mỗi mã được gửi đúng một lần. Cuối cùng in ra mã của những đơn hỏng, mỗi dòng một mã, không in gì khác. Có đơn hỏng thì thoát với mã 1, không thì 0.
+    hints:
+      - "xargs -P 4 -n 1 chạy bốn lệnh cùng lúc. Trong Bash: & để chạy nền, wait -n chờ một việc nền bất kỳ xong."
+      - "gui có thể in vài thứ ra màn hình: giấu nó đi. Mỗi việc hỏng thì echo mã của nó."
+  - id: mot-ban
+    task: |-
+      Lệnh dong-bo (có sẵn) chạy vài giây và không được chạy hai bản cùng lúc. Viết chay-dong-bo.sh gọi nó:
+
+      - đang có một bản chay-dong-bo.sh khác chạy: báo ra luồng lỗi, không gọi dong-bo, thoát ngay với mã 75
+      - không thì chạy dong-bo và thoát với mã thoát của nó
+
+      Bản trước bị kill -9 giữa chừng thì lần chạy sau vẫn phải chạy được, không cần ai dọn tay.
+    hints:
+      - "flock -n TỆP-KHOÁ LỆNH: khoá do kernel giữ, mọi tiến trình đang giữ tệp đó chết là khoá tự nhả. -E chọn mã thoát khi không lấy được khoá."
+      - "Tệp đánh dấu tự tạo (touch /tmp/dang-chay) nằm lại khi script bị kill -9."
+  - id: thay-tep
+    task: |-
+      Lệnh tao-gia (có sẵn) in ra bảng giá mới, mất hơn một giây, và đôi khi hỏng giữa chừng. Viết cap-nhat.sh ghi kết quả của nó vào ~/web/gia.txt sao cho:
+
+      - trong lúc chạy, ai đọc gia.txt vẫn thấy trọn bản cũ
+      - tao-gia hỏng thì gia.txt giữ nguyên bản cũ, script thoát với mã khác 0
+      - không để lại tệp thừa trong ~/web
+      - xong thì gia.txt vẫn có quyền 644
+    hints:
+      - "Ghi ra tệp tạm trong cùng thư mục, thành công rồi mới mv đè lên."
+      - "mktemp tạo tệp quyền 600: đổi lại trước khi mv. trap … EXIT để dọn khi hỏng."
+  - id: doc-cau-hinh
+    task: |-
+      Viết lay.sh TỆP KHOÁ, in giá trị của KHOÁ trong một tệp cấu hình dạng:
+
+      # chú thích
+      ten = Quán Sách
+      mat_khau=a=b$c
+
+      Quanh dấu = đầu tiên có thể có dấu cách, không thuộc về khoá hay giá trị. Giá trị giữ nguyên từng ký tự còn lại. Mỗi khoá có nhiều nhất một dòng. Không có khoá đó thì không in gì, thoát với mã 1.
+
+      Tệp do người khác viết: script tuyệt đối không được chạy thứ gì trong đó.
+    hints:
+      - "Không source tệp cấu hình: $(…) trong đó sẽ được chạy. Đọc từng dòng như dữ liệu."
+      - "${dong%%=*} là phần trước dấu = đầu tiên, ${dong#*=} là phần sau."
+  - id: dat-cau-hinh
+    task: |-
+      Viết dat.sh TỆP KHOÁ GIÁ-TRỊ. Trong tệp gồm các dòng KHOÁ=GIÁ-TRỊ và chú thích bắt đầu bằng #:
+
+      - đã có dòng của khoá đó: thay giá trị ngay tại chỗ
+      - chưa có: thêm KHOÁ=GIÁ-TRỊ vào cuối tệp
+
+      Mọi dòng khác, thứ tự và quyền của tệp giữ nguyên. Chạy lại lần nữa thì tệp không đổi. Giá trị có thể chứa bất kỳ ký tự nào trừ xuống dòng, kể cả /, & và \. Mỗi khoá có nhiều nhất một dòng, khoá chỉ gồm chữ, số và dấu gạch dưới.
+    hints:
+      - "Trong phần thay thế của sed, / & và \\ có nghĩa riêng: giá trị lạ làm sed hỏng hoặc ra sai. Vòng while read không gặp chuyện đó."
+      - "Ghi ra tệp tạm, rồi cat tệp tạm > tệp cũ thì quyền giữ nguyên. mv thì phải chép quyền trước: chmod --reference."

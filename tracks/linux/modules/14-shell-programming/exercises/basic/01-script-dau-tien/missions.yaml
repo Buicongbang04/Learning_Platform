@@ -1,0 +1,58 @@
+title: "Script đầu tiên"
+missions:
+  - id: chao
+    task: |-
+      Viết chao.sh trong thư mục nhà:
+
+      ./chao.sh TÊN         in ra: Chào TÊN!
+      ./chao.sh             in cách dùng ra luồng lỗi, thoát với mã 2
+    hints:
+      - "Dòng đầu là #!/bin/bash. Tham số thứ nhất là $1, số tham số là $#."
+      - "In ra luồng lỗi: echo \"…\" >&2. Thoát: exit 2. Đừng quên chmod +x."
+  - id: dien-tich
+    task: |-
+      Viết dien-tich.sh:
+
+      ./dien-tich.sh DÀI RỘNG     in ra: Diện tích: SỐ
+
+      Hai tham số là số nguyên. Thiếu hoặc thừa tham số thì in cách dùng ra luồng lỗi và thoát với mã 2.
+    hints:
+      - "Tính số nguyên bằng $(( … ))."
+      - "Điều kiện: if [ $# -ne 2 ]; then … fi"
+  - id: mac-dinh
+    task: |-
+      Viết cong.sh, in ra số cổng sẽ dùng, theo thứ tự ưu tiên:
+
+      1. tham số thứ nhất, nếu có
+      2. biến môi trường CONG, nếu có
+      3. 8080
+
+      Ví dụ: CONG=9000 ./cong.sh in 9000, CONG=9000 ./cong.sh 7000 in 7000. Biến có mà rỗng thì coi như không có.
+    hints:
+      - "${x:-y} là giá trị của x, hoặc y nếu x trống hay chưa đặt."
+      - "Cái mặc định có thể lại là một ${…:-…} khác."
+  - id: tach-ten
+    task: |-
+      Viết tach.sh, nhận một đường dẫn tới tệp và in ba dòng:
+
+      thư mục chứa nó (không có thư mục nào thì in dấu chấm)
+      tên tệp
+      phần đuôi sau dấu chấm cuối cùng
+
+      Ví dụ ./tach.sh "/srv/anh/bia mùa hè.tar.gz" in /srv/anh, bia mùa hè.tar.gz, gz. Tên tệp nào cũng có ít nhất một dấu chấm.
+    hints:
+      - "dirname và basename tách đường dẫn. Trong Bash, ${x%/*} và ${x##*/} cũng làm được."
+      - "${ten##*.} bỏ mọi thứ tới dấu chấm cuối cùng. Để biến trong dấu nháy kép."
+  - id: moi-tham-so
+    task: |-
+      Viết liet-ke.sh nhận bao nhiêu tham số cũng được. Dòng đầu in số tham số, các dòng sau in từng tham số kèm số thứ tự:
+
+      ./liet-ke.sh "áo dài" quần
+      2
+      1: áo dài
+      2: quần
+
+      Không có tham số thì chỉ in 0.
+    hints:
+      - "for x in \"$@\" đi qua từng tham số. Có dấu nháy thì dấu cách bên trong được giữ nguyên."
+      - "Đếm bằng i=$((i + 1))."

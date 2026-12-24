@@ -1,0 +1,30 @@
+ban-dang-dung:
+  type: ["ln -s ban-<<ban>> ung-dung/hien-tai"]
+  note: "Link nằm trong ung-dung, nên đích chỉ cần ghi ban-<<ban>>."
+  also: [["cd ung-dung", "ln -s ban-<<ban>> hien-tai"], ["ln -s ~/ung-dung/ban-<<ban>> ung-dung/hien-tai"]]
+  wrong: [["ln -s ung-dung/ban-<<ban>> ung-dung/hien-tai"], ["cp -r ung-dung/ban-<<ban>> ung-dung/hien-tai"]]
+doi-ban:
+  type: ["ln -sfn ban-<<moi>> ung-dung/hien-tai"]
+  note: "-f thay link cũ, -n coi hien-tai là link chứ không đi vào thư mục nó trỏ tới."
+  also: [["rm ung-dung/hien-tai", "ln -s ban-<<moi>> ung-dung/hien-tai"], ["cd ung-dung", "ln -s ban-<<moi>> tam", "mv -T tam hien-tai"]]
+  wrong: [["ln -sf ban-<<moi>> ung-dung/hien-tai"], ["mv ung-dung/ban-<<moi>> ung-dung/ban-<<cu>>"]]
+hai-ten-mot-tep:
+  type: ["ln so-sach/<<ten>> du-phong/<<ten>>", "ls -li so-sach du-phong"]
+  note: "Không có -s là hard link. Hai dòng cùng inode, và số tên ở cột thứ ba là 2."
+  also: [["cp -l so-sach/<<ten>> du-phong"], ["cd du-phong", "ln ../so-sach/<<ten>>"]]
+  wrong: [["cp so-sach/<<ten>> du-phong"], ["ln -s ../so-sach/<<ten>> du-phong/<<ten>>"]]
+link-gay:
+  type: ["ls -l loi-tat", "for f in loi-tat/*; do [ -e \"$f\" ] || rm \"$f\"; done"]
+  note: "[ -e ] đi theo link nên sai khi link gãy. Nhìn ls -l rồi rm từng link cũng được. Module 05 có find -xtype l."
+  also: [["find loi-tat -xtype l -delete"]]
+  wrong: [["find loi-tat -type l -delete"], ["rm loi-tat/*"]]
+link-di-theo:
+  type: ["ln -s ../kho/<<anh>> web/trang/<<anh>>"]
+  note: "Đích ghi theo chỗ của link: từ web/trang lên một tầng rồi vào kho."
+  also: [["ln -sr web/kho/<<anh>> web/trang/"], ["cd web/trang", "ln -s ../kho/<<anh>>"], ["cd web/trang", "ln -s ./../kho/<<anh>> <<anh>>"]]
+  wrong: [["ln -s ~/web/kho/<<anh>> web/trang/<<anh>>"], ["ln -s web/kho/<<anh>> web/trang/<<anh>>"], ["ln -s ../../web/kho/<<anh>> web/trang/<<anh>>"]]
+ten-thu-hai:
+  type: ["ls -i goc.txt kho", "find kho -samefile goc.txt -delete"]
+  note: "Tìm trong kho số inode giống goc.txt rồi rm tệp đó là đủ. find -samefile làm hộ việc so."
+  also: [["find kho -inum $(stat -c %i goc.txt) -exec rm {} +"]]
+  wrong: [["rm kho/*"], ["rm goc.txt"]]

@@ -1,0 +1,25 @@
+ngon-cpu:
+  type: ["ps -C xu-ly -o pid,%cpu,time --sort=-%cpu", "kill $(ps -C xu-ly -o pid= --sort=-%cpu | head -1)", "ps -C xu-ly -o pid,%cpu"]
+  note: "Trước khi dừng, xem tiến trình đang làm gì (tham số, tệp đang mở) để sau này còn tìm nguyên nhân."
+  also: [["kill $(top -bn2 -d1 | grep xu-ly | tail -6 | sort -k9 -nr | awk 'NR == 1 {print $1}')"]]
+  wrong: [["pkill -x xu-ly"], ["kill $(pgrep -x xu-ly | head -1) $(pgrep -x xu-ly | tail -1)"], ["renice -n 19 -p $(pgrep -x xu-ly)"]]
+log-phinh:
+  type: ["cd nhat-ky", "ls -l; sleep 2; ls -l", "fuser *.log", "t=$(ls -t | head -1); fuser $t; kill $(fuser $t 2> /dev/null)"]
+  note: "Xoá tệp đang được ghi không lấy lại chỗ trống: tiến trình vẫn giữ nó. Phải dừng hoặc nạp lại tiến trình trước."
+  also: [["kill $(lsof -t \"nhat-ky/$(ls -t nhat-ky | head -1)\")"]]
+  wrong: [["rm nhat-ky/$(ls -t nhat-ky | head -1)"], ["kill $(fuser nhat-ky/*.log 2> /dev/null)"], ["t=nhat-ky/$(ls -t nhat-ky | head -1); kill $(fuser $t 2> /dev/null); > $t"]]
+cong-bi-chiem:
+  type: ["lsof -nP -i :<<cong>>", "kill $(lsof -t -i :<<cong>>)", "sleep 0.5; web &", "sleep 0.5; lsof -nP -i :<<cong>>"]
+  note: "Trên máy thật, ss -ltnp nhanh hơn và cần sudo để thấy tiến trình của người khác (module 13)."
+  also: [["kill $(lsof -nP -iTCP:<<cong>> -sTCP:LISTEN -t); sleep 0.3; nohup web > /dev/null 2>&1 &", "sleep 1"]]
+  wrong: [["web &", "sleep 0.5"], ["kill $(lsof -t -i)", "sleep 0.3; web &", "sleep 0.5"], ["kill $(lsof -t -i :<<cong>>)"]]
+song-lai:
+  type: ["ps -eo pid,ppid,comm | grep thu-thap", "p=$(ps -o ppid= -C thu-thap)", "ps -o pid,comm -p $p", "kill $p; pkill -x thu-thap", "sleep 2; pgrep -a thu-thap"]
+  note: "Trên máy thật, kẻ khởi động lại thường là systemd: dừng bằng systemctl stop, không dùng kill (module 11)."
+  also: [["kill $(ps -o ppid= -C thu-thap) $(pgrep -x thu-thap)"]]
+  wrong: [["pkill -x thu-thap"], ["kill $(ps -o ppid= -C thu-thap)"], ["pkill -9 -x thu-thap", "pkill thu"]]
+cho-khoa:
+  type: ["ls -l /proc/$(pgrep -x tong-ket)/fd", "tail -2 ~/.tong-ket/nhat-ky", "cat ~/.tong-ket/khoa", "ps -p $(cat ~/.tong-ket/khoa)", "rm ~/.tong-ket/khoa", "sleep 1.5; cat ket-qua.txt"]
+  note: "Chỉ xoá khoá sau khi chắc người giữ đã chết. Xoá khoá của một tiến trình còn sống làm hai việc giẫm lên nhau."
+  also: [["mv ~/.tong-ket/khoa /tmp/", "sleep 1.2"]]
+  wrong: [["pkill -x tong-ket", "rm ~/.tong-ket/khoa"], ["kill -HUP $(pgrep -x tong-ket)"], ["echo 'Tổng kết: 1' > ket-qua.txt"]]

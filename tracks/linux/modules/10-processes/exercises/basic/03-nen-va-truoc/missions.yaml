@@ -1,0 +1,25 @@
+title: "Chạy nền và chạy trước"
+missions:
+  - id: chay-nen
+    task: "Chạy chương trình xu-ly sao cho nó chạy nền và bạn vẫn có dấu nhắc để gõ lệnh khác."
+    hints:
+      - "Thêm dấu & ở cuối dòng lệnh."
+      - "Lỡ chạy ở phía trước rồi thì Ctrl-Z để tạm dừng, bg để cho chạy tiếp ở nền."
+  - id: hoi-roi-chay
+    task: "Chương trình nhap-lieu hỏi một mã số trước, rồi mới làm việc rất lâu. Chạy nó, trả lời mã <<ma>>, rồi đưa nó ra chạy nền."
+    hints:
+      - "Chương trình cần đọc bàn phím thì phải chạy ở phía trước. Chạy nền từ đầu thì nó bị dừng ngay khi cố đọc."
+      - "Sau khi trả lời: Ctrl-Z, rồi bg."
+  - id: mot-trong-ba
+    task: "Chạy nền ba việc: tai 1, tai 2 và tai 3. Khi cả ba đang chạy, dừng riêng việc tai 2. Hai việc kia tiếp tục."
+    hints:
+      - "jobs cho số thứ tự của từng việc. kill %2 gửi tín hiệu tới việc số 2."
+  - id: song-tiep
+    task: "Chạy chương trình dem-gio sao cho nó vẫn sống khi bạn đóng terminal, và mọi thứ nó in ra được ghi vào dem-gio.log."
+    hints:
+      - "Khi terminal đóng, shell gửi tín hiệu HUP cho các việc của nó. nohup làm chương trình bỏ qua HUP."
+      - "nohup lệnh > tệp 2>&1 &"
+  - id: cho-het
+    task: "Chương trình ve-tranh nhận một số và chạy khoảng mười lăm giây. Chạy đồng thời ve-tranh 1, ve-tranh 2, ve-tranh 3, và chỉ sau khi cả ba xong mới tạo tệp xong.txt."
+    hints:
+      - "Chạy cả ba ở nền. Lệnh wait chờ mọi việc nền của shell kết thúc."

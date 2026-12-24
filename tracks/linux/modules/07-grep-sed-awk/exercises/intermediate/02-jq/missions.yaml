@@ -1,0 +1,32 @@
+title: "Đọc JSON bằng jq"
+missions:
+  - id: lay-truong
+    task: "Tệp sach.json là một mảng, mỗi phần tử có ma, ten, gia. Ghi vào ten.txt tên của mọi cuốn, mỗi dòng một tên, không có dấu nháy."
+    hints:
+      - ".[] đi qua từng phần tử của mảng, .[].ten lấy trường ten."
+      - "-r in chuỗi thô, không kèm dấu nháy."
+  - id: het-hang
+    task: "Tệp kho.json có dạng {\"cap_nhat\": …, \"hang\": […]}, mỗi phần tử của hang có ma, ton, ngung_ban. Ghi vào het.txt mã của những món có ton bằng 0 và ngung_ban là false, mỗi dòng một mã, giữ thứ tự."
+    hints:
+      - "select(điều kiện) chỉ cho qua những phần tử đúng điều kiện."
+      - ".hang[] | select(.ton == 0 and (.ngung_ban | not)) | .ma"
+  - id: ra-csv
+    task: "Tệp don.json là một mảng, mỗi phần tử có ma, khach, tien. Ghi vào don.csv mỗi đơn một dòng theo thứ tự ma, khach, tien, đúng chuẩn CSV: tên khách có dấu phẩy phải nằm trong nháy kép."
+    hints:
+      - "Gom các trường vào một mảng: [.ma, .khach, .tien]."
+      - "@csv đổi một mảng thành dòng CSV. Nhớ -r."
+  - id: log-json
+    task: "Tệp app.jsonl mỗi dòng là một đối tượng JSON có muc, dich_vu, tin. Ghi vào loi.txt số lỗi (muc là \"error\") của từng dịch vụ: số rồi tên, nhiều nhất đứng đầu."
+    hints:
+      - "jq đọc từng đối tượng một, nên không cần .[] ở đây."
+      - "Để jq lọc và lấy tên dịch vụ, rồi dùng bộ sort | uniq -c | sort -nr."
+  - id: sua-cau-hinh
+    task: "Trong cai-dat.json, đổi gioi_han.toi_da thành <<so>> (kiểu số, không phải chuỗi). Mọi thứ khác giữ nguyên, tệp vẫn là JSON hợp lệ."
+    hints:
+      - "jq '.a.b = 5' tệp in ra bản đã sửa, không tự ghi vào tệp."
+      - "Ghi ra tệp khác rồi mv đè lên."
+  - id: tong-long-nhau
+    task: "Tệp gio.json là một mảng các đơn, mỗi đơn có ma và hang; hang là mảng các món có sl và gia. Ghi vào tong.txt mỗi đơn một dòng: mã, dấu cách, tổng tiền (sl nhân gia, cộng lại), giữ thứ tự."
+    hints:
+      - "[.hang[] | .sl * .gia] | add cộng các số trong một mảng."
+      - "Ghép chữ và số: \"\\(.ma) \\(biểu thức)\" bên trong chuỗi của jq."

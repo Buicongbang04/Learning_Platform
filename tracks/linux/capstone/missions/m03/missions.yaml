@@ -1,0 +1,40 @@
+title: "M03: User, quyền và dịch vụ"
+room: vm
+missions:
+  - id: to-lam-viec
+    task: |-
+      Cửa hàng có hai người mới: <<a>> và <<b>>. Tạo cho mỗi người một tài khoản có thư mục nhà và shell bash.
+
+      Cả hai cùng làm việc trong /srv/sach (đã có sẵn, kể cả các thư mục con):
+
+      - cả hai đọc và sửa được mọi tệp đang có, thêm và xoá tệp được
+      - tệp mà người này mới tạo ở bất kỳ đâu trong đó, người kia đọc được, dù người tạo đặt umask 027
+      - tài khoản khác trên máy, kể cả hoc, không xem được gì
+  - id: nguoi-cu
+    task: |-
+      <<cu>> đã nghỉ việc nhưng tài khoản vẫn còn nguyên. Làm sao để người này:
+
+      - không vào máy được nữa, bằng mật khẩu lẫn bằng khoá SSH
+      - không còn chương trình nào đang chạy
+      - không còn quyền sudo
+
+      Các tệp trong /home/<<cu>>/viec phải còn nguyên để bàn giao.
+  - id: thanh-dich-vu
+    task: |-
+      Trang bán sách đang do người cũ chạy tay bằng root: /opt/ban-sach/chay.py, nghe cổng 8000. Biến nó thành dịch vụ tên ban-sach:
+
+      - chạy dưới tài khoản hệ thống bansach (chưa có), tài khoản này không đăng nhập được
+      - tự chạy khi khởi động máy, và tự bật lại vài giây sau khi chết bất thường
+      - bản chạy tay phải dừng
+
+      Chương trình đọc /etc/ban-sach.conf và ghi vào /var/lib/ban-sach. Tệp cấu hình chứa mật khẩu, nên ngoài root chỉ bansach được đọc. Không sửa chương trình.
+  - id: quyen-vua-du
+    task: |-
+      <<b>> cần tự khởi động lại dịch vụ ban-sach (systemctl restart ban-sach) khi có sự cố ban đêm, không bị hỏi mật khẩu. Cấp đúng quyền đó.
+      Ngoài ra <<b>> không được làm gì khác bằng quyền root. Quyền của những người khác giữ nguyên.
+  - id: bao-cao-dem
+    task: |-
+      Mỗi đêm bao-cao-dem.timer gọi dịch vụ bao-cao-dem, viết một báo cáo vào /srv/bao-cao/NGÀY.txt. Mấy hôm nay không có báo cáo nào.
+
+      Tìm hết các nguyên nhân và sửa, để từ tối nay báo cáo lại đều đặn, kể cả sau khi khởi động lại máy. Dịch vụ vẫn chạy dưới user của nó như hiện nay, không sửa script
+      /usr/local/bin/bao-cao-dem.

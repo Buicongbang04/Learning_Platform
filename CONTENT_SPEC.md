@@ -654,7 +654,7 @@ Test cần stack mà chưa bật phải `skip` kèm lệnh bật (`require_stack
 ### Môi trường Python
 
 - Dependency mà test cần (mlflow, dvc, pandera, prefect…) nằm trong **môi trường mặc định** của
-  `pyproject.toml` để nút "Run tests" (`uv run pytest`) chạy được; ghim phiên bản phát hành ≥2 tuần trước ngày thêm.
+  `pyproject.toml` để nút "Chạy test" (`uv run pytest`) chạy được; ghim phiên bản phát hành ≥2 tuần trước ngày thêm.
 - Xung đột với pin hiện có (`numpy`, `pyarrow`, `grpcio`, `pandas`): (1) chọn phiên bản tương thích; (2) nếu không
   được, chạy công cụ đó **trong container** của stack `setup/mlops` và test gọi qua CLI/HTTP; (3) không bao giờ hạ
   pin làm hỏng track khác. Kết quả kiểm mỗi công cụ ghi ở đây khi thêm: `dvc[s3]` resolve cùng pin
@@ -832,7 +832,7 @@ Thêm hồ sơ mới: thêm YAML + `setup/fde/cloud-init/<hồ sơ>.sh`, đo `fa
 
 - Tối đa **2 VM cùng lúc** mỗi bài (capstone tối đa 3). VM phụ (proxy, registry, Keycloak, file share) ≤2048 MB; VM chạy
   quillo ≤5120 MB; tổng RAM VM trong một bài ≤8192 MB.
-- Mỗi bài ≤**300 s** kể cả boot VM (nút "Run tests" của app cắt pytest sau 300 s; không sửa timeout này). Golden image
+- Mỗi bài ≤**300 s** kể cả boot VM (nút "Chạy test" của app cắt pytest sau 300 s; không sửa timeout này). Golden image
   chuẩn bị trước bằng `fdekit prepare` và việc tải image/model/dữ liệu lần đầu không tính. Ngưỡng thời gian trong test
   chừa gấp đôi số đo. Bài vẫn vượt 300 s thì README bài ghi rõ chạy bằng terminal; frontmatter `run` vẫn phải đúng lệnh.
 - Việc nặng (dựng golden, build bundle, `SOLUTION=1` cả module) chạy với `nice -n 15`.
@@ -1109,3 +1109,49 @@ nhận, cách gỡ. Không bao giờ `... | sudo bash` hay `... | sudo sh` (vali
 | `FDE_PC_SSH` | SSH tới PC có GPU cho bài GPU tuỳ chọn; chưa đặt thì bài đó skip |
 | `FDE_CLOUD_LIVE`, `FDE_CLOUD_BUDGET_USD`, `FDE_AWS_VENDOR_PROFILE`, `FDE_AWS_CUSTOMER_PROFILE`, `FDE_AWS_REGION`, `FDE_GCP_PROJECT`, `FDE_GCP_CREDENTIALS_FILE`, `FDE_AZURE_SUBSCRIPTION`, `FDE_CLOUD_ALERT_EMAIL` | Test live của Cloud lab (`fdecloud.require_cloud`, `setup/fde/CLOUD.md`); thiếu thì test live skip |
 | `FDE_JUDGE_MODEL`, `FDE_SIM_MODEL` | Model Ollama cho LLM-judge và stakeholder simulator của `fdesoft`; bỏ trống thì dùng mặc định trong `setup/fde/SOFT-SKILLS.md` |
+
+## Track Linux
+
+Quy ước riêng của `tracks/linux/`, bổ sung cho phần chung ở trên. Validator là `tests/test_linux_track.py`; phòng tập là
+`linuxkit.py` ở gốc repo, image ở `setup/linux/`, test ở `tests/test_linuxkit.py`.
+
+Bài tập không có `starter/`. Người học gõ lệnh trong phòng tập, kết quả lưu ở `.linux-lab/results.json`, test chỉ đọc kết quả.
+
+```
+modules/<id>/exercises/<level>/<NN-slug>/
+├── README.md                 # frontmatter `run` có `uv run python -m linuxkit play <NN>/<level>/<NN>`
+├── missions.yaml             # đề và gợi ý
+├── scene.py                  # dựng cảnh và chấm
+└── tests/test_missions.py    # giống nhau ở mọi bài, chỉ gọi check_set(__file__)
+modules/<id>/solutions/<level>/<NN-slug>/
+├── solution.yaml             # các dòng gõ mẫu
+└── SOLUTION.md
+```
+
+- Mỗi module: 2–3 bộ Basic, 1–2 Intermediate, 1 Advanced, ít nhất 4 bộ; mỗi bộ 5–8 nhiệm vụ; README có phần "Bảng tra nhanh".
+- `missions.yaml`: `title`, `sudo` (tuỳ chọn, bật `sudo` trong phòng) và `missions` gồm `id`, `task`, `hints` (1–2 gợi ý; lời giải là mức cuối).
+  `<<tên>>` trong đề, gợi ý, lời giải lấy từ dict mà `setup` trả về. Khoá bắt đầu bằng `_` chỉ để chấm.
+- `room: vm` ở mức bộ bài: phòng tập là máy ảo Debian 12 (`linuxvm.py`), có systemd, `sudo` và boot thật, không có card mạng. `disks: [1, 0.5]` gắn thêm đĩa trống
+  (GB) thành `/dev/vdb`, `/dev/vdc`… Mỗi nhiệm vụ mở một máy mới, mất khoảng 6 giây. `sudo`, `without` và `clean_shell` không dùng với máy ảo. Kho `apt` nằm sẵn trong máy,
+  xem `setup/linux/vm/kho-goi.sh`. Mật khẩu root là `lab`. Lý thuyết của module có bộ bài máy ảo cũng được gõ thử trong máy ảo.
+- `cold: true` ở một nhiệm vụ máy ảo: người học vào đúng lúc máy khởi động lại sau khi dựng cảnh, cho bài GRUB và cứu máy. Lời giải mẫu của bài như vậy dùng thêm
+  `{wait: "chữ"}` để chờ chữ hiện ra trên màn hình; bộ kiểm không thử "chưa làm gì" nên cần có `wrong`.
+- `without: [nano, perl]` ở mức bộ bài: gỡ các lệnh này khỏi phòng sau khi dựng cảnh, cho bài dạy riêng một công cụ.
+- `clean_shell: true` ở một nhiệm vụ: shell ban đầu không đọc `~/.bashrc`, cho bài mà cảnh dựng đã làm hỏng hoặc đổi tệp đó.
+- `scene.py`: với id `cay-du-an` cần `setup_cay_du_an(room, rng) -> dict` và `check_cay_du_an(room, facts, shell)`. Mọi thứ ngẫu nhiên lấy từ `rng`.
+  Chưa đạt thì `raise Miss("...")`, nói **sai ở đâu** và không nói cách sửa. Phần chấm không làm mất công của người học: đọc là chính, thử gì thì trả lại như cũ.
+  Chấm trạng thái và kết quả, không so câu lệnh người học gõ.
+- Dùng `room.put`, `room.read`, `room.exists`, `room.run`, `linuxkit.tree`, `linuxkit.expect_text`, `linuxkit.expect_kept`, `linuxkit.fresh_shell`. Đường dẫn truyền làm tham số của `room.run`, không ghép vào script.
+- `shell` là trạng thái Bash lúc gõ `check`: `cwd`, `env`, `vars`, `aliases`, `functions`, `jobs` (PID của tiến trình đầu mỗi job -> `Running`, `Stopped`…), `history` (100 lệnh gần nhất; sáu lệnh của
+  phòng tập không vào lịch sử, nên `!!` luôn là lệnh thật cuối cùng).
+- `solution.yaml`: mỗi id có `type` (danh sách dòng gõ) và `note`. Phím thô viết `{raw: "\x12", show: "Ctrl-R"}`.
+- Kiểm bộ bài: `SOLUTION=1 uv run pytest <thư mục bài> -q`. Với 3 seed, mỗi nhiệm vụ phải trượt khi chưa làm gì và đạt khi gõ lời giải mẫu.
+- `solution.yaml` còn có `also` (danh sách các cách giải khác, phải đạt) và `wrong` (các cách sai hay gặp, phải trượt), mỗi cách là một danh
+  sách dòng gõ. Mỗi bộ cần ít nhất một `also` và một `wrong`; nên có cho mọi nhiệm vụ có nhiều cách làm. `SOLUTION.md` kể lại các cách này.
+- Dữ liệu của phòng tự do nằm ở `tracks/linux/playground/`; lệnh mẫu trong lý thuyết chạy trên dữ liệu đó.
+- Khối ` ```console ` trong lý thuyết được gõ thật khi chạy validator, cả bài trong một phòng tự do, đầu mỗi phần `## ` quay về thư mục nhà. Điền kết quả thật bằng
+  `uv run python -m tests.linux_console <README.md>`.
+- Capstone: `capstone/missions/<mNN>/` và `capstone/solutions/<mNN>/`, cùng định dạng nhưng không có `hints`. `m06` là bài thi, chỉ có một nhiệm vụ.
+- Máy khác trong bài máy ảo giả lập bằng network namespace và `systemd-run`, nên mất khi máy khởi động lại. Phòng tập tự báo việc đó khi `check`; đừng ra đề bắt
+  người học khởi động lại ở những bài này, và tự thử "sống qua khởi động lại" trong bộ chấm (`systemctl list-dependencies default.target`, `unshare -m … mount -a`).
+- Bộ chấm có đổi thứ gì để thử (khởi động lại dịch vụ, tắt swap) thì trả về như cũ, kể cả khi báo trượt, và nhớ PID mới nếu lần sau còn so.

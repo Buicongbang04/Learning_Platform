@@ -1,0 +1,30 @@
+dung-khung:
+  type: ["cd shop", "mkdir web anh du-lieu nhat-ky", "mv -- *.html *.css *.js web/", "mv -- *.jpg *.png anh/", "mv *.csv *.sql du-lieu/", "mv *.log nhat-ky/", "ls -A"]
+  note: "-- cần cho tên bắt đầu bằng dấu -. Glob * không khớp tệp ẩn nên .env tự được để yên."
+  also: [["mkdir shop/{web,anh,du-lieu,nhat-ky}", "mv shop/*.{html,css,js} shop/web", "mv shop/*.{jpg,png} shop/anh", "mv shop/*.{csv,sql} shop/du-lieu", "mv shop/*.log shop/nhat-ky"]]
+  wrong: [["cd shop", "mkdir web anh du-lieu nhat-ky", "mv *.html *.css *.js web/", "mv *.jpg *.png anh/", "mv *.csv *.sql du-lieu/", "mv *.log nhat-ky/"], ["cd shop", "mkdir web anh du-lieu nhat-ky", "mv -- *.html *.css* *.js web/", "mv -- *.jpg *.png anh/", "mv *.csv *.sql du-lieu/", "mv *.log nhat-ky/"]]
+ten-anh:
+  type: ["shopt -s globstar", "for f in shop/anh/**; do [ -f \"$f\" ] || continue; d=${f%/*}; t=${f##*/}; t=${t,,}; t=${t// /-}; mv -n \"$f\" \"$d/${t/%.jpeg/.jpg}\"; done", "ls -R shop/anh | head -20"]
+  note: "Tách thư mục và tên tệp ra trước, vì thư mục cũng có chữ hoa và dấu cách. ${t/%A/B} chỉ thay A khi nó ở cuối."
+  also: [["find shop/anh -type f -print0 | while IFS= read -r -d '' f; do t=$(basename \"$f\" | tr 'A-Z ' 'a-z-' | sed 's/\\.jpeg$/.jpg/'); mv -n \"$f\" \"$(dirname \"$f\")/$t\"; done"], ["find shop/anh -type f -name '* *' -execdir bash -c 'mv \"$1\" \"${1// /-}\"' _ {} \\;", "find shop/anh -type f -name '*[A-Z]*' -execdir bash -c 'mv \"$1\" \"${1,,}\"' _ {} \\;", "find shop/anh -type f -name '*.jpeg' -execdir bash -c 'mv \"$1\" \"${1%.jpeg}.jpg\"' _ {} \\;"]]
+  wrong: [["cd shop/anh", "for f in *; do t=${f,,}; mv \"$f\" \"${t// /-}\"; done"], ["shopt -s globstar", "for f in shop/anh/**; do t=${f,,}; t=${t// /-}; mv \"$f\" \"${t/%.jpeg/.jpg}\"; done"]]
+ban-trung:
+  type: ["cd shop/du-lieu", "for f in *\" (\"*\").csv\"; do cmp -s \"$f\" \"${f% (*}.csv\" && rm \"$f\"; done", "ls"]
+  note: "${f% (*} cắt từ dấu cách trước ngoặc tới hết, còn lại tên bản gốc."
+  also: [["cd shop/du-lieu", "for g in don-hang khach-hang kho nhap-hang tra-hang gia-ban; do for f in \"$g (\"*; do diff -q \"$g.csv\" \"$f\" > /dev/null && rm \"$f\"; done; done"]]
+  wrong: [["cd shop/du-lieu", "for f in *\" (\"*\").csv\"; do [ $(wc -c < \"$f\") = $(wc -c < \"${f% (*}.csv\") ] && rm \"$f\"; done"], ["cd shop/du-lieu", "rm *\"(\"*"], ["cd shop/du-lieu", "for f in *\" (\"*\").csv\"; do cmp -s \"$f\" \"${f% (*}.csv\" || rm \"$f\"; done"], ["cd shop/du-lieu", "for f in don-hang*; do cmp -s \"$f\" don-hang.csv && rm \"$f\"; done"]]
+link-gay:
+  type: ["cd shop/web/noi-bat", "ls -l", "for l in *; do [ -e \"$l\" ] || ln -sf \"$(find ../../anh -name \"$l\")\" \"$l\"; done", "ls -l"]
+  note: "Đứng ngay ở thư mục chứa link thì đường dẫn tương đối mà find in ra đúng luôn cho link. [ -e ] đi theo link nên link gãy bị coi là không có."
+  also: [["cd shop/web/noi-bat", "find . -xtype l | while read -r l; do rm \"$l\"; ln -sr \"$(find ~/shop/anh -name \"$(basename \"$l\")\")\" \"$l\"; done"]]
+  wrong: [["cd shop/web/noi-bat", "for l in *; do [ -e \"$l\" ] || ln -sf \"$(find ~/shop/anh -name \"$l\")\" \"$l\"; done"], ["for l in shop/web/noi-bat/*; do [ -e \"$l\" ] || ln -sf \"$(find shop/anh -name \"$(basename \"$l\")\")\" \"$l\"; done"], ["cd shop/web/noi-bat", "for l in *; do [ -e \"$l\" ] || cp --remove-destination \"$(find ../../anh -name \"$l\")\" \"$l\"; done"]]
+luu-nhat-ky:
+  type: ["cd shop", "mkdir luu", "for f in nhat-ky/app-*.log; do t=${f#nhat-ky/app-}; [[ $t < <<moc>> ]] && echo \"$f\"; done > /tmp/cu", "wc -l /tmp/cu", "while read -r f; do [ -s \"$f\" ] || rm \"$f\"; done < /tmp/cu", "ls $(cat /tmp/cu) 2> /dev/null > /tmp/dong-goi", "tar -czf luu/nhat-ky-cu.tar.gz $(cat /tmp/dong-goi) && gzip -t luu/nhat-ky-cu.tar.gz && rm $(cat /tmp/dong-goi)", "ls nhat-ky"]
+  note: "[ -s tệp ] đúng khi tệp có nội dung. Tên ở đây không có dấu cách nên $(cat ...) dùng được; có dấu cách thì dùng tar -T danh-sách."
+  also: [["cd shop", "mkdir luu", "ls nhat-ky/*.log | while read -r f; do [[ $f < nhat-ky/app-<<moc>> ]] && echo $f; done > /tmp/cu", "find $(cat /tmp/cu) -empty -delete", "find nhat-ky -name '*.log' | sort | comm -12 - /tmp/cu > /tmp/con", "tar -czf luu/nhat-ky-cu.tar.gz --remove-files -T /tmp/con"]]
+  wrong: [["cd shop", "mkdir luu", "for f in nhat-ky/app-*.log; do t=${f#nhat-ky/app-}; [[ $t < <<moc>> ]] && echo $f; done > /tmp/cu", "tar -czf luu/nhat-ky-cu.tar.gz --remove-files -T /tmp/cu"], ["mkdir shop/luu", "find shop/nhat-ky -empty -delete", "tar -czf shop/luu/nhat-ky-cu.tar.gz --remove-files shop/nhat-ky/*.log"]]
+ban-giao:
+  type: ["tar -czf ban-giao.tar.gz --exclude=.env --exclude=node_modules --exclude='*.bak' shop", "tar -tzf ban-giao.tar.gz | grep -v '/$' | sort > ds.txt", "cat ds.txt"]
+  note: "Lấy danh sách từ chính gói, không phải từ thư mục shop, để nó đúng với thứ người nhận mở ra. grep -v bỏ các dòng kết thúc bằng /, tức là thư mục."
+  also: [["tar -czf ban-giao.tar.gz --exclude=.env --exclude=node_modules --exclude='*.bak' shop", "mkdir /tmp/x", "tar xf ban-giao.tar.gz -C /tmp/x", "cd /tmp/x", "find shop -type f | sort > ~/ds.txt"]]
+  wrong: [["tar -czf ban-giao.tar.gz --exclude=.env --exclude=node_modules --exclude='*.bak' shop", "tar -tzf ban-giao.tar.gz | sort > ds.txt"], ["tar -czf ban-giao.tar.gz --exclude='*env*' --exclude=node_modules --exclude='*.bak' shop", "tar -tzf ban-giao.tar.gz | grep -v '/$' | sort > ds.txt"], ["tar -czf ban-giao.tar.gz --exclude=shop/.env --exclude=shop/node_modules --exclude='*.bak' shop", "tar -tzf ban-giao.tar.gz | grep -v '/$' | sort > ds.txt"]]

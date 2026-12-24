@@ -1,0 +1,29 @@
+doc-quyen:
+  type: ["ls -l bi-an.txt", "stat -c %a bi-an.txt > tra-loi.txt"]
+  note: "stat -c '%a %A %U:%G %n' in cả hai cách viết cùng chủ và nhóm."
+  also: [["echo <<_dung>> > tra-loi.txt"]]
+  wrong: [["chmod 644 bi-an.txt", "echo 644 > tra-loi.txt"], ["ls -l bi-an.txt | cut -c1-10 > tra-loi.txt"]]
+dat-quyen:
+  type: ["chmod <<_so>> hop-dong.txt", "ls -l hop-dong.txt"]
+  note: "Các số hay gặp: 644 tệp thường, 600 bí mật, 755 thư mục và chương trình, 700 thư mục riêng."
+  wrong: [["chmod 777 hop-dong.txt"], ["chmod u+r hop-dong.txt"]]
+chay-duoc:
+  type: ["chmod u+x don.sh", "./don.sh"]
+  note: "chmod +x thêm quyền chạy cho cả ba nhóm (trừ những gì umask bỏ đi)."
+  also: [["chmod <<_dung>> don.sh"]]
+  wrong: [["chmod +x don.sh"], ["chmod 755 don.sh"], ["bash don.sh"]]
+vao-duoc:
+  type: ["ls -ld kin", "chmod u+x kin", "cat kin/thu.txt"]
+  note: "Thư mục có r mà không có x: ls thấy tên, nhưng không mở được gì."
+  also: [["chmod 700 kin"]]
+  wrong: [["chmod u+r kin"], ["chmod 755 kin"], ["chmod 644 kin/thu.txt"]]
+bo-ghi:
+  type: ["chmod -R go-w du-an", "ls -lR du-an | head"]
+  note: "Dạng chữ rất hợp với -R vì nó chỉ đổi đúng một quyền. Dạng số với -R gần như luôn sai."
+  also: [["find du-an -perm /022 -exec chmod go-w {} +"]]
+  wrong: [["chmod go-w du-an"], ["chmod -R 755 du-an"], ["chmod -R a-w du-an"], ["chmod go-w du-an/* du-an/*/*"]]
+mac-dinh:
+  type: ["echo 'umask 077' >> ~/.bashrc", "bash -ic 'umask'"]
+  note: "umask không thêm quyền: tệp mới không bao giờ có x, dù umask là 000."
+  also: [["echo 'umask u=rwx,go=' >> ~/.bashrc"]]
+  wrong: [["umask 077"], ["echo 'umask 022' >> ~/.bashrc"], ["echo 'umask 700' >> ~/.bashrc"], ["echo 'umask 066' >> ~/.bashrc"]]

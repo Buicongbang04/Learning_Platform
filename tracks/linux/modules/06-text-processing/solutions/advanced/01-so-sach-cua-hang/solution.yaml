@@ -1,0 +1,30 @@
+khach-quen:
+  type: ["tail -n +2 so.csv | cut -d, -f3 | sort | uniq -c | sort -nr | head -3", "echo '<<_dung>>' > tra-loi.txt"]
+  note: "Nhìn ba dòng đầu thay vì một để biết có ai đồng hạng không."
+  also: [["cut -d, -f3 so.csv | sort | uniq -c | sort -nr | head -1 | sed 's/^ *[0-9]* //' > tra-loi.txt"]]
+  wrong: [["cut -d, -f3 so.csv | uniq -c | sort -nr | head -1 | sed 's/^ *[0-9]* //' > tra-loi.txt"], ["cut -d, -f3 so.csv | sort | uniq -c | sort -nr | head -1 > tra-loi.txt"]]
+khach-thang:
+  type: ["grep '^<<thang>>' so.csv | cut -d, -f3 | sort -u | wc -l > tra-loi.txt"]
+  note: "sort -u rồi wc -l là cách đếm giá trị khác nhau."
+  also: [["cut -d, -f1,3 so.csv | grep '^<<thang>>-' | cut -d, -f2 | sort | uniq | wc -l > tra-loi.txt"]]
+  wrong: [["grep -c '^<<thang>>' so.csv > tra-loi.txt"], ["cut -d, -f3 so.csv | sort -u | wc -l > tra-loi.txt"]]
+khong-quay-lai:
+  type: ["comm -23 <(grep '^<<t1>>' so.csv | cut -d, -f3 | sort -u) <(grep '^<<t2>>' so.csv | cut -d, -f3 | sort -u) > roi.txt"]
+  note: "Mỗi bên phải là danh sách không lặp, nếu không comm coi lần lặp thứ hai là dòng lạ."
+  also: [["grep '^<<t1>>' so.csv | cut -d, -f3 | sort -u > /tmp/a", "grep '^<<t2>>' so.csv | cut -d, -f3 | sort -u > /tmp/b", "grep -vxFf /tmp/b /tmp/a > roi.txt"]]
+  wrong: [["comm -13 <(grep '^<<t1>>' so.csv | cut -d, -f3 | sort -u) <(grep '^<<t2>>' so.csv | cut -d, -f3 | sort -u) > roi.txt"], ["comm -23 <(grep '^<<t1>>' so.csv | cut -d, -f3 | sort) <(grep '^<<t2>>' so.csv | cut -d, -f3 | sort) > roi.txt"]]
+ngay-dong:
+  type: ["tail -n +2 so.csv | cut -d, -f1 | sort | uniq -c | sort -nr | head -3 | tr -s ' ' | cut -d' ' -f3 > ngay.txt", "cat ngay.txt"]
+  note: "Dòng của uniq -c bắt đầu bằng dấu cách, nên sau khi nén, cột 1 là chuỗi rỗng, cột 2 là số, cột 3 là giá trị."
+  also: [["cut -d, -f1 so.csv | sort | uniq -c | sort -nr | head -3 | rev | cut -d' ' -f1 | rev > ngay.txt"]]
+  wrong: [["cut -d, -f1 so.csv | sort | uniq -c | sort -nr | head -3 > ngay.txt"], ["cut -d, -f1 so.csv | sort | uniq -c | sort -n | tail -3 | rev | cut -d' ' -f1 | rev > ngay.txt"]]
+nhap-trung:
+  type: ["cut -d, -f2 so.csv | sort | uniq -d > trung.txt"]
+  note: "Phải cắt lấy cột mã trước: hai dòng cùng mã có thể khác nhau ở cột số lượng."
+  also: [["cut -d, -f2 so.csv | sort | uniq -c | grep -v ' 1 ' | tr -s ' ' | cut -d' ' -f3 > trung.txt"]]
+  wrong: [["sort so.csv | uniq -d | cut -d, -f2 | sort > trung.txt"], ["cut -d, -f2 so.csv | uniq -d > trung.txt"]]
+don-lon:
+  type: ["grep ',<<sach>>,' so.csv | sort -t, -k5,5nr | head -1 | cut -d, -f2 > tra-loi.txt"]
+  note: "Hai dấu phẩy quanh tên sách giữ cho mẫu khớp trọn cột."
+  also: [["sort -t, -k5,5n so.csv | grep ',<<sach>>,' | tail -1 | cut -d, -f2 > tra-loi.txt"]]
+  wrong: [["grep '<<sach>>' so.csv | sort -t, -k5,5nr | head -1 | cut -d, -f2 > tra-loi.txt"], ["grep ',<<sach>>,' so.csv | sort -t, -k5,5r | tail -1 | cut -d, -f2 > tra-loi.txt"]]

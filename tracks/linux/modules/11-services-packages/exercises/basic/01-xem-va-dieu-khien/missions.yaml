@@ -1,0 +1,29 @@
+title: "Xem và điều khiển dịch vụ"
+room: vm
+missions:
+  - id: bat-ngay
+    task: "Dịch vụ may-in đang tắt. Bật nó lên ngay, và làm cho nó tự chạy mỗi khi máy khởi động."
+    hints:
+      - "start là bật ngay bây giờ, enable là tự bật khi khởi động. Hai việc độc lập với nhau."
+      - "enable --now làm cả hai."
+  - id: tat-han
+    task: "Dịch vụ quang-cao đang chạy và không ai cần nó. Tắt nó, và làm cho nó không tự chạy khi khởi động máy nữa."
+    hints:
+      - "Ngược với bật: stop và disable."
+  - id: dang-hong
+    task: "Có một dịch vụ trên máy đang ở trạng thái hỏng (failed). Ghi tên của nó vào tra-loi.txt, không cần đuôi .service."
+    hints:
+      - "systemctl --failed liệt kê những đơn vị đang hỏng."
+  - id: nap-lai
+    task: "Dịch vụ bao-gia đọc giá từ /etc/bao-gia.conf. Đổi dòng gia trong đó thành gia=<<gia>> rồi cho dịch vụ nạp lại cấu hình, không khởi động lại nó."
+    hints:
+      - "reload yêu cầu dịch vụ tự đọc lại cấu hình, restart thì dừng rồi bật lại."
+      - "Xem dịch vụ có hỗ trợ không: systemctl cat bao-gia, tìm ExecReload."
+  - id: chay-bang-ai
+    task: "Dịch vụ phuc-vu chạy dưới tên user nào? Ghi tên user đó vào tra-loi.txt."
+    hints:
+      - "systemctl cat in nội dung tệp unit. systemctl show -p User in riêng một thuộc tính."
+  - id: cam-bat
+    task: "Dịch vụ dong-bo-cu rất nguy hiểm nếu chạy nhầm. Tắt nó, và làm cho mọi lệnh start nó đều bị từ chối, kể cả khi dịch vụ khác gọi tới."
+    hints:
+      - "disable chỉ bỏ việc tự bật, vẫn start được bằng tay. mask thì chặn hẳn."

@@ -1,0 +1,35 @@
+title: Bộ đồ nghề cho một ngày làm việc
+missions:
+  - id: sao-luu-nhanh
+    task: >-
+      Mọi shell mở sau này có lệnh bk: bk TỆP… tạo cho mỗi tệp được nêu một bản sao cùng chỗ, cùng tên thêm đuôi .bak. Nhận nhiều tệp một lúc,
+      và chạy đúng khi tên có dấu cách.
+    hints:
+      - "\"$@\" là toàn bộ tham số, giữ nguyên ranh giới giữa chúng."
+      - "for f in \"$@\"; do …; done lặp qua từng tham số."
+  - id: ghi-nhanh
+    task: >-
+      Mọi shell mở sau này có lệnh ghi: ghi cả câu này thêm một dòng vào cuối ~/nhat-ky.txt, gồm ngày hôm nay dạng 2026-01-31, một dấu
+      cách, rồi cả câu. Đứng ở thư mục nào gõ cũng ghi vào đúng tệp đó.
+    hints:
+      - "\"$*\" ghép mọi tham số thành một chuỗi, cách nhau một dấu cách."
+      - "date +%F in ngày đúng dạng; >> thêm vào cuối tệp."
+  - id: khung-du-an
+    task: >-
+      Mọi shell mở sau này có lệnh duan: duan TÊN tạo thư mục TÊN ở chỗ đang đứng, trong đó có thư mục src, thư mục docs và tệp README.md với đúng một
+      dòng "# TÊN", rồi đưa bạn vào thư mục đó.
+    hints:
+      - "Một function có thể dài nhiều dòng. Viết bằng nano cho dễ nhìn."
+  - id: di-va-nhin
+    task: >-
+      Mọi shell mở sau này có lệnh cdl: cdl THƯ-MỤC đi vào rồi liệt kê, kể cả tệp ẩn. cdl không tham số thì về thư mục nhà rồi liệt kê. Nếu thư mục
+      không tồn tại thì đứng yên, không liệt kê gì, và exit code khác 0.
+    hints:
+      - "&& chỉ chạy lệnh sau khi lệnh trước thành công, và exit code của lệnh hỏng được giữ lại."
+      - "\"${1:-$HOME}\" là tham số thứ nhất, hoặc thư mục nhà nếu không có."
+  - id: dau-nhac
+    task: >-
+      Dấu nhắc của mọi shell mở sau này phải đúng là: <<mau>> (ví dụ khi đứng ở /usr/bin: <<vi_du>>), kèm một dấu cách ở cuối. Không màu, không gì khác.
+    hints:
+      - "Dấu nhắc nằm trong biến PS1. Tìm PROMPTING trong man bash để biết các mã như \\w."
+      - "~/.bashrc đã đặt PS1 ở phía trên, nên dòng của bạn phải nằm sau."

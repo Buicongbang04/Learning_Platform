@@ -1,0 +1,27 @@
+title: "Viết unit của riêng bạn"
+room: vm
+missions:
+  - id: viet-unit
+    task: "Chương trình /opt/dem-khach/chay.py cần chạy mãi. Viết dịch vụ dem-khach cho nó: chạy dưới user dem (đã có sẵn), tự chạy khi khởi động máy, và bật nó lên ngay."
+    hints:
+      - "Tệp /etc/systemd/system/dem-khach.service có ba phần: [Unit], [Service] với ExecStart và User, [Install] với WantedBy=multi-user.target."
+      - "Sau khi tạo tệp: daemon-reload, rồi enable --now."
+  - id: tu-len-lai
+    task: "Dịch vụ chap-chon hay bị chết giữa chừng. Sửa unit của nó để systemd tự bật lại sau vài giây mỗi khi nó chết bất thường, và cho thay đổi có hiệu lực với dịch vụ đang chạy."
+    hints:
+      - "Trong [Service]: Restart=on-failure và RestartSec=2."
+      - "Sửa tệp unit xong mà không daemon-reload thì systemd vẫn dùng bản cũ."
+  - id: bien-moi-truong
+    task: "Dịch vụ chao đọc biến môi trường TEN_QUAN và ghi nó vào /run/chao.txt. Tệp /etc/chao.env đã có sẵn dòng TEN_QUAN. Làm cho dịch vụ dùng tệp đó, rồi khởi động lại dịch vụ."
+    hints:
+      - "EnvironmentFile=ĐƯỜNG-DẪN trong phần [Service]."
+  - id: chinh-them
+    task: "Dịch vụ nen-anh do một gói phần mềm cài vào, tệp unit của nó nằm ở /lib/systemd/system và sẽ bị ghi đè khi nâng cấp. Đặt độ nice của dịch vụ thành <<muc>> mà không sửa tệp đó, và khởi động lại dịch vụ."
+    hints:
+      - "systemctl edit TÊN tạo một tệp bổ sung (drop-in) ở /etc/systemd/system/TÊN.service.d/."
+      - "Tệp bổ sung chỉ cần phần muốn đổi: [Service] rồi Nice=… Trong systemctl edit, gõ vào giữa hai dòng chú thích ở đầu tệp: mọi thứ bên dưới dòng Lines below this comment will be discarded đều bị bỏ."
+  - id: moi-ngay
+    task: "Script /usr/local/bin/don-rac cần chạy lúc <<gio>> mỗi ngày bằng systemd timer tên don-rac.timer, chạy dịch vụ don-rac.service. Máy tắt lúc đó thì chạy bù khi bật lại. Bật timer ngay và mỗi khi khởi động."
+    hints:
+      - "Cần hai tệp: don-rac.service (Type=oneshot) và don-rac.timer với [Timer] OnCalendar=*-*-* GIỜ:PHÚT:00."
+      - "Persistent=true cho chạy bù. enable --now áp cho timer, không áp cho service. [Install] của timer là WantedBy=timers.target."

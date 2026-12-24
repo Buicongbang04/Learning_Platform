@@ -1,0 +1,30 @@
+bao-nhieu-huy:
+  type: ["head -3 giao.log", "grep -c 'tt=HUY' giao.log > tra-loi.txt"]
+  note: "Luôn kèm tên trường trong mẫu: tt=HUY chứ không chỉ HUY."
+  also: [["grep -ow 'tt=HUY' giao.log | wc -l > tra-loi.txt"]]
+  wrong: [["grep -c HUY giao.log > tra-loi.txt"], ["grep -cw HUY giao.log > tra-loi.txt"]]
+xe-tre:
+  type: ["grep 'tt=XONG' giao.log | awk '{for (i = 1; i <= NF; i++) {split($i, a, \"=\"); f[a[1]] = a[2]}; if (f[\"phut\"] > 60) print f[\"xe\"]}' | sort | uniq -c | sort -nr | head -3", "echo <<_dung>> > tra-loi.txt"]
+  note: "Vòng lặp này biến mỗi dòng tên=giá trị thành một bảng tra, dùng được cho mọi log kiểu này."
+  also: [["grep 'tt=XONG' giao.log | grep -E 'phut=(6[1-9]|[7-9][0-9]|[0-9]{3})' | grep -o 'xe=[^ ]*' | sort | uniq -c | sort -nr | head -1 | cut -d= -f2 > tra-loi.txt"], ["paste -d' ' <(grep -o 'xe=[^ ]*' giao.log | cut -d= -f2) <(grep -o 'phut=[0-9]*' giao.log | cut -d= -f2) <(grep -oE 'tt=(HUY|XONG)' giao.log) | awk '$2 > 60 && $3 == \"tt=XONG\" {d[$1]++} END {for (k in d) print d[k], k}' | sort -nr | head -1 | cut -d' ' -f2 > tra-loi.txt"]]
+  wrong: [["grep -o 'xe=[^ ]*' giao.log | sort | uniq -c | sort -nr | head -1 | cut -d= -f2 > tra-loi.txt"], ["grep -E 'phut=(6[1-9]|[7-9][0-9]|[0-9]{3})' giao.log | grep -o 'xe=[^ ]*' | sort | uniq -c | sort -nr | head -1 | cut -d= -f2 > tra-loi.txt"]]
+trung-binh:
+  type: ["grep 'tt=XONG' giao.log | grep -o 'phut=[0-9]*' | cut -d= -f2 | awk '{t += $1} END {printf \"%.1f\\n\", t / NR}' > tb.txt"]
+  note: "Rút trường bằng grep -o rồi đưa số sạch cho awk: mỗi lệnh một việc."
+  also: [["sed -n '/tt=XONG/s/.*phut=\\([0-9]*\\).*/\\1/p' giao.log | awk '{t += $1; n++} END {printf \"%.1f\\n\", t / n}' > tb.txt"]]
+  wrong: [["grep -o 'phut=[0-9]*' giao.log | cut -d= -f2 | awk '{t += $1} END {printf \"%.1f\\n\", t / NR}' > tb.txt"], ["grep 'tt=XONG' giao.log | grep -o 'phut=[0-9]*' | cut -d= -f2 | awk '{t += $1} END {print int(t / NR)}' > tb.txt"]]
+giao-lai:
+  type: ["awk '{for (i = 1; i <= NF; i++) {split($i, a, \"=\"); f[a[1]] = a[2]}; if (f[\"tt\"] == \"HUY\") huy[f[\"don\"]] = 1; else if (f[\"don\"] in huy) print f[\"don\"]}' giao.log | sort -u > giao-lai.txt"]
+  note: "k in mảng hỏi khoá có trong mảng không, mà không tạo ra khoá đó."
+  also: [["while read -r l; do d=$(grep -o 'GH[0-9]*' <<< \"$l\"); case $l in *tt=HUY*) h=\"$h $d \";; *) [[ $h == *\" $d \"* ]] && echo $d;; esac; done < giao.log | sort -u > giao-lai.txt"]]
+  wrong: [["comm -12 <(grep 'tt=HUY' giao.log | grep -o 'don=[^ ]*' | cut -d= -f2 | sort -u) <(grep 'tt=XONG' giao.log | grep -o 'don=[^ ]*' | cut -d= -f2 | sort -u) > giao-lai.txt"], ["grep -o 'don=[^ ]*' giao.log | cut -d= -f2 | sort | uniq -d > giao-lai.txt"]]
+gio-ban:
+  type: ["cut -d' ' -f2 giao.log | cut -d: -f1 | sort | uniq -c | sort -nr | head -3", "echo <<_dung>> > tra-loi.txt"]
+  note: "Phần đầu dòng có dạng cố định nên cut là đủ."
+  also: [["awk '{print substr($2, 1, 2)}' giao.log | sort | uniq -c | sort -nr | awk 'NR == 1 {print $2}' > tra-loi.txt"]]
+  wrong: [["cut -d: -f2 giao.log | sort | uniq -c | sort -nr | awk 'NR == 1 {print $2}' > tra-loi.txt"], ["cut -d' ' -f2 giao.log | cut -d: -f1 | sort | uniq -c | sort -n | awk 'NR == 1 {print $2}' > tra-loi.txt"]]
+tai-xe-sach:
+  type: ["comm -23 <(grep -o 'tx=\"[^\"]*\"' giao.log | cut -d'\"' -f2 | sort -u) <(grep 'tt=HUY' giao.log | grep -o 'tx=\"[^\"]*\"' | cut -d'\"' -f2 | sort -u) > tai-xe.txt", "cat tai-xe.txt"]
+  note: "[^\"]* là mọi ký tự không phải nháy kép. Dùng .* thì mẫu ăn tới dấu nháy cuối cùng của dòng."
+  also: [["awk -F'tx=\"' '{split($2, a, \"\\\"\"); co[a[1]] = 1; if (/tt=HUY/) huy[a[1]] = 1} END {for (k in co) if (!(k in huy)) print k}' giao.log | sort > tai-xe.txt"]]
+  wrong: [["grep 'tt=XONG' giao.log | grep -o 'tx=\"[^\"]*\"' | cut -d'\"' -f2 | sort -u > tai-xe.txt"], ["comm -23 <(grep -o 'tx=[^ ]*' giao.log | sort -u) <(grep 'tt=HUY' giao.log | grep -o 'tx=[^ ]*' | sort -u) > tai-xe.txt"]]

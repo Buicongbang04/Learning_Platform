@@ -1,0 +1,32 @@
+title: "Tìm bằng grep"
+missions:
+  - id: dem-muc
+    task: "Mỗi dòng của app.log có một mức viết hoa đứng riêng: INFO, WARN hoặc ERROR. Đếm số dòng có mức ERROR và ghi con số vào tra-loi.txt. Trong log còn có mã như NOERROR hay ERROR_CODE, chúng không phải mức."
+    hints:
+      - "grep -c đếm số dòng khớp."
+      - "-w chỉ khớp khi mẫu đứng thành một từ trọn vẹn. Dấu _ được coi là một phần của từ."
+  - id: bo-chu-thich
+    task: "Tệp app.conf có nhiều chú thích. Ghi vào gon.conf chỉ những dòng có tác dụng: bỏ dòng trống, dòng chỉ có khoảng trắng, và dòng chú thích bắt đầu bằng # (có thể thụt đầu dòng). Dấu # nằm giữa dòng thì giữ nguyên."
+    hints:
+      - "-v lấy những dòng không khớp. ^ là đầu dòng, $ là cuối dòng."
+      - "[[:space:]]* là không hoặc nhiều khoảng trắng. Với -E, (a|b) nghĩa là a hoặc b."
+  - id: so-dien-thoai
+    task: "Tệp thu.txt là các lời nhắn có lẫn số điện thoại. Ghi vào so.txt mọi số điện thoại theo thứ tự xuất hiện, mỗi dòng một số. Số điện thoại gồm đúng 10 chữ số viết liền, bắt đầu bằng 0. Dãy số dài hơn không phải số điện thoại."
+    hints:
+      - "-o chỉ in phần khớp thay vì cả dòng."
+      - "Với -E, [0-9]{9} là đúng 9 chữ số. Thêm -w để không cắt một khúc của dãy dài hơn."
+  - id: ngu-canh
+    task: "Trong may.log, sau mỗi dòng bắt đầu bằng \"SỰ CỐ\" có đúng ba dòng chi tiết. Ghi vào su-co.txt tất cả các dòng SỰ CỐ kèm ba dòng chi tiết của nó, không có dòng nào khác."
+    hints:
+      - "-A 3 in thêm ba dòng sau mỗi dòng khớp."
+      - "Giữa các nhóm, grep chèn dòng --. Tìm trong man grep tuỳ chọn --no-group-separator, hoặc lọc dòng đó đi."
+  - id: hai-chu
+    task: "Thư mục ghi-chu có nhiều tệp .txt. Ghi vào ds.txt đường dẫn những tệp có cả chữ \"<<a>>\" lẫn chữ \"<<b>>\", không nhất thiết trên cùng một dòng. Mỗi dòng một đường dẫn, bắt đầu bằng ghi-chu/."
+    hints:
+      - "grep -l in tên tệp có dòng khớp."
+      - "Lọc hai lần: lần sau chỉ tìm trong những tệp mà lần trước đã trúng. Tên tệp ở đây không có dấu cách."
+  - id: ket-thuc
+    task: "Ghi vào hong.txt những dòng của giao.log kết thúc bằng \"thất bại\" hoặc \"hết giờ\", giữ nguyên thứ tự."
+    hints:
+      - "Dấu $ neo vào cuối dòng."
+      - "grep -E '(một|hai)$'"

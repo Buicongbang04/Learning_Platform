@@ -1,0 +1,37 @@
+title: "SSH hằng ngày"
+room: vm
+missions:
+  - id: vao-bang-khoa
+    task: "Bạn có tài khoản hoc trên máy kho, mật khẩu <<mk>>. Tạo một cặp khoá và cài nó, để lệnh ssh kho vào thẳng mà không hỏi mật khẩu của máy kho. Người khác đang dùng khoá để vào tài khoản đó vẫn phải vào được."
+    hints:
+      - "ssh-keygen -t ed25519 tạo cặp khoá trong ~/.ssh."
+      - "ssh-copy-id MÁY chép khoá công khai (.pub) sang, hỏi mật khẩu lần cuối. Lần đầu nối, gõ yes để nhận máy."
+  - id: khoa-bi-tu-choi
+    task: "Khoá của bạn đã được cài trên kho từ trước, nhưng ssh kho vẫn hỏi mật khẩu (mật khẩu là <<mk>>). Tìm lý do và sửa, để khoá đó dùng lại được. Không tạo khoá mới."
+    hints:
+      - "ssh -v kho kể từng bước. Đọc kỹ cả những dòng cảnh báo in ra trước khi hỏi mật khẩu."
+      - "SSH bỏ qua khoá nếu người khác đọc hoặc sửa được tệp liên quan. Xem quyền của ~/.ssh và các tệp trong đó, ở cả hai máy. Thư mục nhà cũng tính."
+  - id: ten-ngan
+    task: "Máy của quán ở địa chỉ <<dia_chi>>, sshd nghe cổng 2222, user là giao, khoá là ~/.ssh/khoa-quan. Làm sao để chỉ cần gõ ssh quan là vào được."
+    hints:
+      - "~/.ssh/config: Host TÊN, rồi các dòng HostName, Port, User, IdentityFile."
+  - id: lenh-o-xa
+    task: "Đếm xem trong /var/log/quan trên máy kho có bao nhiêu tệp đuôi .log. Ghi con số vào so.txt ở máy này (lab)."
+    hints:
+      - "ssh MÁY 'LỆNH' chạy một lệnh ở xa rồi về ngay. Kết quả in ra ở đây."
+      - "Dấu nháy quyết định * được hiểu ở máy nào."
+  - id: dong-bo
+    task: "Làm cho thư mục ~/anh-kho ở máy này giống hệt thư mục ~/anh trên máy kho: đủ tệp, đúng nội dung, đúng giờ sửa, và không có tệp thừa."
+    hints:
+      - "rsync -a NGUỒN/ ĐÍCH/, với một bên là MÁY:ĐƯỜNG-DẪN. Dấu / cuối nguồn nghĩa là lấy thứ bên trong."
+      - "--delete xoá ở đích những thứ nguồn không có. Chạy với -n trước để xem nó định làm gì."
+  - id: khoa-may-doi
+    task: "Quản trị viên vừa cài lại máy kho nên ssh kho báo REMOTE HOST IDENTIFICATION HAS CHANGED. Họ nhắn dấu vân tay ED25519 mới là <<dau>>. Làm cho ssh kho dùng lại được một cách an toàn. Những máy khác bạn đã biết vẫn giữ nguyên."
+    hints:
+      - "Khoá cũ của kho nằm trong ~/.ssh/known_hosts. ssh-keygen -R MÁY xoá đúng máy đó."
+      - "Nối lại, ssh hiện dấu vân tay. So với cái được nhắn, giống thì gõ yes."
+  - id: duong-ham
+    task: "Trên máy kho có một trang nội bộ ở cổng 8000, chỉ nghe ở 127.0.0.1 của chính nó. Làm cho http://127.0.0.1:<<cong>> trên máy này (lab) mở ra trang đó, và giữ như vậy trong lúc check."
+    hints:
+      - "ssh -L CỔNG-Ở-ĐÂY:ĐỊA-CHỈ:CỔNG MÁY. ĐỊA-CHỈ được hiểu từ phía máy ở xa."
+      - "Thêm -N để không mở shell, -f để nó xuống nền."

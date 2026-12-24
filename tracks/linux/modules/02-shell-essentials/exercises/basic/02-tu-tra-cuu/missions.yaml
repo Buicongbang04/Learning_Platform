@@ -1,0 +1,30 @@
+title: Tự tra cứu
+missions:
+  - id: tra-tuy-chon
+    task: "Dùng man để tìm tuỳ chọn ngắn của lệnh <<lenh>> có tác dụng: <<viec>>. Ghi tuỳ chọn đó (ví dụ -x) vào tra-loi.txt."
+    hints:
+      - "Trong man, gõ / kèm từ khoá tiếng Anh để tìm, n để tới chỗ khớp tiếp theo, q để thoát."
+      - "Từ khoá có trong mô tả: <<tu_khoa>>."
+  - id: tim-lenh
+    task: "Bạn cần một lệnh để <<viec>> nhưng quên tên. Tìm tên lệnh đó và ghi vào tra-loi.txt."
+    hints:
+      - "apropos tìm trong dòng mô tả của mọi trang man."
+      - "Thử apropos '<<tu_khoa>>'."
+  - id: chuong-nao
+    task: >-
+      Tên <<ten>> có trang man ở nhiều chương. Ghi số của chương nói về <<gi>> vào tra-loi.txt (chỉ con số).
+    hints:
+      - "man -f <<ten>> (hoặc whatis <<ten>>) liệt kê mọi trang cùng tên kèm số chương."
+      - "Chương 1 là lệnh, chương 5 là định dạng tệp, chương 7 là chủ đề chung, chương 8 là lệnh quản trị."
+  - id: builtin-khong-co-man
+    task: >-
+      <<lenh>> là lệnh nằm sẵn trong Bash. Tìm trong tài liệu của nó tuỳ chọn có tác dụng: <<viec>>. Ghi tuỳ chọn đó vào tra-loi.txt.
+    hints:
+      - "Builtin có tài liệu riêng, đọc bằng help."
+      - "help help cho biết các dạng hiển thị; help <<lenh>> | less để tìm cho dễ."
+  - id: la-gi
+    task: >-
+      Có bốn cái tên: <<bon>>. Mỗi tên là alias, builtin hoặc file. Tạo tra-loi.txt gồm bốn dòng, theo đúng thứ tự trên, mỗi dòng dạng
+      tên loại (cách một dấu cách), với loại là alias, builtin hoặc file.
+    hints:
+      - "type -t in đúng một chữ cho biết loại."

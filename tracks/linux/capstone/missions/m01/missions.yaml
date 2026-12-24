@@ -1,0 +1,28 @@
+title: "M01: Dọn thư mục dự án"
+missions:
+  - id: dung-khung
+    task: >-
+      Trong shop, mọi tệp đang nằm lẫn ở một chỗ. Xếp lại: .html, .css, .js vào shop/web; .jpg và .png vào shop/anh; .csv và .sql vào shop/du-lieu;
+      .log vào shop/nhat-ky. Tệp loại khác, kể cả tệp ẩn, để yên ngay trong shop. Tên tệp giữ nguyên.
+  - id: ten-anh
+    task: >-
+      Ảnh nằm ở nhiều tầng trong shop/anh, tên mỗi nơi một kiểu. Đổi lại cho mọi ảnh: chữ thường, mỗi dấu cách thành một dấu gạch nối, đuôi .jpeg thành .jpg.
+      Ví dụ "Bia Sach 01.JPEG" thành bia-sach-01.jpg. Ảnh vẫn ở thư mục cũ, tên thư mục giữ nguyên.
+  - id: ban-trung
+    task: >-
+      Trong shop/du-lieu có nhiều bản chép tay, tên có dạng "TÊN (SỐ).csv", ví dụ "don-hang (2).csv" là bản chép của don-hang.csv.
+      Xoá bản chép nào giống hệt bản gốc. Bản nào khác bản gốc thì giữ lại để hỏi người cũ.
+  - id: link-gay
+    task: >-
+      Trong shop/web/noi-bat, một số soft link bị gãy vì trỏ tới đường dẫn trên máy cũ. Mỗi link cần trỏ tới ảnh cùng tên đang nằm đâu đó trong shop/anh.
+      Tên link giữ nguyên, link còn tốt thì để yên. Mọi link phải vẫn đúng khi cả thư mục shop được chuyển đi nơi khác.
+  - id: luu-nhat-ky
+    task: >-
+      Các tệp trong shop/nhat-ky tên dạng app-NĂM-THÁNG-NGÀY.log. Với các tệp trước tháng <<moc>>: tệp rỗng thì xoá, tệp có nội dung thì gom hết vào
+      một gói shop/luu/nhat-ky-cu.tar.gz rồi bỏ bản gốc. Trong gói, mỗi tệp có đường dẫn nhat-ky/TÊN. Các tệp từ tháng <<moc>> trở đi để yên.
+      Thư mục shop/luu chưa có.
+  - id: ban-giao
+    task: >-
+      Đóng gói shop thành ban-giao.tar.gz trong thư mục nhà, mở ra có thư mục shop ở ngoài cùng. Không đưa vào gói: tệp .env, thư mục node_modules
+      và tệp đuôi .bak, ở bất kỳ tầng nào. Rồi ghi ds.txt ở thư mục nhà: đường dẫn của mọi tệp có trong gói (không kể thư mục), mỗi dòng một tệp,
+      bắt đầu bằng shop/, theo thứ tự của lệnh sort. Thư mục shop giữ nguyên.

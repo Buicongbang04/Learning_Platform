@@ -1,0 +1,25 @@
+theo-khach:
+  type: ["awk -F, '{t[$1] += $2} END {for (k in t) print k \",\" t[k]}' ban.csv | sort -t, -k2,2nr > kq.csv", "cat kq.csv"]
+  note: "Đây là GROUP BY kèm SUM. Thay += $2 bằng ++ thì thành COUNT."
+  also: [["awk -F, -v OFS=, '{t[$1] += $2} END {for (k in t) print k, t[k]}' ban.csv | sort -t, -k2nr > kq.csv"]]
+  wrong: [["awk -F, '{t[$1] += $2} END {for (k in t) print k \",\" t[k]}' ban.csv | sort -t, -k2,2r > kq.csv"], ["awk '{t[$1] += $2} END {for (k in t) print k \",\" t[k]}' ban.csv | sort -t, -k2,2nr > kq.csv"], ["awk -F, '{t[$1] = $2} END {for (k in t) print k \",\" t[k]}' ban.csv | sort -t, -k2,2nr > kq.csv"]]
+dat-nhat:
+  type: ["awk -F, '$3 > cao[$1] {cao[$1] = $3; dong[$1] = $0} END {for (k in dong) print dong[k]}' hang.csv | sort > kq.csv"]
+  note: "cao[$1] chưa gán thì được coi là 0, nên dòng đầu tiên của mỗi loại luôn thắng."
+  also: [["sort -t, -k1,1 -k3,3nr hang.csv | awk -F, '!thay[$1]++' > kq.csv"]]
+  wrong: [["sort -t, -k3,3nr hang.csv | head -5 | sort > kq.csv"], ["sort -t, -k1,1 -k3,3r hang.csv | awk -F, '!thay[$1]++' > kq.csv"]]
+noi-gia:
+  type: ["awk -F, 'NR == FNR {gia[$1] = $2; next} {print $1 \",\" $3 * gia[$2]}' gia.csv don.csv > kq.csv"]
+  note: "next bỏ qua phần còn lại, nên khối thứ hai chỉ chạy với tệp thứ hai. Tệp tra cứu phải đứng trước."
+  also: [["awk -F, 'FILENAME == \"gia.csv\" {g[$1] = $2} FILENAME == \"don.csv\" {print $1 \",\" g[$2] * $3}' gia.csv don.csv > kq.csv"]]
+  wrong: [["awk -F, 'NR == FNR {gia[$1] = $2; next} {print $1 \",\" $3 * gia[$2]}' don.csv gia.csv > kq.csv"], ["awk -F, 'NR == FNR {gia[$1] = $2; next} {print $1 \",\" $3 * gia[$1]}' gia.csv don.csv > kq.csv"], ["join -t, -1 2 -2 1 <(sort -t, -k2,2 don.csv) <(sort gia.csv) | awk -F, '{print $2 \",\" $3 * $4}' > kq.csv"]]
+bo-trung:
+  type: ["awk '!thay[$0]++' xem.txt > kq.txt"]
+  note: "thay[$0]++ trả về giá trị cũ: 0 ở lần đầu, nên ! của nó là đúng."
+  also: [["while read -r x; do grep -qxF -- \"$x\" kq.txt 2> /dev/null || echo \"$x\" >> kq.txt; done < xem.txt"], ["nl -ba xem.txt | sort -k2 -k1,1n | uniq -f1 | sort -n | cut -f2 > kq.txt"]]
+  wrong: [["sort -u xem.txt > kq.txt"], ["uniq xem.txt > kq.txt"], ["awk 'thay[$0]++' xem.txt > kq.txt"]]
+ti-le:
+  type: ["awk '{d[$1]++} END {for (k in d) printf \"%s %.1f\\n\", k, 100 * d[k] / NR}' trang-thai.txt | sort -k2,2nr > kq.txt", "cat kq.txt"]
+  note: "Các tỉ lệ làm tròn riêng có thể cộng lại thành 99.9 hoặc 100.1."
+  also: [["sort trang-thai.txt | uniq -c | awk -v n=$(wc -l < trang-thai.txt) '{printf \"%s %.1f\\n\", $2, $1 / n * 100}' | sort -k2 -nr > kq.txt"]]
+  wrong: [["awk '{d[$1]++} END {for (k in d) printf \"%s %.1f\\n\", k, 100 * d[k] / NR}' trang-thai.txt | sort -k2,2r > kq.txt"], ["awk '{d[$1]++} END {for (k in d) print k, d[k]}' trang-thai.txt | sort -k2,2nr > kq.txt"]]

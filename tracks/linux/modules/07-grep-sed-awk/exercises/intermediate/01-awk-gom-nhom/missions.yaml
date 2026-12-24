@@ -1,0 +1,27 @@
+title: "Gom nhóm và nối bảng bằng awk"
+missions:
+  - id: theo-khach
+    task: "Tệp ban.csv có các cột khách, số tiền, không có tiêu đề. Ghi vào kq.csv mỗi khách một dòng dạng khách,tổng, tổng lớn nhất đứng đầu."
+    hints:
+      - "t[$1] += $2 cộng dồn riêng cho từng khách."
+      - "END { for (k in t) print k \",\" t[k] } in ra theo thứ tự bất kỳ, nên nối tiếp với sort."
+  - id: dat-nhat
+    task: "Tệp hang.csv có các cột loại, tên, giá, không có tiêu đề. Ghi vào kq.csv món đắt nhất của mỗi loại, dạng loại,tên,giá, xếp theo tên loại bằng sort."
+    hints:
+      - "Giữ giá cao nhất từng gặp của mỗi loại: if ($3 > cao[$1]) …"
+      - "Gặp giá cao hơn thì ghi lại cả giá lẫn cả dòng."
+  - id: noi-gia
+    task: "gia.csv có mã và đơn giá. don.csv có mã đơn, mã hàng, số lượng. Cả hai không có tiêu đề. Ghi vào kq.csv dòng mã đơn,thành tiền cho từng đơn, giữ thứ tự của don.csv."
+    hints:
+      - "awk đọc lần lượt nhiều tệp. NR == FNR chỉ đúng khi đang ở tệp đầu tiên."
+      - "awk -F, 'NR == FNR {gia[$1] = $2; next} {…}' gia.csv don.csv"
+  - id: bo-trung
+    task: "Tệp xem.txt ghi các trang đã xem, có trang lặp lại. Ghi vào kq.txt mỗi trang một lần, theo thứ tự xem lần đầu."
+    hints:
+      - "sort -u làm mất thứ tự. Cần nhớ trang nào đã gặp: một mảng đếm số lần thấy mỗi dòng."
+      - "Điều kiện !thay[$0]++ đúng ở lần gặp đầu tiên."
+  - id: ti-le
+    task: "Tệp trang-thai.txt mỗi dòng là một trạng thái đơn hàng. Ghi vào kq.txt mỗi trạng thái một dòng gồm tên, dấu cách, tỉ lệ phần trăm với một chữ số thập phân (ví dụ: xong 62.5), tỉ lệ lớn nhất đứng đầu."
+    hints:
+      - "Trong END, NR vẫn là tổng số dòng."
+      - "printf \"%s %.1f\\n\", k, 100 * d[k] / NR"

@@ -1,0 +1,24 @@
+tang-duoi:
+  type: ["ip -br addr; ip route", "sudo nft list ruleset", "ip route get <<web>>", "<<_sua>>", "ping -c 2 <<web>>"]
+  note: "Tắt rồi bật card làm mất cả đường mặc định, nên phải thêm lại."
+  also: [["sudo nft flush ruleset; sudo ip addr flush dev lan0; sudo ip route flush dev lan0; sudo ip link set lan0 up; sudo ip addr add <<me>>/24 dev lan0; sudo ip route add default via <<cong>>"]]
+  wrong: [["sudo ip addr add <<me>>/24 dev lan0; ping -c 1 -W 1 <<cong>>"], ["sudo ip link set lan0 down; sudo ip link set lan0 up"]]
+tang-ten:
+  type: ["curl -s http://<<web>>:8000", "getent hosts <<ten>>; dig +short @<<dns>> <<ten>>", "grep -v '^#' /etc/hosts; cat /etc/resolv.conf | grep -v '^#'; grep hosts /etc/nsswitch.conf; resolvectl dns", "<<_sua>>", "curl -s http://<<ten>>:8000"]
+  note: "dig @máy-chủ đúng mà getent sai: lỗi nằm trong máy bạn. Cả hai cùng sai: lỗi ở máy chủ DNS."
+  also: [["sudo sed -i '/quan.lab/d' /etc/hosts; sudo rm /etc/resolv.conf; echo 'nameserver <<dns>>' | sudo tee /etc/resolv.conf; sudo sed -i 's/^hosts:.*/hosts: files dns/' /etc/nsswitch.conf"]]
+  wrong: [["sudo sed -i '/quan.lab/d' /etc/hosts; echo '<<web>> <<ten>>' | sudo tee -a /etc/hosts"], ["curl http://<<web>>:8000"]]
+tang-cong:
+  type: ["sudo ip netns exec kho curl -m 3 http://<<me>>:8000", "systemctl is-active trang-quan; sudo ss -tlnp | grep -v resolve; cat /etc/trang-quan.env", "sudo nft list ruleset", "printf 'DIA_CHI=0.0.0.0\\nCONG=8000\\n' | sudo tee /etc/trang-quan.env", "sudo systemctl restart trang-quan", "sudo nft insert rule inet loc vao tcp dport 8000 accept", "sleep 0.5; sudo ip netns exec kho curl -m 3 http://<<me>>:8000"]
+  note: "Lời giải này sửa cả bốn nguyên nhân có thể có. Khi làm thật, chỉ sửa cái bạn đã thấy bằng chứng."
+  wrong: [["sudo nft flush ruleset; printf 'DIA_CHI=0.0.0.0\\nCONG=8000\\n' | sudo tee /etc/trang-quan.env; sudo systemctl restart trang-quan; sleep 0.5"], ["curl -s http://127.0.0.1:8000"]]
+mat-o-dau:
+  type: ["traceroute -n -w 1 -q 1 -m 6 <<dich>>", "traceroute -n -w 1 -q 1 -m 6 <<dich>> | awk 'NR>1 && $2 != \"*\" {last=$2} END {print last}' > tra-loi.txt", "cat tra-loi.txt"]
+  note: "Nhiều router ngoài đời cố ý không trả lời. Một dấu * ở giữa mà các chặng sau vẫn có thì không phải lỗi."
+  also: [["for t in 1 2 3 4; do ping -n -c 1 -W 1 -t $t <<dich>> | grep -oP 'From \\K[0-9.]+'; done | tail -1 > tra-loi.txt"]]
+  wrong: [["ip route show default | awk '{print $3}' | sed 's/1$/9/' > tra-loi.txt"], ["echo <<dich>> > tra-loi.txt"]]
+nghe-goi-tin:
+  type: ["sudo tcpdump -nli lan0 -c 3 dst port <<cong>>", "sudo tcpdump -nli lan0 -c 1 dst port <<cong>> 2> /dev/null | grep -oP 'IP \\K[0-9]+(\\.[0-9]+){3}' > tra-loi.txt", "cat tra-loi.txt"]
+  note: "Cờ [S] là gói mở kết nối, [R.] là máy bạn từ chối. Ghi ra tệp bằng -w để mở trong Wireshark."
+  also: [["sudo nft add table inet n; sudo nft 'add chain inet n a { type filter hook input priority 0; }'; sudo nft 'add rule inet n a tcp dport <<cong>> log prefix \"goi \"'; sleep 3", "sudo dmesg | grep -oP 'goi .*SRC=\\K[0-9.]+' | tail -1 > tra-loi.txt"]]
+  wrong: [["sudo tcpdump -nli lan0 -c 1 src port <<cong>> 2> /dev/null | grep -oP 'IP \\K[0-9]+(\\.[0-9]+){3}' > tra-loi.txt"]]

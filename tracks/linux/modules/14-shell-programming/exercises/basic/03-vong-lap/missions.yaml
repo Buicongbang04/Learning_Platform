@@ -1,0 +1,39 @@
+title: "Vòng lặp"
+missions:
+  - id: moi-tep
+    task: |-
+      Viết dem-dong.sh nhận một thư mục. Với mỗi tệp .txt nằm ngay trong đó, in TÊN: SỐ-DÒNG, theo thứ tự tên. Tên có thể có dấu cách.
+
+      Thư mục không có tệp .txt nào thì không in gì, thoát với mã 0.
+    hints:
+      - "for f in \"$1\"/*.txt; do … done. Số dòng: wc -l < \"$f\" in số mà không kèm tên."
+      - "Không có tệp nào khớp thì $f là nguyên chuỗi /*.txt: bỏ qua bằng [ -e \"$f\" ] || continue, hoặc bật shopt -s nullglob."
+  - id: tung-dong
+    task: |-
+      Viết tong.sh đọc từ đầu vào chuẩn các dòng dạng TÊN HÀNG,SỐ LƯỢNG và in:
+
+      tổng: SỐ
+      nhiều nhất: TÊN HÀNG
+
+      Dòng cuối có thể thiếu dấu xuống dòng. Số lượng lớn nhất chỉ có ở một mặt hàng.
+    hints:
+      - "while IFS=, read -r ten so; do … done đọc từng dòng, tách ở dấu phẩy."
+      - "read trả về lỗi ở dòng cuối thiếu dấu xuống dòng, dù đã đọc được chữ: while IFS=, read -r ten so || [ -n \"$ten\" ]"
+  - id: thu-lai
+    task: "Viết thu-lai.sh SỐ-LẦN LỆNH [THAM SỐ…]: chạy lệnh, nếu lỗi thì chạy lại, tối đa SỐ-LẦN lần. Lệnh thành công thì dừng ngay và thoát với mã 0. Hết lượt mà vẫn lỗi thì thoát với mã thoát của lần chạy cuối. Kết quả lệnh in ra vẫn hiện như thường."
+    hints:
+      - "Lấy số lần rồi shift: phần còn lại chính là \"$@\", chạy thẳng \"$@\"."
+      - "Giữ mã thoát ngay sau khi lệnh chạy: \"$@\" && exit 0; ma=$?"
+  - id: muoi-hai-thang
+    task: |-
+      Viết tao-nam.sh NĂM: tạo trong thư mục đang đứng 12 thư mục NĂM-01 tới NĂM-12, mỗi thư mục có tệp ghi-chu.txt với một dòng: Ghi chú NĂM-THÁNG.
+
+      Chạy lại lần nữa không được báo lỗi, và không được ghi đè tệp ghi-chu.txt đã có người sửa.
+    hints:
+      - "for t in {01..12} cho đủ hai chữ số. mkdir -p không báo lỗi khi đã có."
+      - "[ -e TỆP ] || echo … > TỆP"
+  - id: cho-tep
+    task: "Viết cho.sh TỆP GIÂY: chờ tới khi tệp xuất hiện. Có rồi thì thoát ngay với mã 0. Quá số giây đó mà chưa có thì báo ra luồng lỗi và thoát với mã 1. Kiểm ít nhất mỗi giây một lần."
+    hints:
+      - "until [ -e \"$1\" ]; do … sleep 1; done"
+      - "Đếm số giây đã chờ, hoặc dùng biến SECONDS: Bash tự đếm giây từ lúc script chạy."

@@ -1,0 +1,27 @@
+title: "Đọc và đặt quyền"
+missions:
+  - id: doc-quyen
+    task: "Quyền của tệp bi-an.txt viết bằng số là bao nhiêu? Ghi ba chữ số vào tra-loi.txt."
+    hints:
+      - "ls -l bi-an.txt. Bỏ ký tự đầu, chia chín ký tự còn lại thành ba nhóm: chủ, nhóm, người khác."
+      - "Mỗi nhóm: r là 4, w là 2, x là 1, cộng lại."
+  - id: dat-quyen
+    task: "Đặt quyền cho hop-dong.txt: chủ <<chu>>, nhóm <<nhom>>, người khác <<khac>>."
+    hints:
+      - "chmod SỐ TỆP, ví dụ chmod 640 a. Hoặc chmod u=rw,g=r,o= a."
+  - id: chay-duoc
+    task: "Script don.sh chưa chạy được bằng ./don.sh. Chỉ thêm quyền chạy cho chủ của nó, các quyền khác giữ nguyên."
+    hints:
+      - "chmod u+x thêm đúng một quyền cho chủ mà không đụng tới phần còn lại."
+  - id: vao-duoc
+    task: "Bạn là chủ của thư mục kin nhưng cat kin/thu.txt báo Permission denied. Sửa quyền của thư mục để đọc được, và vẫn không cho nhóm hay người khác quyền gì."
+    hints:
+      - "Với thư mục, r là xem danh sách tên, x là đi vào và mở những thứ bên trong."
+  - id: bo-ghi
+    task: "Trong thư mục du-an, nhiều tệp và thư mục cho phép nhóm hoặc người khác ghi. Bỏ quyền ghi đó ở mọi tầng, các quyền khác giữ nguyên."
+    hints:
+      - "-R làm với cả cây. Dạng chữ có dấu - bỏ đúng quyền được nêu: go-w."
+  - id: mac-dinh
+    task: "Sửa ~/.bashrc để từ shell mới, mọi tệp bạn tạo ra chỉ mình bạn đọc và ghi được, mọi thư mục chỉ mình bạn vào được."
+    hints:
+      - "umask là những quyền bị bỏ đi khi tạo mới: tệp bắt đầu từ 666, thư mục từ 777."

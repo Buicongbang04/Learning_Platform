@@ -1,0 +1,26 @@
+ban-phan-phoi:
+  type: ["cat /etc/os-release", "echo '<<_dung>>' > tra-loi.txt"]
+  note: "Đọc dòng <<khoa>>, bỏ dấu nháy, rồi ghi phần sau dấu = vào tệp."
+  also: [["grep '^<<khoa>>=' /etc/os-release | cut -d= -f2 | tr -d '\"' > tra-loi.txt"]]
+  wrong: [["grep '^<<khoa>>=' /etc/os-release > tra-loi.txt"]]
+nhan:
+  type: ["uname --help", "<<_lenh>>", "<<_lenh>> > tra-loi.txt"]
+  note: "Tìm trong uname --help dòng mô tả đúng thứ cần. uname -a in tất cả nên khó tách."
+  wrong: [["uname -a > tra-loi.txt"]]
+toi-la-ai:
+  type: ["id", "echo <<_dung>> > tra-loi.txt"]
+  note: "id cho đủ mọi câu trả lời. Muốn in riêng: whoami in tên, id -u in uid, id -Gn in tên các nhóm."
+  wrong: [["id > tra-loi.txt"]]
+ho-hang:
+  type: ["cat may-khac/<<may>>/os-release", "echo <<_dung>> > tra-loi.txt"]
+  note: "ID_LIKE có debian thì dùng apt; có rhel hay fedora, hoặc ID là fedora, thì dùng dnf."
+  wrong: [["echo apt dnf > tra-loi.txt"]]
+lenh-o-dau:
+  type: ["type <<lenh>>", "type -P <<lenh>> > tra-loi.txt"]
+  note: "type in câu đầy đủ, type -P chỉ in đường dẫn. which và command -v cũng được."
+  also: [["which <<lenh>> > tra-loi.txt"], ["command -v <<lenh>> > tra-loi.txt"]]
+  wrong: [["type <<lenh>> > tra-loi.txt"], ["echo /usr/bin/ls > tra-loi.txt"]]
+lenh-cua-bash:
+  type: ["type <<_ten>>", "echo <<_dung>> > tra-loi.txt"]
+  note: "Dòng có chữ builtin là câu trả lời."
+  wrong: [["echo ls > tra-loi.txt"]]

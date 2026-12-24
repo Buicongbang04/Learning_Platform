@@ -1,0 +1,30 @@
+tim-pid:
+  type: ["pgrep -xa may-in", "pgrep -x may-in > tra-loi.txt"]
+  note: "pidof -x may-in cũng khớp trọn tên; -x cần cho chương trình là script."
+  also: [["ps -C may-in -o pid= > tra-loi.txt"], ["pidof -x may-in > tra-loi.txt"], ["ps -eo pid,comm | awk '$2 == \"may-in\" {print $1}' > tra-loi.txt"]]
+  wrong: [["pgrep may-in > tra-loi.txt"], ["pgrep -f may-in | head -1 > tra-loi.txt; echo >> tra-loi.txt; pgrep may-in >> tra-loi.txt"]]
+tham-so:
+  type: ["pgrep -a phuc-vu", "echo <<_dung>> > tra-loi.txt"]
+  note: "Dòng lệnh của mọi tiến trình ai trên máy cũng xem được. Đừng bao giờ đưa mật khẩu qua tham số."
+  also: [["tr '\\0' '\\n' < /proc/$(pgrep phuc-vu)/cmdline | grep -- '--cong=' | cut -d= -f2 > tra-loi.txt"]]
+  wrong: [["pgrep phuc-vu > tra-loi.txt"], ["ps -C phuc-vu -o args= | grep -o 'cong[^ ]*=[0-9]*' | cut -d= -f2 > tra-loi.txt"]]
+ton-ram:
+  type: ["ps aux --sort=-rss | head -5", "ps -eo rss,comm --sort=-rss | grep kho- | head -1 | awk '{print $2}' > tra-loi.txt"]
+  note: "VSZ là vùng nhớ đã xin, thường lớn hơn nhiều so với phần thật sự dùng. Nhìn RSS."
+  also: [["echo <<_dung>> > tra-loi.txt"]]
+  wrong: [["ps -eo rss,comm --sort=rss | grep kho- | head -1 | awk '{print $2}' > tra-loi.txt"], ["ps -eo rss,comm --sort=-rss | grep kho- | head -1 > tra-loi.txt"]]
+ton-cpu:
+  type: ["ps -C tinh-toan -o pid,%cpu,time --sort=-%cpu", "ps -C tinh-toan -o pid= --sort=-%cpu | head -1 > tra-loi.txt"]
+  note: "%CPU của ps là trung bình từ lúc tiến trình bắt đầu, còn top cho số của vài giây gần nhất."
+  also: [["top -bn2 -d1 | grep tinh-to | tail -6 | sort -k9 -nr | awk 'NR == 1 {print $1}' > tra-loi.txt"]]
+  wrong: [["pgrep -x tinh-toan > tra-loi.txt"], ["ps -C tinh-toan -o pid= --sort=%cpu | head -1 | tr -d ' ' > tra-loi.txt"]]
+tien-trinh-cha:
+  type: ["pstree -p | grep bi-goi", "ps -o comm= -p $(ps -o ppid= -C bi-goi) > tra-loi.txt", "cat tra-loi.txt"]
+  note: "Dấu = sau tên cột bỏ dòng tiêu đề, tiện cho script."
+  also: [["cat /proc/$(awk '/^PPid/ {print $2}' /proc/$(pgrep -x bi-goi)/status)/comm > tra-loi.txt"]]
+  wrong: [["ps -o ppid= -C bi-goi | tr -d ' ' > tra-loi.txt"], ["echo bi-goi > tra-loi.txt"]]
+dang-ghi:
+  type: ["ls -l /proc/$(pgrep -x ghi-so)/fd", "readlink /proc/$(pgrep -x ghi-so)/fd/* | grep /home > tra-loi.txt"]
+  note: "lsof TỆP hỏi ngược lại: ai đang mở tệp này."
+  also: [["lsof -a -p $(pgrep -x ghi-so) -d 3-20 -Fn | grep ^n/home | cut -c2- > tra-loi.txt"]]
+  wrong: [["ls ~/luu/*.txt > tra-loi.txt"], ["pgrep -a ghi-so > tra-loi.txt"]]

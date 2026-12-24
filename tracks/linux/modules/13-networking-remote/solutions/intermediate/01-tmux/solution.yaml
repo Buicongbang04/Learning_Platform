@@ -1,0 +1,30 @@
+roi-di:
+  type: [{"raw": "tmux new -s <<ten>>\r", "show": "tmux new -s <<ten>>"}, {"wait": "[<<ten>>]"}, {"raw": "sao-luu\r", "show": "sao-luu"}, {"wait": "đã chép 1"}, {"raw": "\u0002d", "show": "Ctrl-B d"}, {"wait": "detached"}, "tmux ls"]
+  note: "Một dòng làm luôn: tmux new -d -s TÊN LỆNH. Mất kết nối SSH cũng như tách ra: phiên vẫn sống."
+  also: [["tmux new -d -s <<ten>> sao-luu"]]
+  wrong: [["tmux new -d -s <<ten>>; sao-luu & sleep 0.5"], ["nohup sao-luu > /dev/null 2>&1 & sleep 0.3"], ["tmux new -d -s viec sao-luu"]]
+vao-lai:
+  type: ["tmux ls", {"raw": "tmux attach -t <<ten>>\r", "show": "tmux attach -t <<ten>>"}, {"wait": "3/3"}, {"raw": "<<_ma>>\r", "show": "<<_ma>>"}, {"wait": "xong."}, {"raw": "\u0002d", "show": "Ctrl-B d"}, {"wait": "detached"}, "tmux ls"]
+  note: "Ctrl-B [ để cuộn lên đọc phần đã trôi, q để thoát."
+  also: [["tmux send-keys -t <<ten>> <<_ma>> Enter; sleep 0.5"]]
+  wrong: [["tmux kill-session -t <<_kia>>"], ["tmux send-keys -t <<ten>> yes Enter; sleep 0.5"]]
+cua-so:
+  type: ["tmux new -d -s quan -n web", "tmux new-window -t quan -n log 'tail -f /var/log/quan.log'", "tmux new-window -t quan -n shell", "tmux list-windows -t quan"]
+  note: "Đặt ba dòng này vào một script là có ngay bàn làm việc mỗi sáng."
+  also: [["tmux new -d -s quan -n web; tmux new-window -t quan -n log -c /var/log 'tail -f quan.log'; tmux new-window -t quan -n shell; sleep 0.3"], [{"raw": "tmux new -s quan\r", "show": "tmux new -s quan"}, {"wait": "[quan]"}, {"raw": "\u0002,", "show": "Ctrl-B ,"}, {"wait": "rename-window"}, {"raw": "\u0015web\r", "show": "xoá tên cũ, gõ web"}, {"wait": "0:web"}, {"raw": "\u0002c", "show": "Ctrl-B c"}, {"wait": "1:"}, {"raw": "\u0002,", "show": "Ctrl-B ,"}, {"wait": "rename-window"}, {"raw": "\u0015log\r", "show": "xoá tên cũ, gõ log"}, {"wait": "1:log"}, {"raw": "tail -f /var/log/quan.log\r", "show": "tail -f"}, {"wait": "đơn"}, {"raw": "\u0002c", "show": "Ctrl-B c"}, {"wait": "2:"}, {"raw": "\u0002,", "show": "Ctrl-B ,"}, {"wait": "rename-window"}, {"raw": "\u0015shell\r", "show": "xoá tên cũ, gõ shell"}, {"wait": "2:shell"}, {"raw": "\u0002d", "show": "Ctrl-B d"}, {"wait": "detached"}, "tmux ls"]]
+  wrong: [["tmux new -d -s quan -n web; tmux new-window -t quan -n shell; tmux new-window -t quan -n log 'tail -f /var/log/quan.log'"], ["tmux new -d -s quan -n web; tmux new-window -t quan -n log; tmux new-window -t quan -n shell"]]
+khung:
+  type: [{"raw": "tmux new -s canh\r", "show": "tmux new -s canh"}, {"wait": "[canh]"}, {"raw": "top\r", "show": "top"}, {"wait": "COMMAND"}, {"raw": "\u0002%", "show": "Ctrl-B %"}, {"wait": "$ "}, {"raw": "\u0002d", "show": "Ctrl-B d"}, {"wait": "detached"}, "tmux ls"]
+  note: "Ctrl-B z phóng to một khung ra cả màn hình, bấm lần nữa để thu lại."
+  also: [["tmux new -d -s canh top; tmux split-window -h -t canh"]]
+  wrong: [["tmux new -d -s canh top; tmux split-window -v -t canh"], ["tmux new -d -s canh; tmux split-window -h -t canh top; sleep 0.3"]]
+don-phien:
+  type: ["tmux list-panes -a -F '#{session_name} #{window_index} #{pane_current_command}'", "tmux kill-session -t =<<_xoa_1>>; tmux kill-session -t =<<_xoa_2>>; tmux kill-session -t =<<_xoa_3>>", "tmux ls"]
+  note: "Dấu = trước tên bắt tmux khớp đúng cả tên. Không có nó, -t we trúng luôn phiên web."
+  also: [["for s in $(tmux ls -F '#S'); do tmux list-panes -s -t \"=$s\" -F '#{pane_current_command}' | grep -qv '^bash$' || tmux kill-session -t \"=$s\"; done"]]
+  wrong: [["tmux kill-server"], ["for s in $(tmux ls -F '#S'); do [ $(tmux display -p -t \"=$s:\" '#{pane_current_command}') = bash ] && tmux kill-session -t \"=$s\"; done"]]
+cau-hinh:
+  type: ["printf 'set -g prefix C-a\\nbind C-a send-prefix\\nset -g mouse on\\nset -g history-limit <<dong>>\\nset -g base-index 1\\n' > ~/.tmux.conf", "cat ~/.tmux.conf"]
+  note: "Phiên đang mở chưa biết cấu hình mới: tmux source ~/.tmux.conf. Riêng history-limit chỉ áp cho khung mở sau đó."
+  also: [["mkdir -p ~/.config/tmux; printf 'unbind C-b\\nset-option -g prefix C-a\\nset -g mouse on\\nset -g history-limit <<dong>>\\nset -g base-index 1\\n' > ~/.config/tmux/tmux.conf"]]
+  wrong: [["tmux new -d; tmux set -g prefix C-a; tmux set -g mouse on; tmux set -g history-limit <<dong>>; tmux set -g base-index 1"], ["printf 'prefix C-a\\nset -g mouse on\\nset -g history-limit <<dong>>\\nset -g base-index 1\\n' > ~/.tmux.conf"], ["printf 'set -g prefix ^a\\nset -g mouse on\\nset -g history-limit <<dong>>\\nset -g base-index 1\\nset -g khong-co 1\\n' > ~/.tmux.conf"]]

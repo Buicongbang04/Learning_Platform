@@ -1,0 +1,48 @@
+title: "M05: Sao lưu và khám máy bằng script"
+missions:
+  - id: sao-luu
+    task: |-
+      Viết sao-luu.sh NGUỒN ĐÍCH: đóng gói thư mục NGUỒN thành ĐÍCH/TÊN-NĂMTHÁNGNGÀY-GIỜPHÚTGIÂY.tar.gz, với TÊN là tên cuối của NGUỒN, ví dụ web-20270503-021500.tar.gz.
+
+      - giải nén ra được một thư mục TÊN chứa đúng nội dung cũ
+      - xong thì in ra đúng một dòng: đường dẫn của tệp vừa tạo
+      - NGUỒN không phải thư mục, hoặc đóng gói hỏng: báo ra luồng lỗi, thoát với mã khác 0, và không để lại tệp nào trong ĐÍCH
+      - ĐÍCH chưa có thì tạo
+
+      Đường dẫn có thể có dấu cách.
+  - id: don-ban-cu
+    task: |-
+      Viết don.sh THƯ-MỤC TÊN SỐ: trong THƯ-MỤC có những bản sao lưu dạng TÊN-NĂMTHÁNGNGÀY-GIỜPHÚTGIÂY.tar.gz. Giữ lại SỐ bản mới nhất của TÊN theo ngày giờ ghi trong tên tệp,
+      xoá các bản cũ hơn, và in ra tên của từng tệp đã xoá, mỗi dòng một tên.
+
+      Không đụng tới bản của tên khác (web-cu không phải là web) hay những tệp không đúng dạng. SỐ phải là số nguyên từ 1 trở lên, nếu không thì báo lỗi, thoát với mã 2, không xoá gì.
+  - id: kiem-ban
+    task: |-
+      Viết kiem.sh THƯ-MỤC: kiểm mọi tệp .tar.gz nằm ngay trong THƯ-MỤC, theo thứ tự tên, in ra mỗi tệp một dòng:
+
+      tốt TÊN-TỆP
+      hỏng TÊN-TỆP
+
+      Bản tốt là bản đọc được trọn vẹn và có ít nhất một tệp thường bên trong. Có bản hỏng, hoặc không có tệp .tar.gz nào, thì thoát với mã 1; mọi bản đều tốt thì mã 0.
+      Script chỉ đọc: không giải nén thứ gì ra đĩa trong THƯ-MỤC.
+  - id: kham
+    task: |-
+      Viết kham.sh đọc /etc/kham.conf và báo tình trạng máy. Tệp cấu hình gồm các dòng KHOÁ=GIÁ-TRỊ, chú thích bắt đầu bằng #:
+
+      dia=/:90              ổ chứa đường dẫn / không được dùng quá 90%
+      tien-trinh=TÊN        phải có ít nhất một tiến trình tên đúng như vậy
+      tep=ĐƯỜNG-DẪN:PHÚT    tệp phải có, và được sửa trong vòng PHÚT phút
+
+      Mỗi khoá có thể lặp lại nhiều dòng. In ra mỗi điều kiện một dòng, theo thứ tự trong tệp: TỐT hoặc LỖI, một dấu cách, rồi chép lại nguyên dòng cấu hình. Ví dụ: LỖI tien-trinh=ban-sach
+
+      Có dòng LỖI thì thoát với mã 1, không thì 0. Không được chạy thứ gì viết trong tệp cấu hình.
+  - id: dem-khuya
+    task: |-
+      Tệp dem.sh có sẵn gọi lần lượt ba lệnh: chup-du-lieu, sao-luu-dem, gui-ban-sao. Nó chạy mỗi đêm và đang có ba vấn đề:
+
+      - một lệnh hỏng thì các lệnh sau vẫn chạy, và dem.sh vẫn thoát với mã 0
+      - đêm nào chạy lâu thì đêm sau chạy chồng lên: hai bản cùng lúc
+      - /tmp/dem.tam nằm lại sau khi script dừng, dù bình thường hay vì lỗi
+
+      Sửa dem.sh: dừng ngay ở lệnh hỏng đầu tiên và thoát với mã của chính lệnh đó; đang có một bản chạy thì bản mới thoát ngay với mã 75, không gọi lệnh nào và không đụng tới
+      tệp tạm của bản kia; tệp tạm luôn được dọn, kể cả khi script bị kill. Ba lệnh vẫn được gọi đúng thứ tự, với cùng tham số. Cả ba đều đọc /tmp/dem.tam nên tên đó giữ nguyên.

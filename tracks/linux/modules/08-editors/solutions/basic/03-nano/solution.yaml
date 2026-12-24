@@ -1,0 +1,28 @@
+sua-gia-tri:
+  type: [{"raw": "nano may-in.conf\r", "show": "nano may-in.conf"}, {"raw": "\u001b[B\u0005\u007f\u007f<<so>>\u000f\r\u0018", "show": "mũi tên xuống, Ctrl-E, xoá số cũ, gõ <<so>>, Ctrl-O, Enter, Ctrl-X"}]
+  note: "Ctrl-A về đầu dòng, Ctrl-E tới cuối dòng, giống Bash."
+  also: [[{"raw": "nano may-in.conf\r", "show": "nano may-in.conf"}, {"raw": "\u0017so_ban = \r\u0005\u007f\u007f<<so>>\u000f\r\u0018", "show": "Ctrl-W so_ban, Enter, Ctrl-E, xoá, gõ, Ctrl-O, Enter, Ctrl-X"}]]
+  wrong: [[{"raw": "nano may-in.conf\r", "show": "nano"}, {"raw": "\u001b[B\u0005\u007f\u007f<<so>>\u0018n", "show": "thoát, trả lời N"}]]
+tim-sua:
+  type: [{"raw": "nano dich-vu.conf\r", "show": "nano dich-vu.conf"}, {"raw": "\u0017<<muc>>\r\u001b[B\u001b[B\u0005\u007f<<so>>\u000f\r\u0018", "show": "Ctrl-W <<muc>> Enter, xuống hai dòng, Ctrl-E, xoá 0, gõ <<so>>, Ctrl-O, Enter, Ctrl-X"}]
+  note: "Alt-W tìm tiếp chỗ khớp sau đó."
+  also: [[{"raw": "nano dich-vu.conf\r", "show": "nano dich-vu.conf"}, {"raw": "\u0017= 0\r\u0005\u007f<<so>>\u000f\r\u0018", "show": "Ctrl-W '= 0' Enter, Ctrl-E, sửa, Ctrl-O, Enter, Ctrl-X"}]]
+  wrong: [[{"raw": "nano dich-vu.conf\r", "show": "nano dich-vu.conf"}, {"raw": "\u0017han_cho\r\u0005\u007f\u007f<<so>>\u000f\r\u0018", "show": "sửa mục đầu tiên, Ctrl-O, Enter, Ctrl-X"}]]
+thay-het:
+  type: [{"raw": "nano gioi-thieu.txt\r", "show": "nano gioi-thieu.txt"}, {"raw": "\u001c<<cu>>\r<<moi>>\ra\u000f\r\u0018", "show": "Ctrl-\\, <<cu>> Enter, <<moi>> Enter, A, Ctrl-O, Enter, Ctrl-X"}]
+  note: "Y thay từng chỗ một, A thay tất cả, Ctrl-C dừng."
+  wrong: [[{"raw": "nano gioi-thieu.txt\r", "show": "nano gioi-thieu.txt"}, {"raw": "\u001c<<cu>>\r<<moi>>\ry\u0003\u000f\r\u0018", "show": "chỉ thay một chỗ, Ctrl-O, Enter, Ctrl-X"}]]
+chuyen-khoi:
+  type: [{"raw": "nano mucluc.txt\r", "show": "nano mucluc.txt"}, {"raw": "\u000b\u000b\u000b\u001b/\u0015\u000f\r\u0018", "show": "Ctrl-K ba lần, Alt-/, Ctrl-U, Ctrl-O, Enter, Ctrl-X"}]
+  note: "Chép mà không cắt thì dùng Alt-6. Alt-A bắt đầu chọn một vùng tuỳ ý."
+  wrong: [[{"raw": "nano mucluc.txt\r", "show": "nano mucluc.txt"}, {"raw": "\u000b\u001b/\u0015\u000f\r\u0018", "show": "chỉ chuyển một dòng, Ctrl-O, Enter, Ctrl-X"}], [{"raw": "nano mucluc.txt\r", "show": "nano mucluc.txt"}, {"raw": "\u000b\u000b\u000b\u000f\r\u0018", "show": "cắt mà quên dán, Ctrl-O, Enter, Ctrl-X"}]]
+dong-so:
+  type: [{"raw": "nano +<<dong>> ds.csv\r", "show": "nano +<<dong>> ds.csv"}, {"raw": "\u0005\u007f\u000f\r\u0018", "show": "Ctrl-E, Backspace, Ctrl-O, Enter, Ctrl-X"}]
+  note: "nano -l hiện số dòng. Alt-N bật tắt khi đang mở."
+  also: [[{"raw": "nano ds.csv\r", "show": "nano ds.csv"}, {"raw": "\u001bg<<dong>>\r\u0005\u007f\u000f\r\u0018", "show": "Alt-G <<dong>> Enter, Ctrl-E, Backspace, Ctrl-O, Enter, Ctrl-X"}]]
+  wrong: [[{"raw": "nano ds.csv\r", "show": "nano ds.csv"}, {"raw": "\u0005\u007f\u000f\r\u0018", "show": "sửa dòng đầu, Ctrl-O, Enter, Ctrl-X"}]]
+luu-ten-khac:
+  type: [{"raw": "nano mau.conf\r", "show": "nano mau.conf"}, {"raw": "\u0005\u007f\u007f\u007f<<ten>>\u000f\u007f\u007f\u007f\u007f\u007f\u007f\u007f\u007f<<ten>>.conf\ry\u0018", "show": "Ctrl-E, xoá mau, gõ <<ten>>, Ctrl-O, sửa tên tệp thành <<ten>>.conf, Enter, Y, Ctrl-X"}]
+  note: "Trong Vim, việc này là :w ten-moi."
+  also: [["cp mau.conf <<ten>>.conf", {"raw": "nano <<ten>>.conf\r", "show": "nano <<ten>>.conf"}, {"raw": "\u0005\u007f\u007f\u007f<<ten>>\u000f\r\u0018", "show": "sửa ten, Ctrl-O, Enter, Ctrl-X"}]]
+  wrong: [[{"raw": "nano mau.conf\r", "show": "nano mau.conf"}, {"raw": "\u0005\u007f\u007f\u007f<<ten>>\u000f\r\u0018", "show": "lưu đè lên mau.conf, Ctrl-O, Enter, Ctrl-X"}]]

@@ -1,0 +1,23 @@
+do-nhieu-nhat:
+  type: ["grep 'Failed password' /var/log/auth.log | head -3", "grep 'Failed password' /var/log/auth.log | grep -oP 'from \\K[0-9.]+' | sort | uniq -c | sort -nr | head -3", "grep 'Failed password' /var/log/auth.log | grep -oP 'from \\K[0-9.]+' | sort | uniq -c | sort -nr | awk 'NR == 1 {print $2, $1}' > tra-loi.txt"]
+  note: "Máy nào có SSH mở ra Internet cũng bị dò như vậy cả ngày. Tắt đăng nhập bằng mật khẩu là hết chuyện."
+  wrong: [["grep -oP 'from \\K[0-9.]+' /var/log/auth.log | sort | uniq -c | sort -nr | awk 'NR == 1 {print $2, $1}' > tra-loi.txt"], ["grep 'Failed password' /var/log/auth.log | awk '{print $9}' | sort | uniq -c | sort -nr | awk 'NR == 1 {print $2, $1}' > tra-loi.txt"]]
+da-lot:
+  type: ["grep Accepted /var/log/auth.log | grep -oP 'from \\K[0-9.]+' | sort -u > vao.txt; cat vao.txt", "for ip in $(cat vao.txt); do echo \"$(grep 'Failed password' /var/log/auth.log | grep -cF \"from $ip \") $ip\"; done | sort -nr | head -3", "grep Accepted /var/log/auth.log | grep -F 'from <<_ip>> '", "echo <<_dung>> > tra-loi.txt"]
+  note: "Gặp thật thì coi như máy đã mất: khoá tài khoản, giữ lại log, xem nó đã làm gì, và nghĩ tới việc dựng lại máy."
+  also: [["awk '/Failed password/ {match($0, /from [0-9.]+/); f[substr($0, RSTART + 5, RLENGTH - 5)]++} / Accepted / {if (f[$9] > 10) print $9, $7}' /var/log/auth.log | head -1 > tra-loi.txt"]]
+  wrong: [["grep Accepted /var/log/auth.log | tail -40 | head -1 | awk '{print $9, $7}' > tra-loi.txt"], ["grep 'Failed password' /var/log/auth.log | grep -oP 'from \\K[0-9.]+' | sort | uniq -c | sort -nr | awk 'NR == 1 {print $2, \"root\"}' > tra-loi.txt"]]
+ten-bi-do:
+  type: ["grep -oP 'Failed password for invalid user \\K\\S+' /var/log/auth.log | sort | uniq -c | sort -nr | head -3 | awk '{print $2, $1}' > top.txt", "cat top.txt"]
+  note: "Mỗi lần thử để lại hai dòng: Invalid user và Failed password. Đếm cả hai là gấp đôi."
+  wrong: [["grep -oP '[Ii]nvalid user \\K\\S+' /var/log/auth.log | sort | uniq -c | sort -nr | head -3 | awk '{print $2, $1}' > top.txt"], ["grep -oP 'Failed password for \\K\\S+' /var/log/auth.log | sort | uniq -c | sort -nr | head -3 | awk '{print $2, $1}' > top.txt"]]
+sudo-lam-gi:
+  type: ["grep '^<<ngay>>' /var/log/auth.log | grep -E 'sudo: +<<ten>> : ' | grep -vE 'not allowed|incorrect password' | sed 's/.*COMMAND=//' > lenh.txt", "cat lenh.txt"]
+  note: "Lệnh có thể chứa dấu chấm phẩy, nên cắt cột theo dấu ; là mất phần sau."
+  also: [["awk -v n=<<ten>> '/^<<ngay>>/ && $3 == \"sudo:\" && $4 == n && $6 ~ /^TTY=/ {sub(/.*COMMAND=/, \"\"); print}' /var/log/auth.log > lenh.txt"]]
+  wrong: [["grep '^<<ngay>>' /var/log/auth.log | grep -E 'sudo: +<<ten>> : ' | sed 's/.*COMMAND=//' > lenh.txt"], ["grep -E 'sudo: +<<ten>> : ' /var/log/auth.log | grep -vE 'not allowed|incorrect password' | sed 's/.*COMMAND=//' > lenh.txt"]]
+ngoai-gio:
+  type: ["awk '/ Accepted / {g = substr($1, 12, 5); if (g < \"07:00\" || g > \"21:59\") print substr($1, 1, 10), g, $7, $9}' /var/log/auth.log > ngoai-gio.txt", "cat ngoai-gio.txt"]
+  note: "Trong log có thật còn phải nhìn múi giờ: +07:00 ở cuối cho biết giờ này là giờ Việt Nam."
+  also: [["grep ' Accepted ' /var/log/auth.log | grep -vE '^.{11}(0[7-9]|1[0-9]|2[01]):' | sed -E 's/^(.{10})T(.{5}).* for ([^ ]+) from ([0-9.]+) .*/\\1 \\2 \\3 \\4/' > ngoai-gio.txt"]]
+  wrong: [["awk '/ Accepted password / {g = substr($1, 12, 5); if (g < \"07:00\" || g > \"21:59\") print substr($1, 1, 10), g, $7, $9}' /var/log/auth.log > ngoai-gio.txt; sed -i 1d ngoai-gio.txt"], ["awk '/ Accepted / {g = substr($1, 12, 5); if (g < \"07:00\" || g >= \"21:00\") print substr($1, 1, 10), g, $7, $9}' /var/log/auth.log > ngoai-gio.txt"]]

@@ -1,0 +1,30 @@
+title: "Tính toán trên cột bằng awk"
+missions:
+  - id: dao-cot
+    task: "Tệp nhan-vien.txt có ba cột: mã, tên, phòng, cách nhau bằng số dấu cách không đều. Ghi vào kq.txt mỗi dòng gồm phòng, một dấu cách, rồi mã."
+    hints:
+      - "awk tự tách cột ở khoảng trắng, bao nhiêu dấu cách cũng được. $1 là cột 1."
+      - "awk '{print $3, $1}': dấu phẩy trong print cho ra một dấu cách."
+  - id: loc-so
+    task: "Tệp kho.csv có các cột mã, tên, giá, tồn, dòng đầu là tiêu đề. Ghi vào it.csv nguyên cả dòng của những món có tồn dưới <<so>>, không kèm tiêu đề."
+    hints:
+      - "-F, đặt dấu ngăn cách. Điều kiện đứng trước ngoặc nhọn; không có ngoặc nhọn thì in cả dòng."
+      - "NR là số thứ tự dòng. NR > 1 && … bỏ dòng tiêu đề."
+  - id: tong-tien
+    task: "Tệp ban.csv có các cột mã, số lượng, đơn giá, dòng đầu là tiêu đề. Tính tổng của số lượng nhân đơn giá và ghi con số vào tong.txt."
+    hints:
+      - "Biến trong awk bắt đầu bằng 0: { t += $2 * $3 }."
+      - "END { print t } chạy một lần sau dòng cuối."
+  - id: trung-binh
+    task: "Tệp do.txt mỗi dòng có giờ và nhiệt độ. Có dòng mất số liệu, cột nhiệt độ ghi là NA. Ghi vào tb.txt nhiệt độ trung bình của những dòng có số liệu, làm tròn hai chữ số thập phân, ví dụ 27.50."
+    hints:
+      - "Đếm riêng số dòng được cộng: { t += $2; n++ }."
+      - "printf \"%.2f\\n\", t / n in hai chữ số thập phân."
+  - id: cot-cuoi
+    task: "Mỗi dòng của lenh.txt là một lệnh dài ngắn khác nhau. Ghi vào cuoi.txt từ cuối cùng của mỗi dòng, giữ thứ tự."
+    hints:
+      - "NF là số cột của dòng. $NF là cột cuối."
+  - id: thieu-cot
+    task: "Tệp nhap.csv đáng ra mỗi dòng có đúng 5 cột ngăn cách bằng dấu phẩy, nhưng có dòng thiếu hoặc thừa. Ghi vào loi.txt số thứ tự của những dòng sai, mỗi dòng một số."
+    hints:
+      - "Điều kiện NF != 5, việc cần làm là in NR."

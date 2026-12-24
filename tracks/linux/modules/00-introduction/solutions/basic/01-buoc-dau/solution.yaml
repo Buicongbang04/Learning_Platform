@@ -1,0 +1,29 @@
+doc-va-ghi:
+  type: ["cat thu.txt", "echo <<_ma>> > tra-loi.txt"]
+  note: "cat để đọc, echo kèm dấu > để ghi."
+  also: [["less thu.txt | cat", "echo \"<<_ma>>\" >tra-loi.txt"]]
+  wrong: [["cat thu.txt > tra-loi.txt"], ["echo 12 > tra-loi.txt"]]
+dem-tep:
+  type: ["ls hop", "echo <<_so>> > tra-loi.txt"]
+  note: "Đếm trong kết quả của ls. Khi nhiều tệp, ls hop | wc -l đếm hộ; bạn sẽ học ở module 04."
+  also: [["ls hop", "ls hop | wc -l > tra-loi.txt"]]
+  wrong: [["ls hop > tra-loi.txt"]]
+di-toi:
+  type: ["cd <<cho>>", "pwd"]
+  note: "Dấu nhắc cũng đổi theo chỗ bạn đứng."
+  also: [["cd /home/hoc/<<cho>>"]]
+  wrong: [["ls <<cho>>"]]
+tham-so:
+  type: ["lam-the --help", "lam-the --mau <<mau>> <<ten>>"]
+  note: "--mau là tuỳ chọn, <<mau>> là giá trị của nó, <<ten>> là tham số."
+  wrong: [["lam-the <<ten>>"], ["lam-the <<ten>> --mau <<mau>>"], ["lam-the --mau <<mau>>"]]
+tim-trong-tep-dai:
+  type: [{raw: "less dai.txt\r", show: "less dai.txt"}, {raw: "/KHO-BAU\r", show: "/KHO-BAU rồi Enter"}, {raw: "q", show: "q để thoát"}, "echo <<_so>> > tra-loi.txt"]
+  note: "Đọc số trong less, gõ q, rồi echo số đó vào tra-loi.txt."
+  also: [["grep KHO-BAU dai.txt", "echo $(grep KHO-BAU dai.txt | tr -dc 0-9) > tra-loi.txt"]]
+  wrong: [["grep KHO-BAU dai.txt > tra-loi.txt"]]
+luu-danh-sach:
+  type: ["ls hop > danh-sach.txt"]
+  note: "Khi ghi vào tệp, ls tự in mỗi tên một dòng."
+  also: [["ls -1 hop > danh-sach.txt"], ["cd hop", "ls > ../danh-sach.txt"], ["cd hop", "ls > ~/danh-sach.txt"]]
+  wrong: [["ls -l hop > danh-sach.txt"], ["ls > danh-sach.txt"], ["echo $(ls hop) > danh-sach.txt"]]

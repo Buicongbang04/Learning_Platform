@@ -1,0 +1,30 @@
+thay-ten-mien:
+  type: ["sed 's/shop\\.cu\\.vn/<<moi>>/g' trang.html", "sed -i 's/shop\\.cu\\.vn/<<moi>>/g' trang.html"]
+  note: "Không có g thì mỗi dòng chỉ thay chỗ đầu tiên."
+  also: [["perl -pi -e 's/shop\\.cu\\.vn/<<moi>>/g' trang.html"], ["sed 's/shop[.]cu[.]vn/<<moi>>/g' trang.html > /tmp/t && cp /tmp/t trang.html"]]
+  wrong: [["sed -i 's/shop\\.cu\\.vn/<<moi>>/' trang.html"], ["sed -i 's/shop.cu.vn/<<moi>>/g' trang.html"], ["sed 's/shop\\.cu\\.vn/<<moi>>/g' trang.html"]]
+xoa-khoi:
+  type: ["sed -i '/^# TAM BAT DAU$/,/^# TAM KET THUC$/d' cau-hinh.txt"]
+  note: "Nếu không có dòng khớp mẫu cuối, sed xoá tới hết tệp. Kiểm mẫu cuối có thật trước khi dùng -i."
+  also: [["a=$(grep -n 'TAM BAT DAU' cau-hinh.txt | cut -d: -f1); b=$(grep -n 'TAM KET THUC' cau-hinh.txt | cut -d: -f1); sed -i \"${a},${b}d\" cau-hinh.txt"]]
+  wrong: [["sed -i '/TAM/d' cau-hinh.txt"], ["sed -i '/TAM BAT DAU/,$d' cau-hinh.txt"]]
+sua-khoa:
+  type: ["sed -i 's/^cong = .*/cong = <<so>>/' may-chu.conf", "cat may-chu.conf"]
+  note: "Muốn chỉ thay trên những dòng nhất định thì đặt mẫu phía trước: sed '/^cong /s/[0-9]*$/8080/'."
+  also: [["sed -i '/^cong /s/[0-9]*$/<<so>>/' may-chu.conf"], ["sed -i -E 's/^(cong = )[0-9]+/\\1<<so>>/' may-chu.conf"]]
+  wrong: [["sed -i 's/cong = .*/cong = <<so>>/' may-chu.conf"], ["sed -i 's/^cong.*/cong = <<so>>/' may-chu.conf"]]
+dang-ngay:
+  type: ["sed -E 's#([0-9]{2})/([0-9]{2})/([0-9]{4})#\\3-\\2-\\1#g' lich.txt > lich-moi.txt", "cat lich-moi.txt"]
+  note: "& ở vế thay là cả phần khớp; \\1 là phần trong ngoặc thứ nhất."
+  also: [["sed 's/\\([0-9]*\\)\\/\\([0-9]*\\)\\/\\([0-9]*\\)/\\3-\\2-\\1/g' lich.txt > lich-moi.txt"]]
+  wrong: [["sed -E 's#([0-9]{2})/([0-9]{2})/([0-9]{4})#\\3-\\2-\\1#' lich.txt > lich-moi.txt"], ["sed -E 's#([0-9]{2})/([0-9]{2})/([0-9]{4})#\\3-\\1-\\2#g' lich.txt > lich-moi.txt"], ["tr '/' '-' < lich.txt > lich-moi.txt"]]
+duong-dan:
+  type: ["sed -i.bak 's,/var/www/cu,/srv/web,g' web.conf", "diff web.conf.bak web.conf"]
+  note: "diff ngay sau khi sửa cho thấy đúng những dòng đã đổi."
+  also: [["cp web.conf web.conf.bak", "sed -i 's#/var/www/cu#/srv/web#g' web.conf"], ["sed -i.bak 's/\\/var\\/www\\/cu/\\/srv\\/web/g' web.conf"]]
+  wrong: [["sed -i 's,/var/www/cu,/srv/web,g' web.conf"], ["sed -i.bak 's,/var/www/cu,/srv/web,' web.conf"], ["sed -i 's,/var/www/cu,/srv/web,g' web.conf", "cp web.conf web.conf.bak"]]
+giua-hai-moc:
+  type: ["sed -n '/BEGIN KEY/,/END KEY/p' thu.txt > khoa.txt"]
+  note: "Quên -n thì mọi dòng được in, và dòng được chọn in hai lần."
+  also: [["awk '/BEGIN KEY/,/END KEY/' thu.txt > khoa.txt"], ["sed '/BEGIN KEY/,/END KEY/!d' thu.txt > khoa.txt"]]
+  wrong: [["sed '/BEGIN KEY/,/END KEY/p' thu.txt > khoa.txt"], ["grep KEY thu.txt > khoa.txt"]]

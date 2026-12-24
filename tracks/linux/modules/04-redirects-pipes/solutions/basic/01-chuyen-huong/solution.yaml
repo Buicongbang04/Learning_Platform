@@ -1,0 +1,30 @@
+ghi-va-noi:
+  type: ["tram-do <<a>> > do.txt", "tram-do <<b>> >> do.txt", "tram-do <<c>> >> do.txt", "cat do.txt"]
+  note: "Lần đầu dùng > để chắc tệp bắt đầu từ trống, các lần sau dùng >>."
+  also: [["{ tram-do <<a>>; tram-do <<b>>; tram-do <<c>>; } > do.txt"], ["for t in <<a>> <<b>> <<c>>; do tram-do $t; done > do.txt"]]
+  wrong: [["tram-do <<a>> > do.txt", "tram-do <<b>> > do.txt", "tram-do <<c>> > do.txt"], ["tram-do <<c>> >> do.txt", "tram-do <<b>> >> do.txt", "tram-do <<a>> >> do.txt"]]
+tach-loi:
+  type: ["kiem-kho > ket-qua.txt 2> loi.txt"]
+  note: "> viết tắt của 1>."
+  also: [["kiem-kho 2>loi.txt 1>ket-qua.txt"], ["kiem-kho > ket-qua.txt", "kiem-kho 2> loi.txt"]]
+  wrong: [["kiem-kho > ket-qua.txt"], ["kiem-kho > ket-qua.txt 2>&1"], ["kiem-kho > loi.txt 2> ket-qua.txt"]]
+gop-ca-hai:
+  type: ["kiem-kho > tat-ca.txt 2>&1"]
+  note: "Bash viết tắt được thành &> tat-ca.txt."
+  also: [["kiem-kho &> tat-ca.txt"], ["kiem-kho 2>&1 | cat > tat-ca.txt"]]
+  wrong: [["kiem-kho 2>&1 > tat-ca.txt"], ["kiem-kho > tat-ca.txt 2> tat-ca.txt"], ["kiem-kho > tat-ca.txt; kiem-kho 2>> tat-ca.txt"]]
+bo-loi:
+  type: ["cat kho/* > gop.txt 2> /dev/null"]
+  note: "Chỉ vứt lỗi khi bạn đã biết đó là lỗi gì và chắc nó không quan trọng."
+  also: [["cat kho/* 2>/dev/null >gop.txt"]]
+  wrong: [["cat kho/* &> gop.txt"], ["cat kho/* > gop.txt 2> loi"], ["cat kho/* &> /dev/null"]]
+dua-vao:
+  type: ["tinh-tong < so.txt > tong.txt"]
+  note: "Thứ tự < và > không quan trọng, vì chúng đụng tới hai đường khác nhau."
+  also: [["cat so.txt | tinh-tong > tong.txt"], ["> tong.txt < so.txt tinh-tong"]]
+  wrong: [["tinh-tong so.txt > tong.txt"], ["tinh-tong < so.txt"]]
+loi-vao-ong:
+  type: ["kiem-kho 2> loi.txt > /dev/null"]
+  note: "kiem-kho 2>&1 > cu.txt nối đường 2 ra màn hình trước (vì lúc đó đường 1 còn là màn hình), rồi mới dời đường 1."
+  also: [["kiem-kho 2>&1 > /dev/null | cat > loi.txt"]]
+  wrong: [["kiem-kho > loi.txt 2> /dev/null"], ["kiem-kho &> loi.txt"], ["kiem-kho 2> loi.txt"]]

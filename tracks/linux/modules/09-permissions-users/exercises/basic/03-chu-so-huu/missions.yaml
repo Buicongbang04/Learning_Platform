@@ -1,0 +1,30 @@
+title: "Chủ sở hữu và ai đọc được gì"
+sudo: true
+missions:
+  - id: giao-thu-muc
+    task: "Chuyển thư mục /srv/web và mọi thứ bên trong sang chủ <<ten>> và nhóm <<nhom>>."
+    hints:
+      - "chown CHỦ:NHÓM. -R làm với cả cây."
+  - id: cho-nhom
+    task: "Tệp /srv/gia.csv thuộc về <<chu>>. Cho nhóm <<nhom>> đọc và sửa được tệp này, người ngoài nhóm thì không đọc được. Chủ của tệp không đổi."
+    hints:
+      - "Đổi nhóm của tệp bằng chgrp, rồi đặt quyền cho nhóm bằng chmod."
+  - id: ai-doc-duoc
+    task: "Có ba user <<a>>, <<b>>, <<c>> và tệp /srv/thu.txt. Ai trong ba người đọc được tệp này? Ghi tên họ vào tra-loi.txt, mỗi dòng một tên, thứ tự tuỳ ý. Quyền của tệp giữ nguyên."
+    hints:
+      - "Xem ls -l /srv/thu.txt và id của từng người."
+      - "Linux chỉ xét một nhóm quyền: là chủ thì xét quyền của chủ, không thì xét nhóm, không nữa thì xét người khác. Không cộng dồn."
+  - id: duong-di
+    task: "User <<ten>> không đọc được /srv/kho/2026/bao-cao.txt dù chính tệp đó ai cũng đọc được. Tìm chỗ chặn và sửa để <<ten>> đọc được, nhưng không cho người khác quyền ghi vào đâu cả. Chủ của các thư mục giữ nguyên."
+    hints:
+      - "Muốn mở một tệp thì phải đi qua được mọi thư mục trên đường, tức là cần quyền x ở từng cái."
+      - "namei -l ĐƯỜNG-DẪN in quyền của từng đoạn đường."
+  - id: chep-giu
+    task: "Chép thư mục /srv/goc thành /srv/luu, giữ nguyên chủ, nhóm, quyền và giờ sửa của mọi thứ bên trong."
+    hints:
+      - "cp thường tạo tệp mới thuộc về người chạy lệnh. Tìm trong man cp tuỳ chọn -a."
+      - "Chỉ root mới đặt được chủ là người khác."
+  - id: khoa-ssh
+    task: "SSH từ chối khoá ~/.ssh/id_ed25519 vì người khác đọc được nó. Sửa để thư mục ~/.ssh chỉ mình bạn vào được, khoá bí mật chỉ mình bạn đọc và ghi được. Tệp id_ed25519.pub vẫn để ai cũng đọc được."
+    hints:
+      - "Thư mục cần 700, khoá bí mật cần 600, khoá công khai để 644."

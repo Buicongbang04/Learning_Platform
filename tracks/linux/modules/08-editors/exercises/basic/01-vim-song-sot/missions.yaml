@@ -1,0 +1,33 @@
+title: "Vim: sửa được và thoát ra được"
+without: [nano, sed, awk, perl]
+missions:
+  - id: cuoi-dong
+    task: "Trong phieu.txt có dòng \"Người nhận:\" chưa điền. Dùng Vim viết thêm tên <<ten>> vào cuối dòng đó, cách dấu hai chấm một dấu cách."
+    hints:
+      - "vim phieu.txt để mở. Dùng phím mũi tên hoặc j, k để tới dòng đó."
+      - "A nhảy tới cuối dòng và cho gõ chữ. Gõ xong bấm Esc, rồi :wq và Enter."
+  - id: them-dong
+    task: "Trong cho.txt, thêm một dòng \"<<mon>>\" ngay dưới dòng \"<<sau>>\"."
+    hints:
+      - "o mở một dòng mới bên dưới con trỏ và cho gõ luôn. O thì mở bên trên."
+  - id: xoa-dong
+    task: "Trong viec.txt, xoá mọi dòng có chữ \"(xong)\". Chúng nằm liền nhau."
+    hints:
+      - "dd xoá dòng con trỏ đang đứng. 4dd xoá bốn dòng tính từ con trỏ."
+  - id: tep-moi
+    task: |-
+      Tạo tệp loi-nhan.txt bằng Vim, có đúng hai dòng:
+
+      <<d1>>
+      <<d2>>
+    hints:
+      - "vim TÊN-CHƯA-CÓ mở một tệp mới. i cho phép gõ chữ, Enter xuống dòng."
+  - id: doi-cho
+    task: "Trong buoc.txt, hai dòng liền nhau \"<<b2>>\" và \"<<b1>>\" bị ngược. Đổi chỗ chúng để số bước tăng dần."
+    hints:
+      - "dd cất dòng vừa xoá vào bộ nhớ. p dán nó xuống dưới dòng con trỏ đang đứng."
+  - id: nhan-dong
+    task: "Tệp kenh.conf có một dòng \"kenh 1 = bat\". Thêm ba dòng nữa ngay dưới nó: kenh 2, kenh 3, kenh 4, cũng \" = bat\"."
+    hints:
+      - "yy chép dòng, p dán. 3p dán ba lần."
+      - "r rồi một ký tự: thay ký tự dưới con trỏ. Ctrl-A tăng con số dưới con trỏ."

@@ -1,0 +1,30 @@
+gom-theo-thang:
+  type: ["cd ban-ghi", "for f in 20*.log; do mkdir -p \"${f:0:7}\" && mv \"$f\" \"${f:0:7}/\"; done"]
+  note: "Dấu / ở cuối đích bắt mv coi đó là thư mục. Thiếu thư mục thì mv báo lỗi thay vì đổi tên tệp."
+  also: [["ls ban-ghi | grep '^20' | cut -c1-7 | sort -u | while read -r m; do mkdir \"ban-ghi/$m\"; mv ban-ghi/$m-*.log \"ban-ghi/$m\"; done"]]
+  wrong: [["cd ban-ghi", "for f in *.log; do mkdir -p \"${f:0:7}\" && mv \"$f\" \"${f:0:7}/\"; done"], ["cd ban-ghi", "for f in 20*.log; do mv \"$f\" \"${f:0:7}\"; done"]]
+nen-thang-cu:
+  type: ["for d in ban-ghi/*/; do m=$(basename \"$d\"); if [[ $m < <<moc>> ]]; then tar -czf \"luu/$m.tar.gz\" -C ban-ghi \"$m\" && rm -r \"$d\"; fi; done", "ls luu ban-ghi"]
+  note: "&& giữa tar và rm là phần quan trọng nhất: đĩa đầy hay gõ sai thì bản gốc vẫn còn."
+  also: [["cd ban-ghi", "for m in *; do [[ $m < <<moc>> ]] && tar -czf ../luu/$m.tar.gz $m && rm -r $m; done"], ["cd ban-ghi", "for m in *; do [ \"$m\" = <<moc>> ] && break; tar czf ../luu/$m.tar.gz $m && rm -r $m; done"], ["cd ban-ghi", "ls | sort | sed '/<<moc>>/,$d' | xargs -I{} tar czf ../luu/{}.tar.gz --remove-files {}"]]
+  wrong: [["for d in ban-ghi/*/; do m=$(basename \"$d\"); if [[ $m < <<moc>> ]]; then tar -czf \"luu/$m.tar.gz\" \"$d\" && rm -r \"$d\"; fi; done"], ["for d in ban-ghi/*/; do m=$(basename \"$d\"); if [[ $m < <<moc>> ]]; then tar -czf \"luu/$m.tar.gz\" -C ban-ghi \"$m\"; fi; done"], ["for d in ban-ghi/*/; do m=$(basename \"$d\"); if [[ ! $m > <<moc>> ]]; then tar -czf \"luu/$m.tar.gz\" -C ban-ghi \"$m\" && rm -r \"$d\"; fi; done"]]
+goi-hong:
+  type: ["cd goi", "for g in *.tar.gz; do gzip -t \"$g\" 2> /dev/null || echo \"$g\"; done > ../hong.txt"]
+  note: "Đặt chuyển hướng sau done thì cả vòng lặp ghi chung một tệp, không cần >>."
+  also: [["for g in goi/*; do tar tzf \"$g\" > /dev/null 2>&1 || basename \"$g\" >> hong.txt; done"]]
+  wrong: [["cd goi", "gzip -t *.tar.gz 2>&1 | grep '^gzip' | cut -d: -f2 | sed 's/^ //' | sort -u > ../hong.txt"], ["for g in goi/*; do gzip -t \"$g\" 2> /dev/null && basename \"$g\"; done > hong.txt"], ["for g in goi/*; do gzip -t \"$g\" 2> /dev/null || echo \"$g\"; done > hong.txt"], ["cd goi", "for g in $(ls); do gzip -t $g 2> /dev/null || echo $g; done > ../hong.txt"]]
+xoa-khi-da-co:
+  type: ["mkdir /tmp/xem", "tar -xzf luu.tar.gz -C /tmp/xem", "for f in goc/*; do cmp -s \"$f\" \"/tmp/xem/$f\" && rm \"$f\"; done", "ls goc | wc -l"]
+  note: "Khi tệp không có trong gói, cmp cũng trả mã khác 0, nên tệp đó được giữ."
+  also: [["mkdir /tmp/xem", "tar -xf luu.tar.gz -C /tmp/xem", "cd goc", "for f in *; do [ \"$(md5sum < \"$f\")\" = \"$(md5sum < \"/tmp/xem/goc/$f\" 2> /dev/null)\" ] && rm \"$f\"; done"]]
+  wrong: [["tar -tzf luu.tar.gz | grep -v '/$' | xargs -d '\\n' rm"], ["rm -r goc/*"], ["tar -xzf luu.tar.gz"]]
+tim-trong-goi:
+  type: ["cd luu", "for g in *.tar.gz; do mkdir -p \"/tmp/xem/$g\" && tar -xzf \"$g\" -C \"/tmp/xem/$g\"; done", "cd /tmp/xem", "grep -rlw <<ma>> .", "grep -rlw <<ma>> * | sed 's,/, ,' > ~/tra-loi.txt"]
+  note: "Tên gói thành tên thư mục, nên kết quả của grep nói luôn tệp thuộc gói nào."
+  also: [["for g in luu/*; do for t in $(tar tzf $g | grep log$); do tar xzOf $g $t | grep -qw <<ma>> && echo \"$(basename $g) $t\"; done; done > tra-loi.txt"]]
+  wrong: [["cd luu", "for g in *.tar.gz; do mkdir -p \"/tmp/xem/$g\" && tar -xzf \"$g\" -C \"/tmp/xem/$g\"; done", "cd /tmp/xem", "grep -rl <<ma>> * | sed 's,/, ,' > ~/tra-loi.txt"], ["grep -lw <<ma>> luu/* > tra-loi.txt"]]
+giu-ban-moi:
+  type: ["cd kho", "ls -t | tail -n +$((<<so>> + 1))", "ls -t | tail -n +$((<<so>> + 1)) | xargs -d '\\n' rm"]
+  note: "Luôn chạy phần trước xargs một mình để xem sẽ xoá những gì. Tên có ký tự xuống dòng thì cách này hỏng; khi đó dùng find -printf với -print0."
+  also: [["cd kho", "ls -t | tail -n +$((<<so>> + 1)) | while read -r f; do rm \"$f\"; done"], ["find kho -type f -printf '%T@ %p\\n' | sort -rn | tail -n +$((<<so>> + 1)) | cut -d' ' -f2- | xargs -d '\\n' rm"]]
+  wrong: [["cd kho", "ls -t | tail -n +$((<<so>> + 1)) | xargs rm"], ["cd kho", "ls -t | tail -n +<<so>> | xargs -d '\\n' rm"], ["cd kho", "ls | tail -n +$((<<so>> + 1)) | xargs -d '\\n' rm"]]

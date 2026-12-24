@@ -1,0 +1,30 @@
+theo-ten:
+  type: ["find du-an -iname '*.<<duoi>>' > ds.txt", "head -3 ds.txt"]
+  note: "find tự đi hết mọi tầng, kể cả thư mục ẩn."
+  also: [["cd du-an", "find ~/du-an -type f -iname '*.<<duoi>>' > ~/ds.txt"], ["cd du-an", "find . -iname '*.<<duoi>>' > ../ds.txt"], ["shopt -s globstar nocaseglob", "ls du-an/**/*.<<duoi>> > ds.txt"]]
+  wrong: [["find du-an -name '*.<<duoi>>' > ds.txt"], ["ls du-an/*.<<duoi>> > ds.txt"], ["find du-an -iname '*<<duoi>>*' > ds.txt"]]
+chi-tep:
+  type: ["find du-an -type d -name '<<dau>>*' > ds.txt"]
+  note: "Các điều kiện viết liền nhau nghĩa là và."
+  also: [["ls -d du-an/*/<<dau>>*/ du-an/*/*/<<dau>>*/ 2> /dev/null | sed 's,/$,,' > ds.txt"]]
+  wrong: [["find du-an -name '<<dau>>*' > ds.txt"], ["find du-an -type d > ds.txt"]]
+theo-co:
+  type: ["find du-an -type f -size +<<co>>k > ds.txt"]
+  note: "find làm tròn cỡ lên đơn vị rồi mới so, nên -size -1M chỉ khớp tệp rỗng. Dùng đơn vị nhỏ (k, c) cho chính xác."
+  also: [["find du-an -type f -size +$((<<co>> * 1024))c > ds.txt"]]
+  wrong: [["find du-an -type f -size <<co>>k > ds.txt"], ["find du-an -type f -size -<<co>>k > ds.txt"], ["find du-an -type f -size +<<co>> > ds.txt"]]
+theo-gio:
+  type: ["find du-an -type f -mmin -<<phut>> > ds.txt"]
+  note: "-mmin -90: sửa cách đây ít hơn 90 phút. +90 là lâu hơn."
+  also: [["find du-an -type f -newermt '<<phut>> minutes ago' > ds.txt"]]
+  wrong: [["find du-an -type f -mmin +<<phut>> > ds.txt"], ["find du-an -type f -mtime -<<phut>> > ds.txt"], ["find du-an -mmin -<<phut>> > ds.txt"]]
+loai-tru:
+  type: ["find du-an \\( -name '*.log' -o -name '*.tmp' \\) ! -path 'du-an/luu-tru/*' > ds.txt"]
+  note: "Không có ngoặc thì điều kiện ! -path chỉ gắn với vế sau của -o."
+  also: [["find du-an -path du-an/luu-tru -prune -o \\( -name '*.log' -o -name '*.tmp' \\) -print > ds.txt"], ["find du-an -name '*.log' -o -name '*.tmp' | grep -v '^du-an/luu-tru/' > ds.txt"], ["find du-an -type f -regex '.*\\.\\(log\\|tmp\\)' -not -path '*/luu-tru/*' > ds.txt"]]
+  wrong: [["find du-an ! -path 'du-an/luu-tru/*' -name '*.log' -o -name '*.tmp' > ds.txt"], ["find du-an \\( -name '*.log' -o -name '*.tmp' \\) ! -path '*luu-tru*' > ds.txt"], ["find du-an -name '*.log' -name '*.tmp' > ds.txt"]]
+mot-tang:
+  type: ["find du-an -maxdepth 1 -type f -name '.*' | wc -l > tra-loi.txt"]
+  note: "Không có -type f thì đếm cả .git và .bo-nho."
+  also: [["ls -lA du-an | grep '^-' | grep -c ' \\.[a-z]*$' > tra-loi.txt"]]
+  wrong: [["find du-an -type f -name '.*' | wc -l > tra-loi.txt"], ["find du-an -maxdepth 1 -name '.*' | wc -l > tra-loi.txt"], ["ls -A du-an | wc -l > tra-loi.txt"]]

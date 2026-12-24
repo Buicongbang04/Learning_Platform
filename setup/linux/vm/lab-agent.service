@@ -1,0 +1,14 @@
+[Unit]
+Description=Bộ chấm của phòng tập
+DefaultDependencies=no
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+ExecStart=/usr/bin/python3 -I /opt/lab/agent.py
+Restart=always
+RestartSec=0.2
+KillMode=process
+
+[Install]
+WantedBy=sysinit.target

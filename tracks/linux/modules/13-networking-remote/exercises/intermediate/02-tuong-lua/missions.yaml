@@ -1,0 +1,28 @@
+title: "Tường lửa với nftables"
+room: vm
+missions:
+  - id: doc-luat
+    task: "Đọc bộ luật đang chạy. Trong các cổng ghi ở cong.txt, máy ngoài mạng (vào qua wan0) kết nối được tới những cổng nào? Ghi chúng vào ds.txt, mỗi dòng một số, xếp tăng dần."
+    hints:
+      - "Luật được xét từ trên xuống. Gặp accept hay drop thì dừng ngay ở đó."
+      - "Không khớp luật nào thì theo policy ghi ở đầu chain."
+  - id: mo-cong
+    task: "Dịch vụ ở cổng <<cong>> của máy này đã chạy nhưng tường lửa đang chặn. Mở cổng đó cho mọi máy. Những gì đang chặn hay đang cho qua khác thì giữ nguyên. Chỉ cần cho lần chạy này."
+    hints:
+      - "nft add rule thêm vào cuối chain, nft insert rule thêm vào đầu. Nhìn luật cuối cùng xem thêm vào sau nó có tác dụng không."
+      - "Viết đủ: sudo nft insert rule inet loc vao tcp dport SỐ accept"
+  - id: chan-may
+    task: "Máy <<xau>> ở bên ngoài gọi vào liên tục. Chặn mọi gói tin từ địa chỉ đó. Các máy khác vẫn dùng bình thường. Chỉ cần cho lần chạy này."
+    hints:
+      - "Điều kiện là ip saddr ĐỊA-CHỈ, hành động là drop."
+      - "Luật cho qua đang đứng trước thì gói tin đã được nhận rồi, không tới luật của bạn."
+  - id: tu-dau
+    task: "Máy chưa có luật nào. Viết bộ luật cho các gói đi vào: cổng 22 chỉ mạng <<mang>> vào được, cổng 80 ai cũng vào được, ping được, còn lại chặn hết. Bản thân máy này vẫn phải gọi ra ngoài và tự gọi chính nó (127.0.0.1) được."
+    hints:
+      - "Viết vào một tệp rồi nạp bằng sudo nft -f TỆP. Khung có sẵn ở /etc/nftables.conf."
+      - "Chain vào: type filter hook input priority 0; policy drop; Rồi cho qua lần lượt: ct state established,related; iif lo; ip protocol icmp; hai cổng."
+  - id: giu-luat
+    task: "Bộ luật đang chạy là đúng, nhưng do gõ tay nên khởi động lại máy là mất. Lưu nó để mỗi lần khởi động đều có lại y như vậy."
+    hints:
+      - "Dịch vụ nftables nạp /etc/nftables.conf khi khởi động, nếu nó được enable."
+      - "sudo nft list ruleset in ra đúng cú pháp mà tệp đó cần. Dấu > chạy bằng quyền của bạn, không phải của sudo: dùng sudo tee."

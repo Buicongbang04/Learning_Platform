@@ -1,0 +1,28 @@
+title: "Cài và quản lý gói phần mềm"
+room: vm
+missions:
+  - id: cai-goi
+    task: "Cài gói gui-thu."
+    hints:
+      - "apt install TÊN, cần quyền root."
+  - id: tim-goi
+    task: "Bạn cần một công cụ đổi tên ảnh bìa theo mã sách (mô tả trong kho viết không dấu: doi ten anh bia). Tìm gói đó và cài nó."
+    hints:
+      - "apt search CHỮ tìm trong tên và mô tả."
+  - id: ghim-ban
+    task: "Cài gói in-nhan đúng phiên bản 1.4, và làm cho apt upgrade sau này không nâng cấp nó."
+    hints:
+      - "apt list -a TÊN cho xem mọi phiên bản trong kho. Cài bản cụ thể: apt install TÊN=PHIÊN-BẢN."
+      - "apt-mark hold giữ gói ở phiên bản hiện tại."
+  - id: go-sach
+    task: "Gỡ hẳn gói dem-kho, không để lại tệp cấu hình của nó trong /etc."
+    hints:
+      - "remove gỡ chương trình nhưng giữ cấu hình. Có một lệnh khác gỡ cả hai."
+  - id: goi-nao
+    task: "Tệp <<tep>> do gói nào cài vào? Ghi tên gói vào tra-loi.txt."
+    hints:
+      - "dpkg -S ĐƯỜNG-DẪN."
+  - id: nang-mot-goi
+    task: "Hai gói in-nhan và dem-kho đều đang ở bản cũ. Nâng cấp riêng dem-kho lên bản mới nhất, giữ nguyên in-nhan."
+    hints:
+      - "apt upgrade nâng mọi thứ. Cài lại một gói đã có thì apt đưa nó lên bản mới nhất."

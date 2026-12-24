@@ -1,0 +1,26 @@
+title: "Đọc tình trạng đĩa"
+room: vm
+disks: [1, 0.5]
+missions:
+  - id: dia-trong
+    task: "Máy có một đĩa chưa có phân vùng nào và chưa có dữ liệu gì. Ghi tên của nó (dạng vdX) vào tra-loi.txt."
+    hints:
+      - "lsblk vẽ cây đĩa và phân vùng. lsblk -f cho biết cái nào đã có filesystem."
+  - id: chiem-cho
+    task: "Thư mục con nào ngay trong /srv/kho chiếm nhiều dung lượng nhất? Ghi tên thư mục con đó vào tra-loi.txt."
+    hints:
+      - "du -sh THƯ-MỤC/* tính tổng từng mục. Nối thêm sort -h."
+      - "Có thư mục bạn không đọc được: dùng sudo, nếu không con số sẽ thiếu."
+  - id: het-inode
+    task: "Một trong những nơi gắn đĩa dưới /srv báo No space left on device khi tạo tệp, dù df -h cho thấy còn nhiều chỗ. Tìm nơi đó và ghi đường dẫn gắn của nó vào tra-loi.txt."
+    hints:
+      - "Mỗi tệp tốn một inode, và số inode có hạn. df có một tuỳ chọn cho xem inode thay cho dung lượng."
+  - id: uuid
+    task: "Ghi UUID của filesystem trên /dev/vdb1 vào tra-loi.txt."
+    hints:
+      - "lsblk -f hoặc sudo blkid."
+  - id: cung-inode
+    task: "Tệp /srv/chung/bao-cao.txt có nhiều hard link nằm rải rác dưới /srv/chung. Ghi đường dẫn đầy đủ của mọi tên của nó (kể cả chính nó) vào ds.txt, mỗi dòng một đường dẫn. Có những bản chép giống hệt nội dung nhưng không phải là nó."
+    hints:
+      - "ls -li cho xem số inode ở cột đầu và số tên ở cột thứ ba. Các tên của cùng một tệp có cùng số inode."
+      - "find có điều kiện -samefile TỆP, hoặc -inum SỐ."

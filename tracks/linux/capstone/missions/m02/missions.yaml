@@ -1,0 +1,37 @@
+title: "M02: Điều tra log và sửa cấu hình"
+without: [nano]
+missions:
+  - id: ke-cao
+    task: |-
+      Khách kêu trang chậm vào khoảng <<gio>> giờ ngày <<ngay>>. Log ở shop/log/truy-cap.log, mỗi dòng gồm: thời điểm, địa chỉ, phương thức, đường dẫn,
+      mã trả về, số giây xử lý, tên trình duyệt trong nháy kép.
+
+      Trong đúng giờ đó (từ <<gio>>:00:00 tới <<gio>>:59:59), địa chỉ nào gọi các trang /sach/… nhiều nhất? Ghi địa chỉ đó vào tra-loi.txt.
+  - id: sach-bi-cao
+    task: >-
+      Địa chỉ <<ip>> đi dò giá từng cuốn sách qua các trang /sach/SỐ trong shop/log/truy-cap.log. Ghi vào sach.txt số của những cuốn mà nó đã xem được
+      (mã trả về 200), mỗi số một dòng, không lặp, xếp theo giá trị số tăng dần. Đường dẫn có thể kèm phần sau dấu hỏi, ví dụ /sach/12?ref=a vẫn là cuốn 12.
+  - id: don-hong
+    task: >-
+      Trong shop/log/truy-cap.log, đơn đặt hàng là POST /dat-hang. Đơn bị từ chối vì quá tải có mã 503. Ghi vào theo-gio.txt số đơn bị từ chối vì quá tải của từng
+      giờ có xảy ra, mỗi dòng dạng NGÀY GIỜ SỐ, ví dụ 2027-03-09 14 27, theo thứ tự thời gian. Giờ nào không có thì không ghi.
+  - id: tach-ngay
+    task: >-
+      Tách shop/log/truy-cap.log thành mỗi ngày một tệp trong thư mục shop/log/ngay (chưa có sẵn), tên dạng NĂM-THÁNG-NGÀY.log. Mỗi dòng giữ nguyên, thứ tự trong từng tệp
+      như trong tệp gốc. Tệp gốc giữ nguyên.
+  - id: gioi-han
+    task: |-
+      Sửa shop/cau-hinh/gioi-han.conf. Trong mục [sach]:
+
+      - bat đổi thành co
+      - moi_phut đổi thành <<muc>>
+      - thêm dòng ngoai_le = <<noi_bo>> ngay dưới dòng moi_phut
+
+      Mỗi mục kéo từ dòng [tên] tới ngay trước dòng [tên] kế tiếp. Mọi mục khác và mọi dòng khác giữ nguyên.
+  - id: danh-sach-chan
+    task: |-
+      Lập danh sách chặn từ shop/log/truy-cap.log: những địa chỉ có lúc gọi hơn <<nguong>> lần trong cùng một phút (cùng ngày, giờ, phút trên đồng hồ), bất kể trang nào.
+      Bỏ qua các địa chỉ có trong shop/cau-hinh/cho-phep.txt.
+
+      Ghi vào chan.txt mỗi địa chỉ một dòng, dạng: chan ĐỊA-CHỈ SỐ
+      với SỐ là số lần gọi trong phút cao điểm nhất của địa chỉ đó. Số lớn nhất đứng đầu.

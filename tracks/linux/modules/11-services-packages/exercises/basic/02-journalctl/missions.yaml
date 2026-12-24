@@ -1,0 +1,26 @@
+title: "Đọc log bằng journalctl"
+room: vm
+missions:
+  - id: ma-loi
+    task: "Dịch vụ thu-tien vừa dừng vì lỗi. Trong log của nó có một dòng ghi mã lỗi dạng E- kèm bốn chữ số. Ghi mã đó vào tra-loi.txt. Dịch vụ khác cũng có mã lỗi, đừng lấy nhầm."
+    hints:
+      - "journalctl -u TÊN chỉ in log của một dịch vụ."
+      - "-e nhảy tới cuối, -n 20 lấy 20 dòng cuối."
+  - id: dem-loi
+    task: "Dịch vụ giao-hang ghi log ở nhiều mức khác nhau. Có bao nhiêu dòng ở mức err hoặc nghiêm trọng hơn? Ghi con số vào tra-loi.txt. Chữ \"error\" trong nội dung không nói lên mức của dòng đó."
+    hints:
+      - "-p err lọc từ mức err trở lên."
+      - "-o cat chỉ in nội dung, mỗi dòng log một dòng, rồi đếm. Cẩn thận dòng -- No entries --."
+  - id: khoang-gio
+    task: "Khách báo lỗi trong khoảng <<tu>> tới <<den>> hôm nay. Dịch vụ cua-hang ghi mỗi khách một dòng. Ghi vào khach.txt mã khách của những dòng trong khoảng giờ đó (dạng K kèm bốn chữ số), mỗi dòng một mã, theo thứ tự thời gian."
+    hints:
+      - "--since và --until nhận giờ dạng 14:30 hoặc cả ngày lẫn giờ."
+  - id: lan-truoc
+    task: "Máy vừa khởi động lại. Trước đó dịch vụ dem-so có ghi con số cuối cùng nó đếm được. Con số đó nằm trong log của lần khởi động trước. Ghi nó vào tra-loi.txt."
+    hints:
+      - "journalctl --list-boots liệt kê các lần khởi động. -b 0 là lần này, -b -1 là lần trước."
+  - id: gioi-han
+    task: "Log của máy có thể chiếm hết ổ đĩa. Cấu hình để journald dùng không quá <<mb>>M trên đĩa, và cho cấu hình đó có hiệu lực."
+    hints:
+      - "Tuỳ chọn là SystemMaxUse trong /etc/systemd/journald.conf, mục [Journal]."
+      - "Nên đặt trong một tệp riêng ở /etc/systemd/journald.conf.d/, đuôi .conf. Sau đó khởi động lại systemd-journald."

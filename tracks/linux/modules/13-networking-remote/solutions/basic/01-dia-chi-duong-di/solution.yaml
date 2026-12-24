@@ -1,0 +1,35 @@
+doc-dia-chi:
+  type: ["ip -br addr", "ip -4 -o addr show dev <<card>> | awk '{print $4}' > tra-loi.txt", "cat tra-loi.txt"]
+  note: "Phần @if3 sau tên card chỉ là dấu của card ảo: nó nối với card số 3 ở máy khác."
+  also: [["echo <<_dung>> > tra-loi.txt"]]
+  wrong: [["hostname -I > tra-loi.txt"], ["ip -4 -o addr show dev <<card>> | awk '{print $4}' | cut -d/ -f1 > tra-loi.txt"]]
+cung-mang:
+  type: ["ip -br addr show lan0; cat ds.txt", "for a in $(cat ds.txt); do ip route get $a | grep -q via || echo $a; done > gan.txt", "cat gan.txt"]
+  note: "Đoán theo ba số đầu chỉ đúng khi mạng là /24."
+  also: [["python3 -c \"import ipaddress as i,subprocess as s; n=i.ip_interface(s.getoutput('ip -4 -o addr show lan0').split()[3]).network; [print(l.strip()) for l in open('ds.txt') if i.ip_address(l.strip()) in n]\" > gan.txt"]]
+  wrong: [["grep \"^$(ip -4 -o addr show lan0 | awk '{print $4}' | cut -d. -f1-3)\\.\" ds.txt > gan.txt"], ["for a in $(cat ds.txt); do ip route get $a | grep -q via && echo $a; done > gan.txt"]]
+duong-di:
+  type: ["ip route", "ip route get <<dich>>", "ip route get <<dich>> | grep -oP 'via \\K\\S+' > tra-loi.txt"]
+  note: "Mạng hẹp nhất thắng, bất kể thứ tự dòng trong bảng."
+  also: [["echo <<_dung>> > tra-loi.txt"]]
+  wrong: [["ip route show default | awk '{print $3}' > tra-loi.txt"]]
+dia-chi-mac:
+  type: ["ping -c 1 <<kho>>", "ip neigh", "ip neigh show <<kho>> | awk '{print $5}' > tra-loi.txt"]
+  note: "Hai máy cùng trả lời cho một IP là trùng địa chỉ. Khi đó MAC trong bảng này đổi qua đổi lại."
+  also: [["sudo arping -c 1 -I lan0 <<kho>> | grep -oE '([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}' > tra-loi.txt"]]
+  wrong: [["cat /sys/class/net/lan0/address > tra-loi.txt"], ["ip neigh | head -1 | awk '{print $5}' > tra-loi.txt"]]
+dat-dia-chi:
+  type: ["sudo ip addr add <<dia_chi>>/24 dev lan0", "sudo ip link set lan0 up", "ip -br addr show lan0", "ping -c 2 <<kho>>"]
+  note: "Gõ bằng ip thì mất khi khởi động lại. Nhiệm vụ cuối của bộ này làm cho nó còn lại."
+  also: [["sudo ip link set dev lan0 up", "sudo ip addr add <<dia_chi>>/255.255.255.0 brd + dev lan0"]]
+  wrong: [["sudo ip link set lan0 up; sudo ip addr add <<dia_chi>> dev lan0"], ["sudo ip addr add <<dia_chi>>/24 dev lan0"], ["sudo ip link set lan0 up; sudo ip addr add <<dia_chi>>/16 dev lan0"]]
+them-duong:
+  type: ["ip route", "sudo ip route add <<mang>> via <<router>>", "ip route get <<web>>", "ping -c 2 <<web>>"]
+  note: "Máy bên kia cũng cần đường về. Ở đây web đã có. Ngoài đời, thiếu đường về cũng cho đúng triệu chứng này."
+  also: [["sudo ip route add <<mang>> via <<router>> dev lan0 proto static"]]
+  wrong: [["sudo ip route replace default via <<router>>"], ["sudo ip route add <<web>> via <<router>>"], ["sudo ip route add <<mang>> dev lan0"], ["sudo ip route add 10.0.0.0/8 via <<router>>"]]
+giu-lai:
+  type: ["printf '[Match]\\nName=lan0\\n\\n[Network]\\nAddress=<<dia_chi>>/24\\nGateway=<<cong>>\\n' | sudo tee /etc/systemd/network/10-lan0.network", "sudo networkctl reload", "networkctl status lan0 --no-pager | head -8"]
+  note: "Đang ở xa qua SSH thì chuẩn bị sẵn đường quay lại trước khi đổi mạng: gõ sai một số là mất liên lạc."
+  also: [["printf '[Match]\\nName=lan*\\n[Address]\\nAddress=<<dia_chi>>/24\\n[Route]\\nGateway=<<cong>>\\n' | sudo tee /etc/systemd/network/lan.network"]]
+  wrong: [["printf '[Match]\\nName=lan0\\n\\n[Network]\\nAddress=<<dia_chi>>/24\\n' | sudo tee /etc/systemd/network/10-lan0.network"], ["printf '[Match]\\nName=lan0\\n\\n[Network]\\nAddress=<<dia_chi>>/24\\nGateway=<<cong>>\\n' | sudo tee /etc/systemd/network/10-lan0.conf"], ["sudo ip addr replace <<dia_chi>>/24 dev lan0"]]

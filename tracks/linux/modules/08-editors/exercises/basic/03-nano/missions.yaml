@@ -1,0 +1,31 @@
+title: "Nano: sửa nhanh một tệp cấu hình"
+without: [vim, vi, ex, sed, awk, perl]
+missions:
+  - id: sua-gia-tri
+    task: "Trong may-in.conf, đổi so_ban thành <<so>>, rồi lưu."
+    hints:
+      - "nano may-in.conf để mở, sửa như trình soạn thảo thường."
+      - "Ctrl-O rồi Enter để lưu, Ctrl-X để thoát."
+  - id: tim-sua
+    task: "Trong dich-vu.conf (hơn 200 dòng), khoá han_cho của mục <<muc>> đang bằng 0. Đổi nó thành <<so>>. Mục khác giữ nguyên."
+    hints:
+      - "Ctrl-W rồi gõ chữ cần tìm, Enter."
+  - id: thay-het
+    task: "Trong gioi-thieu.txt, đổi mọi chỗ ghi \"<<cu>>\" thành \"<<moi>>\"."
+    hints:
+      - "Ctrl-\\ (hoặc Alt-R) mở chức năng thay thế: gõ chữ cũ, Enter, chữ mới, Enter, rồi A để thay tất cả."
+  - id: chuyen-khoi
+    task: "Trong mucluc.txt, ba dòng của \"Phụ lục\" (dòng tiêu đề và hai dòng thụt vào ngay dưới) đang nằm trên cùng. Chuyển cả ba xuống cuối tệp, giữ thứ tự."
+    hints:
+      - "Ctrl-K cắt cả dòng. Bấm liên tiếp thì các dòng được gom lại."
+      - "Alt-/ xuống cuối tệp, Ctrl-U dán."
+  - id: dong-so
+    task: "Dòng <<dong>> của ds.csv thừa một dấu phẩy ở cuối. Xoá dấu phẩy đó. Vài dòng khác cũng có dấu phẩy ở cuối nhưng là đúng, đừng sửa."
+    hints:
+      - "Ctrl-/ (hoặc Alt-G) rồi gõ số dòng, Enter. nano +<<dong>> tệp cũng mở ra đúng dòng."
+      - "Ctrl-E tới cuối dòng."
+  - id: luu-ten-khac
+    task: "Mở mau.conf, đổi ten thành <<ten>>, lưu thành tệp mới <<ten>>.conf. Tệp mau.conf giữ nguyên."
+    hints:
+      - "Khi Ctrl-O hỏi tên tệp, bạn sửa được tên trước khi bấm Enter."
+      - "Nano hỏi có muốn lưu dưới tên khác không, trả lời Y."

@@ -1,0 +1,30 @@
+lay-truong:
+  type: ["jq . sach.json | head", "jq -r '.[].ten' sach.json > ten.txt"]
+  note: "Không có -r thì mỗi tên nằm trong nháy kép, và nháy bên trong có thêm dấu \\."
+  also: [["jq -r '.[] | .ten' sach.json > ten.txt"], ["jq -r 'map(.ten) | join(\"\\n\")' sach.json > ten.txt"]]
+  wrong: [["jq '.[].ten' sach.json > ten.txt"], ["jq '.[].ten' sach.json | tr -d '\"' > ten.txt"]]
+het-hang:
+  type: ["jq -r '.hang[] | select(.ton == 0 and (.ngung_ban | not)) | .ma' kho.json > het.txt"]
+  note: ".ngung_ban == false cũng được."
+  also: [["jq -r '.hang[] | select(.ton == 0) | select(.ngung_ban == false) | .ma' kho.json > het.txt"]]
+  wrong: [["jq -r '.hang[] | select(.ton == 0) | .ma' kho.json > het.txt"], ["jq -r '.hang[] | select(.ton == 0 and .ngung_ban) | .ma' kho.json > het.txt"]]
+ra-csv:
+  type: ["jq -r '.[] | [.ma, .khach, .tien] | @csv' don.json > don.csv", "cat don.csv"]
+  note: "@tsv cho ra cột cách nhau bằng Tab."
+  also: [["jq -r '.[] | \"\\(.ma),\\\"\\(.khach)\\\",\\(.tien)\"' don.json > don.csv"]]
+  wrong: [["jq -r '.[] | [.ma, .khach, .tien] | join(\",\")' don.json > don.csv"], ["jq '.[] | [.ma, .khach, .tien] | @csv' don.json > don.csv"], ["jq -r '.[] | [.[]] | @csv' don.json > don.csv"]]
+log-json:
+  type: ["jq -r 'select(.muc == \"error\") | .dich_vu' app.jsonl | sort | uniq -c | sort -nr > loi.txt", "cat loi.txt"]
+  note: "jq đọc từng dòng nên dùng được với log rất dài."
+  also: [["jq -rs 'map(select(.muc == \"error\")) | group_by(.dich_vu) | sort_by(-length) | .[] | \"\\(length) \\(.[0].dich_vu)\"' app.jsonl > loi.txt"]]
+  wrong: [["jq -r .dich_vu app.jsonl | sort | uniq -c | sort -nr > loi.txt"], ["grep error app.jsonl | jq -r .dich_vu | sort | uniq -c | sort -nr > loi.txt"]]
+sua-cau-hinh:
+  type: ["jq '.gioi_han.toi_da = <<so>>' cai-dat.json > /tmp/moi.json", "mv /tmp/moi.json cai-dat.json"]
+  note: "Đưa giá trị từ biến shell vào: jq --argjson n \"$so\" '.a.b = $n'. Dùng --arg thì giá trị thành chuỗi."
+  also: [["jq --argjson n <<so>> '.gioi_han.toi_da = $n' cai-dat.json > a && mv a cai-dat.json"], ["sed -i '/\"gioi_han\"/,/}/s/\"toi_da\": [0-9]*/\"toi_da\": <<so>>/' cai-dat.json"]]
+  wrong: [["jq '.gioi_han.toi_da = <<so>>' cai-dat.json > cai-dat.json"], ["jq '.gioi_han.toi_da = \"<<so>>\"' cai-dat.json > a; mv a cai-dat.json"], ["sed -i 's/\"toi_da\": [0-9]*/\"toi_da\": <<so>>/' cai-dat.json"], ["jq '.gioi_han = {toi_da: <<so>>}' cai-dat.json > a; mv a cai-dat.json"]]
+tong-long-nhau:
+  type: ["jq -r '.[] | \"\\(.ma) \\([.hang[] | .sl * .gia] | add)\"' gio.json > tong.txt"]
+  note: "map(.sl * .gia) là cách viết ngắn của [.[] | .sl * .gia]."
+  also: [["jq -r '.[] | [.ma, (.hang | map(.sl * .gia) | add | tostring)] | join(\" \")' gio.json > tong.txt"]]
+  wrong: [["jq -r '.[] | \"\\(.ma) \\([.hang[] | .gia] | add)\"' gio.json > tong.txt"], ["jq -r '.[] | \"\\(.ma) \\(.hang[] | .sl * .gia)\"' gio.json > tong.txt"]]

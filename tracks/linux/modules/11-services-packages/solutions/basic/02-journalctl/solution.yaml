@@ -1,0 +1,25 @@
+ma-loi:
+  type: ["journalctl -u thu-tien -n 5 --no-pager", "journalctl -u thu-tien -o cat --no-pager | grep -o 'E-[0-9]*' > tra-loi.txt"]
+  note: "systemctl status cũng in vài dòng cuối, thường đủ để thấy lỗi."
+  also: [["journalctl -u thu-tien -p err -o cat --no-pager | grep -oE 'E-[0-9]{4}' > tra-loi.txt"]]
+  wrong: [["journalctl -o cat --no-pager | grep -o 'E-[0-9]*' > tra-loi.txt"], ["journalctl -u in-hoa-don -o cat --no-pager | grep -o 'E-[0-9]*' > tra-loi.txt"]]
+dem-loi:
+  type: ["journalctl -u giao-hang -p err -o cat --no-pager | wc -l > tra-loi.txt"]
+  note: "Các mức từ nặng tới nhẹ: emerg, alert, crit, err, warning, notice, info, debug."
+  also: [["journalctl -u giao-hang -p 3 -o json --no-pager | wc -l > tra-loi.txt"]]
+  wrong: [["journalctl -u giao-hang -o cat --no-pager | grep -c error > tra-loi.txt"], ["journalctl -p err -o cat --no-pager | wc -l > tra-loi.txt"], ["journalctl -u giao-hang -p warning -o cat --no-pager | wc -l > tra-loi.txt"]]
+khoang-gio:
+  type: ["journalctl -u cua-hang --since <<tu>> --until <<den>> -o cat --no-pager | grep -o 'K[0-9]*' > khach.txt", "wc -l khach.txt"]
+  note: "--since cũng nhận '10 min ago', yesterday, today."
+  also: [["journalctl -u cua-hang --since \"$(date +%F) <<tu>>:00\" --until \"$(date +%F) <<den>>:00\" -o cat | grep -oE 'K[0-9]{4}' > khach.txt"]]
+  wrong: [["journalctl -u cua-hang --since <<tu>> -o cat --no-pager | grep -o 'K[0-9]*' > khach.txt"], ["journalctl -u cua-hang -o cat --no-pager | grep -o 'K[0-9]*' > khach.txt"]]
+lan-truoc:
+  type: ["journalctl --list-boots --no-pager", "journalctl -b -1 -u dem-so -o cat --no-pager | tail -5", "journalctl -b -1 -u dem-so -o cat --no-pager | grep 'đếm tới' | tail -1 | awk '{print $NF}' > tra-loi.txt"]
+  note: "Log chỉ sống qua khởi động lại khi có thư mục /var/log/journal. Không có thì nó nằm trong /run và mất."
+  also: [["echo <<_dung>> > tra-loi.txt"]]
+  wrong: [["journalctl -b -u dem-so -o cat --no-pager | grep 'đếm tới' | tail -1 | awk '{print $NF}' > tra-loi.txt"]]
+gioi-han:
+  type: ["sudo mkdir -p /etc/systemd/journald.conf.d", "printf '[Journal]\\nSystemMaxUse=<<mb>>M\\n' | sudo tee /etc/systemd/journald.conf.d/gioi-han.conf", "sudo systemctl restart systemd-journald", "journalctl --disk-usage"]
+  note: "journalctl --vacuum-size=100M dọn ngay một lần, còn SystemMaxUse giữ giới hạn lâu dài."
+  also: [["sudo sed -i 's/^#SystemMaxUse=.*/SystemMaxUse=<<mb>>M/' /etc/systemd/journald.conf", "sudo systemctl restart systemd-journald"]]
+  wrong: [["sudo journalctl --vacuum-size=<<mb>>M"], ["sudo sed -i 's/^#SystemMaxUse=.*/SystemMaxUse=<<mb>>M/' /etc/systemd/journald.conf"], ["sudo mkdir -p /etc/systemd/journald.conf.d; echo SystemMaxUse=<<mb>>M | sudo tee /etc/systemd/journald.conf.d/a.conf", "sudo systemctl restart systemd-journald"], ["sudo systemctl restart systemd-journald", "sudo sed -i 's/^#SystemMaxUse=.*/SystemMaxUse=<<mb>>M/' /etc/systemd/journald.conf"], ["sudo sed -i 's/^#RuntimeMaxUse=.*/RuntimeMaxUse=<<mb>>M/' /etc/systemd/journald.conf", "sudo systemctl restart systemd-journald"]]

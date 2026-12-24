@@ -1,0 +1,35 @@
+windows:
+  type: ["cat -A ds.txt | head -3", "tr -d '\\r' < ds.txt > /tmp/sach", "mv /tmp/sach ds.txt"]
+  note: "Lệnh dos2unix làm đúng việc này nhưng nhiều máy không cài sẵn."
+  also: [["sed -i 's/\\r$//' ds.txt"], ["tr -d '\\015' < ds.txt > a && mv a ds.txt"]]
+  wrong: [["tr -d '\\r' < ds.txt > ds.txt"], ["tr -d '\\r' < ds.txt > moi.txt"], ["tr -d '\\n' < ds.txt > a; mv a ds.txt"]]
+chu-hoa:
+  type: ["tr 'a-z' 'A-Z' < ma.txt > hoa.txt"]
+  note: "tr trên Debian làm việc theo byte nên không đổi được chữ có dấu như đ, ê. Với chữ tiếng Việt, dùng ${x^^} của Bash hoặc sed 's/.*/\\U&/'."
+  also: [["cat ma.txt | tr '[:lower:]' '[:upper:]' > hoa.txt"], ["while read -r x; do echo \"${x^^}\"; done < ma.txt > hoa.txt"]]
+  wrong: [["tr 'A-Z' 'a-z' < ma.txt > hoa.txt"], ["tr 'a-z' 'A' < ma.txt > hoa.txt"]]
+canh-cot:
+  type: ["tr -s ' ' ',' < bang.txt > bang.csv"]
+  note: "Có hai tập thì tr đổi trước rồi mới nén các ký tự trùng của tập sau."
+  also: [["tr -s ' ' < bang.txt | tr ' ' ',' > bang.csv"], ["sed 's/  */,/g' bang.txt > bang.csv"]]
+  wrong: [["tr ' ' ',' < bang.txt > bang.csv"], ["tr -s ' ' < bang.txt > bang.csv"]]
+ghep-cot:
+  type: ["paste -d, ten.txt gia.txt > bang-gia.csv"]
+  note: "Không có -d thì paste dùng Tab."
+  also: [["paste ten.txt gia.txt | tr '\\t' ',' > bang-gia.csv"]]
+  wrong: [["paste ten.txt gia.txt > bang-gia.csv"], ["cat ten.txt gia.txt > bang-gia.csv"], ["paste -d, gia.txt ten.txt > bang-gia.csv"]]
+mot-dong:
+  type: ["paste -sd, email.txt > gui.txt"]
+  note: "tr '\\n' ',' cũng gộp được nhưng để lại một dấu phẩy thừa ở cuối."
+  also: [["tr '\\n' ',' < email.txt | sed 's/,$/\\n/' > gui.txt"]]
+  wrong: [["tr '\\n' ',' < email.txt > gui.txt"], ["paste -s email.txt > gui.txt"]]
+bo-tab:
+  type: ["expand -t 4 chinh.py > sach.py"]
+  note: "unexpand làm chiều ngược lại. Mặc định nó chỉ đổi dấu cách ở đầu dòng."
+  also: [["sed 's/\\t/    /g' chinh.py > sach.py"], ["expand -i -t4 chinh.py > sach.py"]]
+  wrong: [["expand chinh.py > sach.py"], ["tr '\\t' ' ' < chinh.py > sach.py"]]
+tu-nhieu-nhat:
+  type: ["tr 'A-Z' 'a-z' < bai.txt | tr -cs 'a-z' '\\n' | sort | uniq -c | sort -nr | head", "echo <<_dung>> > tu.txt"]
+  note: "Muốn ghi thẳng: nối thêm | head -1 | tr -d ' 0-9' > tu.txt."
+  also: [["tr -cs 'a-zA-Z' '\\n' < bai.txt | tr 'A-Z' 'a-z' | sort | uniq -c | sort -nr | head -1 | tr -d ' 0-9' > tu.txt"]]
+  wrong: [["tr -cs 'a-zA-Z' '\\n' < bai.txt | sort | uniq -c | sort -nr | head -1 | tr -d ' 0-9' > tu.txt"], ["tr ' ' '\\n' < bai.txt | sort | uniq -c | sort -nr | head -1 > tu.txt"]]
